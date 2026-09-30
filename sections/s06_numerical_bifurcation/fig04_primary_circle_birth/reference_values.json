@@ -41,7 +41,7 @@
     "printed_section_6_1": "5.5222246e-7",
     "printed_appendix_units_1e-6": "0.55222246",
     "provenance": "PRINTED in the legacy audit (not recomputed here): RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 21: 'The primary period-two conjugate multiplier modulus is 0.9991766536 at h = 5.4946134739e-7 and 1.0016684244 at h = 5.5792601723e-7. Solving modulus = 1 on the A_sym branch gives h_c = 5.52222459685552e-7.'. The unsaved heredoc that produced it (.specstory/history/2026-09-28_02-27-26Z-can-you-conduct-a.md near line 6480) is reconstructed as rmsprop_supp.period_two.crossing.primary_crossing; its printed output is not in the transcript.",
-    "source": "a_current_draft_paper/main.tex lines 1373 (Section 6.1) and 1809 (Appendix A event table)"
+    "source": "a_current_draft_paper/main.tex lines 1373 (Section 6.1) and 1815 (Appendix A event table)"
   },
   "orbit_gates": {
     "gradient_residual": 2e-14,
@@ -92,5 +92,12 @@
       "why": "A_sym-corrected circle vs the uncorrected A_old record"
     }
   },
-  "legacy_figure_sha256": "74538635a0d5ce91f73b12095afaebbdd443a1b34563518d937de1a5a8f03cae"
+  "legacy_figure_sha256": "74538635a0d5ce91f73b12095afaebbdd443a1b34563518d937de1a5a8f03cae",
+  "paper_asset_2026_09_30": {
+    "asset": "reference/paper_figures/Bif-Analysis-Images/primary_circle_birth.pdf",
+    "sha256": "5702df874a4c10c31ad007a941303bcdba7240dabc475e74025773c59f80594e",
+    "replaced": "2026-09-30",
+    "reason": "circles solved under A_sym (the legacy figure evaluated A_old records under A_sym)",
+    "producer": "scripts/paper_figures_2026_09_30.py (outputs/<workflow>/paper-2026-09-30)"
+  }
 }

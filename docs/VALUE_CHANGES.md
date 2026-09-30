@@ -1,6 +1,6 @@
 # Quoted values after recomputation under A_sym
 
-This file compares the numbers printed in the paper with the values this repository computes. The manuscript was not edited. Where a number differs, the reason and the verification tier are given.
+This file compares the numbers printed in the paper with the values this repository computes. No printed number was changed; the 2026-09-30 manuscript sync (README, "Paper figures of 2026-09-30") edited wording and regenerated figures only. Where a number differs, the reason and the verification tier are given.
 
 Two definitions used throughout:
 - **"FMA-free"** is the reference arithmetic of this repository: binary64, left-to-right sums, no fused multiply-add.

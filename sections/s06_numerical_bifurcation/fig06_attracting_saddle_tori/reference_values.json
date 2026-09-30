@@ -15,5 +15,12 @@
   ],
   "section_coordinates_source": "investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_h10514_torus_pair.py (panel (c) plots columns 3 and 5, W1-W3; the caption does not name them)",
   "legacy_figure_sha256": "dc8689b0f56b8e8152c6b3d38d02f55be86aaf1d62cfba1e329332b6684efad4",
-  "legacy_figure_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_torus_pair_figure.json:figure_sha256 (equals reference/paper_figures/Multistability/attracting_saddle_tori.pdf)"
+  "legacy_figure_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_torus_pair_figure.json:figure_sha256 (equals reference/paper_figures/Multistability/attracting_saddle_tori.pdf before 2026-09-30)",
+  "paper_asset_2026_09_30": {
+    "asset": "reference/paper_figures/Multistability/attracting_saddle_tori.pdf",
+    "sha256": "7b9e792906dacc4b39039808d146d7a222cb6243deca26c8362d346f0fd364db",
+    "replaced": "2026-09-30",
+    "reason": "tori Newton-Krylov corrected under A_sym (legacy: A_old fields checked under A_sym)",
+    "producer": "scripts/paper_figures_2026_09_30.py (outputs/<workflow>/paper-2026-09-30)"
+  }
 }

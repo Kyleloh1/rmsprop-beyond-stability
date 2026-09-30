@@ -36,6 +36,8 @@ from pathlib import Path
 
 import numpy as np
 
+from paper_assets_2026_09_30 import paper_asset_entry
+
 REPO = Path(__file__).resolve().parents[2]
 SR = "investigations/symmetric_routes_to_chaos_2026-09-27"
 SRD = f"RMSProp-Dynamics/{SR}/data"
@@ -124,7 +126,7 @@ def main():
                     "observation_stride_G": 5, "observations": 10000, "quantile": 0.95,
                     "range_threshold_h": 1e-4, "printed_X_range": "1.41%", "printed_W_range": "2.23%",
                     "states_reference_lines": "reference lines indicate slopes one and two"},
-        "published_figure": {"source": ("paper asset high-h/normalized_radius_scaling.pdf = legacy "
+        "published_figure": {"source": ("paper asset high-h/normalized_radius_scaling.pdf before 2026-09-30 = legacy "
                                         f"{SRC}/plot_asym_high_h_scaling.py output (draws no reference lines)"),
                              "reference_lines": False},
         "legacy_kernel": kernel,
@@ -139,8 +141,9 @@ def main():
                           **{k: content_sha(d[k]) for k in d.files}},
         "legacy_values": {"source": f"{SRD}/A_sym_high_h_scaling.npz (array values)",
                           **{k: d[k].tolist() for k in radius_keys}},
-        "legacy_figure_sha256": {"source": "SR/figures/normalized_radius_scaling_A_sym.pdf = paper asset",
+        "legacy_figure_sha256": {"source": "SR/figures/normalized_radius_scaling_A_sym.pdf = paper asset before 2026-09-30",
                                  "sha256": rec["figure_sha256"]},
+        "paper_asset_2026_09_30": paper_asset_entry("high-h/normalized_radius_scaling.pdf"),
     })
 
     # ---------------- Figure 3
@@ -194,10 +197,10 @@ def main():
     d = np.load(data / "A_sym_h106_chaotic_orbit.npz")
     rec = json.loads((data / "A_sym_h106_chaotic_figure.json").read_text())
     write("sections/s06_numerical_bifurcation/fig08_chaotic_attractor_h106", {
-        "text": {"source": f"{MAIN} lines 1593-1598 and Table line 1921",
+        "text": {"source": f"{MAIN} lines 1594-1601 and Table line 1927 (text of 2026-09-30; D1 resolved)",
                  "h": 1.06e-6, "start": [0.3, 0.4, -0.3, 0.2, 0.2, 0.2], "printed_leading_exponent_per_G": "4.39e-3",
-                 "stated_measurement_window_P": 50000},
-        "caption": {"source": f"{MAIN} lines 1602-1610 (caption of fig:chaotic-attractor-1.06)",
+                 "stated_measurement_window_P": 10000},
+        "caption": {"source": f"{MAIN} lines 1605-1613 (caption of fig:chaotic-attractor-1.06)",
                     "first_P_return": 250000, "last_P_return": 300000},
         "legacy_kernel": kernel,
         "legacy_receipt": {"source": f"{SRD}/A_sym_h106_chaotic_figure.json",
@@ -285,6 +288,7 @@ def main():
                            "figure_sha256": rec["figure_hashes"]["strange_attractor_gallery_A_sym.pdf"]},
         "legacy_arrays": {"source": f"{SRD}/A_sym_chaotic_gallery_orbits.npz (content sha256)",
                           **{k: content_sha(d[k]) for k in ("states", "block_rates_per_P", "h")}},
+        "paper_asset_2026_09_30": paper_asset_entry("Bif-Analysis-Images/strange_attractor_gallery.pdf"),
     })
 
 

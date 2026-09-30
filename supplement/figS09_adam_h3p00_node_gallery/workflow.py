@@ -2,7 +2,7 @@
 
 Paper
 -----
-Supplement Figure S9, label ``fig:dam_fixed_h3p00_beta1_node_gallery``, asset ``Adam/adam_fixed_h3p00_beta1_node_gallery.pdf``.
+Supplement Figure S9, label ``fig:adam_fixed_h3p00_beta1_node_gallery``, asset ``Adam/adam_fixed_h3p00_beta1_node_gallery.pdf``.
 Caption: Autonomous-Adam orbit clouds at h = 3e-6 and beta1 in {0, .01, .02, .05, .10, .15, .20, .25, .30}; start X = (0.3, 0.4, -0.3), M = 0, W = (0.2, 0.2, 0.2); 100,000 discarded one-step iterates, 240,000 further states, every fourth point of the final 50,000.
 
 Computation
@@ -58,7 +58,7 @@ WORKFLOW_ID = "figS09_adam_h3p00_node_gallery"
 TITLE = "Figure S9: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3"
 REQUIRES = ("adam_gallery",)
 PAPER_FIGURES = {"adam_fixed_h3p00_beta1_node_gallery.pdf": "Adam/adam_fixed_h3p00_beta1_node_gallery.pdf"}
-CAPTION = "supplement caption fig:dam_fixed_h3p00_beta1_node_gallery"
+CAPTION = "supplement caption fig:adam_fixed_h3p00_beta1_node_gallery"
 
 
 @dataclass(frozen=True)

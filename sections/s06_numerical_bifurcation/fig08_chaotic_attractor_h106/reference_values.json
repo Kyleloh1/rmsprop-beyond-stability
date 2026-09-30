@@ -1,6 +1,6 @@
 {
   "text": {
-    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1593-1598 and Table line 1921",
+    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1594-1601 and Table line 1927 (text of 2026-09-30; D1 resolved)",
     "h": 1.06e-06,
     "start": [
       0.3,
@@ -11,10 +11,10 @@
       0.2
     ],
     "printed_leading_exponent_per_G": "4.39e-3",
-    "stated_measurement_window_P": 50000
+    "stated_measurement_window_P": 10000
   },
   "caption": {
-    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1602-1610 (caption of fig:chaotic-attractor-1.06)",
+    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1605-1613 (caption of fig:chaotic-attractor-1.06)",
     "first_P_return": 250000,
     "last_P_return": 300000
   },

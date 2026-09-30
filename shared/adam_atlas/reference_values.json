@@ -7,7 +7,7 @@
     "3": 19348,
     "4": 31
   },
-  "printed_counts_source": "a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts)",
+  "printed_counts_source": "a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts)",
   "legacy_sha256": "50a4d274cc82b6436f87879cd4735c007f0d4d84f97ffe8f2037e57e456c3ec9",
   "legacy_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin",
   "fma_free_sha256": "ceb0ea8c04e83fb98a5d4eebbfcc057e175c021bc48249a92084dcdf001b6cd9",
@@ -48,7 +48,7 @@
     "0.00331",
     "0.00637"
   ],
-  "printed_fig16_ftle_source": "a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16)",
+  "printed_fig16_ftle_source": "a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16)",
   "caption": {
     "start": [
       0.3,
@@ -74,7 +74,7 @@
       195,
       181
     ],
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401"
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401"
   },
   "count_bands": {
     "relative": 0.01,
@@ -88,6 +88,6 @@
       0.01,
       0.02
     ],
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16)"
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16)"
   }
 }

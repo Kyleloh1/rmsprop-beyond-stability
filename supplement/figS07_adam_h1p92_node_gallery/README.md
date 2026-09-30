@@ -1,6 +1,6 @@
 # Figure S7: autonomous-Adam orbit clouds at h = 1.92e-6
 
-- **Paper:** supplement Figure S7, label `fig:dam_fixed_h1p92_beta1_node_gallery`, asset `Adam/adam_fixed_h1p92_beta1_node_gallery.pdf`.
+- **Paper:** supplement Figure S7, label `fig:adam_fixed_h1p92_beta1_node_gallery`, asset `Adam/adam_fixed_h1p92_beta1_node_gallery.pdf`.
 - **Run:** `python reproduce.py run figS07_adam_h1p92_node_gallery [--quick]`. It requires `adam_gallery`.
 
 ## Computation

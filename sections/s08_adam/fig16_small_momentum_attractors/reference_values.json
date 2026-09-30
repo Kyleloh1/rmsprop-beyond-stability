@@ -5,7 +5,7 @@
     "0.00331",
     "0.00637"
   ],
-  "printed_ftle_source": "a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16)",
+  "printed_ftle_source": "a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16)",
   "legacy_atlas_cells": {
     "0": {
       "ftle": 0.0015497174603052903,
@@ -111,13 +111,13 @@
     "burn": 100000,
     "measure": 240000,
     "kept": 50000,
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1850 (Figure 16 label; caption on the line before)"
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1856 (Figure 16 label; caption on the line before)"
   },
   "atlas_window": {
     "burn_window": [
       12000,
       8000
     ],
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before)"
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before)"
   }
 }

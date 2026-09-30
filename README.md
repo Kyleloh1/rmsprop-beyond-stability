@@ -116,9 +116,9 @@ docs/               CONVENTIONS, DEVELOPER_GUIDE, ISSUES_FOUND, VALUE_CHANGES, V
 - `docs/PROVENANCE.md`: frozen inputs, reference-value builders, and the legacy source of every workflow.
 - `docs/APPENDIX_A_POINTERS.md`: where each Appendix A row comes from.
 
-## Style differences from the published figures
+## Style differences from the earlier figures
 
-Orbit clouds are drawn in one colour. The published figures alternated blue and orange by the parity of the G step, and where the two classes overlap those colours mixed into brown. This affects Figs. 10, 16 and 18 and S6–S10, S12, S13 and S15. The plotted points are unchanged, and `coloring='parity'` reproduces the published colouring.
+Orbit clouds are drawn in one colour. The figures published before 2026-09-30 alternated blue and orange by the parity of the G step, and where the two classes overlap those colours mixed into brown. This affects Figs. 10, 16 and 18 and S6–S10, S12, S13 and S15. The plotted points are unchanged, and `coloring='parity'` reproduces the earlier colouring. The paper figures of 2026-09-30 (see "Paper figures of 2026-09-30") use one colour too.
 
 ## Arithmetic and exact reproduction
 
@@ -135,6 +135,32 @@ For these sweeps, single-trajectory numbers depend on the last bit. Those workfl
 - `ftle_plot_rounding='blas_fma_chain'` for the Fig. 3 FTLE strip.
 
 Each mode emulates that rounding with explicit `fma` calls and reproduces the published arrays bit for bit on the platform that produced them. `docs/VALUE_CHANGES.md` lists every quoted number that differs under the reference arithmetic, together with the reason.
+
+## Paper figures of 2026-09-30
+
+On 2026-09-30 the manuscript was brought into agreement with this repository, and 20 of its figures were replaced by outputs of `scripts/paper_figures_2026_09_30.py`. The script makes that paper version reproducible:
+
+```bash
+.venv/bin/python scripts/paper_figures_2026_09_30.py
+.venv/bin/python scripts/paper_figures_2026_09_30.py --compare
+```
+
+- **Run.** The first command runs the six shared workflows and the 20 figure workflows in full mode, in dependency order, under the output version `paper-2026-09-30`. It also reruns Table 1 and Figure 14 as checks, so that every number quoted with the regenerated figures has a receipt of this version. Outputs go to `outputs/<workflow>/paper-2026-09-30/`. The script stops with exit status 1 at the first receipt with a failed check, and otherwise writes `outputs/paper-2026-09-30_driver_summary.json` (options, check summaries, bitwise and warned checks, and figure hashes). It takes about 3.5 minutes on a 10-core laptop, with a peak of about 5.6 GB of memory.
+- **Compare.** The second command renders each figure and the asset of the same name in `reference/paper_figures`, which holds the assets of 2026-09-30, at 110 dpi. It exits with status 1 unless every pair is identical.
+
+The paper version uses these options; every other figure workflow uses its defaults:
+
+| Figures | Options | Reason |
+|---|---|---|
+| 16, 18, S7–S10, S12, S13, S15 | `fp_contract='legacy_clang'`, `companion_figure=False` | the published arrays were computed with FMA-contracted arithmetic; the plotted orbits stay bit for bit the published ones and only the colour changes |
+| S6 | `odd_matvec_order='blas_fma_chain'` | the same for the odd-parity states |
+| 2 | `fold_marker='refined'` | fold markers at the refined folds quoted in the text (D6) |
+| S2 | `torus_components='both'` | both torus components, as the caption states (D3) |
+| 1 | `reference_lines=True` | slope-one and slope-two reference lines, as the caption states (D14) |
+
+Figures 4, 6, 7, 10, 15, 17 and S11 use the defaults. Figures 2, 4, 6, 7, 15, 17, S2 and S11 previously showed A_old objects that had only been checked under A_sym; their plotted objects are now solved under A_sym.
+
+`reproduce.py figures-compare` compares the default `v1` outputs, so after 2026-09-30 it reports differences for Figures 1, 2, 16 and 18 and S2, S7–S10, S12, S13 and S15, where the paper version uses the options above, besides the rendering differences of Figures 3, 9, 11, 12, S4, S5 and S14 that it reported before. Where a workflow README or a check refers to the published figure, it means the figure published before 2026-09-30, from which the reference values were built. `inputs/reference_builders/paper_assets_2026_09_30.py` records the replaced assets, and each affected `reference_values.json` keeps the legacy figure hash next to a `paper_asset_2026_09_30` entry.
 
 ## License
 

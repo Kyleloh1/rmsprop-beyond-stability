@@ -181,5 +181,12 @@
   "h_star": {
     "value": 1.694915254237288e-07,
     "source": "plot_asym_h_beta_atlas.py HSTAR = 2e-7/1.18; main.tex line 1343 h_* ~ 1.69491525423729e-7"
+  },
+  "paper_asset_2026_09_30": {
+    "asset": "reference/paper_figures/Parameter-Survey/rmsprop_h_beta_atlas.pdf",
+    "sha256": "3d6d9f27a20e6e3288aa879d0bde9ad0a642790c487989a0594e238efe21252a",
+    "replaced": "2026-09-30",
+    "reason": "orbit clouds drawn in one colour instead of alternating parity colours; plotted data unchanged",
+    "producer": "scripts/paper_figures_2026_09_30.py (outputs/<workflow>/paper-2026-09-30)"
   }
 }

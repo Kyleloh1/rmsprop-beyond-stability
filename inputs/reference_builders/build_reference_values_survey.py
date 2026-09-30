@@ -36,6 +36,8 @@ from pathlib import Path
 
 import numpy as np
 
+from paper_assets_2026_09_30 import paper_asset_entry
+
 ROOT = Path(__file__).resolve().parents[2]
 if "RMSPROP_LEGACY_ROOT" not in os.environ:
     raise SystemExit("set RMSPROP_LEGACY_ROOT to the RMSProp-Dynamics project folder")
@@ -213,6 +215,7 @@ def figure10():
             "relative": COUNT_BANDS, "raw_relative": RAW_COUNT_BANDS, "underflow_relative": UNDERFLOW_BAND},
         "h_star": {"value": 2e-7 / 1.18,
                    "source": "plot_asym_h_beta_atlas.py HSTAR = 2e-7/1.18; main.tex line 1343 h_* ~ 1.69491525423729e-7"},
+        "paper_asset_2026_09_30": paper_asset_entry("Parameter-Survey/rmsprop_h_beta_atlas.pdf"),
     })
 
 

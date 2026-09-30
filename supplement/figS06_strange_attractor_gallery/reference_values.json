@@ -61,5 +61,12 @@
     "states": "d5141c04bfb855002fdadc2a15775abd82749bc17afe38d11b9438478de11fe0",
     "block_rates_per_P": "f0aaba5bc8e7b2a9b0db315e6ed25b9c7cb9dd006bc2e385803ee42b862f22fb",
     "h": "01b595c62ecbbe48b1db831fb12c058e391e83ba03f961d4045d35a53b56fe16"
+  },
+  "paper_asset_2026_09_30": {
+    "asset": "reference/paper_figures/Bif-Analysis-Images/strange_attractor_gallery.pdf",
+    "sha256": "daca9344c9c1fb98dc3b5938b6e983ffcddc30afc99d07e81ed2cd9b05ede38c",
+    "replaced": "2026-09-30",
+    "reason": "orbit clouds drawn in one colour instead of alternating parity colours; plotted data unchanged",
+    "producer": "scripts/paper_figures_2026_09_30.py (outputs/<workflow>/paper-2026-09-30)"
   }
 }

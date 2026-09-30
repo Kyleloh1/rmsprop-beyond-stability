@@ -52,7 +52,7 @@ from rmsprop_supp.io.manifest import sha256_array
 from rmsprop_supp.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
 from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
 from rmsprop_supp.plotting.style import apply_style
-from rmsprop_supp.verification import check_band, check_bitwise, check_equal, check_rounds_to, check_true, info
+from rmsprop_supp.verification import check_band, check_bitwise, check_equal, check_rounds_to, check_true
 from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "fig08_chaotic_attractor_h106"
@@ -193,12 +193,11 @@ def run(options=None):
                           kernel["source"]),
               check_equal("QR warm-up, measured returns, blocks = legacy kernel",
                           [options.qr_warm, options.qr_measure, options.qr_blocks],
-                          [kernel["qr_warm"], kernel["qr_measure"], kernel["qr_blocks"]], kernel["source"],
-                          note=("D1 (docs/ISSUES_FOUND.md): the text says the exponent is taken 'over the final "
-                                "50,000 P returns'; the legacy kernel, and this port, average over the final "
-                                "qr_measure = 10,000 P returns. The 50,000 returns are the plotted window.")),
-              info("exponent window stated in the text (P returns)", text["stated_measurement_window_P"],
-                   note="D1: differs from qr_measure; paper wording, not a computation difference"))
+                          [kernel["qr_warm"], kernel["qr_measure"], kernel["qr_blocks"]], kernel["source"]),
+              check_equal("exponent window stated in the text (P returns) = qr_measure", options.qr_measure,
+                          text["stated_measurement_window_P"], text["source"],
+                          note=("D1 (docs/ISSUES_FOUND.md), resolved in the manuscript on 2026-09-30: the text "
+                                "now states the final 10,000 P returns; before, it said 50,000, the plotted window")))
     if not options.quick:
         ctx.check(
             check_equal("first plotted P return", first_return, caption["first_P_return"], caption["source"]),

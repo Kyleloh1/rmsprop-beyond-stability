@@ -44,6 +44,9 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from paper_assets_2026_09_30 import paper_asset_entry  # noqa: E402
 
 FIG02 = REPO / "sections" / "s05_period_two_methods" / "fig02_corner_continuation" / "reference_values.json"
 FIG04 = REPO / "sections" / "s06_numerical_bifurcation" / "fig04_primary_circle_birth" / "reference_values.json"
@@ -318,6 +321,7 @@ def fig04(root):
             "omega_atol": {"value": 1e-11, "why": "A_sym-corrected circle vs the uncorrected A_old record"},
         },
         "legacy_figure_sha256": receipt["figure_sha256"],
+        "paper_asset_2026_09_30": paper_asset_entry("Bif-Analysis-Images/primary_circle_birth.pdf"),
     }
 
 

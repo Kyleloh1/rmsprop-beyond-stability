@@ -102,6 +102,9 @@ class Options(BaseOptions):
     reference_lines draw slope-one and slope-two reference lines in panel (b) (False, as published;
                     the caption mentions them, see D14 in docs/ISSUES_FOUND.md)
     reference_line_style (linestyle, colour, width) of those lines (':', '0.5', 0.7)
+    reference_line_offsets (slope one, slope two) factors applied to the curve value at the anchor
+                    sample (4, 0.25): the slope-one line runs a factor 4 above x = hX and the
+                    slope-two line a factor 4 below v, so neither is hidden under its curve
     figsize, dpi    (6.6, 2.7), 300
     marker_sizes    (circle, square) marker sizes (2.5, 2.3)
     line_width      0.9
@@ -130,6 +133,7 @@ class Options(BaseOptions):
     quick_window: int = 2000
     reference_lines: bool = False
     reference_line_style: tuple = (":", "0.5", 0.7)
+    reference_line_offsets: tuple = (4.0, 0.25)
     figsize: tuple = (6.6, 2.7)
     dpi: int = 300
     marker_sizes: tuple = (2.5, 2.3)
@@ -148,6 +152,8 @@ class Options(BaseOptions):
                 f"quantile={self.quantile}, thin={self.thin}, radius_rtol={self.radius_rtol}")
         require(self.window <= self.last_return and self.quick_window <= self.quick_last_return,
                 "rmsprop_supp:fig01:BadWindow", "window exceeds last_return")
+        require(len(self.reference_line_offsets) == 2 and all(f > 0 for f in self.reference_line_offsets),
+                "rmsprop_supp:fig01:BadOffsets", f"reference_line_offsets={self.reference_line_offsets}")
 
     def learning_rates(self, quick=False):
         """The sorted grid np.unique(r_[logspace(*range), extra_h]) (quick grid when ``quick``).
@@ -238,11 +244,23 @@ def run(options=None):
         h_threshold=options.range_threshold, X_relative_range=x_range, W_relative_range=w_range,
         burn_G=2 * (last_return - window), measure_G=2 * window, observations_per_h=observations,
         odd_matvec_order=options.odd_matvec_order))
-    _plot(ctx, options, h, values)
+    slopes = _plot(ctx, options, h, values)
 
     ref = ctx.reference()
     cap, legacy, receipt, kernel = ref["caption"], ref["legacy_arrays"], ref["legacy_receipt"], ref["legacy_kernel"]
     published = ref["published_figure"]
+    if options.reference_lines:
+        line_checks = (
+            check_true("reference lines drawn as the caption states", options.reference_lines, cap["source"],
+                       mode="config", note="D14: the figure published before 2026-09-30 drew none"),
+            check_close("reference line slopes in panel (b) (log-log)", slopes, [1.0, 2.0], cap["source"],
+                        atol=1e-12, mode="exact", note="caption: reference lines indicate slopes one and two"))
+    else:
+        line_checks = (check_equal("reference lines drawn as in the published figure", options.reference_lines,
+                                   published["reference_lines"], published["source"],
+                                   note=("D14 (docs/ISSUES_FOUND.md): the caption says reference lines indicate "
+                                         "slopes one and two; the published figure draws none")),)
+    ctx.check(*line_checks)
     ctx.check(check_equal("radius quantile", options.quantile, cap["quantile"], cap["source"]),
               check_equal("thinning (every n-th G state)", options.thin, cap["observation_stride_G"], cap["source"]),
               check_equal("relative-range threshold h", options.range_threshold, cap["range_threshold_h"],
@@ -251,12 +269,8 @@ def run(options=None):
                           kernel["source"]),
               check_equal("odd-parity 1-beta = legacy literal", options.odd_one_minus_beta,
                           ref["legacy_script"]["odd_one_minus_beta"], ref["legacy_script"]["source"]),
-              check_equal("reference lines drawn as in the published figure", options.reference_lines,
-                          published["reference_lines"], published["source"],
-                          note=("D14 (docs/ISSUES_FOUND.md): the caption says reference lines indicate slopes one "
-                                "and two; the published figure draws none")),
               info("caption statement on reference lines", cap["states_reference_lines"],
-                   note="D14: paper wording; not drawn in the published figure"))
+                   note="D14: drawn only with reference_lines=True"))
     if not options.quick:
         ctx.check(
             check_equal("number of learning rates", len(h), cap["h_count"], cap["source"]),
@@ -308,11 +322,16 @@ def _plot(ctx, options, h, values):
     axes[0].legend(frameon=False, fontsize=options.legend_fontsize, loc="center right")
     axes[1].loglog(rho, values["physical_x_radius"], "o-", ms=ms_circle, lw=lw, label=r"$x=hX$")
     axes[1].loglog(rho, values["physical_v_radius"], "s--", ms=ms_square, lw=lw, label=r"$v=h^2W^{\odot2}$")
+    slopes = None
     if options.reference_lines:
         style, colour, width = options.reference_line_style
-        anchor = len(rho) // 2  # lines pass through the middle sample of each curve
-        for curve, power in ((values["physical_x_radius"], 1), (values["physical_v_radius"], 2)):
-            axes[1].loglog(rho, curve[anchor] * (rho / rho[anchor]) ** power, style, c=colour, lw=width)
+        anchor = len(rho) // 2  # each line is anchored at the middle sample of its curve, then offset
+        slopes = []
+        for curve, power, offset in ((values["physical_x_radius"], 1, options.reference_line_offsets[0]),
+                                     (values["physical_v_radius"], 2, options.reference_line_offsets[1])):
+            line = offset * curve[anchor] * (rho / rho[anchor]) ** power
+            axes[1].loglog(rho, line, style, c=colour, lw=width)
+            slopes.append(float(np.log(line[-1] / line[0]) / np.log(rho[-1] / rho[0])))
     axes[1].set(xlabel=r"$\rho=h/h_*$", ylabel="physical radius", title="(b) Original coordinates")
     axes[1].legend(frameon=False, fontsize=options.legend_fontsize, loc="lower right")
     for ax in axes:
@@ -320,3 +339,4 @@ def _plot(ctx, options, h, values):
     left, right, top, bottom, wspace = options.subplots_adjust
     fig.subplots_adjust(left=left, right=right, top=top, bottom=bottom, wspace=wspace)
     ctx.save_figure(fig, "normalized_radius_scaling.pdf", dpi=options.dpi)
+    return slopes

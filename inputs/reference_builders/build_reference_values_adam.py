@@ -78,11 +78,11 @@ FMA_FREE_SOURCE = ("unmodified legacy {} rebuilt in a scratch directory with App
                    "for byte); 2026-09-29, recomputable with --rebuild-fma-free")
 BUILDER = "inputs/reference_builders/build_reference_values_adam.py"
 GALLERY_FIGURES = {
-    "figS07_adam_h1p92_node_gallery": ("S7", "fig:dam_fixed_h1p92_beta1_node_gallery", 1.92e-6,
+    "figS07_adam_h1p92_node_gallery": ("S7", "fig:adam_fixed_h1p92_beta1_node_gallery", 1.92e-6,
                                        [0.0, .01, .02, .05, .10, .15, .20, .25, .30]),
     "figS08_adam_h1p92_high_gallery": ("S8", "fig:adam_fixed_h1p92_beta1_high_gallery", 1.92e-6,
                                        [.4, .5, .6, .7, .8, .9]),
-    "figS09_adam_h3p00_node_gallery": ("S9", "fig:dam_fixed_h3p00_beta1_node_gallery", 3e-6,
+    "figS09_adam_h3p00_node_gallery": ("S9", "fig:adam_fixed_h3p00_beta1_node_gallery", 3e-6,
                                        [0.0, .01, .02, .05, .10, .15, .20, .25, .30]),
     "figS10_adam_h3p00_high_gallery": ("S10", "fig:adam_fixed_h3p00_beta1_high_gallery", 3e-6,
                                        [.4, .5, .6, .7, .8, .9]),
@@ -404,10 +404,11 @@ def build(root, rebuild):
         "caption": {"h": 1.05e-6, "count": 81, "first": 0.0, "last": 0.8, "burn": 30000, "measure": 20000,
                     "source": s14},
     }
-    for figure, name in (("small_momentum_attractors_A_sym.pdf", "Adam/small_momentum_attractors.pdf"),
-                         ("h_beta1_atlas_A_sym.pdf", "Adam/h_beta1_atlas.pdf")):
-        if receipt["figure_hashes"][figure] != fsha(REPO / "reference/paper_figures" / name):
-            raise SystemExit(f"paper asset {name} differs from the legacy figure {figure}")
+    # The legacy figures were the paper assets until 2026-09-30, when the manuscript sync replaced them
+    # (paper_assets_2026_09_30.py); check the receipt against the legacy PDFs themselves.
+    for figure in ("small_momentum_attractors_A_sym.pdf", "h_beta1_atlas_A_sym.pdf"):
+        if receipt["figure_hashes"][figure] != fsha(root / SR / "figures" / figure):
+            raise SystemExit(f"legacy figure {figure} differs from its receipt")
     return out
 
 

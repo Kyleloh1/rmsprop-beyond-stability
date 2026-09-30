@@ -161,7 +161,7 @@
       "6.3026e-7",
       "7.8089e-7"
     ],
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption)"
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption)"
   },
   "small": {
     "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_small_momentum_circles.npz (K0 = legacy A_old node 0; K001, K002 corrected under A_sym from interpolated A_old nodes)",

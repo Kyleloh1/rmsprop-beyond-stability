@@ -15,7 +15,7 @@
     "states_reference_lines": "reference lines indicate slopes one and two"
   },
   "published_figure": {
-    "source": "paper asset high-h/normalized_radius_scaling.pdf = legacy RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py output (draws no reference lines)",
+    "source": "paper asset high-h/normalized_radius_scaling.pdf before 2026-09-30 = legacy RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py output (draws no reference lines)",
     "reference_lines": false
   },
   "legacy_kernel": {
@@ -246,7 +246,14 @@
     ]
   },
   "legacy_figure_sha256": {
-    "source": "SR/figures/normalized_radius_scaling_A_sym.pdf = paper asset",
+    "source": "SR/figures/normalized_radius_scaling_A_sym.pdf = paper asset before 2026-09-30",
     "sha256": "10100624d0c960b1878ee000dd69c1d03d787a0804a5320237197c467aa6aeae"
+  },
+  "paper_asset_2026_09_30": {
+    "asset": "reference/paper_figures/high-h/normalized_radius_scaling.pdf",
+    "sha256": "f2b424375cead8dec53679d9c2a892a48833e35e24693b06cd0f8b6701262699",
+    "replaced": "2026-09-30",
+    "reason": "slope-one and slope-two reference lines drawn, as the caption states (D14)",
+    "producer": "scripts/paper_figures_2026_09_30.py (outputs/<workflow>/paper-2026-09-30)"
   }
 }

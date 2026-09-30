@@ -2,7 +2,7 @@
   "_comment": "Written by inputs/reference_builders/build_reference_values_adam.py.",
   "printed_h": "7.8089e-7",
   "printed_last_beta1": "0.21509",
-  "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text)",
+  "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text)",
   "legacy_source": "RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation.{npz,csv} and adam_circle_continuation_summary.json (legacy A_old-seeded branch, A_old map; rechecked under A_sym in A_sym_adam_circle_figure.json)",
   "legacy_node_count": 15,
   "legacy_beta1": [

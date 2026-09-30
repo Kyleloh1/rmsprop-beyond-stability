@@ -39,11 +39,14 @@ import numpy as np
 
 REPO = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+from paper_assets_2026_09_30 import paper_asset_entry  # noqa: E402
 from rmsprop_supp.io.manifest import sha256_array  # noqa: E402
 
 SR_DATA = "investigations/symmetric_routes_to_chaos_2026-09-27/data"
 SR_CODE = "investigations/symmetric_routes_to_chaos_2026-09-27/code"
+SR_FIGURES = "investigations/symmetric_routes_to_chaos_2026-09-27/figures"
 TEX_DIR = "a_current_draft_paper/overleaf_ready"
 H_HEX = "0x1.1a3ba86837a39p-20"
 FOLDERS = {
@@ -97,16 +100,17 @@ def build(root):
             raise SystemExit("unexpected legacy normal trial layout in A_sym_h10514_secondary_ns.json")
     pattern = {name: [int(np.sum(np.array(r["weighted"]) > 0)), int(np.sum(np.array(r["weighted"]) < 0))]
                for name, r in rates.items()}
-    figures = REPO / "reference" / "paper_figures" / "Multistability"
-    for asset, receipt in (("attracting_saddle_tori.pdf", pair), ("saddle_torus_c0.pdf", c0_fig),
-                           ("six_sets_projections.pdf", six_fig)):
-        if file_sha(figures / asset) != receipt["figure_sha256"]:
-            raise SystemExit(f"paper asset {asset} differs from the legacy figure receipt")
+    # The legacy figures were the paper assets until 2026-09-30, when the manuscript sync replaced them
+    # (paper_assets_2026_09_30.py); check each receipt against its own legacy PDF.
+    for receipt in (pair, c0_fig, six_fig):
+        legacy_pdf = root / SR_FIGURES / Path(receipt["figure_path"]).name
+        if file_sha(legacy_pdf) != receipt["figure_sha256"]:
+            raise SystemExit(f"legacy figure {legacy_pdf} differs from its receipt")
     omega_where = main.where("(0.01226026,0.00502821)")
     rate_where = main.where(r"$-2.289\times10^{-6}$ and $+1.178\times10^{-6}$")
     cut_fig06 = main.where(r"$X_1=0.18905212$, selecting $X_2>-0.5$")
     cut_fig07 = main.where(r"$X_1=0.18905212$ in $W_1$--$W_3$")
-    two_points = main.where("whereas the circle gives two section points")
+    two_points = main.where("crosses the section at two points")
     offgrid_where = main.where(r"the two-tori shown nearby have defects below $3\times10^{-12}$")
     s02_where = supp.where("Four invariant-circle pairs and two invariant-torus families coexist")
     s01_where = supp.where(r"The upper row shows the $X_1$--$X_2$, $X_1$--$X_3$, and $X_2$--$X_3$ projections")
@@ -168,15 +172,19 @@ def build(root):
                                       "W1-W3; the caption does not name them)",
         "legacy_figure_sha256": pair["figure_sha256"],
         "legacy_figure_source": f"{SR_DATA}/A_sym_h10514_torus_pair_figure.json:figure_sha256 (equals "
-                                "reference/paper_figures/Multistability/attracting_saddle_tori.pdf)",
+                                "reference/paper_figures/Multistability/attracting_saddle_tori.pdf before "
+                                "2026-09-30)",
+        "paper_asset_2026_09_30": paper_asset_entry("Multistability/attracting_saddle_tori.pdf"),
     }
     fig07 = {
         "h_hex": H_HEX,
         "h_source": f"{cut_fig07} caption of fig:saddle-torus-c0 (h = 1.0514e-6 = constants.H_COMMON)",
         "section_cut": "0.18905212",
         "caption_source": f"{cut_fig07}-{two_points.split()[-1]} caption of fig:saddle-torus-c0: 'Each inset shows "
-                          "the section X1 = 0.18905212 in W1-W3. The torus section is a closed curve, whereas the "
-                          "circle gives two section points.'",
+                          "the section X1 = 0.18905212 in W1-W3. The torus section is a closed curve. The displayed "
+                          "component of C_0 crosses the section at two points with X_2>-0.5; the inset shows the "
+                          "one nearest the torus section, and the other lies outside the inset.' (caption of "
+                          "2026-09-30; D4 resolved)",
         "circle_section_points": 2,
         "circle_section_points_source": two_points,
         "inset_coordinates": [3, 5],
@@ -186,7 +194,8 @@ def build(root):
                          "from the A_old attracting field)",
         "legacy_figure_sha256": c0_fig["figure_sha256"],
         "legacy_figure_source": "A_sym_h10514_saddle_torus_c0_figure.json:figure_sha256 (equals "
-                                "reference/paper_figures/Multistability/saddle_torus_c0.pdf)",
+                                "reference/paper_figures/Multistability/saddle_torus_c0.pdf before 2026-09-30)",
+        "paper_asset_2026_09_30": paper_asset_entry("Multistability/saddle_torus_c0.pdf"),
     }
     figs02 = {
         "h_hex": H_HEX,
@@ -198,7 +207,9 @@ def build(root):
                           f"{s01_where} (X1-X2, X1-X3, X2-X3; W1-W2, W1-W3, W2-W3)",
         "legacy_figure_sha256": six_fig["figure_sha256"],
         "legacy_figure_source": f"{SR_DATA}/A_sym_h10514_six_sets_figure.json:figure_sha256 (equals "
-                                "reference/paper_figures/Multistability/six_sets_projections.pdf)",
+                                "reference/paper_figures/Multistability/six_sets_projections.pdf before "
+                                "2026-09-30)",
+        "paper_asset_2026_09_30": paper_asset_entry("Multistability/six_sets_projections.pdf"),
     }
     return {"tori_h10514": tori, "fig06_attracting_saddle_tori": fig06, "fig07_saddle_torus_c0": fig07,
             "figS02_six_coexisting_sets": figs02}

@@ -29,13 +29,14 @@ g = A X,   W' = sqrt(beta W*W + (1-beta) g*g),   X' = X - g/(W' + eps/h)
 | Output | `figures/normalized_radius_scaling.pdf` |
 | Runtime | about 1 s. Quick mode (`quick_log10_h_range = (-6, 0, 8)`, `quick_last_return = 13,000`, `quick_window = 2,000`) takes under 1 s. |
 
-## Verification (latest full run: 27 pass, 3 warn, 1 info)
+## Verification (latest full run, default options: 27 pass, 3 warn, 1 info; with `reference_lines=True`: 28 pass, 3 warn, 1 info)
 
 | Check | Mode | Reference |
 |---|---|---|
 | 47 rates in `[1e-6, 1]`, 100,000-step transient, 50,000-step window, every 5th state, 10,000 observations, `q_0.95`, `h >= 1e-4` | config | caption |
 | trajectory 1-beta `1.0-0.98`; odd-parity 1-beta `0.02` | config | legacy `kernel.cpp` and plot script (source text checked by the builder) |
-| reference lines drawn as in the published figure (none) | config | published asset; see below |
+| default: reference lines drawn as in the figure published before 2026-09-30 (none) | config | legacy asset; see below |
+| with `reference_lines=True`: lines drawn as the caption states; their log-log slopes equal 1 and 2 (atol 1e-12) | config, exact | caption |
 | caption statement on reference lines | info | D14 |
 | `h` grid | bitwise | legacy `A_sym_high_h_scaling.npz` |
 | four FMA-free radius arrays | bitwise, non-decisive (**warn** for X, W and x; v matches) | Decided by the next row and the legacy tier. |
@@ -45,10 +46,10 @@ g = A X,   W' = sqrt(beta W*W + (1-beta) g*g),   X' = X - g/(W' + eps/h)
 | physical radii increase with `h` | statistical | caption |
 | four radius arrays with the legacy einsum rounding | bitwise (decisive, legacy-arithmetic tier) | legacy `A_sym_high_h_scaling.npz` |
 
-**Reference lines (D14 in `docs/ISSUES_FOUND.md`).** The caption says reference lines indicate slopes one and two, but the published figure draws none. The figure is reproduced as published; `reference_lines=True` draws them.
+**Reference lines (D14 in `docs/ISSUES_FOUND.md`).** The caption says reference lines indicate slopes one and two, but the figure published before 2026-09-30 drew none. The default reproduces that figure; `reference_lines=True` draws them. Each line is anchored at the middle sample of its curve and offset by `reference_line_offsets = (4, 0.25)`, so the slope-one line runs a factor 4 above `x = hX` and the slope-two line a factor 4 below `v`. Without the offset the lines lay under the curves and could not be seen. The paper figure of 2026-09-30 is drawn with `reference_lines=True` (`scripts/paper_figures_2026_09_30.py`).
 
 Reference values come from `reference_values.json`, extracted from the legacy files by `inputs/reference_builders/build_reference_values_sweeps.py`. Each entry names its source.
 
-Evidence: REPRODUCIBLE_FLOATING_POINT. The regenerated PDF is pixel-identical to the published asset at the comparison resolution (110 dpi).
+Evidence: REPRODUCIBLE_FLOATING_POINT. With the default options the regenerated PDF is pixel-identical to the asset published before 2026-09-30 at the comparison resolution (110 dpi).
 
 **Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py`.

@@ -6,49 +6,49 @@ Status legend: pass / fail / warn (bitwise mismatch where a statistical check de
 
 | Workflow | Title | pass | fail | warn | info | wall s |
 |---|---|---|---|---|---|---|
-| `adam_atlas` | Shared: autonomous-Adam (h, beta1) atlas (Figure 18 data) | 24 | 0 | 1 | 1 | 4.726 |
-| `adam_circles` | Shared: autonomous-Adam circle continuations in beta1 under A_sym (Figs. 15, 17, S11 data) | 52 | 0 | 0 | 1 | 13.911 |
-| `adam_gallery` | Shared: autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan | 102 | 0 | 4 | 0 | 1.789 |
-| `circles_h10514` | Shared: A_sym circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 | 73 | 0 | 4 | 28 | 96.271 |
-| `cns_primary` | Shared: primary circle C_NS under A_sym at the PALC-record learning rates | 25 | 0 | 0 | 28 | 3.57 |
-| `tori_h10514` | Shared: attracting and saddle two-tori at h = 1.0514e-6 (A_sym Newton-Krylov recompute) | 41 | 0 | 0 | 11 | 55.002 |
-| `fig01_high_h_scaling` | Figure 1: normalized and physical orbit radii for large h | 27 | 0 | 3 | 1 | 0.751 |
-| `fig02_corner_continuation` | Figure 2: period-two branches continued from the asymptotic corners | 67 | 0 | 0 | 18 | 1.184 |
-| `fig03_master_bifurcation` | Figure 3: sequential bifurcation diagram and FTLE strip for A_sym | 26 | 0 | 0 | 1 | 15.469 |
-| `fig04_primary_circle_birth` | Figure 4: primary circle birth from the period-two orbit | 29 | 0 | 0 | 2 | 0.117 |
+| `adam_atlas` | Shared: autonomous-Adam (h, beta1) atlas (Figure 18 data) | 24 | 0 | 1 | 1 | 4.93 |
+| `adam_circles` | Shared: autonomous-Adam circle continuations in beta1 under A_sym (Figs. 15, 17, S11 data) | 52 | 0 | 0 | 1 | 14.068 |
+| `adam_gallery` | Shared: autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan | 102 | 0 | 4 | 0 | 1.798 |
+| `circles_h10514` | Shared: A_sym circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 | 73 | 0 | 4 | 28 | 94.222 |
+| `cns_primary` | Shared: primary circle C_NS under A_sym at the PALC-record learning rates | 25 | 0 | 0 | 28 | 3.544 |
+| `tori_h10514` | Shared: attracting and saddle two-tori at h = 1.0514e-6 (A_sym Newton-Krylov recompute) | 41 | 0 | 0 | 11 | 56.487 |
+| `fig01_high_h_scaling` | Figure 1: normalized and physical orbit radii for large h | 27 | 0 | 3 | 1 | 0.811 |
+| `fig02_corner_continuation` | Figure 2: period-two branches continued from the asymptotic corners | 67 | 0 | 0 | 18 | 1.2 |
+| `fig03_master_bifurcation` | Figure 3: sequential bifurcation diagram and FTLE strip for A_sym | 26 | 0 | 0 | 1 | 15.78 |
+| `fig04_primary_circle_birth` | Figure 4: primary circle birth from the period-two orbit | 29 | 0 | 0 | 2 | 0.104 |
 | `fig05_four_circles_h10514` | Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2) | 10 | 0 | 0 | 2 | 0.129 |
-| `fig06_attracting_saddle_tori` | Figure 6: attracting and saddle two-tori at h = 1.0514e-6 with a common section | 12 | 0 | 0 | 1 | 0.983 |
-| `fig07_saddle_torus_c0` | Figure 7: saddle torus and circle C0 at h = 1.0514e-6 with local sections | 8 | 0 | 0 | 2 | 0.753 |
-| `fig08_chaotic_attractor_h106` | Figure 8: irregular orbit at h = 1.06e-6 (X and W projections) | 13 | 0 | 0 | 1 | 0.278 |
-| `tab01_common_circles_h10514` | Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6 | 17 | 0 | 0 | 5 | 0.009 |
-| `txt_c0_secondary_normal_bracket` | Section 6.3 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6 | 39 | 0 | 0 | 6 | 11.573 |
-| `fig09_hessian_orientation_atlas` | Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 | 45 | 0 | 0 | 0 | 102.541 |
-| `fig10_h_beta_atlas` | Figure 10: (h, beta) atlas of RMSProp with A_sym | 41 | 0 | 0 | 0 | 5.185 |
-| `fig11_d2_coexistence` | Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit | 44 | 0 | 1 | 0 | 13.052 |
-| `fig12_d4_d5` | Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1 | 37 | 0 | 0 | 2 | 20.635 |
-| `fig13_fixed_learning_rate` | Figure 13: fixed-learning-rate trajectory and loss (h = 0.1) | 4 | 0 | 1 | 0 | 0.553 |
-| `fig14_loss_triggered_schedule` | Figure 14: loss-triggered learning-rate schedule | 4 | 0 | 1 | 0 | 0.345 |
-| `fig15_small_momentum_circles` | Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 (A_sym) | 16 | 0 | 0 | 0 | 0.086 |
-| `fig16_small_momentum_attractors` | Figure 16: small-momentum Adam orbit clouds at h = 1.92e-6 and their exponents | 29 | 0 | 3 | 6 | 0.443 |
-| `fig17_circle_continuation` | Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (A_sym) | 19 | 0 | 0 | 0 | 0.12 |
-| `fig18_h_beta1_atlas` | Figure 18: autonomous-Adam (h, beta1) atlas with portraits A-E | 26 | 0 | 1 | 0 | 0.491 |
-| `figS01_four_circle_projections` | Figure S1: six projections of the four circle pairs at h = 1.0514e-6 | 10 | 0 | 0 | 2 | 0.17 |
-| `figS02_six_coexisting_sets` | Figure S2: four circle pairs and two tori at h = 1.0514e-6 in six projections | 3 | 0 | 0 | 2 | 0.466 |
-| `figS03_q3_doubling_cascade` | Figure S3: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6 | 8 | 0 | 0 | 0 | 3.422 |
-| `figS04_high_h_clouds` | Figure S4: normalized orbit clouds at large h | 9 | 0 | 0 | 1 | 0.385 |
-| `figS05_epsilon_inside_atlas` | Figure S5: epsilon-inside sequential bifurcation diagram | 16 | 0 | 1 | 1 | 23.978 |
-| `figS06_strange_attractor_gallery` | Figure S6: gallery of chaotic orbit clouds with per-G FTLEs | 23 | 0 | 0 | 0 | 0.669 |
-| `figS07_adam_h1p92_node_gallery` | Figure S7: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.383 |
-| `figS08_adam_h1p92_high_gallery` | Figure S8: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9 | 17 | 0 | 0 | 0 | 0.277 |
-| `figS09_adam_h3p00_node_gallery` | Figure S9: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.314 |
-| `figS10_adam_h3p00_high_gallery` | Figure S10: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9 | 16 | 0 | 0 | 0 | 0.268 |
-| `figS11_adam_continued_circles` | Figure S11: X and M projections of two Adam circle continuations (A_sym) | 22 | 0 | 0 | 0 | 0.136 |
-| `figS12_adam_h1p05_attractors` | Figure S12: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73 | 29 | 0 | 1 | 0 | 0.63 |
-| `figS13_adam_h1p05_near_0p3` | Figure S13: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28 | 21 | 0 | 1 | 0 | 0.534 |
-| `figS14_adam_h1p05_ftle` | Figure S14: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1* | 8 | 0 | 0 | 0 | 0.067 |
-| `figS15_adam_h1p92_small_beta1` | Figure S15: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.05 | 10 | 0 | 0 | 0 | 0.21 |
+| `fig06_attracting_saddle_tori` | Figure 6: attracting and saddle two-tori at h = 1.0514e-6 with a common section | 12 | 0 | 0 | 1 | 0.974 |
+| `fig07_saddle_torus_c0` | Figure 7: saddle torus and circle C0 at h = 1.0514e-6 with local sections | 8 | 0 | 0 | 2 | 0.797 |
+| `fig08_chaotic_attractor_h106` | Figure 8: irregular orbit at h = 1.06e-6 (X and W projections) | 14 | 0 | 0 | 0 | 0.308 |
+| `tab01_common_circles_h10514` | Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6 | 17 | 0 | 0 | 5 | 0.01 |
+| `txt_c0_secondary_normal_bracket` | Section 6.3 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6 | 39 | 0 | 0 | 6 | 11.858 |
+| `fig09_hessian_orientation_atlas` | Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 | 45 | 0 | 0 | 0 | 94.062 |
+| `fig10_h_beta_atlas` | Figure 10: (h, beta) atlas of RMSProp with A_sym | 41 | 0 | 0 | 0 | 4.41 |
+| `fig11_d2_coexistence` | Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit | 44 | 0 | 1 | 0 | 10.237 |
+| `fig12_d4_d5` | Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1 | 37 | 0 | 0 | 2 | 19.837 |
+| `fig13_fixed_learning_rate` | Figure 13: fixed-learning-rate trajectory and loss (h = 0.1) | 4 | 0 | 1 | 0 | 0.565 |
+| `fig14_loss_triggered_schedule` | Figure 14: loss-triggered learning-rate schedule | 4 | 0 | 1 | 0 | 0.357 |
+| `fig15_small_momentum_circles` | Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 (A_sym) | 16 | 0 | 0 | 0 | 0.091 |
+| `fig16_small_momentum_attractors` | Figure 16: small-momentum Adam orbit clouds at h = 1.92e-6 and their exponents | 29 | 0 | 3 | 6 | 0.471 |
+| `fig17_circle_continuation` | Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (A_sym) | 19 | 0 | 0 | 0 | 0.131 |
+| `fig18_h_beta1_atlas` | Figure 18: autonomous-Adam (h, beta1) atlas with portraits A-E | 26 | 0 | 1 | 0 | 0.592 |
+| `figS01_four_circle_projections` | Figure S1: six projections of the four circle pairs at h = 1.0514e-6 | 10 | 0 | 0 | 2 | 0.182 |
+| `figS02_six_coexisting_sets` | Figure S2: four circle pairs and two tori at h = 1.0514e-6 in six projections | 3 | 0 | 0 | 2 | 0.484 |
+| `figS03_q3_doubling_cascade` | Figure S3: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6 | 8 | 0 | 0 | 0 | 3.455 |
+| `figS04_high_h_clouds` | Figure S4: normalized orbit clouds at large h | 9 | 0 | 0 | 1 | 0.412 |
+| `figS05_epsilon_inside_atlas` | Figure S5: epsilon-inside sequential bifurcation diagram | 16 | 0 | 1 | 1 | 23.977 |
+| `figS06_strange_attractor_gallery` | Figure S6: gallery of chaotic orbit clouds with per-G FTLEs | 23 | 0 | 0 | 0 | 0.721 |
+| `figS07_adam_h1p92_node_gallery` | Figure S7: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.385 |
+| `figS08_adam_h1p92_high_gallery` | Figure S8: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9 | 17 | 0 | 0 | 0 | 0.301 |
+| `figS09_adam_h3p00_node_gallery` | Figure S9: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.328 |
+| `figS10_adam_h3p00_high_gallery` | Figure S10: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9 | 16 | 0 | 0 | 0 | 0.285 |
+| `figS11_adam_continued_circles` | Figure S11: X and M projections of two Adam circle continuations (A_sym) | 22 | 0 | 0 | 0 | 0.144 |
+| `figS12_adam_h1p05_attractors` | Figure S12: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73 | 29 | 0 | 1 | 0 | 0.651 |
+| `figS13_adam_h1p05_near_0p3` | Figure S13: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28 | 21 | 0 | 1 | 0 | 0.545 |
+| `figS14_adam_h1p05_ftle` | Figure S14: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1* | 8 | 0 | 0 | 0 | 0.068 |
+| `figS15_adam_h1p92_small_beta1` | Figure S15: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.05 | 10 | 0 | 0 | 0 | 0.214 |
 
-Totals: 1066 pass, 0 fail, 22 warn, 122 info.
+Totals: 1067 pass, 0 fail, 22 warn, 121 info.
 
 Every receipt was produced by the current package sources.
 
@@ -56,31 +56,31 @@ Every receipt was produced by the current package sources.
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| start state | config | pass | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
-| burn / measure / tail (G steps) | config | pass | [12000, 8000, 128] | [12000, 8000, 128] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
+| start state | config | pass | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
+| burn / measure / tail (G steps) | config | pass | [12000, 8000, 128] | [12000, 8000, 128] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
 | thresholds (ftle, recurrence) | config | pass | [0.001, 1e-06] | [0.001, 1e-06] | main.tex eq. two-parameter-classification |
-| extra learning rates | config | pass | [1.92e-06, 3e-06] | [1.92e-06, 3e-06] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
+| extra learning rates | config | pass | [1.92e-06, 3e-06] | [1.92e-06, 3e-06] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
 | origin below 0.95 h*(beta1) | exact | pass | true | true | Bock-Weiss threshold (Figure 18 dashed curve); deterministic contraction |
 | no origin above 1.1 h*(beta1) | exact | pass | true | true | Bock-Weiss threshold (Figure 18 dashed curve) |
 | diverged cells (non-finite final state or tail) | exact | pass | 0 | 0 | kernel status (a diverged orbit keeps a finite exponent through the tangent reset) |
 | cells with a tangent reset | info | info | 0 | null |  |
-| grid (n_h, n_beta1) | config | pass | [195, 181] | [195, 181] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
-| count origin | statistical | pass | 6867 | 6867 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
-| count period two | statistical | pass | 1975 | 1975 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
-| count invariant circles / tori | statistical | pass | 7067 | 7074 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
-| count chaotic dynamics | statistical | pass | 19355 | 19348 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
-| count other samples | statistical | pass | 31 | 31 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
+| grid (n_h, n_beta1) | config | pass | [195, 181] | [195, 181] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401 |
+| count origin | statistical | pass | 6867 | 6867 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
+| count period two | statistical | pass | 1975 | 1975 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
+| count invariant circles / tori | statistical | pass | 7067 | 7074 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
+| count chaotic dynamics | statistical | pass | 19355 | 19348 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
+| count other samples | statistical | pass | 31 | 31 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
 | counts equal the FMA-free rebuild counts | bitwise | pass | [6867, 1975, 7067, 19355, 31] | [6867, 1975, 7067, 19355, 31] | unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free |
 | per-cell class agreement with legacy map | statistical | pass | 0.9827454313642159 | {"lower": 0.97, "upper": null} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin |
 | atlas bytes vs legacy A_sym_adam_atlas.bin | bitwise | warn | ceb0ea8c04e83fb98a5d4eebbfcc057e175c021bc48249a92084dcdf0... | 50a4d274cc82b6436f87879cd4735c007f0d4d84f97ffe8f2037e57e4... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin |
 | atlas bytes vs FMA-free rebuild of the legacy source | bitwise | pass | ceb0ea8c04e83fb98a5d4eebbfcc057e175c021bc48249a92084dcdf0... | ceb0ea8c04e83fb98a5d4eebbfcc057e175c021bc48249a92084dcdf0... | unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free |
 | legacy_clang atlas bytes vs legacy A_sym_adam_atlas.bin | bitwise | pass | 50a4d274cc82b6436f87879cd4735c007f0d4d84f97ffe8f2037e57e4... | 50a4d274cc82b6436f87879cd4735c007f0d4d84f97ffe8f2037e57e4... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin |
-| legacy_clang class counts equal the printed counts | exact | pass | [6867, 1975, 7074, 19348, 31] | [6867, 1975, 7074, 19348, 31] | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
-| legacy_clang exponent h=1.92e-06 beta1=0 vs printed | rounds_to | pass | 0.0015497174603052903 | 0.00155 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| legacy_clang class counts equal the printed counts | exact | pass | [6867, 1975, 7074, 19348, 31] | [6867, 1975, 7074, 19348, 31] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) (= receipt atlas_counts) |
+| legacy_clang exponent h=1.92e-06 beta1=0 vs printed | rounds_to | pass | 0.0015497174603052903 | 0.00155 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | legacy_clang exponent h=1.92e-06 beta1=0 vs legacy cell | exact | pass | 0.0015497174603052903 | 0.0015497174603052903 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin |
-| legacy_clang exponent h=1.92e-06 beta1=0.01 vs printed | rounds_to | pass | 0.003308780358393876 | 0.00331 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| legacy_clang exponent h=1.92e-06 beta1=0.01 vs printed | rounds_to | pass | 0.003308780358393876 | 0.00331 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | legacy_clang exponent h=1.92e-06 beta1=0.01 vs legacy cell | exact | pass | 0.003308780358393876 | 0.003308780358393876 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin |
-| legacy_clang exponent h=1.92e-06 beta1=0.02 vs printed | rounds_to | pass | 0.006367770670813785 | 0.00637 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| legacy_clang exponent h=1.92e-06 beta1=0.02 vs printed | rounds_to | pass | 0.006367770670813785 | 0.00637 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | legacy_clang exponent h=1.92e-06 beta1=0.02 vs legacy cell | exact | pass | 0.006367770670813785 | 0.006367770670813785 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin |
 
 ## `adam_circles`: Shared: autonomous-Adam circle continuations in beta1 under A_sym (Figs. 15, 17, S11 data)
@@ -134,21 +134,21 @@ Every receipt was produced by the current package sources.
 | beta1=0.02 Newton steps vs legacy | exact | pass | 2 | 2 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_circle_figure.json:small_momentum_corrections (Newton iterations and A_sym off-grid P defects of the beta1 = 0.01, 0.02 corrections) |
 | beta1=0.02 off-grid P defect vs legacy | tolerance | pass | 2.149066480328088e-10 | 2.149286859598476e-10 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_circle_figure.json:small_momentum_corrections (Newton iterations and A_sym off-grid P defects of the beta1 = 0.01, 0.02 corrections) |
 | small-momentum circles: h equals the legacy h | exact | pass | 7.808892030379195e-07 | 7.808892030379195e-07 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_small_momentum_circles.npz (K0 = legacy A_old node 0; K001, K002 corrected under A_sym from interpolated A_old nodes) |
-| Figure 15 caption h | rounds_to | pass | 7.808892030379195e-07 | 7.80889203e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
-| Figure 17 caption h | rounds_to | pass | 7.808892030379195e-07 | 7.8089e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
-| Figure S11 caption h (A_0011) | rounds_to | pass | 6.302610510821272e-07 | 6.3026e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
-| Figure S11 caption h (A_0055) | rounds_to | pass | 7.808892030379195e-07 | 7.8089e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
-| last computed node beta1 | rounds_to | pass | 0.21509401597820293 | 0.21509 | a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
+| Figure 15 caption h | rounds_to | pass | 7.808892030379195e-07 | 7.80889203e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
+| Figure 17 caption h | rounds_to | pass | 7.808892030379195e-07 | 7.8089e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
+| Figure S11 caption h (A_0011) | rounds_to | pass | 6.302610510821272e-07 | 6.3026e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
+| Figure S11 caption h (A_0055) | rounds_to | pass | 7.808892030379195e-07 | 7.8089e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
+| last computed node beta1 | rounds_to | pass | 0.21509401597820293 | 0.21509 | a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption) |
 | breakdown records | info | info | {"A_0055": "X amplitude of the last node fell below 1e-06... | null |  |
 
 ## `adam_gallery`: Shared: autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| gallery groups (h, beta1 lists) | config | pass | [[1.92e-06, [0.0, 0.01, 0.02, 0.025, 0.05, 0.1, 0.15, 0.2... | [[1.92e-06, [0.0, 0.01, 0.02, 0.025, 0.05, 0.1, 0.15, 0.2... | panel momenta of Figs. 16, 18 A-E and supplement captions S7-S10, S12, S13, S15 (the union is the legacy asym_adam_gallery.cpp groups); a_current_draft_paper/overleaf_ready/main.tex line 1850 (Figure 16 label) |
-| start state | config | pass | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | panel momenta of Figs. 16, 18 A-E and supplement captions S7-S10, S12, S13, S15 (the union is the legacy asym_adam_gallery.cpp groups); a_current_draft_paper/overleaf_ready/main.tex line 1850 (Figure 16 label) |
+| gallery groups (h, beta1 lists) | config | pass | [[1.92e-06, [0.0, 0.01, 0.02, 0.025, 0.05, 0.1, 0.15, 0.2... | [[1.92e-06, [0.0, 0.01, 0.02, 0.025, 0.05, 0.1, 0.15, 0.2... | panel momenta of Figs. 16, 18 A-E and supplement captions S7-S10, S12, S13, S15 (the union is the legacy asym_adam_gallery.cpp groups); a_current_draft_paper/overleaf_ready/main.tex line 1856 (Figure 16 label) |
+| start state | config | pass | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | [0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2] | panel momenta of Figs. 16, 18 A-E and supplement captions S7-S10, S12, S13, S15 (the union is the legacy asym_adam_gallery.cpp groups); a_current_draft_paper/overleaf_ready/main.tex line 1856 (Figure 16 label) |
 | FTLE scan beta1 grid (count, first, last) | config | pass | [81, 0.0, 0.8] | [81, 0.0, 0.8] | a_current_draft_paper/overleaf_ready/supplemetary.tex line 183 (Figure S14 label) |
-| burn / measure / kept / overrides (G steps) | config | pass | [100000, 240000, 50000, [[1.05e-06, 50000]]] | [100000, 240000, 50000, [[1.05e-06, 50000]]] | panel momenta of Figs. 16, 18 A-E and supplement captions S7-S10, S12, S13, S15 (the union is the legacy asym_adam_gallery.cpp groups); a_current_draft_paper/overleaf_ready/main.tex line 1850 (Figure 16 label) |
+| burn / measure / kept / overrides (G steps) | config | pass | [100000, 240000, 50000, [[1.05e-06, 50000]]] | [100000, 240000, 50000, [[1.05e-06, 50000]]] | panel momenta of Figs. 16, 18 A-E and supplement captions S7-S10, S12, S13, S15 (the union is the legacy asym_adam_gallery.cpp groups); a_current_draft_paper/overleaf_ready/main.tex line 1856 (Figure 16 label) |
 | FTLE scan burn / measure | config | pass | [30000, 20000] | [30000, 20000] | a_current_draft_paper/overleaf_ready/supplemetary.tex line 183 (Figure S14 label) |
 | FTLE < 0 for every scan beta1 > beta1* | exact | pass | true | true | origin stability above beta1* (Bock-Weiss threshold) |
 | scan grid equals the legacy grid | exact | pass | true | true | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_h105_ftle.bin |
@@ -481,12 +481,12 @@ Every receipt was produced by the current package sources.
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
+| reference lines drawn as in the published figure | config | pass | false | false | paper asset high-h/normalized_radius_scaling.pdf before 2026-09-30 = legacy RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py output (draws no reference lines) |
 | radius quantile | config | pass | 0.95 | 0.95 | a_current_draft_paper/overleaf_ready/main.tex lines 952-957 (caption of fig:high-h-scaling) |
 | thinning (every n-th G state) | config | pass | 5 | 5 | a_current_draft_paper/overleaf_ready/main.tex lines 952-957 (caption of fig:high-h-scaling) |
 | relative-range threshold h | config | pass | 0.0001 | 0.0001 | a_current_draft_paper/overleaf_ready/main.tex lines 952-957 (caption of fig:high-h-scaling) |
 | trajectory 1-beta = legacy kernel choice | config | pass | 0.020000000000000018 | 0.020000000000000018 | RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000) |
 | odd-parity 1-beta = legacy literal | config | pass | 0.02 | 0.02 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py (odd parity: .02 literal) |
-| reference lines drawn as in the published figure | config | pass | false | false | paper asset high-h/normalized_radius_scaling.pdf = legacy RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py output (draws no reference lines) |
 | caption statement on reference lines | info | info | reference lines indicate slopes one and two | null |  |
 | number of learning rates | config | pass | 47 | 47 | a_current_draft_paper/overleaf_ready/main.tex lines 952-957 (caption of fig:high-h-scaling) |
 | smallest h | config | pass | 1e-06 | 1e-06 | a_current_draft_paper/overleaf_ready/main.tex lines 952-957 (caption of fig:high-h-scaling) |
@@ -718,25 +718,25 @@ Every receipt was produced by the current package sources.
 | C0 section plane error | bound | pass | 1.1102230246251565e-16 | {"lower": null, "upper": 1e-12} | brentq xtol |
 | drawn C0 section point indices | info | info | [0] | null |  |
 | C0 section points (all filtered) | info | info | [[0.1890521206575854, -0.30803654034190664, -0.2737095014... | null |  |
-| section cut X1 | rounds_to | pass | 0.18905212065758537 | 0.18905212 | main.tex line 1584-1585 caption of fig:saddle-torus-c0: 'Each inset shows the section X1 = 0.18905212 in W1-W3. The torus section is a closed curve, whereas the circle gives two section points.' |
+| section cut X1 | rounds_to | pass | 0.18905212065758537 | 0.18905212 | main.tex line 1584-1585 caption of fig:saddle-torus-c0: 'Each inset shows the section X1 = 0.18905212 in W1-W3. The torus section is a closed curve. The displayed component of C_0 crosses the section at two points with X_2>-0.5; the inset shows the one nearest the torus section, and the other lies outside the inset.' (caption of 2026-09-30; D4 resolved) |
 | nearest C0 section point vs legacy | tolerance | pass | [0.1890521206575854, -0.30803654034190664, -0.27370950140... | [0.1890521206575726, -0.3080365403419096, -0.273709501407... | investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_saddle_torus_c0_figure.json:circle_section_point (A_sym C0, cut from the A_old attracting field) |
 
 ## `fig08_chaotic_attractor_h106`: Figure 8: irregular orbit at h = 1.06e-6 (X and W projections)
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| h | config | pass | 1.06e-06 | 1.06e-06 | a_current_draft_paper/overleaf_ready/main.tex lines 1593-1598 and Table line 1921 |
-| start (X, W) | config | pass | [0.3, 0.4, -0.3, 0.2, 0.2, 0.2] | [0.3, 0.4, -0.3, 0.2, 0.2, 0.2] | a_current_draft_paper/overleaf_ready/main.tex lines 1593-1598 and Table line 1921 |
+| h | config | pass | 1.06e-06 | 1.06e-06 | a_current_draft_paper/overleaf_ready/main.tex lines 1594-1601 and Table line 1927 (text of 2026-09-30; D1 resolved) |
+| start (X, W) | config | pass | [0.3, 0.4, -0.3, 0.2, 0.2, 0.2] | [0.3, 0.4, -0.3, 0.2, 0.2, 0.2] | a_current_draft_paper/overleaf_ready/main.tex lines 1594-1601 and Table line 1927 (text of 2026-09-30; D1 resolved) |
 | trajectory 1-beta = legacy kernel choice | config | pass | 0.020000000000000018 | 0.020000000000000018 | RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000) |
 | QR warm-up, measured returns, blocks = legacy kernel | config | pass | [2048, 10000, 5] | [2048, 10000, 5] | RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000) |
-| exponent window stated in the text (P returns) | info | info | 50000 | null |  |
-| first plotted P return | config | pass | 250000 | 250000 | a_current_draft_paper/overleaf_ready/main.tex lines 1602-1610 (caption of fig:chaotic-attractor-1.06) |
-| last plotted P return | config | pass | 300000 | 300000 | a_current_draft_paper/overleaf_ready/main.tex lines 1602-1610 (caption of fig:chaotic-attractor-1.06) |
+| exponent window stated in the text (P returns) = qr_measure | config | pass | 10000 | 10000 | a_current_draft_paper/overleaf_ready/main.tex lines 1594-1601 and Table line 1927 (text of 2026-09-30; D1 resolved) |
+| first plotted P return | config | pass | 250000 | 250000 | a_current_draft_paper/overleaf_ready/main.tex lines 1605-1613 (caption of fig:chaotic-attractor-1.06) |
+| last plotted P return | config | pass | 300000 | 300000 | a_current_draft_paper/overleaf_ready/main.tex lines 1605-1613 (caption of fig:chaotic-attractor-1.06) |
 | orbit states (content sha256) | bitwise | pass | 55eb1060893f3468f4e9a7cb06f5e07d32443e536cad17f8a69b6098d... | 55eb1060893f3468f4e9a7cb06f5e07d32443e536cad17f8a69b6098d... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_orbit.npz (content sha256) |
 | block rates per P (content sha256) | bitwise | pass | d9f99a426b85422e4b663d1660e14bb4fcfc273be9ed244c9fd45ce75... | d9f99a426b85422e4b663d1660e14bb4fcfc273be9ed244c9fd45ce75... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_orbit.npz (content sha256) |
 | terminal state (content sha256) | bitwise | pass | 788a3ffb4c47348bee0112dbcfb68f2895aa188e9115808a04bbaf900... | 788a3ffb4c47348bee0112dbcfb68f2895aa188e9115808a04bbaf900... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_orbit.npz (content sha256) |
 | P_return (content sha256) | bitwise | pass | 3cc092b4d811336ed7be9ff2707c05bb14bb305854775936e22482492... | 3cc092b4d811336ed7be9ff2707c05bb14bb305854775936e22482492... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_orbit.npz (content sha256) |
-| leading exponent per G | rounds_to | pass | 0.004389536781648077 | 4.39e-3 | a_current_draft_paper/overleaf_ready/main.tex lines 1593-1598 and Table line 1921 |
+| leading exponent per G | rounds_to | pass | 0.004389536781648077 | 4.39e-3 | a_current_draft_paper/overleaf_ready/main.tex lines 1594-1601 and Table line 1927 (text of 2026-09-30; D1 resolved) |
 | leading exponent per G vs legacy receipt | statistical | pass | 0.004389536781648077 | 0.004389536781648077 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_figure.json |
 | all block rates positive | statistical | pass | true | true | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_figure.json |
 
@@ -1031,8 +1031,8 @@ Every receipt was produced by the current package sources.
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| h | rounds_to | pass | 7.808892030379195e-07 | 7.80889203e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption) |
-| beta1 panels | config | pass | [0.0, 0.01, 0.02] | [0.0, 0.01, 0.02] | a_current_draft_paper/overleaf_ready/main.tex line 1843 (Figure 15 caption) |
+| h | rounds_to | pass | 7.808892030379195e-07 | 7.80889203e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption) |
+| beta1 panels | config | pass | [0.0, 0.01, 0.02] | [0.0, 0.01, 0.02] | a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption) |
 | beta1=0 on-grid invariance defect | bound | pass | 6.661338147750939e-16 | {"lower": null, "upper": 2e-11} | continue_adam_circles.py TOL |
 | beta1=0 off-grid P defect | bound | pass | 6.337790847688041e-10 | {"lower": null, "upper": 1e-08} | plot_asym_adam_circles.py assertion |
 | beta1=0 geometry vs legacy | tolerance | pass | [0.24124592725128768, -0.40008822284960116, -0.3107969567... | [0.24124592725128324, -0.4000882228496004, -0.31079695677... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_small_momentum_circles.npz (K0 = legacy A_old node 0; K001, K002 corrected under A_sym from interpolated A_old nodes) |
@@ -1065,37 +1065,37 @@ Every receipt was produced by the current package sources.
 | companion h=1.92e-06 beta1=0 legacy_clang orbit (content sha256) | bitwise | pass | 8d267f5c573c2015d0a56df523121be0ff44da4af03a698b5e1ca9eb8... | 8d267f5c573c2015d0a56df523121be0ff44da4af03a698b5e1ca9eb8... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | companion h=1.92e-06 beta1=0.01 legacy_clang orbit (content sha256) | bitwise | pass | 95104fa939f3df6fd83c4f207ef70eee2e8044b9a17b33c484b899335... | 95104fa939f3df6fd83c4f207ef70eee2e8044b9a17b33c484b899335... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | companion h=1.92e-06 beta1=0.02 legacy_clang orbit (content sha256) | bitwise | pass | e2bee132d684884dde058c50b5906a44c82e4377d3dfda0ac9938d09e... | e2bee132d684884dde058c50b5906a44c82e4377d3dfda0ac9938d09e... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
-| exponent window (burn, window) equals the atlas window | config | pass | [12000, 8000] | [12000, 8000] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before) |
+| exponent window (burn, window) equals the atlas window | config | pass | [12000, 8000] | [12000, 8000] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before) |
 | beta1=0: window 0 equals the atlas exponent | exact | pass | true | true | same computation (atlas burn and window, FMA-free) |
-| beta1=0: atlas exponent rounds to printed | rounds_to | warn | 0.001023406190474413 | 0.00155 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| beta1=0: atlas exponent rounds to printed | rounds_to | warn | 0.001023406190474413 | 0.00155 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | beta1=0: atlas exponent equals the FMA-free rebuild | bitwise | pass | 0.001023406190474413 | 0.001023406190474413 | unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free |
 | beta1=0: printed exponent distance from the window mean (window std) | info | info | 0.6545092665982394 | null |  |
 | beta1=0: atlas exponent distance from the window mean (window std) | info | info | 1.0102252274186572 | null |  |
 | beta1=0: window mean - 3 s.e. above the chaos threshold | statistical | pass | 0.001963779154458512 | {"lower": 0.001, "upper": null} | main.tex eq. two-parameter-classification |
 | beta1=0.01: window 0 equals the atlas exponent | exact | pass | true | true | same computation (atlas burn and window, FMA-free) |
-| beta1=0.01: atlas exponent rounds to printed | rounds_to | warn | 0.004705480901671789 | 0.00331 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| beta1=0.01: atlas exponent rounds to printed | rounds_to | warn | 0.004705480901671789 | 0.00331 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | beta1=0.01: atlas exponent equals the FMA-free rebuild | bitwise | pass | 0.004705480901671789 | 0.004705480901671789 | unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free |
 | beta1=0.01: printed exponent distance from the window mean (window std) | info | info | 2.0817157335648537 | null |  |
 | beta1=0.01: atlas exponent distance from the window mean (window std) | info | info | 0.9382203793126862 | null |  |
 | beta1=0.01: window mean - 3 s.e. above the chaos threshold | statistical | pass | 0.005392814942724544 | {"lower": 0.001, "upper": null} | main.tex eq. two-parameter-classification |
 | beta1=0.02: window 0 equals the atlas exponent | exact | pass | true | true | same computation (atlas burn and window, FMA-free) |
-| beta1=0.02: atlas exponent rounds to printed | rounds_to | warn | 0.004534151474867235 | 0.00637 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| beta1=0.02: atlas exponent rounds to printed | rounds_to | warn | 0.004534151474867235 | 0.00637 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | beta1=0.02: atlas exponent equals the FMA-free rebuild | bitwise | pass | 0.004534151474867235 | 0.004534151474867235 | unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free |
 | beta1=0.02: printed exponent distance from the window mean (window std) | info | info | 0.06041128159904191 | null |  |
 | beta1=0.02: atlas exponent distance from the window mean (window std) | info | info | 1.4065174808098078 | null |  |
 | beta1=0.02: window mean - 3 s.e. above the chaos threshold | statistical | pass | 0.0058250865865925525 | {"lower": 0.001, "upper": null} | main.tex eq. two-parameter-classification |
-| companion beta1=0: legacy_clang atlas exponent rounds to printed | rounds_to | pass | 0.0015497174603052903 | 0.00155 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| companion beta1=0: legacy_clang atlas exponent rounds to printed | rounds_to | pass | 0.0015497174603052903 | 0.00155 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | companion beta1=0: legacy_clang atlas exponent equals the legacy atlas row | exact | pass | 0.0015497174603052903 | 0.0015497174603052903 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin rows h = 1.92e-6 |
-| companion beta1=0.01: legacy_clang atlas exponent rounds to printed | rounds_to | pass | 0.003308780358393876 | 0.00331 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| companion beta1=0.01: legacy_clang atlas exponent rounds to printed | rounds_to | pass | 0.003308780358393876 | 0.00331 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | companion beta1=0.01: legacy_clang atlas exponent equals the legacy atlas row | exact | pass | 0.003308780358393876 | 0.003308780358393876 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin rows h = 1.92e-6 |
-| companion beta1=0.02: legacy_clang atlas exponent rounds to printed | rounds_to | pass | 0.006367770670813785 | 0.00637 | a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16) |
+| companion beta1=0.02: legacy_clang atlas exponent rounds to printed | rounds_to | pass | 0.006367770670813785 | 0.00637 | a_current_draft_paper/overleaf_ready/main.tex line 1844 (Section 8, exponents of Figure 16) |
 | companion beta1=0.02: legacy_clang atlas exponent equals the legacy atlas row | exact | pass | 0.006367770670813785 | 0.006367770670813785 | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin rows h = 1.92e-6 |
 
 ## `fig17_circle_continuation`: Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (A_sym)
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| h | rounds_to | pass | 7.808892030379195e-07 | 7.8089e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text) |
+| h | rounds_to | pass | 7.808892030379195e-07 | 7.8089e-7 | a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text) |
 | coloured node indices | config | pass | [0, 4, 8, 11, 13] | [0, 4, 8, 11, 13] | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py plot_continuation (chosen = [0,4,8,11,13]) |
 | spatial rms amplitude decreases along the branch | exact | pass | true | true | main.tex Section 8 text ('decreasing circle radius') |
 | last node X amplitude (max_i ptp X_i) below the collapse threshold | bound | pass | 2.8997011736198175e-09 | {"lower": null, "upper": 1e-06} | continue_adam_circles.py stop rule (amplitude_X < 1e-6) |
@@ -1112,24 +1112,24 @@ Every receipt was produced by the current package sources.
 | node 14 on-grid invariance defect | bound | pass | 2.2516988273935112e-12 | {"lower": null, "upper": 2e-11} | continue_adam_circles.py TOL |
 | node 14 off-grid P defect | bound | pass | 2.2541413180476866e-12 | {"lower": null, "upper": 1e-08} | plot_asym_adam_circles.py assertion |
 | node count | exact | pass | 15 | 15 | RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation.{npz,csv} and adam_circle_continuation_summary.json (legacy A_old-seeded branch, A_old map; rechecked under A_sym in A_sym_adam_circle_figure.json) |
-| last computed node beta1 | rounds_to | pass | 0.21509401597820293 | 0.21509 | a_current_draft_paper/overleaf_ready/main.tex line 1858 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1853 (Section 8 text) |
+| last computed node beta1 | rounds_to | pass | 0.21509401597820293 | 0.21509 | a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text) |
 | plotted node beta1 vs legacy | tolerance | pass | [0.0, 0.04263854068149673, 0.11503299272749207, 0.1686968... | [0.0, 0.042638540681496924, 0.11503299272749244, 0.168696... | RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation.{npz,csv} and adam_circle_continuation_summary.json (legacy A_old-seeded branch, A_old map; rechecked under A_sym in A_sym_adam_circle_figure.json) |
 
 ## `fig18_h_beta1_atlas`: Figure 18: autonomous-Adam (h, beta1) atlas with portraits A-E
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| portraits A-E | config | pass | [["A", 1.05e-06, 0.0], ["B", 1.92e-06, 0.0], ["C", 1.92e-... | [["A", 1.05e-06, 0.0], ["B", 1.92e-06, 0.0], ["C", 1.92e-... | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before) |
+| portraits A-E | config | pass | [["A", 1.05e-06, 0.0], ["B", 1.92e-06, 0.0], ["C", 1.92e-... | [["A", 1.05e-06, 0.0], ["B", 1.92e-06, 0.0], ["C", 1.92e-... | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before) |
 | threshold lambda_max vs A_sym | tolerance | pass | 1.18 | 1.1799999999999997 | inputs/frozen/model/exact_model.json |
-| threshold 2 eps | config | pass | 2e-07 | 2e-07 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before) |
-| grid (n_h, n_beta1, beta1 max) | config | pass | [195, 181, 0.9] | [195, 181, 0.9] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before) |
-| h range of the uniform grid | config | pass | [1e-07, 3.2e-06] | [1e-07, 3.2e-06] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before) |
-| extra learning rates | config | pass | [1.92e-06, 3e-06] | [1.92e-06, 3e-06] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before) |
-| count origin | statistical | pass | 6867 | 6867 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) |
-| count period two | statistical | pass | 1975 | 1975 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) |
-| count invariant circles / tori | statistical | pass | 7067 | 7074 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) |
-| count chaotic dynamics | statistical | pass | 19355 | 19348 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) |
-| count other samples | statistical | pass | 31 | 31 | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) |
+| threshold 2 eps | config | pass | 2e-07 | 2e-07 | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before) |
+| grid (n_h, n_beta1, beta1 max) | config | pass | [195, 181, 0.9] | [195, 181, 0.9] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before) |
+| h range of the uniform grid | config | pass | [1e-07, 3.2e-06] | [1e-07, 3.2e-06] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before) |
+| extra learning rates | config | pass | [1.92e-06, 3e-06] | [1.92e-06, 3e-06] | a_current_draft_paper/overleaf_ready/main.tex line 1874 (Figure 18 label; caption on the line before) |
+| count origin | statistical | pass | 6867 | 6867 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) |
+| count period two | statistical | pass | 1975 | 1975 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) |
+| count invariant circles / tori | statistical | pass | 7067 | 7074 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) |
+| count chaotic dynamics | statistical | pass | 19355 | 19348 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) |
+| count other samples | statistical | pass | 31 | 31 | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) |
 | counts equal the FMA-free rebuild counts | bitwise | pass | [6867, 1975, 7067, 19355, 31] | [6867, 1975, 7067, 19355, 31] | unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free |
 | portrait h=1.05e-06 beta1=0 cloud statistics | statistical | pass | 0.0014637851061161224 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | portrait h=1.05e-06 beta1=0 cloud occupancy ratio | statistical | warn | 1.7547797173732336 | {"lower": 0.7518796992481203, "upper": 1.33} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
@@ -1140,7 +1140,7 @@ Every receipt was produced by the current package sources.
 | portrait h=3e-06 beta1=0.3 cloud statistics | statistical | pass | 0.00022752627261776485 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | portrait h=3e-06 beta1=0.3 cloud occupancy ratio | statistical | pass | 1.0157661810805827 | {"lower": 0.7518796992481203, "upper": 1.33} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | portrait h=3e-06 beta1=0.9 cloud statistics | statistical | pass | 0.0 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
-| companion legacy_clang class counts equal the printed counts | exact | pass | [6867, 1975, 7074, 19348, 31] | [6867, 1975, 7074, 19348, 31] | a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) |
+| companion legacy_clang class counts equal the printed counts | exact | pass | [6867, 1975, 7074, 19348, 31] | [6867, 1975, 7074, 19348, 31] | a_current_draft_paper/overleaf_ready/main.tex line 1868 (Section 8, counts before Figure 18) |
 | companion portrait h=1.05e-06 beta1=0 legacy_clang orbit (content sha256) | bitwise | pass | 59571bcbbb19e2947cf5a08c4916cb95400891e856cb0d693f29ba034... | 59571bcbbb19e2947cf5a08c4916cb95400891e856cb0d693f29ba034... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | companion portrait h=1.92e-06 beta1=0 legacy_clang orbit (content sha256) | bitwise | pass | 8d267f5c573c2015d0a56df523121be0ff44da4af03a698b5e1ca9eb8... | 8d267f5c573c2015d0a56df523121be0ff44da4af03a698b5e1ca9eb8... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | companion portrait h=1.92e-06 beta1=0.02 legacy_clang orbit (content sha256) | bitwise | pass | e2bee132d684884dde058c50b5906a44c82e4377d3dfda0ac9938d09e... | e2bee132d684884dde058c50b5906a44c82e4377d3dfda0ac9938d09e... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
@@ -1257,10 +1257,10 @@ Every receipt was produced by the current package sources.
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| h | config | pass | 1.92e-06 | 1.92e-06 | supplement caption fig:dam_fixed_h1p92_beta1_node_gallery |
-| beta1 panels | config | pass | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | supplement caption fig:dam_fixed_h1p92_beta1_node_gallery |
-| plotted stride | config | pass | 4 | 4 | supplement caption fig:dam_fixed_h1p92_beta1_node_gallery |
-| upstream burn / measure / kept (G steps) | config | pass | [100000, [240000], 50000] | [100000, [240000], 50000] | supplement caption fig:dam_fixed_h1p92_beta1_node_gallery |
+| h | config | pass | 1.92e-06 | 1.92e-06 | supplement caption fig:adam_fixed_h1p92_beta1_node_gallery |
+| beta1 panels | config | pass | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | supplement caption fig:adam_fixed_h1p92_beta1_node_gallery |
+| plotted stride | config | pass | 4 | 4 | supplement caption fig:adam_fixed_h1p92_beta1_node_gallery |
+| upstream burn / measure / kept (G steps) | config | pass | [100000, [240000], 50000] | [100000, [240000], 50000] | supplement caption fig:adam_fixed_h1p92_beta1_node_gallery |
 | h=1.92e-06 beta1=0 cloud statistics | statistical | pass | 0.0004934826804974082 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | h=1.92e-06 beta1=0 cloud occupancy ratio | statistical | pass | 0.8456670409308972 | {"lower": 0.7518796992481203, "upper": 1.33} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | h=1.92e-06 beta1=0.01 cloud statistics | statistical | pass | 7.27950357334706e-05 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
@@ -1306,10 +1306,10 @@ Every receipt was produced by the current package sources.
 
 | Check | Mode | Status | Value | Reference | Source |
 |---|---|---|---|---|---|
-| h | config | pass | 3e-06 | 3e-06 | supplement caption fig:dam_fixed_h3p00_beta1_node_gallery |
-| beta1 panels | config | pass | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | supplement caption fig:dam_fixed_h3p00_beta1_node_gallery |
-| plotted stride | config | pass | 4 | 4 | supplement caption fig:dam_fixed_h3p00_beta1_node_gallery |
-| upstream burn / measure / kept (G steps) | config | pass | [100000, [240000], 50000] | [100000, [240000], 50000] | supplement caption fig:dam_fixed_h3p00_beta1_node_gallery |
+| h | config | pass | 3e-06 | 3e-06 | supplement caption fig:adam_fixed_h3p00_beta1_node_gallery |
+| beta1 panels | config | pass | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | [0.0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3] | supplement caption fig:adam_fixed_h3p00_beta1_node_gallery |
+| plotted stride | config | pass | 4 | 4 | supplement caption fig:adam_fixed_h3p00_beta1_node_gallery |
+| upstream burn / measure / kept (G steps) | config | pass | [100000, [240000], 50000] | [100000, [240000], 50000] | supplement caption fig:adam_fixed_h3p00_beta1_node_gallery |
 | h=3e-06 beta1=0 cloud statistics | statistical | pass | 0.00021841435673462882 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | h=3e-06 beta1=0 cloud occupancy ratio | statistical | pass | 1.0266992873098606 | {"lower": 0.7518796992481203, "upper": 1.33} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |
 | h=3e-06 beta1=0.01 cloud statistics | statistical | pass | 6.248598835167554e-14 | {"lower": null, "upper": 0.02} | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array |

@@ -19,20 +19,20 @@
 | Output | `figures/chaotic_attractor_x_w_h106.pdf` |
 | Runtime | under 1 s. Quick mode (`quick_last_return = 30,000`, `quick_window = 10,001`) takes 0.2 s. |
 
-## Verification (latest full run: 13 pass, 0 warn, 1 info)
+## Verification (latest full run: 14 pass, 0 warn, 0 info)
 
 | Check | Mode | Reference |
 |---|---|---|
 | `h`, start | config | text |
 | trajectory 1-beta `1.0-0.98`; QR warm-up/measure/blocks `(2048, 10000, 5)` | config | legacy `kernel.cpp` (source text checked by the builder); see D1 below |
-| window stated in the text (50,000) | info | D1 |
+| window stated in the text (10,000 since 2026-09-30) equals `qr_measure` | config | text; D1 |
 | plotted returns 250,000 to 300,000 | config | caption |
 | `states`, `rates_per_P`, `terminal_state`, `P_return` | bitwise | content SHA-256 of legacy `A_sym_h106_chaotic_orbit.npz` |
 | exponent `4.39e-3` per G | rounds_to | Section 6.4 and table |
 | exponent versus the legacy receipt, relative band 0.3 | statistical | plausibility band for a finite-time chaotic exponent |
 | all five block rates positive | statistical | legacy assertion |
 
-**D1 (`docs/ISSUES_FOUND.md`).** The text says the exponent is taken "over the final 50,000 P returns". The legacy kernel, and this port, average over the final 10,000 P returns; the 50,000 returns are the plotted window. This is a matter of paper wording, not a computation difference.
+**D1 (`docs/ISSUES_FOUND.md`), resolved in the manuscript on 2026-09-30.** The text said the exponent is taken "over the final 50,000 P returns". The legacy kernel, and this port, average over the final 10,000 P returns; the 50,000 returns are the plotted window. The manuscript now states the 10,000-return average and the 50,001-return plotted window. This was a matter of paper wording, not a computation difference.
 
 A test (`tests/test_sweeps.py`) checks `sample_returns` against the kernel for stride 1 and stride 3.
 
