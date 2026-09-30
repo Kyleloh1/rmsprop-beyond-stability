@@ -1,0 +1,93 @@
+{
+  "_comment": "Written by inputs/reference_builders/build_reference_values_adam.py; the workflow never reads the legacy project.",
+  "printed_counts": {
+    "0": 6867,
+    "1": 1975,
+    "2": 7074,
+    "3": 19348,
+    "4": 31
+  },
+  "printed_counts_source": "a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18) (= receipt atlas_counts)",
+  "legacy_sha256": "50a4d274cc82b6436f87879cd4735c007f0d4d84f97ffe8f2037e57e456c3ec9",
+  "legacy_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_atlas.bin",
+  "fma_free_sha256": "ceb0ea8c04e83fb98a5d4eebbfcc057e175c021bc48249a92084dcdf001b6cd9",
+  "fma_free_source": "unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free",
+  "fma_free_counts": {
+    "0": 6867,
+    "1": 1975,
+    "2": 7067,
+    "3": 19355,
+    "4": 31
+  },
+  "legacy_kind_int8_sha256": "18668d5350608f881263a3b015549260556d6cc9de52cea7c2ca2f307e016424",
+  "legacy_kind_zlib_base64": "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",
+  "legacy_kind_note": "column 'kind' of the legacy A_sym_adam_atlas.bin (legacy row order: outer beta1, inner h), as int8, zlib-compressed and base64-encoded",
+  "fma_sensitivity": "legacy (FMA) vs FMA-free rebuild: 609 of 35,295 cells change class, all between class 2 (circles/tori) and class 3 (chaotic) (2->3: 308, 3->2: 301); classes 0, 1, 4 are unchanged; net count change 7",
+  "legacy_fig16_cells": {
+    "0": {
+      "ftle": 0.0015497174603052903,
+      "e1": 1.0474526380480114,
+      "e2": 0.09150593386813174,
+      "kind": 3
+    },
+    "0.01": {
+      "ftle": 0.003308780358393876,
+      "e1": 1.073876551279975,
+      "e2": 0.10222754530578941,
+      "kind": 3
+    },
+    "0.02": {
+      "ftle": 0.006367770670813785,
+      "e1": 0.7644865066251896,
+      "e2": 0.08289208193953825,
+      "kind": 3
+    }
+  },
+  "printed_fig16_ftle": [
+    "0.00155",
+    "0.00331",
+    "0.00637"
+  ],
+  "printed_fig16_ftle_source": "a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16)",
+  "caption": {
+    "start": [
+      0.3,
+      0.4,
+      -0.3,
+      0.0,
+      0.0,
+      0.0,
+      0.2,
+      0.2,
+      0.2
+    ],
+    "burn": 12000,
+    "measure": 8000,
+    "tail": 128,
+    "ftle_threshold": 0.001,
+    "recurrence_threshold": 1e-06,
+    "h_extra": [
+      1.92e-06,
+      3e-06
+    ],
+    "grid": [
+      195,
+      181
+    ],
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before); thresholds a_current_draft_paper/overleaf_ready/main.tex line 1401"
+  },
+  "count_bands": {
+    "relative": 0.01,
+    "minimum_cells": 3,
+    "source": "statistical band per class: max(1% of the printed count, 3 cells). Calibration: the FMA-free rebuild of the legacy source changes the class-2/3 counts by 7 cells (0.1%) and classes 0, 1, 4 by 0 (see fma_sensitivity in shared/adam_atlas); the band is ten times the observed rounding sensitivity"
+  },
+  "fig16_cells": {
+    "h": 1.92e-06,
+    "beta1": [
+      0.0,
+      0.01,
+      0.02
+    ],
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1838 (Section 8, exponents of Figure 16)"
+  }
+}

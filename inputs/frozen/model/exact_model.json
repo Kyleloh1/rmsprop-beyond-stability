@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "definition": "A_sym=(A_old+A_old.T)/2 in exact rational arithmetic",
+  "A": [
+    [
+      "3432375254797309/4503599627370496",
+      "-13893213032827795/144115188075855872",
+      "6381001521531991/72057594037927936"
+    ],
+    [
+      "-13893213032827795/144115188075855872",
+      "5040021544193435/4503599627370496",
+      "1512072258457961/9007199254740992"
+    ],
+    [
+      "6381001521531991/72057594037927936",
+      "1512072258457961/9007199254740992",
+      "2696530276888085/4503599627370496"
+    ]
+  ],
+  "common_denominator": "144115188075855872",
+  "integer_numerator": [
+    [
+      109836008153513888,
+      -13893213032827795,
+      12762003043063982
+    ],
+    [
+      -13893213032827795,
+      161280689414189920,
+      24193156135327376
+    ],
+    [
+      12762003043063982,
+      24193156135327376,
+      86288968860418720
+    ]
+  ],
+  "beta": "2206763817411543/2251799813685248",
+  "epsilon": "944473296573929/9444732965739290427392",
+  "tracks": {
+    "homoclinic_q3A": {
+      "h": "2319862534709713/1180591620717411303424",
+      "epsilon_over_h": "944473296573929/18558900277677704"
+    },
+    "heteroclinic_C2_CNS": {
+      "h": "631616517083815/590295810358705651712",
+      "epsilon_over_h": "944473296573929/10105864273341040"
+    }
+  },
+  "original_constants": "/Users/stephenloh/Downloads/RMSProp-symbolic-chaos-advisor-transfer/RMSProp-CAP-worker/repository/validation/gateA/constants.txt",
+  "original_sha256": "0b86d232f0d6c22d1927ec67c247bf73866e0e94c655ec3c5a90046827d45b5e",
+  "map": "g=A_sym X; S=sqrt(beta W^2+(1-beta)g^2); F=(X-g/(S+epsilon/h),S); P=F^2",
+  "original_coordinates": "x=h X; v=h^2 W^2; objective f(x)=x.T A_sym x/2",
+  "qualification": "Exact mathematical specification; not a chaos certificate."
+}

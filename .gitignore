@@ -1,0 +1,18 @@
+# Environment
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+.pytest_cache/
+
+# numba on-disk cache
+**/__numba_cache__/
+*.nbi
+*.nbc
+
+# Generated outputs (regenerate with `python reproduce.py all`)
+outputs/
+
+# OS / editor
+.DS_Store
+*.swp

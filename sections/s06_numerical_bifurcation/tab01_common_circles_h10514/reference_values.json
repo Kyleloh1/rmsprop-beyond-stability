@@ -1,0 +1,24 @@
+{
+ "_comment": "Table 1 as printed in main.tex, written by inputs/reference_builders/build_reference_values_circles.py.",
+ "label": "tab:asym-common-circles",
+ "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1529-1532 (Table 1, tab:asym-common-circles, Section 6.2); investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 24",
+ "printed_rows": {
+  "C_NS": "$C_{\\mathrm{NS}}$ & $0.03369894$ & $+6.086\\times10^{-2}$\\\\",
+  "C0": "$C_0$ & $-0.01226718$ & $-1.224\\times10^{-6}$\\\\",
+  "C1": "$C_1$ & $0.00244958$ & $-2.698\\times10^{-5}$\\\\",
+  "C2": "$C_2$ & $0.00275643$ & $-4.071\\times10^{-4}$\\\\"
+ },
+ "rho_P": {
+  "C_NS": "0.03369894",
+  "C0": "-0.01226718",
+  "C1": "0.00244958",
+  "C2": "0.00275643"
+ },
+ "leading_normal_rate": {
+  "C_NS": "+6.086e-2",
+  "C0": "-1.224e-6",
+  "C1": "-2.698e-5",
+  "C2": "-4.071e-4"
+ },
+ "leading_rate_definition": "table_leading_rate of shared/circles_h10514 normal_rates.json: the first weighted-Birkhoff QR rate at horizon 131072 P returns, phase 0, frame seed 2, spline grid 16384 (the trial of the legacy heredoc for C_NS and of classify_h10514_three_circle_normals.py for C0-C2)"
+}

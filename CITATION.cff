@@ -1,0 +1,9 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite the accompanying paper."
+title: "Supplementary code: numerical bifurcation analysis of RMSProp on quadratic objectives"
+type: software
+authors:
+  - family-names: Loh
+    given-names: Kyle
+version: 1.0.0
+date-released: 2026-09-29

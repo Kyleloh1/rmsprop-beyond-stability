@@ -1,0 +1,215 @@
+{
+  "_comment": "Written by inputs/reference_builders/build_reference_values_adam.py.",
+  "caption": {
+    "h": 1.05e-06,
+    "beta1s": [
+      0.0,
+      0.02,
+      0.1,
+      0.3,
+      0.5,
+      0.65,
+      0.7,
+      0.72,
+      0.73
+    ],
+    "stride": 4,
+    "burn": 100000,
+    "measure": 50000,
+    "kept": 50000,
+    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex line 169 (Figure S12 label; caption on the line before)"
+  },
+  "panels_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array",
+  "occupancy_note": "occupancy = cells of a 200 x 200 grid over the legacy cloud's bounding box (box) occupied by the 50,000 stored legacy states (diagnostics.clouds.cloud_occupancy)",
+  "panels": [
+    {
+      "h": 1.05e-06,
+      "beta1": 0.0,
+      "measure": 50000,
+      "mean_x1": 4.007240712934104e-06,
+      "mean_x2": 2.103563195934568e-06,
+      "std_x1": 0.37949141881528453,
+      "std_x2": 0.4260573896604773,
+      "box": [
+        [
+          -0.8704296356034741,
+          -0.7534305546823225
+        ],
+        [
+          0.8707732492862721,
+          0.75396367023659
+        ]
+      ],
+      "occupancy": 3609,
+      "content_sha256": "59571bcbbb19e2947cf5a08c4916cb95400891e856cb0d693f29ba03463c402f"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.02,
+      "measure": 50000,
+      "mean_x1": -9.428310317094266e-06,
+      "mean_x2": 6.975657866761146e-06,
+      "std_x1": 0.35946751053452075,
+      "std_x2": 0.4062520213094682,
+      "box": [
+        [
+          -1.2743630909357473,
+          -1.2497501832988014
+        ],
+        [
+          1.2712431509571378,
+          1.218911487556366
+        ]
+      ],
+      "occupancy": 8709,
+      "content_sha256": "0101cf26832533e842d7f05d7b233dcdcceebfdaa15a165022087d55893ae7e8"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.1,
+      "measure": 50000,
+      "mean_x1": -2.4182245943211374e-08,
+      "mean_x2": -3.6821891570248956e-08,
+      "std_x1": 0.2882354855846367,
+      "std_x2": 0.33594096172269705,
+      "box": [
+        [
+          -0.742691070210018,
+          -0.46292070926635465
+        ],
+        [
+          0.7426912275115606,
+          0.4629206726562909
+        ]
+      ],
+      "occupancy": 564,
+      "content_sha256": "0388216d82bbf8355bda76b274623cd5b3eae7de74f869d551b216f90875adf9"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.3,
+      "measure": 50000,
+      "mean_x1": 5.7966907526276485e-08,
+      "mean_x2": 2.5936869174415486e-07,
+      "std_x1": 0.15171927971165816,
+      "std_x2": 0.1948160522275902,
+      "box": [
+        [
+          -0.6981790733213754,
+          -0.9106276833580956
+        ],
+        [
+          0.7208551347799432,
+          0.9625181994801482
+        ]
+      ],
+      "occupancy": 8008,
+      "content_sha256": "c3afad4acce0b18148a30737f70769085bb4ee1a63c8dd19747ea23bbe8dd672"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.5,
+      "measure": 50000,
+      "mean_x1": -6.020368272824507e-10,
+      "mean_x2": 2.2485654375620665e-09,
+      "std_x1": 0.05609806000045308,
+      "std_x2": 0.09352430120018397,
+      "box": [
+        [
+          -0.2392214678797894,
+          -0.3956544245715865
+        ],
+        [
+          0.23922146877691045,
+          0.39565444122766685
+        ]
+      ],
+      "occupancy": 927,
+      "content_sha256": "45c65ba8469c8a1b9dc06c8a04faf57e298ed4327bf791dd97ff163134507563"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.65,
+      "measure": 50000,
+      "mean_x1": -1.3389709601300602e-08,
+      "mean_x2": 4.1558844373912284e-08,
+      "std_x1": 0.009133480471317101,
+      "std_x2": 0.028444865145108494,
+      "box": [
+        [
+          -0.04640975003758223,
+          -0.14141062932216933
+        ],
+        [
+          0.047102096932605225,
+          0.137453978880965
+        ]
+      ],
+      "occupancy": 2132,
+      "content_sha256": "a4b44ceb66c2cd7546ad56132c18c34a315627f9f1e2f71773c72d2aa49a16a7"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.7,
+      "measure": 50000,
+      "mean_x1": 1.7485978045598702e-09,
+      "mean_x2": -8.77242232307555e-09,
+      "std_x1": 0.0017278695995425128,
+      "std_x2": 0.008193029609357172,
+      "box": [
+        [
+          -0.005409556491271245,
+          -0.025337001977054914
+        ],
+        [
+          0.005409556890724214,
+          0.025337008234260057
+        ]
+      ],
+      "occupancy": 748,
+      "content_sha256": "1368a0554d8cb48b1d846099cc137f1092f0744ab1ff61f40ad42cecb7b76288"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.72,
+      "measure": 50000,
+      "mean_x1": -6.776263578034403e-21,
+      "mean_x2": 0.0,
+      "std_x1": 0.00013100801327703724,
+      "std_x2": 0.0007360537008562037,
+      "box": [
+        [
+          -0.00013100801327700482,
+          -0.0007360537008559691
+        ],
+        [
+          0.00013100801327700482,
+          0.0007360537008559691
+        ]
+      ],
+      "occupancy": 2,
+      "content_sha256": "aa913675ffcc6a4ee2ae84fb1dabf0b4f44435006b6f8d1b72ebebdbd573ce99"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.73,
+      "measure": 50000,
+      "mean_x1": -5e-324,
+      "mean_x2": -0.0,
+      "std_x1": 0.0,
+      "std_x2": 0.0,
+      "box": [
+        [
+          -3e-323,
+          -3.5e-323
+        ],
+        [
+          2e-323,
+          1.5e-323
+        ]
+      ],
+      "occupancy": 4,
+      "content_sha256": "e359082e444fdd4988a4012a7da4052e9f6024f4d33aff27a0f1770f57eb85b4"
+    }
+  ]
+}

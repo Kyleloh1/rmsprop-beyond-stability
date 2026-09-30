@@ -1,0 +1,177 @@
+{
+  "_comment": "Written by inputs/reference_builders/build_reference_values_adam.py.",
+  "printed_counts": {
+    "0": 6867,
+    "1": 1975,
+    "2": 7074,
+    "3": 19348,
+    "4": 31
+  },
+  "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1862 (Section 8, counts before Figure 18)",
+  "fma_free_counts": {
+    "0": 6867,
+    "1": 1975,
+    "2": 7067,
+    "3": 19355,
+    "4": 31
+  },
+  "fma_free_source": "unmodified legacy asym_adam_atlas.cpp rebuilt in a scratch directory with Apple clang 21.0.0, -O3 -std=c++17 -ffp-contract=off, arm64 (the default -ffp-contract=on rebuild reproduces the legacy file byte for byte); 2026-09-29, recomputable with --rebuild-fma-free",
+  "panels_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array",
+  "occupancy_note": "occupancy = cells of a 200 x 200 grid over the legacy cloud's bounding box (box) occupied by the 50,000 stored legacy states (diagnostics.clouds.cloud_occupancy)",
+  "panels": [
+    {
+      "h": 1.05e-06,
+      "beta1": 0.0,
+      "measure": 50000,
+      "mean_x1": 4.007240712934104e-06,
+      "mean_x2": 2.103563195934568e-06,
+      "std_x1": 0.37949141881528453,
+      "std_x2": 0.4260573896604773,
+      "box": [
+        [
+          -0.8704296356034741,
+          -0.7534305546823225
+        ],
+        [
+          0.8707732492862721,
+          0.75396367023659
+        ]
+      ],
+      "occupancy": 3609,
+      "content_sha256": "59571bcbbb19e2947cf5a08c4916cb95400891e856cb0d693f29ba03463c402f"
+    },
+    {
+      "h": 1.92e-06,
+      "beta1": 0.0,
+      "measure": 240000,
+      "mean_x1": -6.545113809898778e-06,
+      "mean_x2": 1.9988764222872783e-06,
+      "std_x1": 0.4328294596525228,
+      "std_x2": 0.457883327600986,
+      "box": [
+        [
+          -1.4736127851841618,
+          -1.2624267675324616
+        ],
+        [
+          1.5608630019476006,
+          1.2712208486359153
+        ]
+      ],
+      "occupancy": 9797,
+      "content_sha256": "8d267f5c573c2015d0a56df523121be0ff44da4af03a698b5e1ca9eb80fdb65d"
+    },
+    {
+      "h": 1.92e-06,
+      "beta1": 0.02,
+      "measure": 240000,
+      "mean_x1": -7.494375726782253e-06,
+      "mean_x2": 4.328932601409458e-06,
+      "std_x1": 0.41310027536424926,
+      "std_x2": 0.43857989848494916,
+      "box": [
+        [
+          -1.4990617972752234,
+          -1.5146151063174524
+        ],
+        [
+          1.423573393644964,
+          1.500177965192063
+        ]
+      ],
+      "occupancy": 9942,
+      "content_sha256": "e2bee132d684884dde058c50b5906a44c82e4377d3dfda0ac9938d09e41b71f7"
+    },
+    {
+      "h": 3e-06,
+      "beta1": 0.3,
+      "measure": 240000,
+      "mean_x1": -5.005026373850394e-06,
+      "mean_x2": 1.1635008587517133e-06,
+      "std_x1": 0.2285436163686992,
+      "std_x2": 0.2438067506298,
+      "box": [
+        [
+          -0.9456233640481599,
+          -0.9734606158695731
+        ],
+        [
+          0.9130384580071642,
+          1.106721599735546
+        ]
+      ],
+      "occupancy": 10846,
+      "content_sha256": "8f7a91ad95bd1ba999cac196706552f98a5bde260b38f2c095ddad6fe608f8f8"
+    },
+    {
+      "h": 3e-06,
+      "beta1": 0.9,
+      "measure": 240000,
+      "mean_x1": -0.0,
+      "mean_x2": 0.0,
+      "std_x1": 0.0,
+      "std_x2": 0.0,
+      "box": [
+        [
+          -7.3e-322,
+          -7.1e-322
+        ],
+        [
+          6.03e-322,
+          7.7e-322
+        ]
+      ],
+      "occupancy": 64,
+      "content_sha256": "68831db34d55146061d5dc7a905fb34507fce7249483111e3bc6be8d45d2bb15"
+    }
+  ],
+  "caption": {
+    "portraits": [
+      [
+        "A",
+        1.05e-06,
+        0.0
+      ],
+      [
+        "B",
+        1.92e-06,
+        0.0
+      ],
+      [
+        "C",
+        1.92e-06,
+        0.02
+      ],
+      [
+        "D",
+        3e-06,
+        0.3
+      ],
+      [
+        "E",
+        3e-06,
+        0.9
+      ]
+    ],
+    "grid": [
+      195,
+      181,
+      0.9
+    ],
+    "uniform_h_count": 193,
+    "uniform_h_range": [
+      1e-07,
+      3.2e-06
+    ],
+    "h_extra": [
+      1.92e-06,
+      3e-06
+    ],
+    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1868 (Figure 18 label; caption on the line before)"
+  },
+  "count_bands": {
+    "relative": 0.01,
+    "minimum_cells": 3,
+    "source": "statistical band per class: max(1% of the printed count, 3 cells). Calibration: the FMA-free rebuild of the legacy source changes the class-2/3 counts by 7 cells (0.1%) and classes 0, 1, 4 by 0 (see fma_sensitivity in shared/adam_atlas); the band is ten times the observed rounding sensitivity"
+  }
+}

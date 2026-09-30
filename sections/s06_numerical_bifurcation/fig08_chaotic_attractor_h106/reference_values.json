@@ -1,0 +1,49 @@
+{
+  "text": {
+    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1593-1598 and Table line 1921",
+    "h": 1.06e-06,
+    "start": [
+      0.3,
+      0.4,
+      -0.3,
+      0.2,
+      0.2,
+      0.2
+    ],
+    "printed_leading_exponent_per_G": "4.39e-3",
+    "stated_measurement_window_P": 50000
+  },
+  "caption": {
+    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1602-1610 (caption of fig:chaotic-attractor-1.06)",
+    "first_P_return": 250000,
+    "last_P_return": 300000
+  },
+  "legacy_kernel": {
+    "source": "RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000)",
+    "one_minus_beta": 0.020000000000000018,
+    "qr_warm": 2048,
+    "qr_measure": 10000,
+    "qr_blocks": 5
+  },
+  "legacy_receipt": {
+    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_figure.json",
+    "leading_block_rates_per_P": [
+      0.009113678261555703,
+      0.013750472667234597,
+      0.006541908952372999,
+      0.010083268421033393,
+      0.004406039514284077
+    ],
+    "leading_mean_per_G": 0.004389536781648077,
+    "h_hex": "0x1.1c8aa53503420p-20",
+    "first_P_return": 250000,
+    "last_P_return": 300000
+  },
+  "legacy_arrays": {
+    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h106_chaotic_orbit.npz (content sha256)",
+    "states": "55eb1060893f3468f4e9a7cb06f5e07d32443e536cad17f8a69b6098de348600",
+    "rates_per_P": "d9f99a426b85422e4b663d1660e14bb4fcfc273be9ed244c9fd45ce75c968316",
+    "terminal_state": "788a3ffb4c47348bee0112dbcfb68f2895aa188e9115808a04bbaf90006487df",
+    "P_return": "3cc092b4d811336ed7be9ff2707c05bb14bb305854775936e22482492f118751"
+  }
+}

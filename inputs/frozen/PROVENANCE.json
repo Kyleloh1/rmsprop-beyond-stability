@@ -1,0 +1,137 @@
+[
+  {
+    "file": "model/exact_model.json",
+    "source": "CAP_results/d3/source_bundle/exact_model.json",
+    "source_sha256": "098484aa93dc18343a0e3948734d97854c2934035322e06d0a69b93a92495068",
+    "sha256": "098484aa93dc18343a0e3948734d97854c2934035322e06d0a69b93a92495068",
+    "bytes": 1775,
+    "model": "A_sym exact rational specification",
+    "role": "defines the map of every fixed-matrix figure"
+  },
+  {
+    "file": "circles_h10514/C0_1.05140000.npz",
+    "source": "investigations/empirical_stages_A_F_2026-09-05/data/C0_1.05140000.npz",
+    "source_sha256": "35c1f84c6107de3bcf7d18a0d842d45e4c2b4200d8fa48ddbf8c31d68b3cb5e4",
+    "sha256": "35c1f84c6107de3bcf7d18a0d842d45e4c2b4200d8fa48ddbf8c31d68b3cb5e4",
+    "bytes": 35936,
+    "model": "A_old solution (h stored one ulp below H)",
+    "role": "Newton initial guess for the A_sym circle C0"
+  },
+  {
+    "file": "circles_h10514/C1_1.05140000.npz",
+    "source": "investigations/empirical_stages_A_F_2026-09-05/data/C1_1.05140000.npz",
+    "source_sha256": "17ce4f4186d9a13f349ad3d5360b60457d8ce5ceda2ddd6327f19e830c4eb2ed",
+    "sha256": "17ce4f4186d9a13f349ad3d5360b60457d8ce5ceda2ddd6327f19e830c4eb2ed",
+    "bytes": 94106,
+    "model": "A_old solution",
+    "role": "Newton initial guess for the A_sym circle C1"
+  },
+  {
+    "file": "circles_h10514/C2_1.05140000.npz",
+    "source": "investigations/empirical_stages_A_F_2026-09-05/data/C2_1.05140000.npz",
+    "source_sha256": "3300521ba8c78b99f6a59dd4b830cb5bca4295524236be783bf149c14334c294",
+    "sha256": "3300521ba8c78b99f6a59dd4b830cb5bca4295524236be783bf149c14334c294",
+    "bytes": 94186,
+    "model": "A_old solution",
+    "role": "Newton initial guess for the A_sym circle C2"
+  },
+  {
+    "file": "circles_h10514/C_NS_filled_1.051400000000_accepted.npz",
+    "source": "investigations/routes_to_chaos_2026-09-27/data/C_NS_filled_1.051400000000_accepted.npz",
+    "source_sha256": "4ac2e9e8d6728542193e595d9a954f8533f191cc8fbff66307a9209ab7c46787",
+    "sha256": "4ac2e9e8d6728542193e595d9a954f8533f191cc8fbff66307a9209ab7c46787",
+    "bytes": 35652,
+    "model": "A_old solution (h stored one ulp below H)",
+    "role": "Newton initial guess for the A_sym circle C_NS"
+  },
+  {
+    "file": "tori_h10514/attracting_common.npz",
+    "source": "investigations/torus_upward_2026-09-05/data/attracting_common.npz",
+    "source_sha256": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
+    "sha256": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
+    "bytes": 1147121,
+    "model": "A_old torus (solved one ulp below H)",
+    "role": "Newton-Krylov initial guess for the A_sym attracting torus"
+  },
+  {
+    "file": "tori_h10514/saddle_common.npz",
+    "source": "investigations/torus_upward_2026-09-05/data/saddle_common.npz",
+    "source_sha256": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88",
+    "sha256": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88",
+    "bytes": 735103,
+    "model": "A_old torus",
+    "role": "Newton-Krylov initial guess for the A_sym saddle torus"
+  },
+  {
+    "file": "c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
+    "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h10537_invariance_seed.npz",
+    "source_sha256": "b0de6a303bda715084446ac2b9f5910162458e1b0f428ea3b62cdd98a14fbe1a",
+    "sha256": "b0de6a303bda715084446ac2b9f5910162458e1b0f428ea3b62cdd98a14fbe1a",
+    "bytes": 35765,
+    "model": "A_sym solution",
+    "role": "upper anchor of the C0 secondary-normal bracket (Section 6.3 text)"
+  },
+  {
+    "file": "c0_bracket/C0_1.05144000.npz",
+    "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05144000.npz",
+    "source_sha256": "b4f296a5347ed2e8f5d888e85a2640e89a38eb57716ae8fde7babf95f46f46b8",
+    "sha256": "b4f296a5347ed2e8f5d888e85a2640e89a38eb57716ae8fde7babf95f46f46b8",
+    "bytes": 35775,
+    "model": "A_old solution",
+    "role": "initial guess for C0 continuation near the secondary crossing"
+  },
+  {
+    "file": "c0_bracket/C0_1.05146000.npz",
+    "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05146000.npz",
+    "source_sha256": "c470967b136f631366c257b1b4258141d34c60517887b61c5e0058cdf94c0eba",
+    "sha256": "c470967b136f631366c257b1b4258141d34c60517887b61c5e0058cdf94c0eba",
+    "bytes": 35747,
+    "model": "A_old solution",
+    "role": "initial guess for C0 continuation near the secondary crossing"
+  },
+  {
+    "file": "c0_bracket/C0_1.05147000.npz",
+    "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05147000.npz",
+    "source_sha256": "1b24486fea230f9fd9fdf09ce8f9925e4b682ea9a038214e7ac0d7feb0df20b6",
+    "sha256": "1b24486fea230f9fd9fdf09ce8f9925e4b682ea9a038214e7ac0d7feb0df20b6",
+    "bytes": 35752,
+    "model": "A_old solution",
+    "role": "initial guess for C0 continuation near the secondary crossing"
+  },
+  {
+    "file": "c0_bracket/C0_1.05148000.npz",
+    "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05148000.npz",
+    "source_sha256": "fc892130c82a51b15f39b634a043f70e96c5e328bb8617fb78726de731ec98e2",
+    "sha256": "fc892130c82a51b15f39b634a043f70e96c5e328bb8617fb78726de731ec98e2",
+    "bytes": 35763,
+    "model": "A_old solution",
+    "role": "initial guess for C0 continuation near the secondary crossing"
+  },
+  {
+    "file": "c0_bracket/C0_1.05150000.npz",
+    "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05150000.npz",
+    "source_sha256": "7ae2f64065327d90e42f15f4c8985c0a9d02120a782d5324faf5e47c146f792e",
+    "sha256": "7ae2f64065327d90e42f15f4c8985c0a9d02120a782d5324faf5e47c146f792e",
+    "bytes": 35766,
+    "model": "A_old solution",
+    "role": "initial guess for C0 continuation near the secondary crossing"
+  },
+  {
+    "file": "cns_primary/palc_records.npz",
+    "source": "investigations/learning_rate_bifurcation_timeline_2026-08-14/data/common/first_transition/component_palc_circles.mat",
+    "source_sha256": "d993ba2e9aafd9053c7b857b97be7b01394e7ccf1f3ac85b1b8aedfdd4050c59",
+    "sha256": "f1ac07eb5416ee0fd4f89a29721db55b48ba36e7d10f0c2589bc23fd09f7c305",
+    "bytes": 20523,
+    "model": "A_old PALC circle records (Fourier, modes -N..N, columns K1|K2)",
+    "role": "initial guesses for the A_sym primary circles (D-0003, A-0009) and the Adam seed circles (A-0011, A-0055); extracted records only"
+  },
+  {
+    "file": "master_sweep/master_sweep_h.npy",
+    "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_master_sweep_input.bin",
+    "source_sha256": "5e0911dbb1d10181669ff89d49b157818bd3ec2c7c68a941f89b4de15ed5c737",
+    "sha256": "d527ed618cf975e927ecda672c91e6d15d439d56705c6fdb899b720f713f5fc6",
+    "bytes": 72128,
+    "model": "parameter grid (model independent)",
+    "role": "9000 learning rates of the Fig. 3 sequential sweep (column 0 of the legacy input)"
+  }
+]

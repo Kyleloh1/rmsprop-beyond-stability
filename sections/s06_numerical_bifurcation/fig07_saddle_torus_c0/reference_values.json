@@ -1,0 +1,24 @@
+{
+  "h_hex": "0x1.1a3ba86837a39p-20",
+  "h_source": "main.tex line 1584 caption of fig:saddle-torus-c0 (h = 1.0514e-6 = constants.H_COMMON)",
+  "section_cut": "0.18905212",
+  "caption_source": "main.tex line 1584-1585 caption of fig:saddle-torus-c0: 'Each inset shows the section X1 = 0.18905212 in W1-W3. The torus section is a closed curve, whereas the circle gives two section points.'",
+  "circle_section_points": 2,
+  "circle_section_points_source": "main.tex line 1585",
+  "inset_coordinates": [
+    3,
+    5
+  ],
+  "inset_coordinates_source": "main.tex line 1584 ('in W1--W3')",
+  "legacy_circle_section_point": [
+    0.1890521206575726,
+    -0.3080365403419096,
+    -0.2737095014070324,
+    0.27522576375268243,
+    0.5758872984600508,
+    0.28176369679029023
+  ],
+  "legacy_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_saddle_torus_c0_figure.json:circle_section_point (A_sym C0, cut from the A_old attracting field)",
+  "legacy_figure_sha256": "191405906e9aef600ba5892ebc59d5f0b86b46692d08981625499b0b265e0cf2",
+  "legacy_figure_source": "A_sym_h10514_saddle_torus_c0_figure.json:figure_sha256 (equals reference/paper_figures/Multistability/saddle_torus_c0.pdf)"
+}
