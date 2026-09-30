@@ -6,47 +6,47 @@ Status legend: pass / fail / warn (bitwise mismatch where a statistical check de
 
 | Workflow | Title | pass | fail | warn | info | wall s |
 |---|---|---|---|---|---|---|
-| `adam_atlas` | Shared: autonomous-Adam (h, beta1) atlas (Figure 18 data) | 24 | 0 | 1 | 1 | 4.678 |
-| `adam_circles` | Shared: autonomous-Adam circle continuations in beta1 under A_sym (Figs. 15, 17, S11 data) | 52 | 0 | 0 | 1 | 13.768 |
-| `adam_gallery` | Shared: autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan | 102 | 0 | 4 | 0 | 1.797 |
-| `circles_h10514` | Shared: A_sym circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 | 73 | 0 | 4 | 28 | 92.103 |
-| `cns_primary` | Shared: primary circle C_NS under A_sym at the PALC-record learning rates | 25 | 0 | 0 | 28 | 3.59 |
-| `tori_h10514` | Shared: attracting and saddle two-tori at h = 1.0514e-6 (A_sym Newton-Krylov recompute) | 41 | 0 | 0 | 11 | 53.159 |
-| `fig01_high_h_scaling` | Figure 1: normalized and physical orbit radii for large h | 27 | 0 | 3 | 1 | 0.698 |
-| `fig02_corner_continuation` | Figure 2: period-two branches continued from the asymptotic corners | 67 | 0 | 0 | 18 | 1.144 |
-| `fig03_master_bifurcation` | Figure 3: sequential bifurcation diagram and FTLE strip for A_sym | 26 | 0 | 0 | 1 | 15.362 |
-| `fig04_primary_circle_birth` | Figure 4: primary circle birth from the period-two orbit | 29 | 0 | 0 | 2 | 0.125 |
-| `fig05_four_circles_h10514` | Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2) | 10 | 0 | 0 | 2 | 0.096 |
-| `fig06_attracting_saddle_tori` | Figure 6: attracting and saddle two-tori at h = 1.0514e-6 with a common section | 12 | 0 | 0 | 1 | 0.967 |
-| `fig07_saddle_torus_c0` | Figure 7: saddle torus and circle C0 at h = 1.0514e-6 with local sections | 8 | 0 | 0 | 2 | 0.692 |
-| `fig08_chaotic_attractor_h106` | Figure 8: irregular orbit at h = 1.06e-6 (X and W projections) | 13 | 0 | 0 | 1 | 0.309 |
+| `adam_atlas` | Shared: autonomous-Adam (h, beta1) atlas (Figure 18 data) | 24 | 0 | 1 | 1 | 4.726 |
+| `adam_circles` | Shared: autonomous-Adam circle continuations in beta1 under A_sym (Figs. 15, 17, S11 data) | 52 | 0 | 0 | 1 | 13.911 |
+| `adam_gallery` | Shared: autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan | 102 | 0 | 4 | 0 | 1.789 |
+| `circles_h10514` | Shared: A_sym circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 | 73 | 0 | 4 | 28 | 96.271 |
+| `cns_primary` | Shared: primary circle C_NS under A_sym at the PALC-record learning rates | 25 | 0 | 0 | 28 | 3.57 |
+| `tori_h10514` | Shared: attracting and saddle two-tori at h = 1.0514e-6 (A_sym Newton-Krylov recompute) | 41 | 0 | 0 | 11 | 55.002 |
+| `fig01_high_h_scaling` | Figure 1: normalized and physical orbit radii for large h | 27 | 0 | 3 | 1 | 0.751 |
+| `fig02_corner_continuation` | Figure 2: period-two branches continued from the asymptotic corners | 67 | 0 | 0 | 18 | 1.184 |
+| `fig03_master_bifurcation` | Figure 3: sequential bifurcation diagram and FTLE strip for A_sym | 26 | 0 | 0 | 1 | 15.469 |
+| `fig04_primary_circle_birth` | Figure 4: primary circle birth from the period-two orbit | 29 | 0 | 0 | 2 | 0.117 |
+| `fig05_four_circles_h10514` | Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2) | 10 | 0 | 0 | 2 | 0.129 |
+| `fig06_attracting_saddle_tori` | Figure 6: attracting and saddle two-tori at h = 1.0514e-6 with a common section | 12 | 0 | 0 | 1 | 0.983 |
+| `fig07_saddle_torus_c0` | Figure 7: saddle torus and circle C0 at h = 1.0514e-6 with local sections | 8 | 0 | 0 | 2 | 0.753 |
+| `fig08_chaotic_attractor_h106` | Figure 8: irregular orbit at h = 1.06e-6 (X and W projections) | 13 | 0 | 0 | 1 | 0.278 |
 | `tab01_common_circles_h10514` | Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6 | 17 | 0 | 0 | 5 | 0.009 |
-| `txt_c0_secondary_normal_bracket` | Section 6.3 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6 | 39 | 0 | 0 | 6 | 11.536 |
-| `fig09_hessian_orientation_atlas` | Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 | 45 | 0 | 0 | 0 | 100.326 |
-| `fig10_h_beta_atlas` | Figure 10: (h, beta) atlas of RMSProp with A_sym | 41 | 0 | 0 | 0 | 5.813 |
-| `fig11_d2_coexistence` | Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit | 44 | 0 | 1 | 0 | 12.574 |
-| `fig12_d4_d5` | Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1 | 37 | 0 | 0 | 2 | 21.502 |
-| `fig13_fixed_learning_rate` | Figure 13: fixed-learning-rate trajectory and loss (h = 0.1) | 4 | 0 | 1 | 0 | 0.617 |
-| `fig14_loss_triggered_schedule` | Figure 14: loss-triggered learning-rate schedule | 4 | 0 | 1 | 0 | 0.354 |
-| `fig15_small_momentum_circles` | Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 (A_sym) | 16 | 0 | 0 | 0 | 0.138 |
-| `fig16_small_momentum_attractors` | Figure 16: small-momentum Adam orbit clouds at h = 1.92e-6 and their exponents | 29 | 0 | 3 | 6 | 0.485 |
-| `fig17_circle_continuation` | Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (A_sym) | 19 | 0 | 0 | 0 | 0.148 |
-| `fig18_h_beta1_atlas` | Figure 18: autonomous-Adam (h, beta1) atlas with portraits A-E | 26 | 0 | 1 | 0 | 0.553 |
-| `figS01_four_circle_projections` | Figure S1: six projections of the four circle pairs at h = 1.0514e-6 | 10 | 0 | 0 | 2 | 0.204 |
-| `figS02_six_coexisting_sets` | Figure S2: four circle pairs and two tori at h = 1.0514e-6 in six projections | 3 | 0 | 0 | 2 | 0.652 |
-| `figS03_q3_doubling_cascade` | Figure S3: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6 | 8 | 0 | 0 | 0 | 3.952 |
-| `figS04_high_h_clouds` | Figure S4: normalized orbit clouds at large h | 9 | 0 | 0 | 1 | 0.467 |
-| `figS05_epsilon_inside_atlas` | Figure S5: epsilon-inside sequential bifurcation diagram | 16 | 0 | 1 | 1 | 24.193 |
-| `figS06_strange_attractor_gallery` | Figure S6: gallery of chaotic orbit clouds with per-G FTLEs | 23 | 0 | 0 | 0 | 0.633 |
-| `figS07_adam_h1p92_node_gallery` | Figure S7: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.358 |
-| `figS08_adam_h1p92_high_gallery` | Figure S8: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9 | 17 | 0 | 0 | 0 | 0.273 |
-| `figS09_adam_h3p00_node_gallery` | Figure S9: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.354 |
-| `figS10_adam_h3p00_high_gallery` | Figure S10: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9 | 16 | 0 | 0 | 0 | 0.274 |
-| `figS11_adam_continued_circles` | Figure S11: X and M projections of two Adam circle continuations (A_sym) | 22 | 0 | 0 | 0 | 0.109 |
-| `figS12_adam_h1p05_attractors` | Figure S12: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73 | 29 | 0 | 1 | 0 | 0.671 |
-| `figS13_adam_h1p05_near_0p3` | Figure S13: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28 | 21 | 0 | 1 | 0 | 0.531 |
-| `figS14_adam_h1p05_ftle` | Figure S14: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1* | 8 | 0 | 0 | 0 | 0.069 |
-| `figS15_adam_h1p92_small_beta1` | Figure S15: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.05 | 10 | 0 | 0 | 0 | 0.274 |
+| `txt_c0_secondary_normal_bracket` | Section 6.3 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6 | 39 | 0 | 0 | 6 | 11.573 |
+| `fig09_hessian_orientation_atlas` | Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 | 45 | 0 | 0 | 0 | 102.541 |
+| `fig10_h_beta_atlas` | Figure 10: (h, beta) atlas of RMSProp with A_sym | 41 | 0 | 0 | 0 | 5.185 |
+| `fig11_d2_coexistence` | Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit | 44 | 0 | 1 | 0 | 13.052 |
+| `fig12_d4_d5` | Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1 | 37 | 0 | 0 | 2 | 20.635 |
+| `fig13_fixed_learning_rate` | Figure 13: fixed-learning-rate trajectory and loss (h = 0.1) | 4 | 0 | 1 | 0 | 0.553 |
+| `fig14_loss_triggered_schedule` | Figure 14: loss-triggered learning-rate schedule | 4 | 0 | 1 | 0 | 0.345 |
+| `fig15_small_momentum_circles` | Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 (A_sym) | 16 | 0 | 0 | 0 | 0.086 |
+| `fig16_small_momentum_attractors` | Figure 16: small-momentum Adam orbit clouds at h = 1.92e-6 and their exponents | 29 | 0 | 3 | 6 | 0.443 |
+| `fig17_circle_continuation` | Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (A_sym) | 19 | 0 | 0 | 0 | 0.12 |
+| `fig18_h_beta1_atlas` | Figure 18: autonomous-Adam (h, beta1) atlas with portraits A-E | 26 | 0 | 1 | 0 | 0.491 |
+| `figS01_four_circle_projections` | Figure S1: six projections of the four circle pairs at h = 1.0514e-6 | 10 | 0 | 0 | 2 | 0.17 |
+| `figS02_six_coexisting_sets` | Figure S2: four circle pairs and two tori at h = 1.0514e-6 in six projections | 3 | 0 | 0 | 2 | 0.466 |
+| `figS03_q3_doubling_cascade` | Figure S3: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6 | 8 | 0 | 0 | 0 | 3.422 |
+| `figS04_high_h_clouds` | Figure S4: normalized orbit clouds at large h | 9 | 0 | 0 | 1 | 0.385 |
+| `figS05_epsilon_inside_atlas` | Figure S5: epsilon-inside sequential bifurcation diagram | 16 | 0 | 1 | 1 | 23.978 |
+| `figS06_strange_attractor_gallery` | Figure S6: gallery of chaotic orbit clouds with per-G FTLEs | 23 | 0 | 0 | 0 | 0.669 |
+| `figS07_adam_h1p92_node_gallery` | Figure S7: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.383 |
+| `figS08_adam_h1p92_high_gallery` | Figure S8: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9 | 17 | 0 | 0 | 0 | 0.277 |
+| `figS09_adam_h3p00_node_gallery` | Figure S9: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3 | 22 | 0 | 0 | 0 | 0.314 |
+| `figS10_adam_h3p00_high_gallery` | Figure S10: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9 | 16 | 0 | 0 | 0 | 0.268 |
+| `figS11_adam_continued_circles` | Figure S11: X and M projections of two Adam circle continuations (A_sym) | 22 | 0 | 0 | 0 | 0.136 |
+| `figS12_adam_h1p05_attractors` | Figure S12: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73 | 29 | 0 | 1 | 0 | 0.63 |
+| `figS13_adam_h1p05_near_0p3` | Figure S13: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28 | 21 | 0 | 1 | 0 | 0.534 |
+| `figS14_adam_h1p05_ftle` | Figure S14: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1* | 8 | 0 | 0 | 0 | 0.067 |
+| `figS15_adam_h1p92_small_beta1` | Figure S15: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.05 | 10 | 0 | 0 | 0 | 0.21 |
 
 Totals: 1066 pass, 0 fail, 22 warn, 122 info.
 

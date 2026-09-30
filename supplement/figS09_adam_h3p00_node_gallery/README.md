@@ -48,3 +48,9 @@ The calibration of the statistical bands is in `shared/adam_gallery/README.md` a
 Evidence: REPRODUCIBLE_FLOATING_POINT. The panels are post-transient floating-point orbit clouds, not validated attractors.
 
 **Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_atlas_gallery.py` (`gallery`) and `asym_adam_gallery.cpp`.
+
+## Colouring
+
+The orbit points are drawn in one colour, `#145a87`. The published figure coloured the two parity classes of the period-two alternation differently: blue for even G steps, orange for odd. Where the two classes overlap, those colours mixed into brown.
+
+The plotted points are the same in both styles, so only the colouring differs. `Options(coloring='parity')` restores the published colouring. This change was requested on 2026-09-30.

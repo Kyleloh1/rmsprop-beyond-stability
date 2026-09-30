@@ -116,6 +116,10 @@ docs/               CONVENTIONS, DEVELOPER_GUIDE, ISSUES_FOUND, VALUE_CHANGES, V
 - `docs/PROVENANCE.md`: frozen inputs, reference-value builders, and the legacy source of every workflow.
 - `docs/APPENDIX_A_POINTERS.md`: where each Appendix A row comes from.
 
+## Style differences from the published figures
+
+Orbit clouds are drawn in one colour. The published figures alternated blue and orange by the parity of the G step, and where the two classes overlap those colours mixed into brown. This affects Figs. 10, 16 and 18 and S6–S10, S12, S13 and S15. The plotted points are unchanged, and `coloring='parity'` reproduces the published colouring.
+
 ## Arithmetic and exact reproduction
 
 The reference arithmetic is IEEE binary64 without fused multiply-add. The map uses left-to-right sums, and a test checks the compiled code for FMA instructions. Most published arrays are reproduced bit for bit this way.

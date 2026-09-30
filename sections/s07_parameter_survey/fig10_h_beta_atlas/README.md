@@ -86,3 +86,9 @@ Evidence: REPRODUCIBLE_FLOATING_POINT (finite-window classes). The classes do no
 **Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp` and `plot_asym_h_beta_atlas.py`. The legacy receipt is `data/A_sym_h_beta_atlas_figure.json`.
 
 **Reference values:** built by `inputs/reference_builders/build_reference_values_survey.py`, with `RMSPROP_LEGACY_ROOT` set.
+
+## Colouring
+
+The orbit points are drawn in one colour, `#145a87`. The published figure coloured the two parity classes of the period-two alternation differently: blue for even G steps, orange for odd. Where the two classes overlap, those colours mixed into brown.
+
+The plotted points are the same in both styles, so only the colouring differs. `Options(layout=PlotLayout(portrait_coloring='parity'))` restores the published colouring. This change was requested on 2026-09-30.

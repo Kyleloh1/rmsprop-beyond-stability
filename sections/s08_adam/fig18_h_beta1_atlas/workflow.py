@@ -70,7 +70,7 @@ from rmsprop_supp.errors import require
 from rmsprop_supp.kernels.adam import FP_CONTRACT_MODES, KIND_LABELS, data_file, load_gallery
 from rmsprop_supp.model.adam import adam_sym_spec, origin_threshold_h
 from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import atlas_figure
+from rmsprop_supp.plotting.adam import CLOUD_COLORINGS, atlas_figure
 from rmsprop_supp.plotting.style import apply_style
 from rmsprop_supp.verification import check_band, check_bitwise, check_close, check_equal
 from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
@@ -98,6 +98,8 @@ class Options(BaseOptions):
     fp_contract            arithmetic of the class map and portraits: 'off' (default, FMA-free
                            reference) or 'legacy_clang' (regenerates the published figure exactly)
     companion_figure       with fp_contract='off', also draw h_beta1_atlas_legacy_clang.pdf (True)
+    coloring               orbit panels A-E: 'uniform' (default, one colour) or 'parity'
+                           (the published alternating blue/orange colouring)
     """
 
     portraits: tuple = (("A", 1.05e-6, 0.0), ("B", 1.92e-6, 0.0), ("C", 1.92e-6, 0.02), ("D", 3e-6, 0.3),
@@ -111,9 +113,11 @@ class Options(BaseOptions):
     occupancy_band: float = 1.33
     fp_contract: str = "off"
     companion_figure: bool = True
+    coloring: str = "uniform"
 
     def __post_init__(self):
         super().__post_init__()
+        require(self.coloring in CLOUD_COLORINGS, "rmsprop_supp:fig18:BadColoring", f"coloring={self.coloring!r}")
         require(len(self.portraits) == 5 and all(len(p) == 3 and p[1] > 0 and 0 <= p[2] < 1 for p in self.portraits),
                 "rmsprop_supp:fig18:BadPortraits", "five (label, h, beta1) portraits")
         require(self.threshold_two_epsilon > 0 and self.threshold_lambda_max > 0 and self.width > 0 and self.height > 0
@@ -181,7 +185,7 @@ def _draw(ctx, options, h_grid, beta1_grid, kind, gallery, name):
     threshold = origin_threshold_h(beta1_grid, options.threshold_lambda_max, options.threshold_two_epsilon / 2.0)
     apply_style("serif_dejavu_8", options.style)
     fig = atlas_figure(h_grid[order], beta1_grid, kind_map, threshold, gallery, options.portraits,
-                       options.width, options.height)
+                       options.width, options.height, coloring=options.coloring)
     ctx.save_figure(fig, name, dpi=options.dpi)
 
 

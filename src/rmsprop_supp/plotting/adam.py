@@ -30,29 +30,59 @@ from ..workflow import BaseOptions
 from .style import BLUE, DARK_BLUE, ORANGE, apply_style
 
 KIND_COLORS = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")
+CLOUD_COLORINGS = ("uniform", "parity", "single")
+UNIFORM_CLOUD_COLOR = DARK_BLUE
 
 
-def gallery_panel(ax, xy, beta1, parity=True, stride=4, size=0.12, single_size=0.16, single_stride=3,
-                  colors=(BLUE, ORANGE), single_color=DARK_BLUE, alpha=0.6, single_alpha=0.65, title=True):
+def parity_class_points(xy, stride=4):
+    """The points shown in a gallery panel: G steps 0, 1, stride, stride+1, ...
+
+    Inputs
+    ------
+    xy     : (n, 2) X1, X2 of consecutive G steps
+    stride : spacing within each parity class (4 = "every fourth state")
+
+    Outputs
+    -------
+    (m, 2) array of the rows k with k mod stride in {0, 1}, in increasing k
+    (both parity classes of the two-step alternation, every stride-th step of each).
+    """
+    k = np.arange(xy.shape[0])
+    return xy[(k % stride == 0) | (k % stride == 1)]
+
+
+def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single_size=0.16, single_stride=3,
+                  colors=(BLUE, ORANGE), uniform_color=UNIFORM_CLOUD_COLOR, single_color=DARK_BLUE, alpha=0.6,
+                  single_alpha=0.65, title=True):
     """Draw one orbit cloud in the X1-X2 plane (legacy ``clean``).
 
     Inputs
     ------
-    ax     : matplotlib axes
-    xy     : (n, 2) X1, X2 of consecutive G steps
-    beta1  : momentum shown in the title ``beta_1 = <beta1:g>``
-    parity : True draws the states at G steps 0, 4, 8, ... in colors[0] and at
-             G steps 1, 5, 9, ... in colors[1] (every fourth G step of each
-             parity class, ``stride`` = 4); False draws every
-             ``single_stride``-th G step in one colour
-    size, single_size, colors, single_color, alpha, single_alpha : marker style (legacy values)
-    title  : draw the beta1 title
+    ax       : matplotlib axes
+    xy       : (n, 2) X1, X2 of consecutive G steps
+    beta1    : momentum shown in the title ``beta_1 = <beta1:g>``
+    coloring : 'uniform' (default) draws the states at G steps 0, 1, 4, 5, 8, 9, ...
+               (every fourth G step of each parity class, ``stride`` = 4) in one
+               colour, ``uniform_color``;
+               'parity' draws the same points with G steps 0, 4, 8, ... in colors[0]
+               and 1, 5, 9, ... in colors[1] (the published figures; where the two
+               classes overlap the colours mix);
+               'single' draws every ``single_stride``-th G step in ``single_color``
+               (legacy ``clean(parity=False)``)
+    size, alpha                 : marker size and opacity of 'uniform' and 'parity'
+    colors, uniform_color       : colours of 'parity' and 'uniform'
+    single_size, single_stride, single_color, single_alpha : style of 'single'
+    title    : draw the beta1 title
 
     Outputs
     -------
     None (draws on ``ax``).
     """
-    if parity:
+    require(coloring in CLOUD_COLORINGS, "rmsprop_supp:plotting:BadColoring", f"coloring={coloring!r}")
+    if coloring == "uniform":
+        points = parity_class_points(xy, stride)
+        ax.scatter(points[:, 0], points[:, 1], s=size, c=uniform_color, alpha=alpha, lw=0, rasterized=True)
+    elif coloring == "parity":
         ax.scatter(xy[::stride, 0], xy[::stride, 1], s=size, c=colors[0], alpha=alpha, lw=0, rasterized=True)
         ax.scatter(xy[1::stride, 0], xy[1::stride, 1], s=size, c=colors[1], alpha=alpha, lw=0, rasterized=True)
     else:
@@ -64,7 +94,7 @@ def gallery_panel(ax, xy, beta1, parity=True, stride=4, size=0.12, single_size=0
     ax.set_xlabel("$X_1$", fontsize=8)
 
 
-def gallery_figure(gallery, h, beta1s, cols=3, parity=True, width=6.8, row_height=1.85, stride=4):
+def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, row_height=1.85, stride=4):
     """Grid of orbit-cloud panels at one learning rate (legacy ``gallery``).
 
     Inputs
@@ -73,7 +103,7 @@ def gallery_figure(gallery, h, beta1s, cols=3, parity=True, width=6.8, row_heigh
     h       : learning rate of the panels
     beta1s  : momenta in reading order
     cols    : panels per row (3)
-    parity, stride : as in ``gallery_panel``
+    coloring, stride : as in ``gallery_panel``
     width, row_height : figure size in inches (6.8, 1.85 per row)
 
     Outputs
@@ -86,7 +116,7 @@ def gallery_figure(gallery, h, beta1s, cols=3, parity=True, width=6.8, row_heigh
     fig, axes = plt.subplots(rows, cols, figsize=(width, row_height * rows), squeeze=False)
     for j, beta1 in enumerate(beta1s):
         ax = axes.flat[j]
-        gallery_panel(ax, gallery.panel(h, beta1), beta1, parity, stride)
+        gallery_panel(ax, gallery.panel(h, beta1), beta1, coloring, stride)
         if j % cols == 0:
             ax.set_ylabel("$X_2$", fontsize=8)
     for ax in axes.flat[len(beta1s):]:
@@ -98,7 +128,7 @@ def gallery_figure(gallery, h, beta1s, cols=3, parity=True, width=6.8, row_heigh
 
 def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits, width=6.8, height=4.1,
                  colors=KIND_COLORS, labels=("origin", "period two", "invariant circles / tori",
-                                             "chaotic dynamics", "other samples")):
+                                             "chaotic dynamics", "other samples"), coloring="uniform"):
     """Figure 18: class map in the (h, beta1) plane plus five orbit panels (legacy ``atlas``).
 
     Inputs
@@ -110,6 +140,8 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
     gallery     : AdamGalleryResult holding the portrait orbits
     portraits   : ((label, h, beta1), ...) five panels A-E
     width, height, colors, labels : figure size, class colours and legend labels (legacy values)
+    coloring    : colouring of the orbit panels ('uniform' default, 'parity' as published;
+                  see ``gallery_panel``)
 
     Outputs
     -------
@@ -129,7 +161,7 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
               bbox_to_anchor=(.5, 1.17), frameon=False, fontsize=6.6, columnspacing=.6, handlelength=.9)
     for j, (label, h, beta1) in enumerate(portraits):
         panel = fig.add_subplot(grid[1, j])
-        gallery_panel(panel, gallery.panel(h, beta1), beta1, True)
+        gallery_panel(panel, gallery.panel(h, beta1), beta1, coloring)
         panel.set_title(fr"{label}: $h={h * 1e6:.2f},\;\beta_1={beta1:.2f}$", fontsize=6.9, pad=2)
         panel.set_xticks([])
         panel.set_yticks([])
@@ -272,6 +304,9 @@ class GalleryFigureOptions(BaseOptions):
                       regenerates the published panels exactly, checked bit for bit)
     companion_figure  with fp_contract='off', also draw '<stem>_legacy_clang.pdf' from the
                       legacy_clang orbits and check it bit for bit (False)
+    coloring          'uniform' (default: both parity classes in one colour, #145a87) or
+                      'parity' (the published alternating blue/orange colouring); the
+                      plotted points are the same in both
     """
 
     h: float = 1.92e-6
@@ -285,6 +320,7 @@ class GalleryFigureOptions(BaseOptions):
     occupancy_band: float = 1.33
     fp_contract: str = "off"
     companion_figure: bool = False
+    coloring: str = "uniform"
 
     def __post_init__(self):
         super().__post_init__()
@@ -296,6 +332,8 @@ class GalleryFigureOptions(BaseOptions):
                 f"cloud_band={self.cloud_band}, occupancy_band={self.occupancy_band}")
         require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_supp:adam_gallery_figure:BadContract",
                 f"fp_contract={self.fp_contract!r}")
+        require(self.coloring in CLOUD_COLORINGS, "rmsprop_supp:adam_gallery_figure:BadColoring",
+                f"coloring={self.coloring!r}")
 
 
 def render_gallery(gallery, options):
@@ -311,8 +349,8 @@ def render_gallery(gallery, options):
     matplotlib Figure (DejaVu Serif 8 pt preset ``serif_dejavu_8``, as the legacy script).
     """
     apply_style("serif_dejavu_8", options.style)
-    return gallery_figure(gallery, options.h, options.beta1s, cols=options.cols, width=options.width,
-                          row_height=options.row_height, stride=options.stride)
+    return gallery_figure(gallery, options.h, options.beta1s, cols=options.cols, coloring=options.coloring,
+                          width=options.width, row_height=options.row_height, stride=options.stride)
 
 
 def run_gallery(ctx, options, figure_name, reference, caption):

@@ -51,3 +51,9 @@ The paper's claim, a positive exponent and so the chaotic class, is decided by t
 Evidence: REPRODUCIBLE_FLOATING_POINT. The exponents are positive finite-time exponents, not a proof of chaos.
 
 **Legacy source:** `plot_asym_adam_atlas_gallery.py` (`gallery`) and `asym_adam_atlas.cpp`.
+
+## Colouring
+
+The orbit points are drawn in one colour, `#145a87`. The published figure coloured the two parity classes of the period-two alternation differently: blue for even G steps, orange for odd. Where the two classes overlap, those colours mixed into brown.
+
+The plotted points are the same in both styles, so only the colouring differs. `Options(coloring='parity')` restores the published colouring. This change was requested on 2026-09-30.

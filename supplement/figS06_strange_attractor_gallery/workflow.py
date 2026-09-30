@@ -89,6 +89,9 @@ class Options(BaseOptions):
     rate_band      relative plausibility band of the per-G rates against the legacy receipt (0.3)
     bound          every plotted |X_i| must stay below this (2.0; "bounded clouds")
     figsize, dpi   (6.8, 4.6), 350
+    coloring       'uniform' (default: both parity classes in colours[0] with alphas[0])
+                   or 'parity' (the published figure: even states colours[0], odd
+                   states colours[1]; where the classes overlap the colours mix)
     colours        (even, odd) = ('#145a87', '#D55E00')
     alphas         (even, odd) = (0.52, 0.35)
     marker_size    0.13
@@ -116,6 +119,7 @@ class Options(BaseOptions):
     bound: float = 2.0
     figsize: tuple = (6.8, 4.6)
     dpi: int = 350
+    coloring: str = "uniform"
     colours: tuple = ("#145a87", "#D55E00")
     alphas: tuple = (0.52, 0.35)
     marker_size: float = 0.13
@@ -125,6 +129,8 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
+        require(self.coloring in ("uniform", "parity"), "rmsprop_supp:figS06:BadColoring",
+                f"coloring={self.coloring!r}")
         require(len(self.h_micro) == 6, "rmsprop_supp:figS06:BadPanels", "six learning rates (2 x 3 panels)")
         require(self.odd_matvec_order in MATVEC_ORDERS, "rmsprop_supp:figS06:BadOrder",
                 f"odd_matvec_order={self.odd_matvec_order!r}")
@@ -216,10 +222,15 @@ def _plot(ctx, options, h, states, odd, per_g):
     labelsize, length, pad = options.tick_params
     (even_colour, odd_colour), (even_alpha, odd_alpha) = options.colours, options.alphas
     for i, (ax, hh) in enumerate(zip(axes.flat, h)):
-        ax.scatter(states[i, :, 0], states[i, :, 1], s=options.marker_size, c=even_colour, alpha=even_alpha, lw=0,
-                   rasterized=True)
-        ax.scatter(odd[i, :, 0], odd[i, :, 1], s=options.marker_size, c=odd_colour, alpha=odd_alpha, lw=0,
-                   rasterized=True)
+        if options.coloring == "uniform":
+            both = np.concatenate((states[i, :, :2], odd[i, :, :2]))
+            ax.scatter(both[:, 0], both[:, 1], s=options.marker_size, c=even_colour, alpha=even_alpha, lw=0,
+                       rasterized=True)
+        else:
+            ax.scatter(states[i, :, 0], states[i, :, 1], s=options.marker_size, c=even_colour, alpha=even_alpha,
+                       lw=0, rasterized=True)
+            ax.scatter(odd[i, :, 0], odd[i, :, 1], s=options.marker_size, c=odd_colour, alpha=odd_alpha, lw=0,
+                       rasterized=True)
         ax.set_title(fr"$h={hh * 1e6:g}\times10^{{-6}}$, $\hat\lambda_1={per_g[i]:.4f}$",
                      fontsize=options.title_fontsize)
         ax.set_xlabel("$X_1$")

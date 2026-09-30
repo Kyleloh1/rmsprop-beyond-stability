@@ -88,7 +88,10 @@ class PlotLayout:
     legend_anchor         (0.5, 1.14) (upper centre, above the atlas)
     legend_column_spacing 0.7;  legend_handle_length 1.0
     panel_title_size      6.6;  panel_title_pad 2
-    periodic_marker_size  13 (panels A and F, alternating colours)
+    periodic_marker_size  13 (panels A and F)
+    portrait_coloring     'uniform' (default: every portrait point in panel_colors[0], one
+                          marker) or 'parity' (the published figure: panels A and F
+                          alternate panel_colors[0] circles and panel_colors[1] squares)
     cloud_marker_size     0.08;  cloud_alpha 0.4 (panels B-E)
     panel_colors          ('#145a87', '#D55E00') even / odd steps
     adjust                subplots_adjust (left, right, top, bottom) = (0.08, 0.99, 0.88, 0.1)
@@ -109,6 +112,7 @@ class PlotLayout:
     panel_title_size: float = 6.6
     panel_title_pad: float = 2
     periodic_marker_size: float = 13
+    portrait_coloring: str = "uniform"
     cloud_marker_size: float = 0.08
     cloud_alpha: float = 0.4
     panel_colors: tuple = ("#145a87", "#D55E00")
@@ -168,6 +172,8 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
+        require(self.layout.portrait_coloring in ("uniform", "parity"), "rmsprop_supp:fig10:BadColoring",
+                f"portrait_coloring={self.layout.portrait_coloring!r}")
         require(len(self.portraits) == 6, "rmsprop_supp:fig10:BadPortraits", "the layout has six panels A-F")
         require(self.portrait_keep >= 2 and self.quick_portrait_keep >= 2, "rmsprop_supp:fig10:BadKeep",
                 "panels need at least two points")
@@ -326,7 +332,10 @@ def _plot(ctx, options, h, beta, kind, portraits):
     for j, (label, hh, bb) in enumerate(options.portraits):
         p = fig.add_subplot(gs[1, j])
         z = portraits[label]
-        if label in options.periodic_panels:
+        if label in options.periodic_panels and layout.portrait_coloring == "uniform":
+            p.scatter(z[:, 0], z[:, 1], s=layout.periodic_marker_size, c=even, alpha=0.95, marker="o", lw=0,
+                      rasterized=True)
+        elif label in options.periodic_panels:
             p.scatter(z[::2, 0], z[::2, 1], s=layout.periodic_marker_size, c=even, alpha=0.95, marker="o", lw=0,
                       rasterized=True)
             p.scatter(z[1::2, 0], z[1::2, 1], s=layout.periodic_marker_size, c=odd, alpha=0.95, marker="s", lw=0,

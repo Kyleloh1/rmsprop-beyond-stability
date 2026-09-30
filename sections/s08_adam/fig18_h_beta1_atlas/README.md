@@ -39,3 +39,9 @@
 Evidence: REPRODUCIBLE_FLOATING_POINT. This is a finite-time classification. It does not prove chaos, tori or attraction.
 
 **Legacy source:** `plot_asym_adam_atlas_gallery.py` (`atlas`).
+
+## Colouring
+
+The orbit points are drawn in one colour, `#145a87`. The published figure coloured the two parity classes of the period-two alternation differently: blue for even G steps, orange for odd. Where the two classes overlap, those colours mixed into brown.
+
+The plotted points are the same in both styles, so only the colouring differs. `Options(coloring='parity')` restores the published colouring. This change was requested on 2026-09-30.
