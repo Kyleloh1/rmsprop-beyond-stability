@@ -431,7 +431,7 @@ def _references():
 
 def test_legacy_clang_reproduces_legacy_gallery_and_scan_bytes(model):
     """Positive control: the legacy_clang kernels give the legacy A_sym_adam_gallery.bin and
-    A_sym_adam_h105_ftle.bin bytes (hashes stored in shared/adam_gallery/reference_values.json)."""
+    A_sym_adam_h105_ftle.bin bytes (hashes stored in workflows/shared/adam_gallery/reference_values.json)."""
     gallery_reference, _ = _references()
     gallery = K.adam_gallery(model.a, K.AdamGalleryOptions(fp_contract="legacy_clang"))
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == gallery_reference["gallery_legacy_sha256"]

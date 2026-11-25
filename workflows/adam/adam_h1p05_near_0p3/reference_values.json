@@ -1,0 +1,149 @@
+{
+  "_comment": "Written by maintainers/reference_builders/build_reference_values_adam.py.",
+  "caption": {
+    "h": 1.05e-06,
+    "beta1s": [
+      0.27,
+      0.272,
+      0.274,
+      0.276,
+      0.278,
+      0.28
+    ],
+    "stride": 4,
+    "burn": 100000,
+    "measure": 50000,
+    "kept": 50000,
+    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex line 176 (Figure S13 label; caption on the line before)"
+  },
+  "panels_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array",
+  "occupancy_note": "occupancy = cells of a 200 x 200 grid over the legacy cloud's bounding box (box) occupied by the 50,000 stored legacy states (diagnostics.clouds.cloud_occupancy)",
+  "panels": [
+    {
+      "h": 1.05e-06,
+      "beta1": 0.27,
+      "measure": 50000,
+      "mean_x1": 1.837150258632278e-06,
+      "mean_x2": -3.9505716884883023e-07,
+      "std_x1": 0.17003503465648917,
+      "std_x2": 0.21419945332345228,
+      "box": [
+        [
+          -0.33167430639391765,
+          -0.24272948375976233
+        ],
+        [
+          0.3316743036883514,
+          0.24272960767255514
+        ]
+      ],
+      "occupancy": 452,
+      "content_sha256": "a21499126e14be6e93b5fb8822a9f5b2deb7a49da485b84613e2ae8406662a57"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.272,
+      "measure": 50000,
+      "mean_x1": 1.2410284224008745e-06,
+      "mean_x2": 1.4689997350749718e-07,
+      "std_x1": 0.1688509610777196,
+      "std_x2": 0.21296096434984899,
+      "box": [
+        [
+          -0.3313586206940608,
+          -0.24406627765914068
+        ],
+        [
+          0.3312658479505921,
+          0.24428374893959875
+        ]
+      ],
+      "occupancy": 1137,
+      "content_sha256": "c3a7ab50a1fdb7f7bb492499efabf10fdcdfbf0eb95c747a92fe263fd933593b"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.274,
+      "measure": 50000,
+      "mean_x1": 5.579150716520554e-06,
+      "mean_x2": -4.276742698556092e-06,
+      "std_x1": 0.1675732645207723,
+      "std_x2": 0.21154079516506127,
+      "box": [
+        [
+          -0.6645331090147406,
+          -0.8682912866024595
+        ],
+        [
+          0.6412275332810377,
+          0.8728980744436652
+        ]
+      ],
+      "occupancy": 5786,
+      "content_sha256": "78f42762803520509e4f468a42362e093852d6c8c58eef7ce646fd88139a3cf3"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.276,
+      "measure": 50000,
+      "mean_x1": 7.546349054119074e-07,
+      "mean_x2": -6.946773294098644e-07,
+      "std_x1": 0.1663147871454342,
+      "std_x2": 0.2101002720093096,
+      "box": [
+        [
+          -0.7040501356130877,
+          -0.8694957530397104
+        ],
+        [
+          0.7118682646228973,
+          0.9877114267376386
+        ]
+      ],
+      "occupancy": 6471,
+      "content_sha256": "ed1c0b77c0b70ff2e0141ee9783061389dce8af2131eca5b100096ddda7a662b"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.278,
+      "measure": 50000,
+      "mean_x1": 1.3365985962259882e-06,
+      "mean_x2": -4.477208421086537e-07,
+      "std_x1": 0.1649963157682532,
+      "std_x2": 0.20865328508704614,
+      "box": [
+        [
+          -0.6959900270821586,
+          -0.8913856540089442
+        ],
+        [
+          0.7187338375606904,
+          0.9639287578720401
+        ]
+      ],
+      "occupancy": 7159,
+      "content_sha256": "cb85a9c54819b8939f58ee3f1069556fe193948b8ad7c96d5350d368955e8688"
+    },
+    {
+      "h": 1.05e-06,
+      "beta1": 0.28,
+      "measure": 50000,
+      "mean_x1": 1.211394997669369e-07,
+      "mean_x2": 3.394325577406425e-08,
+      "std_x1": 0.16388468737785208,
+      "std_x2": 0.20732848562038725,
+      "box": [
+        [
+          -0.7184506152821812,
+          -0.8534702780642185
+        ],
+        [
+          0.690237708154946,
+          0.8600231688154217
+        ]
+      ],
+      "occupancy": 8158,
+      "content_sha256": "628d0c28d806cf29637c7ac88fddb1fe53eebd635651669fa5cb3a809cae313e"
+    }
+  ]
+}

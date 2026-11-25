@@ -56,7 +56,7 @@ binary64. Map evaluation uses ``model.adam`` (explicit left-to-right A X).
 Fourier operations use ``circles.fourier``; they agree with the legacy
 dense-exponential construction of continue_adam_circles.py to about 1e-13,
 and the recomputed branches agree with the legacy branches to 1e-8 (checked
-by shared/adam_circles). Complex products are wrapped in
+by workflows/shared/adam_circles). Complex products are wrapped in
 ``numerics.fp_flags_silenced`` and checked with ``numerics.require_finite``.
 Linear algebra (dense LU, QR) uses LAPACK/BLAS and is not bitwise
 reproducible across machines.
@@ -723,7 +723,7 @@ class AdamCircleBranch(ResultBase):
         return int(self.beta1.shape[0])
 
     def to_arrays(self):
-        """Arrays of the shared/adam_circles data contract.
+        """Arrays of the workflows/shared/adam_circles data contract.
 
         Inputs
         ------
@@ -869,21 +869,28 @@ def correct_at_beta1(branch, target, spec, options=AdamContinuationOptions()):
     return result, record
 
 
-def circle_pair_curves(k, beta1, h, spec, samples=1000):
+def circle_pair_curves(k, beta1, h, spec, samples=1000, closed=False):
     """Dense curves of a circle and its partner component for plotting.
 
     Inputs
     ------
     k, beta1, h, spec : circle grid (M, 9) and parameters
-    samples : number of phases (1000)
+    samples : number of phase intervals (1000)
+    closed  : False (default) samples theta = 2 pi j/samples, j = 0..samples-1
+              (plot_asym_adam_circles.py); True also includes j = samples, so
+              the drawn curve is closed (the 1,001-point grid of the
+              2026-10-08 and 2026-11-18 figure scripts)
 
     Outputs
     -------
-    (u, v): u = K at theta = 2 pi j/samples, v = G_{beta1}(u), each (samples, 9).
+    (u, v): u = K at the phases, v = G_{beta1}(u), each (samples, 9), or
+    (samples + 1, 9) when ``closed``.
 
     Legacy source
     -------------
-    plot_asym_adam_circles.py ``pair``.
+    plot_asym_adam_circles.py ``pair``; reports/overleaf_refresh_2026-10-08_0133_EDT/plot_adam.py
+    ``curve`` (closed).
     """
-    u = interpolate(np.asarray(k, dtype=float), 2.0 * np.pi * np.arange(samples) / samples)
+    count = samples + 1 if closed else samples
+    u = interpolate(np.asarray(k, dtype=float), 2.0 * np.pi * np.arange(count) / samples)
     return u, adam_step(u, h, beta1, spec)

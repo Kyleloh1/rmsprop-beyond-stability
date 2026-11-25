@@ -1,0 +1,43 @@
+{
+  "caption": {
+    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex lines 102-107 (caption of fig:high-h-clouds)",
+    "h": [
+      2.4e-06,
+      6.654e-06,
+      1e-05,
+      0.0001,
+      0.01,
+      1.0
+    ],
+    "plotted_last_G": 20000,
+    "plot_stride_G": 4,
+    "measure_G": 50000,
+    "burn_G": 100000
+  },
+  "legacy_kernel": {
+    "source": "RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000)",
+    "one_minus_beta": 0.020000000000000018,
+    "qr_warm": 2048,
+    "qr_measure": 10000,
+    "qr_blocks": 5
+  },
+  "legacy_receipt": {
+    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_supplement_nonadam_figure.json",
+    "high_h_burn_G": 100000,
+    "high_h_measure_G": 50000,
+    "figure_sha256": "e8c4e85d9d0c75a135096f2d47a167ed0c0d8f2b59c3a3aa3f28a5d1bf1c346d"
+  },
+  "note": "The legacy script saved no orbit arrays for this figure, so no bitwise array check is possible.",
+  "submitted_figure": {
+    "source": "manuscript supplement.tex, Figure SM6 (fig:high-h-clouds), asset high-h/high_h_normalized_clouds.pdf (page size)",
+    "page_pt": [
+      420.728,
+      235.44
+    ],
+    "page_atol_pt": 1.0
+  },
+  "submitted_data": {
+    "source": "array 'plotted' of outputs/figS04_high_h_clouds/v1/data/high_h_clouds.npz at git tag pre-release-2026-11-18 (file sha256 c659073d6aff8c82c8e2c2ceacf253e06b00832d080c72aa6de5157f7a7a7dcd), drawn by a_current_draft_paper/reports/figure_fixes_2026-11-18/sm6_sm10/make_sm6.py (content sha256)",
+    "plotted": "0de81682692569f0c203c4edfcc46ae1113afe823e83fb56546d8c1421ee4331"
+  }
+}

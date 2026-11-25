@@ -48,7 +48,6 @@
       "epsilon_over_h": "944473296573929/10105864273341040"
     }
   },
-  "original_constants": "/Users/stephenloh/Downloads/RMSProp-symbolic-chaos-advisor-transfer/RMSProp-CAP-worker/repository/validation/gateA/constants.txt",
   "original_sha256": "0b86d232f0d6c22d1927ec67c247bf73866e0e94c655ec3c5a90046827d45b5e",
   "map": "g=A_sym X; S=sqrt(beta W^2+(1-beta)g^2); F=(X-g/(S+epsilon/h),S); P=F^2",
   "original_coordinates": "x=h X; v=h^2 W^2; objective f(x)=x.T A_sym x/2",

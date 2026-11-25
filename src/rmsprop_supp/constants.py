@@ -25,7 +25,7 @@ H_STAR_OUTSIDE          2e-7/1.18, the legacy threshold 2 eps/lambda_max written
                         with the rounded eigenvalue 1.18 (A_sym has the same
                         eigenvalues to about 1e-16)
 H_STAR_INSIDE           2 sqrt(1e-7)/1.18, the epsilon-inside threshold
-START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), canonical start state
+START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), historical start state
 EXACT_MODEL_SHA256      SHA-256 of inputs/frozen/model/exact_model.json
 """
 
@@ -40,7 +40,9 @@ C_D2_PORTRAIT = float.fromhex("0x1.b4e81b4e81b4ep-6")
 H_STAR_OUTSIDE = float.fromhex("0x1.6bfaf395ed14ap-23")
 H_STAR_INSIDE = float.fromhex("0x1.1901eb4bf29b5p-11")
 START_Z0 = (0.3, 0.4, -0.3, 0.2, 0.2, 0.2)
-EXACT_MODEL_SHA256 = "098484aa93dc18343a0e3948734d97854c2934035322e06d0a69b93a92495068"
+PAPER_START_Z0 = START_Z0[:3] + (0.0,) * 3
+PAPER_ADAM_START = PAPER_START_Z0[:3] + (0.0,) * 6
+EXACT_MODEL_SHA256 = "1246b259d022ae164b3c01e2fc77b8f01bbdc90b6e38adb0dbde89f77774aa50"
 
 # Self-checks: the hex patterns must equal the decimal expressions used by the
 # legacy code. They run at import time, are cheap, and use ``require`` so that

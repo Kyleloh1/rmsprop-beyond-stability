@@ -1,0 +1,34 @@
+{
+ "_comment": "Reference values for Figure 5 (fig:four-panel-circles), written by maintainers/reference_builders/build_reference_values_circles.py.",
+ "paper_asset": "reference/paper_figures/Multistability/four_circles_h10514.pdf",
+ "paper_asset_sha256": "98b0c3e16323a3950c1b3c6d0560b904f8552fc8cf0d06f97cf42eeb1f370f5d",
+ "legacy_figure_sha256": "98b0c3e16323a3950c1b3c6d0560b904f8552fc8cf0d06f97cf42eeb1f370f5d",
+ "legacy_figure_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_four_circle_figure.json (figure_sha256); the paper asset is the unedited legacy output",
+ "caption": {
+  "h": "1.0514e-6",
+  "projection": "X1-X2",
+  "attracting": [
+   "C0",
+   "C1",
+   "C2"
+  ],
+  "saddle": "C_NS",
+  "panel_labels": {
+   "C_NS": "$C_{\\mathrm{NS}}$",
+   "C0": "$C_0$",
+   "C1": "$C_1$",
+   "C2": "$C_2$"
+  },
+  "expected_sign_counts": {
+   "attracting": {
+    "positive": 0,
+    "negative": 5
+   },
+   "saddle": {
+    "positive": 1,
+    "negative": 4
+   }
+  },
+  "source": "a_current_draft_paper/overleaf_ready/main.tex line 1545; a_current_draft_paper/overleaf_ready/main.tex line 1543; a_current_draft_paper/overleaf_ready/main.tex line 1543"
+ }
+}

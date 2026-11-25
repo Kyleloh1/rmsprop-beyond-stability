@@ -1,9 +1,50 @@
 cff-version: 1.2.0
-message: "If you use this code, please cite the accompanying paper."
-title: "Supplementary code: numerical bifurcation analysis of RMSProp on quadratic objectives"
+message: >-
+  If you use this code, please cite the paper below. To cite the code itself,
+  use the archived version's DOI.
+title: "Code for: The Dynamics of RMSProp Beyond the Stability Threshold"
 type: software
+version: 1.0.0
+license: MIT
 authors:
   - family-names: Loh
     given-names: Kyle
-version: 1.0.0
-date-released: 2026-09-29
+    affiliation: Florida Atlantic University
+    orcid: "https://orcid.org/0009-0000-6625-3770"
+  - family-names: Mireles-James
+    given-names: Jason
+    affiliation: Florida Atlantic University
+    orcid: "https://orcid.org/0000-0001-8449-9408"
+  - family-names: Tao
+    given-names: Molei
+    affiliation: Georgia Institute of Technology
+    orcid: "https://orcid.org/0000-0002-3308-6176"
+  - family-names: Xu
+    given-names: Zhenghao
+    affiliation: NVIDIA
+    orcid: "https://orcid.org/0000-0001-8076-5166"
+keywords:
+  - RMSProp
+  - Adam
+  - adaptive optimization
+  - bifurcation
+  - invariant circles
+  - invariant tori
+  - Lyapunov exponents
+  - parameterization method
+preferred-citation:
+  type: article
+  title: "The Dynamics of RMSProp Beyond the Stability Threshold"
+  authors:
+    - family-names: Loh
+      given-names: Kyle
+      orcid: "https://orcid.org/0009-0000-6625-3770"
+    - family-names: Mireles-James
+      given-names: Jason
+      orcid: "https://orcid.org/0000-0001-8449-9408"
+    - family-names: Tao
+      given-names: Molei
+      orcid: "https://orcid.org/0000-0002-3308-6176"
+    - family-names: Xu
+      given-names: Zhenghao
+      orcid: "https://orcid.org/0000-0001-8076-5166"

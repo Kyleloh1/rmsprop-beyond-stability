@@ -43,10 +43,10 @@ re-solve the branches under A_sym and certifies nothing.
 
 Legacy source
 -------------
-Unsaved heredoc in RMSProp-Dynamics/.specstory/history/
-2026-09-28_02-27-26Z-can-you-conduct-a.md (about line 4411), which wrote
+An unsaved shell command run on 2026-09-28, which wrote
 investigations/symmetric_routes_to_chaos_2026-09-27/data/
-A_sym_period_two_figure_requalification.json.
+A_sym_period_two_figure_requalification.json. This module is its first saved
+form.
 """
 
 import csv

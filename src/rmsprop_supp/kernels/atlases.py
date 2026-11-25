@@ -56,6 +56,15 @@ Classification: the rule of main.tex label eq:two-parameter-classification,
 kinds 0..4, identical to ``diagnostics.survey.classify_two_parameter``
 (tested).
 
+State-only replay (submitted survey protocol)
+---------------------------------------------
+The submitted manuscript classifies a cell whose tangent computation
+stopped from a completed state-only replay of the same orbit
+(``state_tail``: the state update above without the tangent, run for
+burn + measure steps, final m states kept) and the same recurrence errors
+(``tail_recurrence``, k = first_index..m-1 for lag 1 and 2..m-1 for lag 2).
+``replay_recurrence`` applies this to a list of cells.
+
 Conventions
 -----------
 One-step map G; FTLE per G step; state (X1,X2,X3,W1,W2,W3).
@@ -72,7 +81,9 @@ statement about attractors, their basins or long-time behaviour.
 Legacy source
 -------------
 symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp:run, main;
-plot_asym_h_beta_atlas.py:orbit (panels).
+plot_asym_h_beta_atlas.py:orbit (panels);
+a_current_draft_paper/reports/unified_survey_criteria_2026-10-07/compare.py:orbit_tail
+and survey_rule_optimization_2026-10-07/full_grids.py (state-only replay).
 """
 
 import math
@@ -414,3 +425,135 @@ def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=2
         if k >= burn:
             out[k - burn] = z[:2]
     return require_finite(out, "rmsprop_supp:atlases:NonFinitePortrait", "non-finite panel orbit")
+
+
+@jit
+def state_tail(a, h, beta, eps, z0, steps, out):
+    """State-only replay of an atlas orbit: the final ``out.shape[0]`` states of ``steps`` G steps.
+
+    Inputs
+    ------
+    a        : (3,3) float64 Hessian
+    h, beta  : learning rate and memory decay (1-beta evaluated here, as in ``atlas_cell``)
+    eps      : regularizer (eps/h formed once, as in ``atlas_cell``)
+    z0       : (6,) start state
+    steps    : number of G steps (burn + measure of the atlas)
+    out      : (m, 6) float64, overwritten with the states after steps steps-m+1 .. steps
+
+    Outputs
+    -------
+    int: 0 if every stored state is finite, 2 (``STATUS_NONFINITE``) otherwise.
+    The state update is that of ``atlas_cell`` without the tangent, so the
+    orbit is the same bit for bit.
+    """
+    x = np.empty(3)
+    w = np.empty(3)
+    g = np.empty(3)
+    for j in range(3):
+        x[j] = z0[j]
+        w[j] = z0[j + 3]
+    m = out.shape[0]
+    eps_over_h = eps / h
+    q = 1.0 - beta
+    for k in range(steps):
+        for j in range(3):
+            g[j] = a[j, 0] * x[0] + a[j, 1] * x[1] + a[j, 2] * x[2]
+        for j in range(3):
+            wn = np.sqrt(beta * w[j] * w[j] + q * g[j] * g[j])
+            den = wn + eps_over_h
+            x[j] = x[j] - g[j] / den
+            w[j] = wn
+        if k >= steps - m:
+            row = k - (steps - m)
+            for j in range(3):
+                out[row, j] = x[j]
+                out[row, j + 3] = w[j]
+    for k in range(m):
+        for j in range(6):
+            if not np.isfinite(out[k, j]):
+                return STATUS_NONFINITE
+    return STATUS_FINITE
+
+
+@jit
+def tail_recurrence(tail, first_index, out):
+    """Recurrence errors of a stored tail with the arithmetic of ``atlas_cell``.
+
+    Inputs
+    ------
+    tail        : (m, 6) float64 consecutive G-step states
+    first_index : first k of the lag-1 differences (2 = the atlas convention)
+    out         : (2,) float64, overwritten with (e1, e2)
+
+    Outputs
+    -------
+    None (``out`` holds e_1 over k = first_index..m-1 and e_2 over k = 2..m-1,
+    both divided by max(1, max_k |Z_k|_2)).
+    """
+    m = tail.shape[0]
+    maxnorm = 1.0
+    for k in range(m):
+        s = 0.0
+        for j in range(6):
+            s += tail[k, j] * tail[k, j]
+        r = np.sqrt(s)
+        if r > maxnorm:
+            maxnorm = r
+    d1 = np.empty(m - first_index)
+    d2 = np.empty(m - 2)
+    for k in range(first_index, m):
+        s1 = 0.0
+        for j in range(6):
+            diff = tail[k, j] - tail[k - 1, j]
+            s1 += diff * diff
+        d1[k - first_index] = np.sqrt(s1)
+    for k in range(2, m):
+        s2 = 0.0
+        for j in range(6):
+            diff = tail[k, j] - tail[k - 2, j]
+            s2 += diff * diff
+        d2[k - 2] = np.sqrt(s2)
+    out[0] = median_of(d1) / maxnorm
+    out[1] = median_of(d2) / maxnorm
+
+
+def replay_recurrence(a, hs, betas, options=HBetaAtlasOptions()):
+    """State-only replay and recurrence errors of selected atlas cells (submitted survey protocol).
+
+    Inputs
+    ------
+    a       : (3,3) float64 Hessian (A_sym)
+    hs      : (n,) learning rates;  betas : (n,) memory decays
+    options : HBetaAtlasOptions (epsilon, z0, burn + measure steps, tail m, recurrence_first_index)
+
+    Outputs
+    -------
+    (e1 (n,), e2 (n,), status (n,) int64, tail_maxnorm (n,)): recurrence errors of the
+    final m states of a burn + measure step state-only run; status 0 when every stored
+    state is finite, 2 otherwise (then e1 = e2 = nan).
+
+    Legacy source
+    -------------
+    survey_rule_optimization_2026-10-07/full_grids.py (fallback for cells whose
+    tangent computation stopped) with unified_survey_criteria_2026-10-07/compare.py:orbit_tail.
+    """
+    a = np.ascontiguousarray(a, dtype=np.float64)
+    hs = np.atleast_1d(np.asarray(hs, dtype=np.float64))
+    betas = np.atleast_1d(np.asarray(betas, dtype=np.float64))
+    require(a.shape == (3, 3) and hs.shape == betas.shape and hs.ndim == 1, "rmsprop_supp:atlases:WrongShape",
+            "a must be 3x3 and hs, betas 1-D of equal length")
+    n = hs.shape[0]
+    e1 = np.full(n, np.nan)
+    e2 = np.full(n, np.nan)
+    status = np.zeros(n, dtype=np.int64)
+    maxnorm = np.full(n, np.nan)
+    z0 = np.array(options.z0, dtype=np.float64)
+    tail = np.empty((options.tail, 6))
+    errors = np.empty(2)
+    for i in range(n):
+        status[i] = state_tail(a, hs[i], betas[i], options.epsilon, z0, options.burn + options.measure, tail)
+        if status[i] == STATUS_FINITE:
+            tail_recurrence(tail, options.recurrence_first_index, errors)
+            e1[i], e2[i] = errors
+            maxnorm[i] = float(np.max(np.sqrt(np.sum(tail * tail, axis=1))))
+    return e1, e2, status, maxnorm

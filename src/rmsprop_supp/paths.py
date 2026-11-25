@@ -20,9 +20,9 @@ class ProjectPaths:
     ------
     root        repository root (contains reproduce.py)
     src         src/rmsprop_supp
-    shared      shared/ compute steps used by several figures
-    sections    sections/ workflows ordered by paper section
-    supplement  supplement/ workflows for the supplementary figures
+    workflows   workflows/ (one folder per computation, grouped as
+                shared/, rmsprop/, survey/, adam/ and extras/)
+    shared      workflows/shared, the computations used by several figures
     inputs      inputs/ (frozen inputs live in inputs/frozen)
     frozen      inputs/frozen
     reference   reference/ (paper figures, legacy artifact summaries)
@@ -36,9 +36,8 @@ class ProjectPaths:
 
     root: Path
     src: Path
+    workflows: Path
     shared: Path
-    sections: Path
-    supplement: Path
     inputs: Path
     frozen: Path
     reference: Path
@@ -72,9 +71,8 @@ def setup_project_paths(root=None):
     paths = ProjectPaths(
         root=root,
         src=root / "src" / "rmsprop_supp",
-        shared=root / "shared",
-        sections=root / "sections",
-        supplement=root / "supplement",
+        workflows=root / "workflows",
+        shared=root / "workflows" / "shared",
         inputs=root / "inputs",
         frozen=root / "inputs" / "frozen",
         reference=root / "reference",
@@ -83,8 +81,50 @@ def setup_project_paths(root=None):
         tests=root / "tests",
         legacy_root=Path(legacy) if legacy else None,
     )
-    for name in ("src", "shared", "sections", "supplement", "frozen", "reference", "docs"):
+    for name in ("src", "workflows", "shared", "frozen", "reference", "docs"):
         folder = getattr(paths, name)
         require(folder.is_dir(), "rmsprop_supp:paths:MissingFolder", f"missing folder {folder}")
     paths.outputs.mkdir(exist_ok=True)
     return paths
+
+
+WORKFLOW_GROUPS = ("shared", "rmsprop", "survey", "adam", "extras")
+
+
+def workflow_files(paths):
+    """Every ``workflow.py`` of the repository, group by group.
+
+    Inputs
+    ------
+    paths : ProjectPaths
+
+    Outputs
+    -------
+    list of Path
+        ``workflows/<group>/<id>/workflow.py`` for the groups in
+        ``WORKFLOW_GROUPS`` order, sorted by id within each group.
+    """
+    files = []
+    for group in WORKFLOW_GROUPS:
+        files += sorted((paths.workflows / group).glob("*/workflow.py"))
+    return files
+
+
+def workflow_folder(paths, workflow_id):
+    """Folder ``workflows/<group>/<workflow_id>`` of one workflow.
+
+    Inputs
+    ------
+    paths : ProjectPaths
+    workflow_id : str
+
+    Outputs
+    -------
+    Path
+        The unique folder with that name; an error is raised if there is none
+        or more than one.
+    """
+    matches = [f.parent for f in workflow_files(paths) if f.parent.name == workflow_id]
+    require(len(matches) == 1, "rmsprop_supp:paths:UnknownWorkflow",
+            f"workflow {workflow_id!r}: {len(matches)} folders")
+    return matches[0]

@@ -1,7 +1,7 @@
 """Common machinery for the figure / table workflows.
 
-A workflow lives in its own folder (``shared/<id>/``, ``sections/<sec>/<id>/``
-or ``supplement/<id>/``) and consists of
+A workflow lives in its own folder ``workflows/<group>/<id>/`` (groups shared,
+rmsprop, survey, adam and extras) and consists of
 
     workflow.py            the code (this module's conventions)
     README.md              what it reproduces, inputs, outputs, runtime
@@ -54,21 +54,28 @@ class BaseOptions:
     version  : output version label; outputs go to outputs/<id>/<version>[-quick]
     quick    : reduced-size run for smoke testing; checks are relaxed and marked
     workers  : threads for parallel numba kernels (0 = numba default)
-    style    : 'as_published' reproduces the paper's figure style;
-               'stix_uniform' applies STIX fonts everywhere
+    style    : 'as_published' reproduces the figure as published on 2026-09-30;
+               'stix_uniform' applies STIX fonts everywhere; 'paper' draws the
+               figure as printed in the submitted manuscript (STIX text that
+               prints at 9 pt at ``design_width_pt``; see plotting.paper)
+    design_width_pt : printed width of the paper figure in pt, used only with
+               style='paper' (0 = not a paper figure)
     """
 
     version: str = "v1"
     quick: bool = False
     workers: int = 0
     style: str = "as_published"
+    design_width_pt: float = 0.0
 
     def __post_init__(self):
         require(isinstance(self.version, str) and self.version, "rmsprop_supp:workflow:BadVersion",
                 "version must be a non-empty string")
         require(self.workers >= 0, "rmsprop_supp:workflow:BadWorkers", f"workers={self.workers}")
-        require(self.style in ("as_published", "stix_uniform"), "rmsprop_supp:workflow:BadStyle",
+        require(self.style in ("as_published", "stix_uniform", "paper"), "rmsprop_supp:workflow:BadStyle",
                 f"style={self.style!r}")
+        require(self.design_width_pt >= 0, "rmsprop_supp:workflow:BadDesignWidth",
+                f"design_width_pt={self.design_width_pt!r}")
 
 
 @dataclass(frozen=True)
@@ -227,17 +234,34 @@ class WorkflowContext:
                                  sha256=sha256_file(path)))
         return path
 
-    def save_figure(self, fig, name, **savefig_kwargs):
-        """Save a matplotlib figure to figures/<name> with deterministic PDF metadata."""
+    def save_figure(self, fig, name, paper_typography=None, **savefig_kwargs):
+        """Save a matplotlib figure to figures/<name> with deterministic PDF metadata.
+
+        With ``style='paper'`` and a PDF name, the text is set by
+        ``plotting.paper.paper_pdf_bytes`` at ``options.design_width_pt`` and
+        the typography record is stored in the receipt; ``savefig_kwargs`` are
+        then ignored. ``paper_typography`` passes keyword arguments to
+        ``paper_pdf_bytes`` (for example ``uniform_text=False``).
+        """
         import matplotlib.pyplot as plt
         path = self.figure_dir / name
         metadata = savefig_kwargs.pop("metadata", {})
-        if path.suffix.lower() == ".pdf":
-            metadata = {"CreationDate": None, "ModDate": None, **metadata}
-        fig.savefig(path, metadata=metadata or None, **savefig_kwargs)
+        typography = None
+        if getattr(self.options, "style", None) == "paper" and path.suffix.lower() == ".pdf":
+            from .plotting.paper import paper_pdf_bytes
+            require(self.options.design_width_pt > 0, "rmsprop_supp:workflow:NoDesignWidth",
+                    f"{self.workflow_id}: style='paper' needs design_width_pt > 0")
+            content, typography = paper_pdf_bytes(fig, self.options.design_width_pt, **(paper_typography or {}))
+            path.write_bytes(content)
+        else:
+            if path.suffix.lower() == ".pdf":
+                metadata = {"CreationDate": None, "ModDate": None, **metadata}
+            fig.savefig(path, metadata=metadata or None, **savefig_kwargs)
         plt.close(fig)
-        self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="figure",
-                                 sha256=sha256_file(path)))
+        entry = dict(path=str(path.relative_to(self.output_dir)), kind="figure", sha256=sha256_file(path))
+        if typography is not None:
+            entry["typography"] = typography
+        self.outputs.append(entry)
         return path
 
     # ----- checks -------------------------------------------------------

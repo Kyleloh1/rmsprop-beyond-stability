@@ -1,0 +1,52 @@
+{
+  "caption": {
+    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex lines 91-100 (caption of fig:supp-second-locking-cascade)",
+    "h": [
+      1.95e-06,
+      1.953e-06,
+      1.96e-06,
+      1.9615e-06
+    ],
+    "q": [
+      3,
+      6,
+      12,
+      24
+    ],
+    "burn_P": 500000,
+    "plotted_P": 262144
+  },
+  "legacy_kernel": {
+    "source": "RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000)",
+    "one_minus_beta": 0.020000000000000018,
+    "qr_warm": 2048,
+    "qr_measure": 10000,
+    "qr_blocks": 5
+  },
+  "legacy_receipt": {
+    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_q3_doubling_figure.json",
+    "h_hex": [
+      "0x1.05b97d64afad0p-19",
+      "0x1.062091ac20961p-19",
+      "0x1.07111652d2b5cp-19",
+      "0x1.0744a0768b2a5p-19"
+    ],
+    "burn_P_returns": 500000,
+    "plotted_P_returns": 262144
+  },
+  "legacy_arrays": {
+    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_q3_doubling_orbits.npz (content sha256)",
+    "points": "0219d18eda3268e4e4f2c4b14723c49cf6050fc9d99e42ded521199fffe63aea",
+    "terminal_states": "e34a9bbb8f244749b4ac3db1d1a5f8c8b5b206f63877a8f00e084937f4f20866",
+    "h": "bdd7a343bb8edc3dc8eebf139386de5f0df18d0af3dae644bf20da118914349a",
+    "starts": "96e0f161f2978c50e3c3e683dcccd06fb1cac05637fdd88d318a7ef4fd0e2312"
+  },
+  "submitted_figure": {
+    "source": "manuscript main.tex, Figure 8 (fig:second-locking-cascade), asset Second-crossing/q3_doubling_cascade.pdf (page size)",
+    "page_pt": [
+      420.728,
+      255.6
+    ],
+    "page_atol_pt": 1.0
+  }
+}

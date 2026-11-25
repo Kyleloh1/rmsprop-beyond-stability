@@ -1031,7 +1031,7 @@ class AdamGalleryResult(ResultBase):
         return b"".join(chunks)
 
     def to_arrays(self):
-        """Arrays of the shared/adam_gallery data contract.
+        """Arrays of the workflows/shared/adam_gallery data contract.
 
         Inputs
         ------
@@ -1050,7 +1050,7 @@ def load_gallery(path):
 
     Inputs
     ------
-    path : .npz of the shared/adam_gallery data contract
+    path : .npz of the workflows/shared/adam_gallery data contract
 
     Outputs
     -------

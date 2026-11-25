@@ -35,7 +35,7 @@ from rmsprop_supp.model.spec import RMSPropMapSpec, load_exact_model
 from rmsprop_supp.paths import setup_project_paths
 
 PATHS = setup_project_paths()
-SURVEY = PATHS.sections / "s07_parameter_survey"
+SURVEY = PATHS.workflows / "survey"
 FLOOR = OR.MEMORY_FLOOR
 Q98 = constants.ONE_MINUS_BETA_RUNTIME
 
@@ -251,7 +251,7 @@ def test_period_two_multipliers_use_exact_c():
     assert spec.epsilon / 1.0 == constants.C_PERIOD2
     record = LD.record_orbit(a, np.array([0.4, -0.4, 0.3, 0.3]), 0.5, constants.C_PERIOD2, 30_000, 29_998)
     values = LD.period_two_multipliers(record.states[0], a, 0.5, constants.C_PERIOD2)
-    audit = reference("fig11_d2_coexistence")["legacy_audit"]
+    audit = reference("d2_coexistence")["legacy_audit"]
     assert abs(abs(values[0]) - audit["period2_Floquet_radius"]) < 1e-12
 
 
@@ -302,7 +302,7 @@ def test_euler_grid_index_map():
     for k in (0, 1, 59, 60, 1859, 1860, 2594, 111_599):
         assert grid.angles(k) == tuple(angles[k])
         assert grid.index_of(*grid.angles(k)) == k
-    assert sha256_array(angles) == reference("fig09_hessian_orientation_atlas")["legacy_sweep"]["angles_sha256"]
+    assert sha256_array(angles) == reference("hessian_orientation_atlas")["legacy_sweep"]["angles_sha256"]
     with pytest.raises(RmspropError, match="OffGrid"):
         grid.index_of(1, 0, 0)
 
@@ -337,7 +337,7 @@ def test_sincos_stret_agrees_on_the_grid():
 def test_a2_matrix_matches_printed_values():
     a = a2_matrix()
     assert a[0, 1] == a[1, 0]
-    printed = reference("fig11_d2_coexistence")["printed"]["A2"]
+    printed = reference("d2_coexistence")["printed"]["A2"]
     for i in range(2):
         for j in range(2):
             assert f"{a[i, j]:.12f}" == printed[i][j]
@@ -348,7 +348,7 @@ def test_a2_matrix_matches_printed_values():
 @pytest.mark.parametrize("d", [4, 5])
 def test_block_extension_matrix_matches_legacy(model, d):
     a = block_extension_matrix(model.a, d)
-    ref = reference("fig12_d4_d5")
+    ref = reference("d4_d5")
     assert [[float(v).hex() for v in row] for row in a] == ref[f"legacy_d{d}"]["A_hex"]
     assert np.array_equal(a, a.T) and np.linalg.eigvalsh(a)[0] > 0
     assert stability_threshold(a) == ref["legacy_receipt"]["hstar"][f"d{d}"]
@@ -358,7 +358,7 @@ def test_block_extension_matrix_matches_legacy(model, d):
 def test_h_beta_grid_is_the_legacy_input():
     h, beta, cells = AT.h_beta_grid()
     assert (h.size, beta.size, cells.shape) == (196, 161, (31_556, 2))
-    legacy = reference("fig10_h_beta_atlas")["legacy_output"]
+    legacy = reference("h_beta_atlas")["legacy_output"]
     assert hashlib.sha256(cells.tobytes()).hexdigest() == legacy["input_bin_sha256"]
     assert cells[0].tolist() == [h[0], 0.0] and cells[196].tolist() == [h[0], beta[1]]
 
@@ -440,7 +440,7 @@ def test_options_validation():
 
 def test_euler_first_samples_bitwise():
     """Full protocol (50,000 + 50,000 steps) on the first grid samples equals the legacy CSV columns."""
-    ref = reference("fig09_hessian_orientation_atlas")["quick_first"]
+    ref = reference("hessian_orientation_atlas")["quick_first"]
     result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]))
     for name in ("lle", "e1", "e2", "spread", "scale_max", "scale_median", "median_d1", "median_d2"):
         assert sha256_array(getattr(result, name)) == ref["column_sha256"][name], name
@@ -448,7 +448,7 @@ def test_euler_first_samples_bitwise():
 
 def test_euler_median_scale_reproduces_the_20260905_kernel():
     """recurrence_scale='median' gives the 2026-09-05 kernel's e1, e2, spread bit for bit."""
-    ref = reference("fig09_hessian_orientation_atlas")["legacy_20260905_first"]
+    ref = reference("hessian_orientation_atlas")["legacy_20260905_first"]
     result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]),
                             OR.EulerSweepOptions(recurrence_scale="median"))
     for name in ("lle", "e1", "e2", "spread"):
@@ -457,7 +457,7 @@ def test_euler_median_scale_reproduces_the_20260905_kernel():
 
 def test_d2_portrait_bitwise():
     """The 600,000-step d = 2 portrait of low_dimensional_xw.cpp is reproduced bit for bit."""
-    ref = reference("fig11_d2_coexistence")["legacy_portrait"]
+    ref = reference("d2_coexistence")["legacy_portrait"]
     a = a2_matrix()
     record = LD.record_orbit(a, LD.lowdim_initial(a, 3.75e-6), 0.5, constants.C_D2_PORTRAIT, 600_000, 500_000)
     assert sha256_array(record.states) == ref["states_sha256"]
@@ -466,7 +466,7 @@ def test_d2_portrait_bitwise():
 
 def test_transient_first_record_bitwise():
     """One long-window rerun (5,000,000 + 2^20 steps) equals the legacy check_fig12.json record."""
-    ref = reference("fig09_hessian_orientation_atlas")["transient"]["first_record"]
+    ref = reference("hessian_orientation_atlas")["transient"]["first_record"]
     a = euler_orientation_matrix(*EulerGrid().angles(ref["index"]))
     result = OR.long_window_check(a[None])
     assert [result.lle[0].hex(), result.e1[0].hex(), result.e2[0].hex()] == [ref["lle_hex"], ref["e1_hex"],

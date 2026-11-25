@@ -1,0 +1,14 @@
+{
+  "first_crossing": "0.99245872",
+  "daughter_h": "0.9950",
+  "inventory_h": "1.055",
+  "labels": ["C0", "C1", "C1_fold_partner", "C2", "C2_fold_partner", "C2_x2", "C_NS", "C_NS_x2"],
+  "ray_h": [1.0536, 1.0539],
+  "later_brackets": [
+    {"q": 3, "bracket": [1.95190, 1.95192], "chains": ["U", "R"]},
+    {"q": 6, "bracket": [1.95938, 1.95942], "chains": ["U", "R"]},
+    {"q": 12, "bracket": [1.96136, 1.96140], "chains": ["U", "R"]},
+    {"q": 24, "bracket": [1.961802, 1.961806], "chains": ["OU"]}
+  ],
+  "positive_onset": "1.961926"
+}

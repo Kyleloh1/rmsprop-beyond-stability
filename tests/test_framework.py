@@ -10,7 +10,8 @@ import pytest
 from rmsprop_supp import constants
 from rmsprop_supp.errors import RmspropError, require
 from rmsprop_supp.io.manifest import sha256_array, sha256_file
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_supp.paper_map import load_paper_map
+from rmsprop_supp.paths import setup_project_paths, workflow_files
 from rmsprop_supp.verification import check_bitwise, check_close, check_rounds_to, rounds_to
 from rmsprop_supp.workflow import BaseOptions
 
@@ -56,10 +57,19 @@ def test_frozen_inputs_match_manifest():
     assert sha256_file(paths.frozen / "model" / "exact_model.json") == constants.EXACT_MODEL_SHA256
 
 
+def test_manuscript_figure_assets_match_recorded_hashes():
+    paths = setup_project_paths()
+    manifest = paths.frozen / "paper_zero_memory" / "figure_sha256.json"
+    expected = json.loads(manifest.read_text())
+    mapped = {figure.asset for figure in load_paper_map(paths).figures}
+    assert expected.keys() == mapped
+    for asset, digest in expected.items():
+        assert sha256_file(paths.reference / "paper_figures" / asset) == digest, asset
+
+
 def _load_workflows():
     paths = setup_project_paths()
-    files = sorted(paths.shared.glob("*/workflow.py")) + sorted(paths.sections.glob("*/*/workflow.py")) \
-        + sorted(paths.supplement.glob("*/workflow.py"))
+    files = workflow_files(paths)
     modules = []
     for path in files:
         spec = importlib.util.spec_from_file_location("wf_test_" + path.parent.name, path)

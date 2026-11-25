@@ -1,11 +1,13 @@
-# Frozen inputs
+# Historical frozen inputs
 
-Copied (never moved) from the original project by `inputs/build_frozen_inputs.py`.
-A_old objects are used only as Newton initial guesses; every figure object is solved under A_sym.
+The [current frozen input inventory](PROVENANCE.json) includes the manuscript
+fingerprints and Table SM7 inputs. The table below records the inputs copied
+by the historical builder. The older A_old circle and torus data supply Newton
+initial guesses for solutions under A_sym.
 
 | File | Source | Model | Role | SHA-256 |
 |---|---|---|---|---|
-| `model/exact_model.json` | `CAP_results/d3/source_bundle/exact_model.json` | A_sym exact rational specification | defines the map of every fixed-matrix figure | `098484aa93dc1834...` |
+| `model/exact_model.json` | `CAP_results/d3/source_bundle/exact_model.json` | A_sym exact rational specification | defines the map of every fixed-matrix figure | `1246b259d022ae16...` |
 | `circles_h10514/C0_1.05140000.npz` | `investigations/empirical_stages_A_F_2026-09-05/data/C0_1.05140000.npz` | A_old solution (h stored one ulp below H) | Newton initial guess for the A_sym circle C0 | `35c1f84c6107de3b...` |
 | `circles_h10514/C1_1.05140000.npz` | `investigations/empirical_stages_A_F_2026-09-05/data/C1_1.05140000.npz` | A_old solution | Newton initial guess for the A_sym circle C1 | `17ce4f4186d9a13f...` |
 | `circles_h10514/C2_1.05140000.npz` | `investigations/empirical_stages_A_F_2026-09-05/data/C2_1.05140000.npz` | A_old solution | Newton initial guess for the A_sym circle C2 | `3300521ba8c78b99...` |
@@ -20,3 +22,15 @@ A_old objects are used only as Newton initial guesses; every figure object is so
 | `c0_bracket/C0_1.05150000.npz` | `investigations/empirical_revision_2026-09-05/data/C0_1.05150000.npz` | A_old solution | initial guess for C0 continuation near the secondary crossing | `7ae2f64065327d90...` |
 | `cns_primary/palc_records.npz` | `investigations/learning_rate_bifurcation_timeline_2026-08-14/data/common/first_transition/component_palc_circles.mat` | A_old PALC circle records (Fourier, modes -N..N, columns K1|K2) | initial guesses for the A_sym primary circles (D-0003, A-0009) and the Adam seed circles (A-0011, A-0055); extracted records only | `f1ac07eb5416ee0f...` |
 | `master_sweep/master_sweep_h.npy` | `investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_master_sweep_input.bin` | parameter grid (model independent) | 9000 learning rates of the Fig. 3 sequential sweep (column 0 of the legacy input) | `d527ed618cf975e9...` |
+
+
+## Paper mode with zero initial memory
+
+`paper_zero_memory/` contains the comparison hashes of the independent
+rerun, the fixed sample indices for both longer survey windows, and the
+computed C0 projection reference. The original survey archives supply the
+grid coordinates and the Figure SM1 archive supplies the learning-rate
+grid. Paper mode recomputes their diagnostics and does not substitute
+saved exponent, recurrence, or trajectory arrays for the zero-memory runs.
+`manuscript_sha256.json` records the manuscript snapshot used to update the
+reference assets.

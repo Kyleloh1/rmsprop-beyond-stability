@@ -12,9 +12,9 @@ This guide explains how the code is organized, so that each piece can be read on
 | Path | Contents |
 |---|---|
 | `src/rmsprop_supp/` | The library. Importing it has no side effects. |
-| `shared/<id>/` | Computations used by several figures, such as the four circles at h = 1.0514e-6. |
-| `sections/sNN_<section>/<id>/` | One folder per main-paper figure, table or text block, in paper order. |
-| `supplement/<id>/` | One folder per supplementary figure. |
+| `workflows/shared/<id>/` | Computations used by several outputs, such as the four circles at h = 1.0514e-6. |
+| `workflows/{rmsprop,survey,adam}/<id>/` | Workflows for figures and tables in the paper and supplement. |
+| `workflows/extras/<id>/` | Additional workflows from earlier revisions. |
 | `inputs/frozen/` | Small frozen inputs, each with a SHA-256 and provenance. |
 | `reference/paper_figures/` | The paper's own figure PDFs, used for visual comparison. |
 | `tests/` | pytest. |
@@ -79,7 +79,7 @@ A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section w
 
 Each workflow folder contains `workflow.py`, `README.md` and `reference_values.json`.
 
-**What `workflow.py` defines** (see `sections/s07_parameter_survey/fig13_fixed_learning_rate/workflow.py` for a complete example):
+**What `workflow.py` defines** (see `workflows/survey/fixed_learning_rate/workflow.py` for a complete example):
 
 ```python
 WORKFLOW_ID = "<folder name>"
@@ -129,12 +129,12 @@ The outputs of the shared workflows (under `outputs/<id>/v1/data/`) are:
 
 | Workflow | Files | Notes |
 |---|---|---|
-| `shared/circles_h10514` | `C_NS.npz`, `C0.npz`, `C1.npz`, `C2.npz` (circle pairs at `H_COMMON`); `normal_rates.json`; `invariance.json`; `basin_screen.json`; `basin_screen_orbits.npz` | |
-| `shared/cns_primary` | `D_0003.npz`, `A_0009.npz`, `A_0011.npz`, `A_0055.npz`; `D_0003_route_B.npz`; `cns_primary.json` | Circle pairs corrected under A_sym at their record h. `D_0003_route_B.npz` is the independent cross-check from the Neimark–Sacker point. |
-| `shared/tori_h10514` | `attracting_torus.npz`, `saddle_torus.npz` (torus contract); `correction.json`; `quality.json`; `normal_rates.json`; `sections.npz` | |
-| `shared/adam_circles` | `adam_branch_A_0055.npz`, `adam_branch_A_0011.npz` (continuation branches in beta1); `adam_small_momentum.npz` (beta1 = 0.01, 0.02 circles); `adam_circles.json` | |
-| `shared/adam_atlas` | `adam_atlas.npz` (FMA-free); `adam_atlas_legacy_clang.npz` (legacy arithmetic); `atlas_counts.json` | |
-| `shared/adam_gallery` | `adam_gallery.npz`, `adam_ftle_scan.npz` (FMA-free); `*_legacy_clang.npz` (legacy arithmetic); `panel_statistics.json` | Read with `rmsprop_supp.kernels.adam.load_gallery`. |
+| `workflows/shared/circles_h10514` | `C_NS.npz`, `C0.npz`, `C1.npz`, `C2.npz` (circle pairs at `H_COMMON`); `normal_rates.json`; `invariance.json`; `basin_screen.json`; `basin_screen_orbits.npz` | |
+| `workflows/shared/cns_primary` | `D_0003.npz`, `A_0009.npz`, `A_0011.npz`, `A_0055.npz`; `D_0003_route_B.npz`; `cns_primary.json` | Circle pairs corrected under A_sym at their record h. `D_0003_route_B.npz` is the independent cross-check from the Neimark–Sacker point. |
+| `workflows/shared/tori_h10514` | `attracting_torus.npz`, `saddle_torus.npz` (torus contract); `correction.json`; `quality.json`; `normal_rates.json`; `sections.npz` | |
+| `workflows/shared/adam_circles` | `adam_branch_A_0055.npz`, `adam_branch_A_0011.npz` (continuation branches in beta1); `adam_small_momentum.npz` (beta1 = 0.01, 0.02 circles); `adam_circles.json` | |
+| `workflows/shared/adam_atlas` | `adam_atlas.npz` (FMA-free); `adam_atlas_legacy_clang.npz` (legacy arithmetic); `atlas_counts.json` | |
+| `workflows/shared/adam_gallery` | `adam_gallery.npz`, `adam_ftle_scan.npz` (FMA-free); `*_legacy_clang.npz` (legacy arithmetic); `panel_statistics.json` | Read with `rmsprop_supp.kernels.adam.load_gallery`. |
 
 ## Two arithmetics
 

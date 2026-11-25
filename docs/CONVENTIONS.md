@@ -21,7 +21,7 @@ X'  = X - g / (W' + eps/h)
 
 ## Model
 
-- **Matrix.** `A = A_sym = (A_old + A_old^T)/2` in exact rational arithmetic (`inputs/frozen/model/exact_model.json`, SHA-256 `098484aa...5068`). Each entry is rounded once to binary64. Eigenvalues are 0.5, 0.8 and 1.18 up to about 1e-16.
+- **Matrix.** `A = A_sym = (A_old + A_old^T)/2` in exact rational arithmetic (`inputs/frozen/model/exact_model.json`, SHA-256 `1246b259...aa50`). Each entry is rounded once to binary64. Eigenvalues are 0.5, 0.8 and 1.18 up to about 1e-16.
 - **Constants.** `beta = 0.98`, `eps = 1e-7`.
 - **Separately specified matrices.** These are not A_sym:
   - the Euler-angle family (Fig. 9);
@@ -83,3 +83,23 @@ Each check ends with one of four statuses:
 - `info`: recorded only.
 
 Checks made in an opt-in legacy-arithmetic mode (`fp_contract='legacy_clang'` and the like) are decisive.
+
+
+## Zero-memory manuscript revision
+
+For `reproduce.py paper`, the standard normalized RMSProp initial state is
+`(0.3, 0.4, -0.3, 0, 0, 0)`. In the Adam ordering `(X, M, W)`, both
+`M` and `W` start at zero. The dimension-four and dimension-five examples
+also set every memory coordinate to zero. Workflows with their own
+initial states, such as iteration on a computed invariant set or the
+two-dimensional coexistence example, retain the protocol stated in
+the manuscript. Non-paper workflow defaults reproduce the earlier
+experiments.
+
+The Figure SM16 reproduction uses the fused arithmetic of the manuscript
+asset. At beta1 = 0.76 the stable trajectory has subnormal spatial and
+momentum coordinates after burn-in. The measured rate is about -0.0404
+with contraction and -0.13725 without it. The unfused replay agrees with
+the spatial-momentum decay rate across all eight sampled stable momenta.
+The Figure SM16 caption and the verification report flag the rounding-sensitive
+sample. Its estimate remains negative and the point is shown in the regenerated figure.

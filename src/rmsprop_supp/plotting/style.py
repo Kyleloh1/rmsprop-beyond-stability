@@ -35,8 +35,10 @@ def apply_style(preset, style="as_published", **overrides):
     Inputs
     ------
     preset : key of PRESETS used by the published figure
-    style  : 'as_published' (use ``preset``) or 'stix_uniform' (STIX fonts,
-             keeping the preset's font size)
+    style  : 'as_published' (use ``preset``), 'stix_uniform' (STIX fonts,
+             keeping the preset's font size) or 'paper' (as 'stix_uniform';
+             the final text size is set when the figure is saved, see
+             plotting.paper)
     overrides : extra rcParams
 
     Outputs
@@ -50,11 +52,11 @@ def apply_style(preset, style="as_published", **overrides):
     from ..errors import require
     require(preset in PRESETS, "rmsprop_supp:plotting:UnknownPreset",
             f"unknown style preset {preset!r}; known: {sorted(PRESETS)}")
-    require(style in ("as_published", "stix_uniform"), "rmsprop_supp:plotting:UnknownStyle",
+    require(style in ("as_published", "stix_uniform", "paper"), "rmsprop_supp:plotting:UnknownStyle",
             f"unknown style {style!r}")
     plt.rcdefaults()
     params = dict(PRESETS[preset])
-    if style == "stix_uniform":
+    if style in ("stix_uniform", "paper"):
         size = params.get("font.size")
         params = dict(PRESETS["stix"])
         if size is not None:

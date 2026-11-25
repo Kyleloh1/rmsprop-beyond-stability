@@ -36,7 +36,7 @@ Not claimed
 Floating-point root finding. The crossing is a numerical complex-multiplier
 crossing, not a validated Neimark-Sacker bifurcation.
 
-Public interface (stable; also used by shared/cns_primary)
+Public interface (stable; also used by workflows/shared/cns_primary)
 ---------------------------------------------------------
 PRIMARY_X0, PrimaryOrbitOptions, PrimaryOrbits, primary_orbits,
 ModulusEvaluation, evaluate_leading_modulus, leading_modulus,
@@ -48,8 +48,9 @@ Convergence is never assumed: ``leading_modulus`` raises
 Legacy source
 -------------
 investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_primary_birth.py
-(sequential node solves) and the unsaved h_c heredoc in
-.specstory/history/2026-09-28_02-27-26Z-can-you-conduct-a.md (about line 6480).
+(sequential node solves) and the root solve for h_c, which was run as an
+unsaved shell command on 2026-09-28 and is saved here as code for the first
+time.
 """
 
 from dataclasses import dataclass

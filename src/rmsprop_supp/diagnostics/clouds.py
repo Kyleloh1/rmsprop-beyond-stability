@@ -24,7 +24,7 @@ Occupancy: number of distinct cells of a bins x bins grid over a box
 reference occupancy distinguishes a thin invariant curve from a band or a
 cloud in the same region.
 
-Calibration (development time, recorded in shared/adam_gallery/README.md):
+Calibration (development time, recorded in workflows/shared/adam_gallery/README.md):
 between the legacy FMA-contracted orbits and an FMA-free rebuild of the
 legacy program, D <= 3.4e-3 for all 46 orbits; occupancy ratios lie in
 [0.83, 1.19] when both runs settle on the same attractor and are 1.75 and
@@ -195,6 +195,6 @@ def gallery_panel_checks(gallery, panels, source, fp_contract="off", cloud_band=
             check = replace(check, status="warn", note=check.note + (
                 "; non-decisive: the FMA-free arithmetic selects a different coexisting attractor "
                 "(rounding-sensitive multistability); fp_contract='legacy_clang' reproduces the published "
-                "orbit bit for bit (decisive check in shared/adam_gallery)"))
+                "orbit bit for bit (decisive check in workflows/shared/adam_gallery)"))
         checks.append(check)
     return checks, records

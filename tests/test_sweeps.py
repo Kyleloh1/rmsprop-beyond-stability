@@ -246,7 +246,7 @@ def test_centered_radius():
 
 
 def _fig08_module():
-    path = setup_project_paths().sections / "s06_numerical_bifurcation" / "fig08_chaotic_attractor_h106" / "workflow.py"
+    path = setup_project_paths().workflows / "rmsprop" / "chaotic_attractor_h106" / "workflow.py"
     spec = importlib.util.spec_from_file_location("fig08_workflow_for_tests", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

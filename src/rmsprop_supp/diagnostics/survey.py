@@ -1,10 +1,25 @@
 """Classification rules and recurrence errors of the parameter surveys (Section 5.3, Section 7).
 
-Two rule sets are stated in main.tex, Section 5.3 ("Criteria used in the
-parameter surveys").
+Two rule sets are stated in the 2026-09-30 manuscript, Section 5.3
+("Criteria used in the parameter surveys"). The submitted manuscript
+replaces both by one recurrence-first rule (main.tex label
+eq:survey-classification, Section 6.3.2), ``classify_survey`` below.
 
 Equations
 ---------
+Submitted manuscript, label eq:survey-classification, tau = 2e-4, delta = 1e-6,
+used by all three surveys (``classify_survey``; recurrence is tested first):
+    0 fixed point / origin   e1 <= delta
+    1 period two             e1 > delta,  e2 <= delta
+    2 torus                  |FTLE| <= tau, e1 > delta, e2 > delta
+    3 chaotic                FTLE > tau,   e1 > delta, e2 > delta
+    4 other                  none of the above: FTLE < -tau with e1, e2 > delta, a
+                             non-finite e1 or e2 or failed state replay, or an
+                             unavailable exponent with e1, e2 > delta
+A cell whose tangent computation stopped (the RMSProp atlas kernel's
+tangent underflow) has no exponent; its recurrence errors come from a
+completed state-only replay and only rows 0 and 1 can apply.
+
 Two-parameter atlases, label eq:two-parameter-classification, tau = 1e-3, delta = 1e-6:
     0 origin             FTLE < -tau,  e1 <= delta
     1 period two         FTLE < -tau,  e1 > delta, e2 <= delta
@@ -50,7 +65,19 @@ Legacy source
 -------------
 asym_h_beta_atlas.cpp:run and plot_asym_h_beta_atlas.py:main (two-parameter
 rule and relabelling); euler_norm_2026-09-11/audit.py and
-atlas_transients_2026-09-26/code/atlas_common.py, atlas_check.py (Euler rule, strata).
+atlas_transients_2026-09-26/code/atlas_common.py, atlas_check.py (Euler rule, strata);
+a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/full_grids.py:selected_labels
+(the submitted rule, frozen in final_selected_rule.json: recurrence first,
+delta = 1e-6, tau = 2e-4).
+
+References
+----------
+G. Benettin, L. Galgani, A. Giorgilli and J.-M. Strelcyn (1980), Lyapunov
+characteristic exponents for smooth dynamical systems and for Hamiltonian
+systems; a method for computing all of them. Part 2: Numerical application,
+Meccanica 15, 21-30, doi:10.1007/BF02128237.
+J. A. C. Gallas (1993), Structure of the parameter space of the Henon map,
+Physical Review Letters 70, 2714-2717, doi:10.1103/PhysRevLett.70.2714.
 """
 
 import math
@@ -67,6 +94,56 @@ EULER_LEGACY_STRATUM_NAMES = MappingProxyType({
     "fixed point": "fixed point", "period two": "period two", "near-zero FTLE": "quasiperiodic",
     "positive FTLE": "chaotic", "unresolved": "unresolved"})
 """Names used by atlas_check.py for the Euler classes; their sorted order fixes the RNG stream."""
+SURVEY_LABELS = ("fixed point", "period two", "torus", "chaotic", "other")
+"""Class names of eq:survey-classification in code order (``classify_survey``)."""
+SURVEY_TAU = 2e-4
+SURVEY_DELTA = 1e-6
+
+
+def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, delta=SURVEY_DELTA):
+    """Class codes 0..4 of the submitted rule eq:survey-classification (recurrence first).
+
+    Inputs
+    ------
+    ftle, e1, e2 : array-like of equal shape; FTLE per G step and the recurrence errors
+    state_ok     : bool array, the orbit (or its state-only replay) finished with
+                   finite states (default: all True)
+    ftle_ok      : bool array, the tangent computation finished, so ``ftle`` is an
+                   exponent (default: all True); False cells can only be classes 0, 1 or 4
+    tau, delta   : thresholds (2e-4, 1e-6)
+
+    Outputs
+    -------
+    int64 array of codes (index into SURVEY_LABELS).
+
+    Equations
+    ---------
+        valid = state_ok & finite(e1) & finite(e2)
+        0: valid & e1 <= delta
+        1: valid & e1 > delta & e2 <= delta
+        n = valid & e1 > delta & e2 > delta & ftle_ok & finite(ftle)
+        2: n & |ftle| <= tau;   3: n & ftle > tau;   4 otherwise
+
+    Legacy source
+    -------------
+    a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/full_grids.py:selected_labels.
+    """
+    ftle, e1, e2 = (np.asarray(v, dtype=float) for v in (ftle, e1, e2))
+    require(ftle.shape == e1.shape == e2.shape, "rmsprop_supp:survey:WrongShape",
+            "ftle, e1 and e2 must have the same shape")
+    state_ok = np.ones(ftle.shape, dtype=bool) if state_ok is None else np.asarray(state_ok, dtype=bool)
+    ftle_ok = np.ones(ftle.shape, dtype=bool) if ftle_ok is None else np.asarray(ftle_ok, dtype=bool)
+    require(state_ok.shape == ftle.shape and ftle_ok.shape == ftle.shape, "rmsprop_supp:survey:WrongShape",
+            "state_ok and ftle_ok must have the shape of ftle")
+    require(tau > 0 and delta > 0, "rmsprop_supp:survey:BadThreshold", f"tau={tau}, delta={delta}")
+    kind = np.full(ftle.shape, 4, dtype=np.int64)
+    valid = state_ok & np.isfinite(e1) & np.isfinite(e2)
+    kind[valid & (e1 <= delta)] = 0
+    kind[valid & (e1 > delta) & (e2 <= delta)] = 1
+    rest = valid & (e1 > delta) & (e2 > delta) & ftle_ok & np.isfinite(ftle)
+    kind[rest & (np.abs(ftle) <= tau)] = 2
+    kind[rest & (ftle > tau)] = 3
+    return kind
 
 
 def classify_two_parameter(ftle, e1, e2, tau=1e-3, delta=1e-6):

@@ -1,7 +1,7 @@
 """Tests of the torus library (tori.fourier2, quality, section, normal, correct).
 
 Regression values of the A_old guesses evaluated under A_sym come from the
-legacy receipts named in shared/tori_h10514/reference_values.json.
+legacy receipts named in workflows/shared/tori_h10514/reference_values.json.
 """
 
 import json
