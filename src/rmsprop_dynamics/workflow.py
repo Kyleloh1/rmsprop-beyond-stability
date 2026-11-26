@@ -38,7 +38,7 @@ from .constants import EXACT_MODEL_SHA256
 from .errors import require
 from .io.environment import environment_record
 from .io.manifest import save_npz, sha256_file, write_json, write_manifest
-from .paths import setup_project_paths
+from .paths import printed_values_file, setup_project_paths
 
 EVIDENCE = "REPRODUCIBLE_FLOATING_POINT"
 NOT_CLAIMED = ("Floating-point computation only. No interval enclosure, no existence, "
@@ -128,9 +128,8 @@ class WorkflowContext:
         require(isinstance(options, BaseOptions), "rmsprop_dynamics:workflow:BadOptions",
                 "options must derive from BaseOptions")
         self.workflow_file = Path(workflow_file).resolve()
-        self.folder = self.workflow_file.parent
-        require(self.folder.name == workflow_id, "rmsprop_dynamics:workflow:IdMismatch",
-                f"WORKFLOW_ID {workflow_id!r} != folder {self.folder.name!r}")
+        require(self.workflow_file.stem == workflow_id, "rmsprop_dynamics:workflow:IdMismatch",
+                f"WORKFLOW_ID {workflow_id!r} != file name {self.workflow_file.name!r}")
         self.workflow_id = workflow_id
         self.options = options
         self.paths = setup_project_paths()
@@ -201,8 +200,8 @@ class WorkflowContext:
         return folder
 
     def reference(self):
-        """Contents of this workflow's reference_values.json ({} if absent)."""
-        path = self.folder / "reference_values.json"
+        """Contents of reference/printed_values/<id>.json ({} if absent)."""
+        path = printed_values_file(self.paths, self.workflow_id)
         return json.loads(path.read_text()) if path.is_file() else {}
 
     # ----- outputs ------------------------------------------------------

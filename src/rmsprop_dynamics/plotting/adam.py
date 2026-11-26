@@ -9,7 +9,7 @@ workflow saves them.
 
 ``GalleryFigureOptions`` and ``run_gallery`` hold the steps that every
 orbit-cloud gallery workflow (Figures SM11-SM16) shares:
-read the workflows/adam/adam_gallery orbits of the chosen arithmetic, draw the
+read the scripts/adam/compute_adam_gallery orbits of the chosen arithmetic, draw the
 figure, check the caption configuration, the upstream windows and the marked
 panels, and, optionally, draw and check the legacy_clang companion figure.
 
@@ -669,7 +669,7 @@ def run_gallery(ctx, options, figure_name, reference, caption):
     from ..kernels.adam import data_file, load_gallery
 
     expected = reference["caption"]
-    upstream = ctx.upstream("adam_gallery") / "data"
+    upstream = ctx.upstream("compute_adam_gallery") / "data"
     gallery = load_gallery(upstream / data_file("adam_gallery", options.fp_contract))
     ctx.save_figure(render_gallery(gallery, options), figure_name, dpi=options.dpi)
     ctx.check(check_equal("h", options.h, expected["h"], caption),

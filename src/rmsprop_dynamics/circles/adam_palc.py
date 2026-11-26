@@ -386,7 +386,7 @@ class AdamPalcBranch(ResultBase):
         return int(self.beta1.shape[0])
 
     def to_arrays(self):
-        """Arrays of the workflows/adam/adam_circles PALC data contract.
+        """Arrays of the scripts/adam/compute_adam_circles PALC data contract.
 
         Inputs
         ------

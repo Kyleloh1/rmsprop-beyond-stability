@@ -19,294 +19,294 @@ version = "SIADS manuscript draft, uniform Lyapunov windows and advisor revision
 [[figure]]
 number = "1"
 label = "fig:high-h-scaling"
-workflow = "high_h_scaling"
+workflow = "fig01_high_h_scaling"
 output = "normalized_radius_scaling.pdf"
 asset = "high-h/normalized_radius_scaling.pdf"
 
 [[figure]]
 number = "2"
 label = "fig:period_two_case_A_corner_paths"
-workflow = "corner_continuation"
+workflow = "fig02_corner_continuation"
 output = "corner_seeded_continuation.pdf"
 asset = "Per-2-Images/corner_seeded_continuation.pdf"
 
 [[figure]]
 number = "3"
 label = "fig:rmsprop-master-bifurcation-diagram"
-workflow = "master_bifurcation"
+workflow = "fig03_master_bifurcation"
 output = "rmsprop_bifurcation_ftle.pdf"
 asset = "Bif-Analysis-Images/rmsprop_bifurcation_ftle.pdf"
 
 [[figure]]
 number = "4"
 label = "fig:primary-crossing-composite"
-workflow = "primary_circle_birth"
+workflow = "fig04_primary_circle_birth"
 output = "primary_circle_birth.pdf"
 asset = "Bif-Analysis-Images/primary_circle_birth.pdf"
 
 [[figure]]
 number = "5"
 label = "fig:four-panel-circles"
-workflow = "four_circles"
+workflow = "fig05_four_circles"
 output = "four_circles_h10514.pdf"
 asset = "Multistability/four_circles_h10514.pdf"
 
 [[figure]]
 number = "6"
 label = "fig:c0-candidate-torus"
-workflow = "attracting_saddle_tori"
+workflow = "fig06_attracting_saddle_tori"
 output = "attracting_saddle_tori.pdf"
 asset = "Multistability/attracting_saddle_tori.pdf"
 
 [[figure]]
 number = "7"
 label = "fig:chaotic-attractor-1.06"
-workflow = "chaotic_attractor_h1p06"
+workflow = "fig07_chaotic_attractor_h1p06"
 output = "chaotic_attractor_x_w_h106.pdf"
 asset = "Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf"
 
 [[figure]]
 number = "8"
 label = "fig:second-locking-cascade"
-workflow = "second_doubling_cascade"
+workflow = "fig08_second_doubling_cascade"
 output = "second_doubling_cascade.pdf"
 asset = "Second-crossing/q3_doubling_cascade.pdf"
 
 [[figure]]
 number = "9"
 label = "fig:euler-sweep-classification"
-workflow = "hessian_orientation_atlas"
+workflow = "fig09_hessian_orientation_atlas"
 output = "hessian_orientation_atlas.pdf"
 asset = "Parameter-Survey/hessian_orientation_atlas.pdf"
 
 [[figure]]
 number = "10"
 label = "fig:rmsprop-h-beta-diagram"
-workflow = "h_beta_atlas"
+workflow = "fig10_h_beta_atlas"
 output = "rmsprop_h_beta_atlas.pdf"
 asset = "Parameter-Survey/rmsprop_h_beta_atlas.pdf"
 
 [[figure]]
 number = "11"
 label = "fig:low-dimensional-bifurcation-clouds"
-workflow = "d2_coexistence"
+workflow = "fig11_d2_coexistence"
 output = "d2_bifurcation_coexistence.pdf"
 asset = "Parameter-Survey/d2_bifurcation_coexistence.pdf"
 
 [[figure]]
 number = "12"
 label = "fig:higher-dimensional-bifurcations"
-workflow = "d4_d5"
+workflow = "fig12_d4_d5"
 output = "d4_d5_bifurcations.pdf"
 asset = "Parameter-Survey/d4_d5_bifurcations.pdf"
 
 [[figure]]
 number = "13"
 label = "fig:learning-rate-loss"
-workflow = "fixed_learning_rate"
+workflow = "fig13_fixed_learning_rate"
 output = "fixed_learning_rate_trajectory.pdf"
 asset = "Adaptive-Learning-Rates/fixed_learning_rate_trajectory.pdf"
 
 [[figure]]
 number = "14"
 label = "fig:adaptive-learning-rate-schedule"
-workflow = "loss_triggered_schedule"
+workflow = "fig14_loss_triggered_schedule"
 output = "loss_triggered_schedule.pdf"
 asset = "Adaptive-Learning-Rates/loss_triggered_schedule.pdf"
 
 [[figure]]
 number = "15"
 label = "fig:adam-small-circle"
-workflow = "adam_small_momentum_circles"
+workflow = "fig15_adam_small_momentum_circles"
 output = "small_momentum_circles.pdf"
 asset = "Adam/small_momentum_circles.pdf"
 
 [[figure]]
 number = "16"
 label = "fig:adam-continued-circles-visible"
-workflow = "adam_circle_continuation"
+workflow = "fig16_adam_circle_continuation"
 output = "circle_continuation_x1x3_m1m3.pdf"
 asset = "Adam/circle_continuation_x1x3_m1m3.pdf"
 
 [[figure]]
 number = "17"
 label = "fig:adam-h-beta1-diagram"
-workflow = "adam_h_beta1_atlas"
+workflow = "fig17_adam_h_beta1_atlas"
 output = "h_beta1_atlas.pdf"
 asset = "Adam/h_beta1_atlas.pdf"
 
 [[figure]]
 number = "SM1"
 label = "fig:fig3b-protocols"
-workflow = "lyapunov_protocols"
+workflow = "figSM01_lyapunov_protocols"
 output = "fig3b_protocols.pdf"
 asset = "Bif-Analysis-Images/fig3b_protocols.pdf"
 
 [[figure]]
 number = "SM2"
 label = "fig:cns-additional-doubling"
-workflow = "cns_higher_strands"
+workflow = "figSM02_cns_higher_strands"
 output = "cns_higher_strands.pdf"
 asset = "Second-crossing/cns_additional_doubling.pdf"
 
 [[figure]]
 number = "SM3"
 label = "fig:c2-onset-sections"
-workflow = "c2_onset_sections"
+workflow = "figSM03_c2_onset_sections"
 output = "c2_onset_sections.pdf"
 asset = "Bif-Analysis-Images/c2_onset_sections.pdf"
 
 [[figure]]
 number = "SM4"
 label = "fig:same-plot-circles"
-workflow = "four_circle_projections"
+workflow = "figSM04_four_circle_projections"
 output = "four_circles_projections.pdf"
 asset = "Multistability/four_circles_projections.pdf"
 
 [[figure]]
 number = "SM5"
 label = "fig:six-coexisting-sets"
-workflow = "six_coexisting_sets"
+workflow = "figSM05_six_coexisting_sets"
 output = "six_sets_projections.pdf"
 asset = "Multistability/six_sets_projections.pdf"
 
 [[figure]]
 number = "SM6"
 label = "fig:saddle-torus-c0"
-workflow = "saddle_torus_c0"
+workflow = "figSM06_saddle_torus_c0"
 output = "saddle_torus_c0.pdf"
 asset = "Multistability/saddle_torus_c0.pdf"
 
 [[figure]]
 number = "SM7"
 label = "fig:high-h-clouds"
-workflow = "high_h_clouds"
+workflow = "figSM07_high_h_clouds"
 output = "high_h_normalized_clouds.pdf"
 asset = "high-h/high_h_normalized_clouds.pdf"
 
 [[figure]]
 number = "SM8"
 label = "fig:epsilon-inside-bifurcation-atlas"
-workflow = "epsilon_inside_atlas"
+workflow = "figSM08_epsilon_inside_atlas"
 output = "epsilon_inside_bifurcation_atlas.pdf"
 asset = "Parameter-Survey/epsilon_inside_bifurcation_atlas.pdf"
 
 [[figure]]
 number = "SM9"
 label = "fig:strange-gallery"
-workflow = "strange_attractor_gallery"
+workflow = "figSM09_strange_attractor_gallery"
 output = "strange_attractor_gallery.pdf"
 asset = "Bif-Analysis-Images/strange_attractor_gallery.pdf"
 
 [[figure]]
 number = "SM10"
 label = "fig:adam-extra-continuation"
-workflow = "adam_continued_circles"
+workflow = "figSM10_adam_continued_circles"
 output = "adam_continued_circles_xm.pdf"
 asset = "Adam/adam_continued_circles_xm.pdf"
 
 [[figure]]
 number = "SM11"
 label = "fig:adam_fixed_h1p92_beta1_node_gallery"
-workflow = "adam_h1p92_node_gallery"
+workflow = "figSM11_adam_h1p92_node_gallery"
 output = "adam_fixed_h1p92_beta1_node_gallery.pdf"
 asset = "Adam/adam_fixed_h1p92_beta1_node_gallery.pdf"
 
 [[figure]]
 number = "SM12"
 label = "fig:adam_fixed_h1p92_beta1_high_gallery"
-workflow = "adam_h1p92_high_gallery"
+workflow = "figSM12_adam_h1p92_high_gallery"
 output = "adam_fixed_h1p92_beta1_high_gallery.pdf"
 asset = "Adam/adam_fixed_h1p92_beta1_high_gallery.pdf"
 
 [[figure]]
 number = "SM13"
 label = "fig:adam_fixed_h3p00_beta1_node_gallery"
-workflow = "adam_h3p00_node_gallery"
+workflow = "figSM13_adam_h3p00_node_gallery"
 output = "adam_fixed_h3p00_beta1_node_gallery.pdf"
 asset = "Adam/adam_fixed_h3p00_beta1_node_gallery.pdf"
 
 [[figure]]
 number = "SM14"
 label = "fig:adam_fixed_h3p00_beta1_high_gallery"
-workflow = "adam_h3p00_high_gallery"
+workflow = "figSM14_adam_h3p00_high_gallery"
 output = "adam_fixed_h3p00_beta1_high_gallery.pdf"
 asset = "Adam/adam_fixed_h3p00_beta1_high_gallery.pdf"
 
 [[figure]]
 number = "SM15"
 label = "fig:supp-adam_fixed_h1p05_beta1_attractors"
-workflow = "adam_h1p05_attractors"
+workflow = "figSM15_adam_h1p05_attractors"
 output = "adam_fixed_h1p05_beta1_attractors.pdf"
 asset = "Adam/adam_fixed_h1p05_beta1_attractors.pdf"
 
 [[figure]]
 number = "SM16"
 label = "fig:supp-adam_fixed_h1p05_beta1_near_0p3_attractors"
-workflow = "adam_h1p05_near_0p3"
+workflow = "figSM16_adam_h1p05_near_0p3"
 output = "adam_fixed_h1p05_beta1_near_0p3_attractors.pdf"
 asset = "Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf"
 
 [[figure]]
 number = "SM17"
 label = "fig:supp-adam_fixed_h1p05_beta1_ftle"
-workflow = "adam_h1p05_ftle"
+workflow = "figSM17_adam_h1p05_ftle"
 output = "adam_fixed_h1p05_beta1_ftle.pdf"
 asset = "Adam/adam_fixed_h1p05_beta1_ftle.pdf"
 
 [[table]]
 number = "1"
 label = "tab:asym-common-circles"
-workflows = ["common_circles_table"]
+workflows = ["tab01_common_circles"]
 
 [[table]]
 number = "SM1"
 label = "tab:fourier-settings"
-workflows = ["fourier_settings_table"]
+workflows = ["tabSM01_fourier_settings"]
 
 [[table]]
 number = "SM2"
 label = "tab:survey-settings"
-workflows = ["h_beta_atlas", "adam_h_beta1_atlas", "hessian_orientation_atlas"]
+workflows = ["fig10_h_beta_atlas", "fig17_adam_h_beta1_atlas", "fig09_hessian_orientation_atlas"]
 
 [[table]]
 number = "SM3"
 label = "tab:individual-lyapunov-values"
-workflows = ["individual_lyapunov_table"]
+workflows = ["tabSM03_individual_lyapunov"]
 
 [[table]]
 number = "SM4"
 label = "tab:normal-lyapunov-settings"
-workflows = ["normal_lyapunov_table"]
+workflows = ["tabSM04_SM05_normal_lyapunov"]
 
 [[table]]
 number = "SM5"
 label = "tab:normal-lyapunov-checks"
-workflows = ["normal_lyapunov_table"]
+workflows = ["tabSM04_SM05_normal_lyapunov"]
 
 [[table]]
 number = "SM6"
 label = "tab:survey-periodic-shooting"
-workflows = ["periodic_orbits_table"]
+workflows = ["tabSM06_periodic_orbits"]
 
 [[table]]
 number = "SM7"
 label = "tab:asym-numerical-inventory"
-workflows = ["primary_circle_birth", "circles_h1p0514", "tori_h1p0514", "c0_secondary_bracket",
-             "chaotic_attractor_h1p06", "individual_lyapunov_table", "second_doubling_cascade",
-             "c2_doubling_route", "cns_doubling_inventory", "table_sm7_saved_runs"]
+workflows = ["fig04_primary_circle_birth", "compute_circles_h1p0514", "compute_tori_h1p0514", "text_c0_secondary_bracket",
+             "fig07_chaotic_attractor_h1p06", "tabSM03_individual_lyapunov", "fig08_second_doubling_cascade",
+             "tabSM07_c2_doublings", "tabSM07_cns_brackets", "tabSM07_saved_runs"]
 
 [[table]]
 number = "SM8"
 label = "tab:cns-perturbation-check"
-workflows = ["cns_perturbation_table"]
+workflows = ["tabSM08_cns_perturbation"]
 
 [[table]]
 number = "SM9"
 label = "tab:adam-last-circles"
-workflows = ["adam_last_circles_table"]
+workflows = ["tabSM09_adam_last_circles"]
 
 [[table]]
 number = "SM10"
 label = "tab:adam-trajectory-settings"
-workflows = ["adam_h1p92_node_gallery", "adam_h1p05_attractors"]
+workflows = ["figSM11_adam_h1p92_node_gallery", "figSM15_adam_h1p05_attractors"]

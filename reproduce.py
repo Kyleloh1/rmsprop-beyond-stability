@@ -48,18 +48,18 @@ def discover():
     files = workflow_files(setup_project_paths())
     modules = {}
     for path in files:
-        name = "wf_" + path.parent.name
+        name = "wf_" + path.stem
         spec = importlib.util.spec_from_file_location(name, path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
         try:
             spec.loader.exec_module(module)
         except Exception as error:  # report and continue; see BROKEN
-            BROKEN[path.parent.name] = f"{type(error).__name__}: {error}"
-            print(f"[error] cannot import {path.parent.name}: {BROKEN[path.parent.name]}", file=sys.stderr)
+            BROKEN[path.stem] = f"{type(error).__name__}: {error}"
+            print(f"[error] cannot import {path.stem}: {BROKEN[path.stem]}", file=sys.stderr)
             continue
-        if module.WORKFLOW_ID != path.parent.name:
-            raise SystemExit(f"{path}: WORKFLOW_ID {module.WORKFLOW_ID!r} != folder name")
+        if module.WORKFLOW_ID != path.stem:
+            raise SystemExit(f"{path}: WORKFLOW_ID {module.WORKFLOW_ID!r} != file name")
         modules[module.WORKFLOW_ID] = module
     return modules
 

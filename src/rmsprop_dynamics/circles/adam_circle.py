@@ -56,7 +56,7 @@ binary64. Map evaluation uses ``model.adam`` (explicit left-to-right A X).
 Fourier operations use ``circles.fourier``; they agree with the legacy
 dense-exponential construction of continue_adam_circles.py to about 1e-13,
 and the recomputed branches agree with the legacy branches to 1e-8 (checked
-by workflows/adam/adam_circles). Complex products are wrapped in
+by scripts/adam/compute_adam_circles). Complex products are wrapped in
 ``numerics.fp_flags_silenced`` and checked with ``numerics.require_finite``.
 Linear algebra (dense LU, QR) uses LAPACK/BLAS and is not bitwise
 reproducible across machines.
@@ -723,7 +723,7 @@ class AdamCircleBranch(ResultBase):
         return int(self.beta1.shape[0])
 
     def to_arrays(self):
-        """Arrays of the workflows/adam/adam_circles data contract.
+        """Arrays of the scripts/adam/compute_adam_circles data contract.
 
         Inputs
         ------

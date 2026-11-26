@@ -77,7 +77,7 @@ A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section w
 
 Each workflow folder contains `workflow.py`, `README.md` and `reference_values.json`.
 
-**What `workflow.py` defines** (see `workflows/extensions/fixed_learning_rate/workflow.py` for a complete example):
+**What `workflow.py` defines** (see `scripts/extensions/fig13_fixed_learning_rate.py` for a complete example):
 
 ```python
 WORKFLOW_ID = "<folder name>"
@@ -127,12 +127,12 @@ The outputs of the workflows that others build on (under `outputs/<id>/paper/dat
 
 | Workflow | Files | Notes |
 |---|---|---|
-| `workflows/circles_and_tori/circles_h1p0514` | `C_NS.npz`, `C0.npz`, `C1.npz`, `C2.npz` (circle pairs at `H_COMMON`); `normal_rates.json`; `invariance.json`; `basin_screen.json`; `basin_screen_orbits.npz` | |
-| `workflows/circles_and_tori/primary_circles` | `D_0003.npz`, `A_0009.npz`, `A_0011.npz`, `A_0055.npz`; `D_0003_route_B.npz`; `primary_circles.json` | Circle pairs corrected under A_sym at their record h. `D_0003_route_B.npz` is the independent cross-check from the Neimark–Sacker point. |
-| `workflows/circles_and_tori/tori_h1p0514` | `attracting_torus.npz`, `saddle_torus.npz` (torus contract); `correction.json`; `quality.json`; `normal_rates.json`; `sections.npz` | |
-| `workflows/adam/adam_circles` | `adam_branch_A_0055.npz`, `adam_branch_A_0011.npz` (continuation branches in beta1); `adam_small_momentum.npz` (beta1 = 0.01, 0.02 circles); `adam_circles.json` | |
-| `workflows/adam/adam_atlas` | `adam_atlas.npz` (FMA-free); `adam_atlas_legacy_clang.npz` (legacy arithmetic); `atlas_counts.json` | |
-| `workflows/adam/adam_gallery` | `adam_gallery.npz`, `adam_ftle_scan.npz` (FMA-free); `*_legacy_clang.npz` (legacy arithmetic); `panel_statistics.json` | Read with `rmsprop_dynamics.kernels.adam.load_gallery`. |
+| `scripts/circles_and_tori/compute_circles_h1p0514` | `C_NS.npz`, `C0.npz`, `C1.npz`, `C2.npz` (circle pairs at `H_COMMON`); `normal_rates.json`; `invariance.json`; `basin_screen.json`; `basin_screen_orbits.npz` | |
+| `scripts/circles_and_tori/compute_primary_circles` | `D_0003.npz`, `A_0009.npz`, `A_0011.npz`, `A_0055.npz`; `D_0003_route_B.npz`; `primary_circles.json` | Circle pairs corrected under A_sym at their record h. `D_0003_route_B.npz` is the independent cross-check from the Neimark–Sacker point. |
+| `scripts/circles_and_tori/compute_tori_h1p0514` | `attracting_torus.npz`, `saddle_torus.npz` (torus contract); `correction.json`; `quality.json`; `normal_rates.json`; `sections.npz` | |
+| `scripts/adam/compute_adam_circles` | `adam_branch_A_0055.npz`, `adam_branch_A_0011.npz` (continuation branches in beta1); `adam_small_momentum.npz` (beta1 = 0.01, 0.02 circles); `adam_circles.json` | |
+| `scripts/adam/compute_adam_atlas` | `adam_atlas.npz` (FMA-free); `adam_atlas_legacy_clang.npz` (legacy arithmetic); `atlas_counts.json` | |
+| `scripts/adam/compute_adam_gallery` | `adam_gallery.npz`, `adam_ftle_scan.npz` (FMA-free); `*_legacy_clang.npz` (legacy arithmetic); `panel_statistics.json` | Read with `rmsprop_dynamics.kernels.adam.load_gallery`. |
 
 ## Two arithmetics
 

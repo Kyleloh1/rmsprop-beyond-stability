@@ -19,7 +19,7 @@ from rmsprop_dynamics.model.adam import (AdamMapSpec, adam_jacobian, adam_return
                                      adam_sym_spec, origin_threshold_beta1, origin_threshold_h)
 from rmsprop_dynamics.model.maps import rmsprop_step
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
+from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
 
 START = np.array(K.ADAM_START)
 Q2 = constants.ONE_MINUS_BETA_RUNTIME
@@ -243,7 +243,7 @@ def test_cloud_statistics_known_answers():
 
 def test_gallery_matches_fma_free_rebuild_of_legacy_source(model):
     """IEEE-deterministic without FMA: equals the -ffp-contract=off rebuild of asym_adam_gallery.cpp."""
-    reference = json.loads((workflow_folder(setup_project_paths(), "adam_gallery") / "reference_values.json").read_text())
+    reference = json.loads(printed_values_file(setup_project_paths(), "compute_adam_gallery").read_text())
     gallery = K.adam_gallery(model.a)
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == reference["gallery_fma_free_sha256"]
 
@@ -251,7 +251,7 @@ def test_gallery_matches_fma_free_rebuild_of_legacy_source(model):
 @pytest.mark.slow
 def test_atlas_matches_fma_free_rebuild_of_legacy_source(model):
     """Platform-dependent (libm log); holds on the arm64 build platform."""
-    reference = json.loads((workflow_folder(setup_project_paths(), "adam_atlas") / "reference_values.json").read_text())
+    reference = json.loads(printed_values_file(setup_project_paths(), "compute_adam_atlas").read_text())
     atlas = K.adam_atlas(model.a)
     assert hashlib.sha256(atlas.legacy_bytes()).hexdigest() == reference["fma_free_sha256"]
     assert atlas.counts() == {int(k): v for k, v in reference["fma_free_counts"].items()}
@@ -425,13 +425,13 @@ def test_clang_kernels_do_contain_fma(model):
 
 def _references():
     paths = setup_project_paths()
-    return (json.loads((workflow_folder(paths, "adam_gallery") / "reference_values.json").read_text()),
-            json.loads((workflow_folder(paths, "adam_atlas") / "reference_values.json").read_text()))
+    return (json.loads(printed_values_file(paths, "compute_adam_gallery").read_text()),
+            json.loads(printed_values_file(paths, "compute_adam_atlas").read_text()))
 
 
 def test_legacy_clang_reproduces_legacy_gallery_and_scan_bytes(model):
     """Positive control: the legacy_clang kernels give the legacy A_sym_adam_gallery.bin and
-    A_sym_adam_h105_ftle.bin bytes (hashes stored in workflows/adam/adam_gallery/reference_values.json)."""
+    A_sym_adam_h105_ftle.bin bytes (hashes stored in reference/printed_values/compute_adam_gallery.json)."""
     gallery_reference, _ = _references()
     gallery = K.adam_gallery(model.a, K.AdamGalleryOptions(fp_contract="legacy_clang"))
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == gallery_reference["gallery_legacy_sha256"]

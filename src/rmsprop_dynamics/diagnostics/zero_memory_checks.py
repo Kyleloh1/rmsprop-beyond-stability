@@ -16,6 +16,7 @@ The checks establish reproduction of the finite computations.
 import json
 
 from ..verification import check_bitwise
+from ..io.saved_run_names import saved_run_name
 
 REFERENCE_SOURCE = "Independent zero-memory manuscript run, 2026-11-18"
 
@@ -34,7 +35,7 @@ def check_paper_arrays(ctx, *names):
     """
     if ctx.options.quick:
         return
-    reference = json.loads(ctx.frozen("checksums/array_hashes_zero_memory.json").read_text())[ctx.workflow_id]
+    reference = json.loads(ctx.frozen("checksums/array_hashes_zero_memory.json").read_text())[saved_run_name(ctx.workflow_id)]
     outputs = {entry["path"]: entry for entry in ctx.outputs}
     for name in names:
         hashes = outputs[f"data/{name}"]["content_sha256"]

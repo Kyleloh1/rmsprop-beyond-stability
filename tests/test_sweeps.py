@@ -14,7 +14,7 @@ from rmsprop_dynamics.kernels._jit import fma_instructions
 from rmsprop_dynamics.model.maps import rmsprop_step
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.numerics import fp_flags_silenced
-from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
+from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
 
 ARM64 = platform.machine() in ("arm64", "aarch64")
 
@@ -246,7 +246,7 @@ def test_centered_radius():
 
 
 def _fig08_module():
-    path = workflow_folder(setup_project_paths(), "chaotic_attractor_h1p06") / "workflow.py"
+    path = script_file(setup_project_paths(), "fig07_chaotic_attractor_h1p06")
     spec = importlib.util.spec_from_file_location("fig08_workflow_for_tests", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)

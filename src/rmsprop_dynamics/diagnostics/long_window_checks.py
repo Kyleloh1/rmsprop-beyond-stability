@@ -35,6 +35,7 @@ import numpy as np
 
 from ..io.manifest import sha256_array
 from ..verification import check_bitwise
+from ..io.saved_run_names import saved_run_name
 
 LONG_WINDOW_HASHES = "checksums/array_hashes_nonsurvey.json"
 LONG_WINDOW_SOURCE = "Arrays of the 10^7-iteration manuscript runs (2026-11-23 and 2026-11-24)"
@@ -87,7 +88,7 @@ def row_key(*parts):
 def _reference(ctx):
     recorded = any(entry["path"].endswith(LONG_WINDOW_HASHES) for entry in ctx.inputs)
     path = ctx.paths.frozen / LONG_WINDOW_HASHES if recorded else ctx.frozen(LONG_WINDOW_HASHES)
-    return json.loads(path.read_text())["workflows"][ctx.workflow_id]
+    return json.loads(path.read_text())["workflows"][saved_run_name(ctx.workflow_id)]
 
 
 def check_long_window_arrays(ctx, *names):

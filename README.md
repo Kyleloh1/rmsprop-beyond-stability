@@ -73,7 +73,7 @@ minutes, as an installation check. To regenerate one result, give its workflow
 name, for example
 
 ```bash
-.venv/bin/python reproduce.py run h_beta_atlas
+.venv/bin/python reproduce.py run fig10_h_beta_atlas
 ```
 
 `reproduce.py list` prints all workflow names. Each workflow writes its data,
@@ -94,22 +94,22 @@ table, including the supplement. For the main text:
 
 | Paper | Workflow | Content |
 |---|---|---|
-| Figure 1 | `high_h_scaling` | orbit radii for large learning rates |
-| Figure 2 | `corner_continuation` | period-two branches continued from the corners |
-| Figure 3 | `master_bifurcation` | bifurcation diagram and leading Lyapunov exponent |
-| Figure 4 | `primary_circle_birth` | birth of the primary invariant circle |
-| Figure 5 | `four_circles` | four circle pairs at $h=1.0514\times10^{-6}$ |
-| Figure 6 | `attracting_saddle_tori` | attracting and saddle invariant tori |
-| Figure 7 | `chaotic_attractor_h1p06` | chaotic attractor at $h=1.06\times10^{-6}$ |
-| Figure 8 | `second_doubling_cascade` | second torus-doubling sequence |
-| Figure 9 | `hessian_orientation_atlas` | survey over Hessian orientations |
-| Figure 10 | `h_beta_atlas` | survey over $(h,\beta)$ |
-| Figure 11 | `d2_coexistence` | dimension two |
-| Figure 12 | `d4_d5` | coupled extensions to dimensions four and five |
-| Figures 13, 14 | `fixed_learning_rate`, `loss_triggered_schedule` | fixed and adaptive learning rates |
-| Figures 15, 16 | `adam_small_momentum_circles`, `adam_circle_continuation` | circles continued into Adam |
-| Figure 17 | `adam_h_beta1_atlas` | survey over $(h,\beta_1)$ for Adam |
-| Table 1 | `common_circles_table` | invariant circles at $h=1.0514\times10^{-6}$ |
+| Figure 1 | `fig01_high_h_scaling` | orbit radii for large learning rates |
+| Figure 2 | `fig02_corner_continuation` | period-two branches continued from the corners |
+| Figure 3 | `fig03_master_bifurcation` | bifurcation diagram and leading Lyapunov exponent |
+| Figure 4 | `fig04_primary_circle_birth` | birth of the primary invariant circle |
+| Figure 5 | `fig05_four_circles` | four circle pairs at $h=1.0514\times10^{-6}$ |
+| Figure 6 | `fig06_attracting_saddle_tori` | attracting and saddle invariant tori |
+| Figure 7 | `fig07_chaotic_attractor_h1p06` | chaotic attractor at $h=1.06\times10^{-6}$ |
+| Figure 8 | `fig08_second_doubling_cascade` | second torus-doubling sequence |
+| Figure 9 | `fig09_hessian_orientation_atlas` | survey over Hessian orientations |
+| Figure 10 | `fig10_h_beta_atlas` | survey over $(h,\beta)$ |
+| Figure 11 | `fig11_d2_coexistence` | dimension two |
+| Figure 12 | `fig12_d4_d5` | coupled extensions to dimensions four and five |
+| Figures 13, 14 | `fig13_fixed_learning_rate`, `fig14_loss_triggered_schedule` | fixed and adaptive learning rates |
+| Figures 15, 16 | `fig15_adam_small_momentum_circles`, `fig16_adam_circle_continuation` | circles continued into Adam |
+| Figure 17 | `fig17_adam_h_beta1_atlas` | survey over $(h,\beta_1)$ for Adam |
+| Table 1 | `tab01_common_circles` | invariant circles at $h=1.0514\times10^{-6}$ |
 
 ## Repository layout
 

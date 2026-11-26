@@ -11,7 +11,7 @@ from rmsprop_dynamics import constants
 from rmsprop_dynamics.errors import RmspropError, require
 from rmsprop_dynamics.io.manifest import sha256_array, sha256_file
 from rmsprop_dynamics.paper_map import load_paper_map
-from rmsprop_dynamics.paths import setup_project_paths, workflow_files
+from rmsprop_dynamics.paths import printed_values_file, setup_project_paths, workflow_files
 from rmsprop_dynamics.verification import check_bitwise, check_close, check_rounds_to, rounds_to
 from rmsprop_dynamics.workflow import BaseOptions
 
@@ -72,7 +72,7 @@ def _load_workflows():
     files = workflow_files(paths)
     modules = []
     for path in files:
-        spec = importlib.util.spec_from_file_location("wf_test_" + path.parent.name, path)
+        spec = importlib.util.spec_from_file_location("wf_test_" + path.stem, path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         modules.append((path, module))
@@ -84,15 +84,14 @@ def test_every_workflow_follows_the_contract():
     modules = _load_workflows()
     ids = {module.WORKFLOW_ID for _, module in modules}
     for path, module in modules:
-        folder = path.parent
-        assert module.WORKFLOW_ID == folder.name
+        assert module.WORKFLOW_ID == path.stem
         assert isinstance(module.TITLE, str) and module.TITLE
-        assert all(upstream in ids for upstream in module.REQUIRES), (folder.name, module.REQUIRES)
+        assert all(upstream in ids for upstream in module.REQUIRES), (path.stem, module.REQUIRES)
         assert issubclass(module.Options, BaseOptions)
         assert callable(module.run)
-        assert module.__doc__ and len(module.__doc__.strip()) > 80, folder
-        assert (folder / "README.md").is_file(), folder
-        json.loads((folder / "reference_values.json").read_text())
+        assert module.__doc__ and len(module.__doc__.strip()) > 80, path
+        assert path.with_suffix(".md").is_file(), path
+        json.loads(printed_values_file(paths, path.stem).read_text())
         for asset in getattr(module, "PAPER_FIGURES", {}).values():
             assert (paths.reference / "paper_figures" / asset).is_file(), asset
 

@@ -20,11 +20,12 @@ class ProjectPaths:
     ------
     root        repository root (contains reproduce.py)
     src         src/rmsprop_dynamics
-    workflows   workflows/ (one folder per computation, grouped by the
-                part of the paper they belong to; see WORKFLOW_GROUPS)
+    scripts     scripts/ (one script per figure, table or shared computation,
+                in folders by the part of the paper; see WORKFLOW_GROUPS)
     inputs      inputs/ (frozen inputs live in inputs/frozen)
     frozen      inputs/frozen
-    reference   reference/ (paper figures, legacy artifact summaries)
+    reference   reference/ (the paper's figures, and in printed_values/ the
+                printed numbers each script is checked against)
     outputs     outputs/ (generated; git-ignored)
     docs        docs/
     tests       tests/
@@ -35,7 +36,7 @@ class ProjectPaths:
 
     root: Path
     src: Path
-    workflows: Path
+    scripts: Path
     inputs: Path
     frozen: Path
     reference: Path
@@ -69,7 +70,7 @@ def setup_project_paths(root=None):
     paths = ProjectPaths(
         root=root,
         src=root / "src" / "rmsprop_dynamics",
-        workflows=root / "workflows",
+        scripts=root / "scripts",
         inputs=root / "inputs",
         frozen=root / "inputs" / "frozen",
         reference=root / "reference",
@@ -78,7 +79,7 @@ def setup_project_paths(root=None):
         tests=root / "tests",
         legacy_root=Path(legacy) if legacy else None,
     )
-    for name in ("src", "workflows", "frozen", "reference", "docs"):
+    for name in ("src", "scripts", "frozen", "reference", "docs"):
         folder = getattr(paths, name)
         require(folder.is_dir(), "rmsprop_dynamics:paths:MissingFolder", f"missing folder {folder}")
     paths.outputs.mkdir(exist_ok=True)
@@ -89,7 +90,7 @@ WORKFLOW_GROUPS = ("period_two", "circles_and_tori", "routes_to_chaos", "surveys
 
 
 def workflow_files(paths):
-    """Every ``workflow.py`` of the repository, group by group.
+    """Every script of the repository, folder by folder.
 
     Inputs
     ------
@@ -98,37 +99,17 @@ def workflow_files(paths):
     Outputs
     -------
     list of Path
-        ``workflows/<group>/<id>/workflow.py`` for the groups in
-        ``WORKFLOW_GROUPS`` order, sorted by id within each group.
+        ``scripts/<group>/<id>.py`` for the groups in ``WORKFLOW_GROUPS``
+        order, sorted by name within each group.
     """
     files = []
     for group in WORKFLOW_GROUPS:
-        files += sorted((paths.workflows / group).glob("*/workflow.py"))
+        files += sorted((paths.scripts / group).glob("*.py"))
     return files
 
 
-def workflow_folder(paths, workflow_id):
-    """Folder ``workflows/<group>/<workflow_id>`` of one workflow.
-
-    Inputs
-    ------
-    paths : ProjectPaths
-    workflow_id : str
-
-    Outputs
-    -------
-    Path
-        The unique folder with that name; an error is raised if there is none
-        or more than one.
-    """
-    matches = [f.parent for f in workflow_files(paths) if f.parent.name == workflow_id]
-    require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownWorkflow",
-            f"workflow {workflow_id!r}: {len(matches)} folders")
-    return matches[0]
-
-
-def workflow_folder(paths, workflow_id):
-    """Folder of the workflow ``workflow_id``.
+def script_file(paths, workflow_id):
+    """The script of ``workflow_id``.
 
     Inputs
     ------
@@ -136,10 +117,24 @@ def workflow_folder(paths, workflow_id):
 
     Outputs
     -------
-    Path ``workflows/<group>/<workflow_id>``. Raises RmspropError when the
-    workflow does not exist.
+    Path ``scripts/<group>/<workflow_id>.py``; an error is raised if there is
+    none or more than one.
     """
-    matches = [paths.workflows / group / workflow_id for group in WORKFLOW_GROUPS
-               if (paths.workflows / group / workflow_id / "workflow.py").is_file()]
-    require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownWorkflow", f"workflow {workflow_id!r}")
+    matches = [f for f in workflow_files(paths) if f.stem == workflow_id]
+    require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownWorkflow",
+            f"script {workflow_id!r}: {len(matches)} files")
     return matches[0]
+
+
+def printed_values_file(paths, workflow_id):
+    """The printed values a script is checked against.
+
+    Inputs
+    ------
+    paths : ProjectPaths;  workflow_id : str
+
+    Outputs
+    -------
+    Path ``reference/printed_values/<workflow_id>.json`` (it need not exist).
+    """
+    return paths.reference / "printed_values" / f"{workflow_id}.json"

@@ -36,7 +36,7 @@ Not claimed
 Floating-point root finding. The crossing is a numerical complex-multiplier
 crossing, not a validated Neimark-Sacker bifurcation.
 
-Public interface (stable; also used by workflows/circles_and_tori/primary_circles)
+Public interface (stable; also used by scripts/circles_and_tori/compute_primary_circles)
 ---------------------------------------------------------
 PRIMARY_X0, PrimaryOrbitOptions, PrimaryOrbits, primary_orbits,
 ModulusEvaluation, evaluate_leading_modulus, leading_modulus,

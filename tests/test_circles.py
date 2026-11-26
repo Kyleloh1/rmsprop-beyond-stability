@@ -2,7 +2,7 @@
 
 The tests use the small frozen seeds (C0 at h = 1.0514e-6 on 384 nodes and the
 PALC record D-0003 on 64 nodes) so they run in seconds; the 2048-node
-corrections are exercised by the shared workflow ``circles_h1p0514``.
+corrections are exercised by the shared workflow ``compute_circles_h1p0514``.
 """
 
 import numpy as np

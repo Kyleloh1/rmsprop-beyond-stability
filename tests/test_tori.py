@@ -1,7 +1,7 @@
 """Tests of the torus library (tori.fourier2, quality, section, normal, correct).
 
 Regression values of the A_old guesses evaluated under A_sym come from the
-legacy receipts named in workflows/circles_and_tori/tori_h1p0514/reference_values.json.
+legacy receipts named in reference/printed_values/compute_tori_h1p0514.json.
 """
 
 import json
@@ -14,7 +14,7 @@ from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.model.maps import rmsprop_return, rmsprop_return_jacobian
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
+from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
 from rmsprop_dynamics.tori import fourier2
 from rmsprop_dynamics.tori.correct import (TorusCorrectionOptions, TorusNewtonOperator, correct_torus, torus_gauge,
                                        torus_residual)
@@ -25,7 +25,7 @@ from rmsprop_dynamics.tori.section import (CircleSectionOptions, TorusSectionOpt
                                        torus_section)
 
 PATHS = setup_project_paths()
-REFERENCE = json.loads((workflow_folder(PATHS, "tori_h1p0514") / "reference_values.json").read_text())
+REFERENCE = json.loads(printed_values_file(PATHS, "compute_tori_h1p0514").read_text())
 LEGACY = REFERENCE["legacy_A_sym_checks_of_A_old_fields"]
 
 
