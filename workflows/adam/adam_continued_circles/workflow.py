@@ -1,12 +1,14 @@
-"""Supplementary Figure S11: X and M projections of two Adam circle continuations.
+"""Supplementary Figure SM10: X and M projections of two Adam circle continuations.
 
 Paper
 -----
-Supplement Figure S11, label ``fig:adam-extra-continuation``, asset
-``Adam/adam_continued_circles_xm.pdf``. Caption: "Additional X and M
-projections of two autonomous-Adam circle continuations. The learning rates
-are h = 6.3026e-7, 7.8089e-7, with beta2 = 0.98 and eps = 1e-7. Color
-denotes beta1."
+Supplement Figure SM10, label ``fig:adam-extra-continuation``, asset
+``Adam/adam_continued_circles_xm.pdf`` (Figure S11 of the 2026-09-30
+manuscript). The 2026-09-30 caption read: "Additional X and M projections of
+two autonomous-Adam circle continuations. The learning rates are
+h = 6.3026e-7, 7.8089e-7, with beta2 = 0.98 and eps = 1e-7. Color denotes
+beta1." The current caption adds that black diamonds mark the last
+period-two circle on each branch, near beta1 = 0.08591 and 0.21550.
 
 Owner model decision
 --------------------
@@ -46,27 +48,27 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_supp.circles.adam_circle import AdamContinuationOptions, circle_pair_curves, node_quality
-from rmsprop_supp.errors import require
-from rmsprop_supp.model.adam import adam_sym_spec
-from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import continued_circles_figure
-from rmsprop_supp.plotting.style import apply_style
-from rmsprop_supp.verification import check_bound, check_close, check_equal, check_rounds_to
-from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.circles.adam_circle import AdamContinuationOptions, circle_pair_curves, node_quality
+from rmsprop_dynamics.errors import require
+from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.plotting.adam import continued_circles_figure
+from rmsprop_dynamics.plotting.style import apply_style
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_continued_circles"
-TITLE = "Figure S11: X and M projections of two Adam circle continuations (A_sym)"
+TITLE = "Figure SM10: X and M projections of two Adam circle continuations"
 REQUIRES = ("adam_circles",)
 PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_xm.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py paper``).
+# Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=420.73)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure S11 workflow.
+    """Options of the Figure SM10 workflow.
 
     Fields
     ------
@@ -93,14 +95,14 @@ class Options(BaseOptions):
     def __post_init__(self):
         super().__post_init__()
         require(len(self.branches) >= 1 and self.per_branch >= 1 and self.samples >= 16,
-                "rmsprop_supp:figS11:BadSelection", "branches, per_branch >= 1, samples >= 16")
-        require(self.width > 0 and self.height > 0 and self.dpi > 0, "rmsprop_supp:figS11:BadLayout", "layout")
-        require(min(self.residual_bound, self.defect_bound, self.legacy_atol) > 0, "rmsprop_supp:figS11:BadBound",
+                "rmsprop_dynamics:figS11:BadSelection", "branches, per_branch >= 1, samples >= 16")
+        require(self.width > 0 and self.height > 0 and self.dpi > 0, "rmsprop_dynamics:figS11:BadLayout", "layout")
+        require(min(self.residual_bound, self.defect_bound, self.legacy_atol) > 0, "rmsprop_dynamics:figS11:BadBound",
                 "bounds must be positive")
 
 
 def run(options=None):
-    """Draw Figure S11 and verify the plotted nodes (module docstring).
+    """Draw Figure SM10 and verify the plotted nodes (module docstring).
 
     Inputs
     ------
@@ -115,8 +117,8 @@ def run(options=None):
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     if options.version == "paper":
-        from rmsprop_supp.circles.paper_adam import paper_adam_branch
-        from rmsprop_supp.plotting.paper_adam_circles import SM10_RC, continued_circles_figure_paper
+        from rmsprop_dynamics.circles.paper_adam import paper_adam_branch
+        from rmsprop_dynamics.plotting.paper_adam_circles import SM10_RC, continued_circles_figure_paper
 
         low_h, low, low_last = paper_adam_branch(ctx, 0, (0, 2, 4, 6), spec)
         mid_h, mid, mid_last = paper_adam_branch(ctx, 1, (0, 4, 8, 11, 13), spec)

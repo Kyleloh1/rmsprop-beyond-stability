@@ -1,0 +1,22 @@
+{
+  "source": "manuscript supplement.tex, Figure SM3 (fig:c2-onset-sections): caption and panel titles of journal figures/Bif-Analysis-Images/c2_onset_sections.pdf; section extract and point counts from round51_draw_c2.py on round 51 carry_S4.npz (SHA-256 989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d)",
+  "titles": [
+    "1.05306",
+    "1.053092",
+    "1.053105",
+    "1.05316"
+  ],
+  "onset": "1.05309",
+  "section_x1": 0.18905212,
+  "section_x1_atol": 1e-07,
+  "secs_content_sha256": "00159a77326e3350dfc0f2c890917cc6d19bd2e71c1650d36e115e06dbe4f4a8",
+  "points_per_panel": [
+    111,
+    111,
+    111,
+    111
+  ],
+  "journal_pdf_sha256": "cd2f5d2eba3a3653a95d75ed29289b02dd17bdb6089728364d6730ec36401e43",
+  "onset_first_exceedance": "1.05309285",
+  "onset_first_exceedance_source": "Table SM7 and workflow c2_doubling_route: first full-window leading FTLE above 2e-5 per P on chain S7 (main text 1.053093)"
+}

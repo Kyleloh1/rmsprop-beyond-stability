@@ -1,20 +1,20 @@
 # Where each figure and table of the manuscript draft comes from.
 #
-# `python reproduce.py paper` runs every workflow named here, with the options
+# `python reproduce.py run` runs every workflow named here, with the options
 # in that workflow's PAPER_OPTIONS, under the output version "paper". Each
 # figure output is then copied to outputs/paper/figures/<asset>, the same
 # relative path that the manuscript's figures/ folder uses, and
-# `python reproduce.py figures-compare --version paper` compares it with the
+# `python reproduce.py figures-compare` compares it with the
 # manuscript file in reference/paper_figures/<asset>.
 #
 # The numbering is that of the current main text (Figures 1-17, Table 1)
-# and supplement (Figures SM1-SM16, Tables SM1-SM10). See
+# and supplement (Figures SM1-SM17, Tables SM1-SM10). See
 # docs/APPENDIX_A_POINTERS.md for the scope of the Table SM7 workflows.
 
 [manuscript]
 title = "The Dynamics of RMSProp Beyond the Stability Threshold"
 authors = ["Kyle Loh", "Jason Mireles-James", "Molei Tao", "Zhenghao Xu"]
-version = "SIADS manuscript draft, zero-memory revision, 2026-11-18"
+version = "SIADS manuscript draft, uniform Lyapunov windows and advisor revision, 2026-11-25"
 
 [[figure]]
 number = "1"
@@ -61,15 +61,15 @@ asset = "Multistability/attracting_saddle_tori.pdf"
 [[figure]]
 number = "7"
 label = "fig:chaotic-attractor-1.06"
-workflow = "chaotic_attractor_h106"
+workflow = "chaotic_attractor_h1p06"
 output = "chaotic_attractor_x_w_h106.pdf"
 asset = "Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf"
 
 [[figure]]
 number = "8"
 label = "fig:second-locking-cascade"
-workflow = "q3_doubling_cascade"
-output = "q3_doubling_cascade.pdf"
+workflow = "second_doubling_cascade"
+output = "second_doubling_cascade.pdf"
 asset = "Second-crossing/q3_doubling_cascade.pdf"
 
 [[figure]]
@@ -145,103 +145,110 @@ asset = "Bif-Analysis-Images/fig3b_protocols.pdf"
 [[figure]]
 number = "SM2"
 label = "fig:cns-additional-doubling"
-workflow = "cns_additional_doubling"
-output = "cns_additional_doubling.pdf"
+workflow = "cns_higher_strands"
+output = "cns_higher_strands.pdf"
 asset = "Second-crossing/cns_additional_doubling.pdf"
 
 [[figure]]
 number = "SM3"
+label = "fig:c2-onset-sections"
+workflow = "c2_onset_sections"
+output = "c2_onset_sections.pdf"
+asset = "Bif-Analysis-Images/c2_onset_sections.pdf"
+
+[[figure]]
+number = "SM4"
 label = "fig:same-plot-circles"
 workflow = "four_circle_projections"
 output = "four_circles_projections.pdf"
 asset = "Multistability/four_circles_projections.pdf"
 
 [[figure]]
-number = "SM4"
+number = "SM5"
 label = "fig:six-coexisting-sets"
 workflow = "six_coexisting_sets"
 output = "six_sets_projections.pdf"
 asset = "Multistability/six_sets_projections.pdf"
 
 [[figure]]
-number = "SM5"
+number = "SM6"
 label = "fig:saddle-torus-c0"
 workflow = "saddle_torus_c0"
 output = "saddle_torus_c0.pdf"
 asset = "Multistability/saddle_torus_c0.pdf"
 
 [[figure]]
-number = "SM6"
+number = "SM7"
 label = "fig:high-h-clouds"
 workflow = "high_h_clouds"
 output = "high_h_normalized_clouds.pdf"
 asset = "high-h/high_h_normalized_clouds.pdf"
 
 [[figure]]
-number = "SM7"
+number = "SM8"
 label = "fig:epsilon-inside-bifurcation-atlas"
 workflow = "epsilon_inside_atlas"
 output = "epsilon_inside_bifurcation_atlas.pdf"
 asset = "Parameter-Survey/epsilon_inside_bifurcation_atlas.pdf"
 
 [[figure]]
-number = "SM8"
+number = "SM9"
 label = "fig:strange-gallery"
 workflow = "strange_attractor_gallery"
 output = "strange_attractor_gallery.pdf"
 asset = "Bif-Analysis-Images/strange_attractor_gallery.pdf"
 
 [[figure]]
-number = "SM9"
+number = "SM10"
 label = "fig:adam-extra-continuation"
 workflow = "adam_continued_circles"
 output = "adam_continued_circles_xm.pdf"
 asset = "Adam/adam_continued_circles_xm.pdf"
 
 [[figure]]
-number = "SM10"
+number = "SM11"
 label = "fig:adam_fixed_h1p92_beta1_node_gallery"
 workflow = "adam_h1p92_node_gallery"
 output = "adam_fixed_h1p92_beta1_node_gallery.pdf"
 asset = "Adam/adam_fixed_h1p92_beta1_node_gallery.pdf"
 
 [[figure]]
-number = "SM11"
+number = "SM12"
 label = "fig:adam_fixed_h1p92_beta1_high_gallery"
 workflow = "adam_h1p92_high_gallery"
 output = "adam_fixed_h1p92_beta1_high_gallery.pdf"
 asset = "Adam/adam_fixed_h1p92_beta1_high_gallery.pdf"
 
 [[figure]]
-number = "SM12"
+number = "SM13"
 label = "fig:adam_fixed_h3p00_beta1_node_gallery"
 workflow = "adam_h3p00_node_gallery"
 output = "adam_fixed_h3p00_beta1_node_gallery.pdf"
 asset = "Adam/adam_fixed_h3p00_beta1_node_gallery.pdf"
 
 [[figure]]
-number = "SM13"
+number = "SM14"
 label = "fig:adam_fixed_h3p00_beta1_high_gallery"
 workflow = "adam_h3p00_high_gallery"
 output = "adam_fixed_h3p00_beta1_high_gallery.pdf"
 asset = "Adam/adam_fixed_h3p00_beta1_high_gallery.pdf"
 
 [[figure]]
-number = "SM14"
+number = "SM15"
 label = "fig:supp-adam_fixed_h1p05_beta1_attractors"
 workflow = "adam_h1p05_attractors"
 output = "adam_fixed_h1p05_beta1_attractors.pdf"
 asset = "Adam/adam_fixed_h1p05_beta1_attractors.pdf"
 
 [[figure]]
-number = "SM15"
+number = "SM16"
 label = "fig:supp-adam_fixed_h1p05_beta1_near_0p3_attractors"
 workflow = "adam_h1p05_near_0p3"
 output = "adam_fixed_h1p05_beta1_near_0p3_attractors.pdf"
 asset = "Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf"
 
 [[figure]]
-number = "SM16"
+number = "SM17"
 label = "fig:supp-adam_fixed_h1p05_beta1_ftle"
 workflow = "adam_h1p05_ftle"
 output = "adam_fixed_h1p05_beta1_ftle.pdf"
@@ -285,9 +292,9 @@ workflows = ["periodic_orbits_table"]
 [[table]]
 number = "SM7"
 label = "tab:asym-numerical-inventory"
-workflows = ["primary_circle_birth", "circles_h10514", "tori_h10514", "c0_secondary_bracket",
-             "chaotic_attractor_h106", "individual_lyapunov_table", "q3_doubling_cascade",
-             "c2_doubling_route", "cns_doubling_inventory", "sm7_saved_evidence"]
+workflows = ["primary_circle_birth", "circles_h1p0514", "tori_h1p0514", "c0_secondary_bracket",
+             "chaotic_attractor_h1p06", "individual_lyapunov_table", "second_doubling_cascade",
+             "c2_doubling_route", "cns_doubling_inventory", "table_sm7_saved_runs"]
 
 [[table]]
 number = "SM8"

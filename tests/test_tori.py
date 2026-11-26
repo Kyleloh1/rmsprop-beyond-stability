@@ -1,7 +1,7 @@
 """Tests of the torus library (tori.fourier2, quality, section, normal, correct).
 
 Regression values of the A_old guesses evaluated under A_sym come from the
-legacy receipts named in workflows/shared/tori_h10514/reference_values.json.
+legacy receipts named in workflows/circles_and_tori/tori_h1p0514/reference_values.json.
 """
 
 import json
@@ -9,23 +9,23 @@ import json
 import numpy as np
 import pytest
 
-from rmsprop_supp.constants import H_COMMON
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.io.manifest import sha256_array
-from rmsprop_supp.model.maps import rmsprop_return, rmsprop_return_jacobian
-from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
-from rmsprop_supp.tori import fourier2
-from rmsprop_supp.tori.correct import (TorusCorrectionOptions, TorusNewtonOperator, correct_torus, torus_gauge,
+from rmsprop_dynamics.constants import H_COMMON
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.io.manifest import sha256_array
+from rmsprop_dynamics.model.maps import rmsprop_return, rmsprop_return_jacobian
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
+from rmsprop_dynamics.tori import fourier2
+from rmsprop_dynamics.tori.correct import (TorusCorrectionOptions, TorusNewtonOperator, correct_torus, torus_gauge,
                                        torus_residual)
-from rmsprop_supp.tori.invariance import invariance_defect, torus_return, torus_return_jacobians
-from rmsprop_supp.tori.normal import TorusNormalOptions, torus_normal_cocycle, torus_normal_rates
-from rmsprop_supp.tori.quality import TorusQualityOptions, torus_quality
-from rmsprop_supp.tori.section import (CircleSectionOptions, TorusSectionOptions, circle_section,
+from rmsprop_dynamics.tori.invariance import invariance_defect, torus_return, torus_return_jacobians
+from rmsprop_dynamics.tori.normal import TorusNormalOptions, torus_normal_cocycle, torus_normal_rates
+from rmsprop_dynamics.tori.quality import TorusQualityOptions, torus_quality
+from rmsprop_dynamics.tori.section import (CircleSectionOptions, TorusSectionOptions, circle_section,
                                        torus_section)
 
 PATHS = setup_project_paths()
-REFERENCE = json.loads((PATHS.shared / "tori_h10514" / "reference_values.json").read_text())
+REFERENCE = json.loads((workflow_folder(PATHS, "tori_h1p0514") / "reference_values.json").read_text())
 LEGACY = REFERENCE["legacy_A_sym_checks_of_A_old_fields"]
 
 
@@ -38,7 +38,7 @@ def spec():
 def guesses():
     out = {}
     for name in ("attracting", "saddle"):
-        with np.load(PATHS.frozen / "tori_h10514" / f"{name}_common.npz") as z:
+        with np.load(PATHS.frozen / "tori_h1p0514" / f"{name}_common.npz") as z:
             out[name] = (z["K"].copy(), z["Omega"].copy(), float(z["h"]))
     return out
 
@@ -201,7 +201,7 @@ def test_projection_axes_helper():
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    from rmsprop_supp.plotting.projections import SIX_PROJECTIONS, label_projection_axes
+    from rmsprop_dynamics.plotting.projections import SIX_PROJECTIONS, label_projection_axes
     fig, axes = plt.subplots(2, 3)
     configured = label_projection_axes(axes, SIX_PROJECTIONS)
     assert len(configured) == 6

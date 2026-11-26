@@ -1,0 +1,113 @@
+{
+  "source": "Table SM7 and SM4.2",
+  "long_window": {
+    "source": "manuscript supplement.tex, Table SM7 (tab:asym-numerical-inventory) rows 'Torus doublings of C2' and 'Multi-start census', Section SM4.2 (sec:supporting-section7) paragraph 'Route to the first chaotic attractor'; main.tex Section 7.2 (sec:coexisting-circles). fit_events are the analysis windows of fit_doublings.py (route_to_first_chaos_2026-11-18) used by the 10^7-iteration runs.",
+    "protocol": {
+      "measured_P": 10000000,
+      "warm_P": 10000,
+      "burn_P": [
+        3000000,
+        5000000
+      ],
+      "normal_pull_P": 100000
+    },
+    "fit_events": [
+      [
+        "S1",
+        1.051695,
+        3e-05
+      ],
+      [
+        "S2",
+        1.052778,
+        1.5e-05
+      ],
+      [
+        "S3",
+        1.0530244,
+        4e-06
+      ],
+      [
+        "S4",
+        1.053078,
+        2.5e-06
+      ],
+      [
+        "S7",
+        1.0530897,
+        2e-07
+      ],
+      [
+        "S7",
+        1.053092,
+        1.2e-07
+      ],
+      [
+        "S7",
+        1.0530926,
+        7e-08
+      ]
+    ],
+    "doublings": 7,
+    "first_doubling": "1.0516963",
+    "later_doublings": [
+      "1.0527781",
+      "1.0530245",
+      "1.0530781",
+      "1.0530896",
+      "1.0530921",
+      "1.0530926"
+    ],
+    "last_doubling": "1.0530926",
+    "spacing_ratios": [
+      "4.39",
+      "4.59",
+      "4.68",
+      "4.59",
+      "5.00"
+    ],
+    "late_step_h": "5e-14",
+    "last_ratio_range": [
+      "4",
+      "6.5"
+    ],
+    "onset": {
+      "cutoff_per_P": 2e-05,
+      "first_exceedance": "1.05309285",
+      "main_text": "1.053093",
+      "positive_quarters_h": "1.0530928",
+      "positive_quarters_value": "1.6e-5",
+      "near_zero_h": "1.0530931",
+      "near_zero_tolerance_per_P": 1e-05
+    },
+    "census": {
+      "protocol_P": [
+        2000000,
+        10000,
+        10000000
+      ],
+      "starts": 40,
+      "rates": 101,
+      "range": [
+        "1.050",
+        "1.056"
+      ],
+      "rule": {
+        "chaotic_above": 2e-05,
+        "zero_band": 1e-05
+      },
+      "first_h": "1.05290",
+      "first_count": 3,
+      "near_zero_per_P": 1e-05,
+      "next_h": "1.05312",
+      "next_count": 37,
+      "totals": [
+        1926,
+        271,
+        6,
+        1837
+      ],
+      "totals_source": "saved receipt, investigations/lyapunov_uniform_10m_2026-11-24/README.md (updated window and sign rule)"
+    }
+  }
+}

@@ -1,6 +1,6 @@
 # Developer guide
 
-This guide explains how the code is organized, so that each piece can be read on its own and extended in the same style. The style follows the MATLAB `codesForKyle` collection:
+This guide explains how the code is organized, so that each piece can be read on its own and extended in the same style. The style follows the MATLAB codes of J. D. Mireles-James for the parameterization method and continuation (see [REFERENCES.md](REFERENCES.md)):
 
 - functions state their inputs and outputs openly;
 - inputs are validated, with defaults;
@@ -11,11 +11,9 @@ This guide explains how the code is organized, so that each piece can be read on
 
 | Path | Contents |
 |---|---|
-| `src/rmsprop_supp/` | The library. Importing it has no side effects. |
-| `workflows/shared/<id>/` | Computations used by several outputs, such as the four circles at h = 1.0514e-6. |
-| `workflows/{rmsprop,survey,adam}/<id>/` | Workflows for figures and tables in the paper and supplement. |
-| `workflows/extras/<id>/` | Additional workflows from earlier revisions. |
-| `inputs/frozen/` | Small frozen inputs, each with a SHA-256 and provenance. |
+| `src/rmsprop_dynamics/` | The library. Importing it has no side effects. |
+| `workflows/<group>/<id>/` | One workflow per figure, table or shared computation, grouped as in the paper: `period_two`, `circles_and_tori`, `routes_to_chaos`, `surveys`, `extensions` (dimensions two, four and five, learning-rate schedules) and `adam`. |
+| `inputs/frozen/` | Saved inputs, each with a SHA-256 and its origin (`PROVENANCE.md`). |
 | `reference/paper_figures/` | The paper's own figure PDFs, used for visual comparison. |
 | `tests/` | pytest. |
 
@@ -50,12 +48,12 @@ A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section w
 **Other rules**
 
 *Validation and parameters*
-- Inputs are validated with `rmsprop_supp.errors.require(cond, 'rmsprop_supp:<area>:<Id>', msg)`, never a bare `assert` (which disappears under `python -O`).
+- Inputs are validated with `rmsprop_dynamics.errors.require(cond, 'rmsprop_dynamics:<area>:<Id>', msg)`, never a bare `assert` (which disappears under `python -O`).
 - Options are frozen dataclasses whose defaults equal the legacy values, validated in `__post_init__`.
 - Map parameters are passed explicitly (through `RMSPropMapSpec` or as explicit kernel arguments), never read from module globals. Module-level constants are immutable (tuples, `MappingProxyType`). No module monkey-patches another.
 
 *Results*
-- Results are frozen dataclasses deriving from `rmsprop_supp.results.ResultBase`, with `schema = 'rmsprop-<object>-v1'` and a `history` of iterations.
+- Results are frozen dataclasses deriving from `rmsprop_dynamics.results.ResultBase`, with `schema = 'rmsprop-<object>-v1'` and a `history` of iterations.
 - Arrays stored in a result go through `freeze()`; use `freeze(x, dtype=None)` for integer or complex arrays.
 - A flag such as `converged` means exactly what its docstring says.
 
@@ -79,7 +77,7 @@ A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section w
 
 Each workflow folder contains `workflow.py`, `README.md` and `reference_values.json`.
 
-**What `workflow.py` defines** (see `workflows/survey/fixed_learning_rate/workflow.py` for a complete example):
+**What `workflow.py` defines** (see `workflows/extensions/fixed_learning_rate/workflow.py` for a complete example):
 
 ```python
 WORKFLOW_ID = "<folder name>"
@@ -120,21 +118,21 @@ def run(options=None) -> WorkflowResult:
 
 ## Data contracts between workflows
 
-Defined in `rmsprop_supp.io.checkpoints`:
+Defined in `rmsprop_dynamics.io.checkpoints`:
 
 - **Circle pair `.npz`.** Keys `K1`, `K2` (each `(M,6)` on `theta_j = 2 pi j/M`), `omega` (radians) and `h`. The pair satisfies `G(K1(t)) = K2(t+omega)` and `G(K2(t)) = K1(t+omega)`.
 - **Torus `.npz`.** Keys `K` (`(n1,n2,6)`), `Omega` (`(2,)`, radians per P return) and `h`.
 
-The outputs of the shared workflows (under `outputs/<id>/v1/data/`) are:
+The outputs of the workflows that others build on (under `outputs/<id>/paper/data/`) are:
 
 | Workflow | Files | Notes |
 |---|---|---|
-| `workflows/shared/circles_h10514` | `C_NS.npz`, `C0.npz`, `C1.npz`, `C2.npz` (circle pairs at `H_COMMON`); `normal_rates.json`; `invariance.json`; `basin_screen.json`; `basin_screen_orbits.npz` | |
-| `workflows/shared/cns_primary` | `D_0003.npz`, `A_0009.npz`, `A_0011.npz`, `A_0055.npz`; `D_0003_route_B.npz`; `cns_primary.json` | Circle pairs corrected under A_sym at their record h. `D_0003_route_B.npz` is the independent cross-check from the Neimark–Sacker point. |
-| `workflows/shared/tori_h10514` | `attracting_torus.npz`, `saddle_torus.npz` (torus contract); `correction.json`; `quality.json`; `normal_rates.json`; `sections.npz` | |
-| `workflows/shared/adam_circles` | `adam_branch_A_0055.npz`, `adam_branch_A_0011.npz` (continuation branches in beta1); `adam_small_momentum.npz` (beta1 = 0.01, 0.02 circles); `adam_circles.json` | |
-| `workflows/shared/adam_atlas` | `adam_atlas.npz` (FMA-free); `adam_atlas_legacy_clang.npz` (legacy arithmetic); `atlas_counts.json` | |
-| `workflows/shared/adam_gallery` | `adam_gallery.npz`, `adam_ftle_scan.npz` (FMA-free); `*_legacy_clang.npz` (legacy arithmetic); `panel_statistics.json` | Read with `rmsprop_supp.kernels.adam.load_gallery`. |
+| `workflows/circles_and_tori/circles_h1p0514` | `C_NS.npz`, `C0.npz`, `C1.npz`, `C2.npz` (circle pairs at `H_COMMON`); `normal_rates.json`; `invariance.json`; `basin_screen.json`; `basin_screen_orbits.npz` | |
+| `workflows/circles_and_tori/primary_circles` | `D_0003.npz`, `A_0009.npz`, `A_0011.npz`, `A_0055.npz`; `D_0003_route_B.npz`; `primary_circles.json` | Circle pairs corrected under A_sym at their record h. `D_0003_route_B.npz` is the independent cross-check from the Neimark–Sacker point. |
+| `workflows/circles_and_tori/tori_h1p0514` | `attracting_torus.npz`, `saddle_torus.npz` (torus contract); `correction.json`; `quality.json`; `normal_rates.json`; `sections.npz` | |
+| `workflows/adam/adam_circles` | `adam_branch_A_0055.npz`, `adam_branch_A_0011.npz` (continuation branches in beta1); `adam_small_momentum.npz` (beta1 = 0.01, 0.02 circles); `adam_circles.json` | |
+| `workflows/adam/adam_atlas` | `adam_atlas.npz` (FMA-free); `adam_atlas_legacy_clang.npz` (legacy arithmetic); `atlas_counts.json` | |
+| `workflows/adam/adam_gallery` | `adam_gallery.npz`, `adam_ftle_scan.npz` (FMA-free); `*_legacy_clang.npz` (legacy arithmetic); `panel_statistics.json` | Read with `rmsprop_dynamics.kernels.adam.load_gallery`. |
 
 ## Two arithmetics
 

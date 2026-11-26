@@ -2,31 +2,31 @@
 
 The tests use the small frozen seeds (C0 at h = 1.0514e-6 on 384 nodes and the
 PALC record D-0003 on 64 nodes) so they run in seconds; the 2048-node
-corrections are exercised by the shared workflow ``circles_h10514``.
+corrections are exercised by the shared workflow ``circles_h1p0514``.
 """
 
 import numpy as np
 import pytest
 from scipy.optimize import root
 
-from rmsprop_supp.circles import fourier
-from rmsprop_supp.circles.cocycle import (NormalRateOptions, SplineCircle, birkhoff_weights, cocycle_rates,
+from rmsprop_dynamics.circles import fourier
+from rmsprop_dynamics.circles.cocycle import (NormalRateOptions, SplineCircle, birkhoff_weights, cocycle_rates,
                                           direct_normal_cocycle, householder_normal, normal_cocycle_matrices,
                                           normal_rate_trials, normal_rates)
-from rmsprop_supp.circles.continuation import (continue_in_amplitude, continue_in_h, correct_circle_pair_amplitude,
+from rmsprop_dynamics.circles.continuation import (continue_in_amplitude, continue_in_h, correct_circle_pair_amplitude,
                                                seed_from_floquet)
-from rmsprop_supp.circles.correct import (CircleCorrectionOptions, circle_pair_jacobian, circle_pair_residual,
+from rmsprop_dynamics.circles.correct import (CircleCorrectionOptions, circle_pair_jacobian, circle_pair_residual,
                                           correct_circle_pair)
-from rmsprop_supp.circles.project import project_points
-from rmsprop_supp.circles.quality import (FFTVerificationOptions, InvarianceGateOptions, QualityOptions,
+from rmsprop_dynamics.circles.project import project_points
+from rmsprop_dynamics.circles.quality import (FFTVerificationOptions, InvarianceGateOptions, QualityOptions,
                                           circle_quality, direct_point_defects, exchange_defect_at_phases,
                                           invariance_gate, solve_and_verify, verify_pair_fft)
-from rmsprop_supp.constants import H_COMMON
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.io.checkpoints import load_circle_pair
-from rmsprop_supp.model.maps import matvec, rmsprop_return_jacobian
-from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_dynamics.constants import H_COMMON
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.io.checkpoints import load_circle_pair
+from rmsprop_dynamics.model.maps import matvec, rmsprop_return_jacobian
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths
 
 H_C = 5.52222459685552e-7  # primary crossing (legacy audit value), used only to scale test expectations
 
@@ -44,12 +44,12 @@ def spec(paths):
 @pytest.fixture(scope="module")
 def c0(paths):
     """C0 seed (A_old solution, 384 nodes); it solves the A_sym equations to 2e-15."""
-    return load_circle_pair(paths.frozen / "circles_h10514" / "C0_1.05140000.npz", h=H_COMMON)
+    return load_circle_pair(paths.frozen / "circles_h1p0514" / "C0_1.05140000.npz", h=H_COMMON)
 
 
 @pytest.fixture(scope="module")
 def d0003(paths):
-    with np.load(paths.frozen / "cns_primary" / "palc_records.npz") as data:
+    with np.load(paths.frozen / "primary_circles" / "palc_records.npz") as data:
         gamma, h, omega = data["D_0003_Gamma"].copy(), float(data["D_0003_h"]), float(data["D_0003_omega"])
     k1, k2 = fourier.centered_to_grid(gamma, 64)
     return k1, k2, omega, h
@@ -189,7 +189,7 @@ def test_solve_and_verify_reproduces_the_sequence(c0, spec):
 
 def test_gate_rejects_an_aliased_grid(paths, spec):
     """The native 1024-node C1 seed is aliased: small on-grid residual, 1.8e-9 off-grid defect."""
-    c1 = load_circle_pair(paths.frozen / "circles_h10514" / "C1_1.05140000.npz", h=H_COMMON)
+    c1 = load_circle_pair(paths.frozen / "circles_h1p0514" / "C1_1.05140000.npz", h=H_COMMON)
     r1, r2 = circle_pair_residual(c1.k1, c1.k2, c1.omega, H_COMMON, spec)
     assert max(np.max(np.abs(r1)), np.max(np.abs(r2))) < 1e-14
     quality = circle_quality(c1.k1, c1.k2, c1.omega, H_COMMON, spec)

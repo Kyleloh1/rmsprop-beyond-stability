@@ -15,9 +15,9 @@ X'  = X - g / (W' + eps/h)
 - **Names.** The legacy code calls this one-step map `F`; the paper calls it `G`. The return map is `P = G o G`. Circles of `G` come in pairs `(K1, K2)` exchanged by `G`; each component is invariant under `P`.
 - **Units.** Every exponent, rotation number and iteration count states whether it is per `G` step or per `P` return.
 - **Variants.**
-  - Epsilon inside (Fig. S5): `X' = X - g / sqrt(W'*W' + eps/h^2)`.
+  - Epsilon inside (Fig. SM8): `X' = X - g / sqrt(W'*W' + eps/h^2)`.
   - Original coordinates (Figs. 13–14): `x = h X`, `v = h^2 W^2`.
-  - Autonomous Adam (Section 8): the state is `(X, M, W)`.
+  - Autonomous Adam (Section 9): the state is `(X, M, W)`.
 
 ## Model
 
@@ -50,7 +50,7 @@ X'  = X - g / (W' + eps/h)
 - **Precision.** IEEE binary64 with round-to-nearest.
 - **Summation.** Kernels sum `A X` left to right, `(a_i0 x_0 + a_i1 x_1) + a_i2 x_2`, without BLAS.
 - **No FMA.** numba kernels use `fastmath=False`, and a test checks their assembly for fused multiply-add instructions.
-- **Constants by bit pattern.** Constants whose binary64 value matters are pinned by bit pattern in `src/rmsprop_supp/constants.py`. For example, `1-0.98` and the literal `0.02` differ by 5 ulp, and different legacy programs used different ones. Each kernel states which it uses.
+- **Constants by bit pattern.** Constants whose binary64 value matters are pinned by bit pattern in `src/rmsprop_dynamics/constants.py`. For example, `1-0.98` and the literal `0.02` differ by 5 ulp, and different legacy programs used different ones. Each kernel states which it uses.
 
 ## Evidence
 
@@ -77,7 +77,7 @@ Each check ends with one of four statuses:
 - `fail`: a decisive check does not hold.
 - `warn`: a non-decisive check does not hold. This happens in one of two cases:
   - another recorded check decides; for example, a bitwise comparison with an array produced by FMA-contracting legacy arithmetic, where a statistical check or a legacy-arithmetic-mode check decides;
-  - the paper's wording disagrees with the computation, as listed in `docs/ISSUES_FOUND.md`.
+  - the paper's wording disagrees with the computation.
 
   The check's note says which case applies.
 - `info`: recorded only.
@@ -87,7 +87,7 @@ Checks made in an opt-in legacy-arithmetic mode (`fp_contract='legacy_clang'` an
 
 ## Zero-memory manuscript revision
 
-For `reproduce.py paper`, the standard normalized RMSProp initial state is
+For `reproduce.py run`, the standard normalized RMSProp initial state is
 `(0.3, 0.4, -0.3, 0, 0, 0)`. In the Adam ordering `(X, M, W)`, both
 `M` and `W` start at zero. The dimension-four and dimension-five examples
 also set every memory coordinate to zero. Workflows with their own
@@ -96,10 +96,10 @@ two-dimensional coexistence example, retain the protocol stated in
 the manuscript. Non-paper workflow defaults reproduce the earlier
 experiments.
 
-The Figure SM16 reproduction uses the fused arithmetic of the manuscript
+The Figure SM17 reproduction uses the fused arithmetic of the manuscript
 asset. At beta1 = 0.76 the stable trajectory has subnormal spatial and
 momentum coordinates after burn-in. The measured rate is about -0.0404
 with contraction and -0.13725 without it. The unfused replay agrees with
 the spatial-momentum decay rate across all eight sampled stable momenta.
-The Figure SM16 caption and the verification report flag the rounding-sensitive
+The Figure SM17 caption and the verification report flag the rounding-sensitive
 sample. Its estimate remains negative and the point is shown in the regenerated figure.

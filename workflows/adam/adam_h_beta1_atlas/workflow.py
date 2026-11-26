@@ -1,16 +1,30 @@
-"""Figure 18: autonomous Adam in the (h, beta1) plane (Section 8).
+"""Figure 17: autonomous Adam in the (h, beta1) plane (Section 9).
 
 Paper
 -----
-main.tex, label ``fig:adam-h-beta1-diagram``, asset ``Adam/h_beta1_atlas.pdf``.
-Caption: 193 uniformly sampled learning rates in [0.10, 3.20]e-6 plus
-h = 1.92, 3.00e-6, and 181 values of beta1 in [0, 0.90]; start X = (0.3, 0.4,
--0.3), M = 0, W = (0.2, 0.2, 0.2); 12,000 discarded Adam steps and 8,000
-further steps for the exponent and final-128-state recurrence tests; dashed
-curve h = 2 eps (1+beta1)/((1-beta1) lambda_max) (Bock and Weiss, Cor. III.5);
-panels A-E at (h/1e-6, beta1) = (1.05, 0), (1.92, 0), (1.92, 0.02),
-(3.00, 0.30), (3.00, 0.90). The text prints the class counts 6,867 / 1,975 /
-7,074 / 19,348 / 31.
+main.tex, Section 9, label ``fig:adam-h-beta1-diagram``, asset
+``Adam/h_beta1_atlas.pdf``. The current text classifies the 195 x 181 grid of
+Table SM2 (193 uniformly sampled learning rates in [0.10, 3.20]e-6 plus
+h = 1.92, 3.00e-6, and 181 values of beta1 in [0, 0.90]) with
+eq:survey-classification after 100,000 discarded and 10^7 measured iterates
+of G_beta1, and prints 6,868 / 1,999 / 8,422 / 18,006 samples as origin,
+period two, torus and chaotic. The dashed curve is the linear stability
+boundary of the origin, h = 2 eps (1+beta1)/((1-beta1) lambda_max), derived
+in Section SM9.6. Bock and Weiss (Cor. III.5) prove local exponential
+convergence below it for 0 < beta1 < 1. Panels A-F show X1-X2 projections at
+(h/1e-6, beta1) = (1.05, 0), (1.92, 0), (1.92, 0.02), (3.00, 0.30),
+(2.40, 0.75), (3.00, 0.40), with the trajectory lengths of Table SM10. With
+output version ``paper`` the workflow draws this figure from the
+``adam_atlas`` paper survey and recomputes the six orbits from
+X = (0.3, 0.4, -0.3), M = W = 0.
+
+The default (v1) options reproduce Figure 18 of the 2026-09-30 manuscript.
+Its caption gave the same grid, the start X = (0.3, 0.4, -0.3), M = 0,
+W = (0.2, 0.2, 0.2), 12,000 discarded Adam steps and 8,000 further steps for
+the exponent and final-128-state recurrence tests, and panels A-E at
+(h/1e-6, beta1) = (1.05, 0), (1.92, 0), (1.92, 0.02), (3.00, 0.30),
+(3.00, 0.90). That text printed the class counts 6,867 / 1,975 / 7,074 /
+19,348 / 31.
 
 Computation
 -----------
@@ -18,7 +32,7 @@ Class map: ``adam_atlas`` (columns sorted by h, as the legacy plot).
 Dashed curve: ``model.adam.origin_threshold_h`` with the legacy constants
 2 eps = 2e-7 and lambda_max = 1.18 (the rounded eigenvalue used by the legacy
 plot; A_sym's largest eigenvalue equals it to about 1e-16, checked).
-Panels A-E: the corresponding ``adam_gallery`` orbits (both parity classes,
+v1 panels A-E: the corresponding ``adam_gallery`` orbits (both parity classes,
 every fourth G step of each).
 
 Verification
@@ -27,7 +41,7 @@ config: grid, extra learning rates and portraits against the caption values in
 reference_values.json; the threshold eigenvalue against A_sym (tolerance 1e-14).
 statistical: class counts within per-class bands max(1% of the printed
 count, 3 cells) (reference_values.json count_bands; the printed counts come
-from an FMA-contracted build, see workflows/shared/adam_atlas); portrait cloud
+from an FMA-contracted build, see workflows/adam/adam_atlas); portrait cloud
 statistics within 2% of the legacy scale and occupied-cell counts (200 x 200
 grid over the legacy box) within a factor 1.33 of the legacy counts.
 bitwise, non-decisive: counts equal the FMA-free rebuild counts (libm log).
@@ -65,35 +79,35 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_supp.constants import PAPER_ADAM_START
-from rmsprop_supp.diagnostics.clouds import gallery_panel_checks
-from rmsprop_supp.errors import require
-from rmsprop_supp.kernels.adam import FP_CONTRACT_MODES, KIND_LABELS, data_file, load_gallery
-from rmsprop_supp.model.adam import adam_sym_spec, origin_threshold_h
-from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import CLOUD_COLORINGS, atlas_figure
-from rmsprop_supp.plotting.style import apply_style
-from rmsprop_supp.diagnostics.paper_survey import mark_atlas_samples
-from rmsprop_supp.verification import check_band, check_bitwise, check_close, check_equal
-from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.constants import PAPER_ADAM_START
+from rmsprop_dynamics.diagnostics.clouds import gallery_panel_checks
+from rmsprop_dynamics.errors import require
+from rmsprop_dynamics.kernels.adam import FP_CONTRACT_MODES, KIND_LABELS, data_file, load_gallery
+from rmsprop_dynamics.model.adam import adam_sym_spec, origin_threshold_h
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.plotting.adam import CLOUD_COLORINGS, atlas_figure
+from rmsprop_dynamics.plotting.style import apply_style
+from rmsprop_dynamics.diagnostics.paper_survey import mark_atlas_samples
+from rmsprop_dynamics.verification import check_band, check_bitwise, check_close, check_equal
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_h_beta1_atlas"
-TITLE = "Figure 18: autonomous-Adam (h, beta1) atlas with portraits A-E"
+TITLE = "Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F"
 REQUIRES = ("adam_atlas", "adam_gallery")
 PAPER_FIGURES = {"h_beta1_atlas.pdf": "Adam/h_beta1_atlas.pdf",
                  "h_beta1_atlas_legacy_clang.pdf": "Adam/h_beta1_atlas.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py paper``).
+# Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=421.2, fp_contract="legacy_clang", companion_figure=False)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 18 workflow.
+    """Options of the Figure 17 workflow.
 
     Fields
     ------
-    portraits              ((label, h, beta1), ...) of panels A-E (caption values)
+    portraits              ((label, h, beta1), ...) of the v1 panels A-E (2026-09-30 caption, 'paper' draws A-F)
     threshold_two_epsilon  2 eps of the dashed curve (legacy literal 2e-7)
     threshold_lambda_max   lambda_max of the dashed curve (legacy literal 1.18)
     width, height          figure size in inches (6.8, 4.1)
@@ -103,7 +117,7 @@ class Options(BaseOptions):
     fp_contract            arithmetic of the class map and portraits: 'off' (default, FMA-free
                            reference) or 'legacy_clang' (regenerates the published figure exactly)
     companion_figure       with fp_contract='off', also draw h_beta1_atlas_legacy_clang.pdf (True)
-    coloring               orbit panels A-E: 'uniform' (default, one colour) or 'parity'
+    coloring               orbit panels: 'uniform' (default, one colour) or 'parity'
                            (the published alternating blue/orange colouring)
     """
 
@@ -122,25 +136,25 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
-        require(self.coloring in CLOUD_COLORINGS, "rmsprop_supp:fig18:BadColoring", f"coloring={self.coloring!r}")
+        require(self.coloring in CLOUD_COLORINGS, "rmsprop_dynamics:fig18:BadColoring", f"coloring={self.coloring!r}")
         require(len(self.portraits) == 5 and all(len(p) == 3 and p[1] > 0 and 0 <= p[2] < 1 for p in self.portraits),
-                "rmsprop_supp:fig18:BadPortraits", "five (label, h, beta1) portraits")
+                "rmsprop_dynamics:fig18:BadPortraits", "five (label, h, beta1) portraits")
         require(self.threshold_two_epsilon > 0 and self.threshold_lambda_max > 0 and self.width > 0 and self.height > 0
-                and self.dpi > 0, "rmsprop_supp:fig18:BadLayout", "threshold constants and layout must be positive")
-        require(self.cloud_band > 0 and self.occupancy_band > 1, "rmsprop_supp:fig18:BadBand", "bands")
-        require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_supp:fig18:BadContract",
+                and self.dpi > 0, "rmsprop_dynamics:fig18:BadLayout", "threshold constants and layout must be positive")
+        require(self.cloud_band > 0 and self.occupancy_band > 1, "rmsprop_dynamics:fig18:BadBand", "bands")
+        require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:fig18:BadContract",
                 f"fp_contract={self.fp_contract!r}")
 
 
 def run(options=None):
-    """Draw Figure 18 and verify it (module docstring)."""
+    """Draw Figure 17 and verify it (module docstring)."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     reference = ctx.reference()
     if options.version == "paper":
-        from rmsprop_supp.kernels.adam import AdamGalleryOptions, adam_gallery
+        from rmsprop_dynamics.kernels.adam import AdamGalleryOptions, adam_gallery
 
         portraits = (("A", 1.05e-6, 0.0), ("B", 1.92e-6, 0.0), ("C", 1.92e-6, 0.02),
                      ("D", 3e-6, 0.30), ("E", 2.4e-6, 0.75), ("F", 3e-6, 0.40))
@@ -152,7 +166,7 @@ def run(options=None):
         kind = data["selected_kind"]
         h, beta1 = np.unique(data["h"]), np.unique(data["beta1"])
         order = np.lexsort((data["h"], data["beta1"]))
-        ctx.check(check_equal("Manuscript grid dimensions", [h.size, beta1.size], [195, 181], "Figure 16"))
+        ctx.check(check_equal("Manuscript grid dimensions", [h.size, beta1.size], [195, 181], "Figure 17"))
         threshold = origin_threshold_h(beta1, options.threshold_lambda_max, options.threshold_two_epsilon / 2)
         apply_style("serif_dejavu_8", options.style)
         fig = atlas_figure(h, beta1, kind[order].reshape(beta1.size, h.size), threshold, gallery,

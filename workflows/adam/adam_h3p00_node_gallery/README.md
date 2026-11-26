@@ -1,11 +1,11 @@
-# Figure S9: autonomous-Adam orbit clouds at h = 3e-6
+# Figure SM13: autonomous-Adam orbit clouds at h = 3e-6
 
-- **Paper:** supplement Figure S9, label `fig:adam_fixed_h3p00_beta1_node_gallery`, asset `Adam/adam_fixed_h3p00_beta1_node_gallery.pdf`.
-- **Run:** `python reproduce.py run adam_h3p00_node_gallery [--quick]`. It requires `adam_gallery`.
+- **Paper:** supplement Figure SM13 (Figure S9 of the 2026-09-30 manuscript), label `fig:adam_fixed_h3p00_beta1_node_gallery`, asset `Adam/adam_fixed_h3p00_beta1_node_gallery.pdf`.
+- **Run:** `python reproduce.py run adam_h3p00_node_gallery`. It requires `adam_gallery`.
 
 ## Computation
 
-A thin call of `plotting.adam.run_gallery`. The panels are the `h = 3e-6` orbits of `workflows/shared/adam_gallery` at `beta1 = 0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3`:
+A thin call of `plotting.adam.run_gallery`. The panels are the `h = 3e-6` orbits of `workflows/adam/adam_gallery` at `beta1 = 0, 0.01, 0.02, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3`:
 - map: `G_beta1` with `A = A_sym`, `beta2 = 0.98`, `eps = 1e-7`;
 - start: `X = (0.3, 0.4, -0.3)`, `M = 0`, `W = (0.2, 0.2, 0.2)`;
 - window: 100,000 discarded G steps, then 240,000 more.
@@ -43,7 +43,7 @@ The published PDFs were rendered by Matplotlib 3.11.0, the pinned environment ha
 | per panel: occupied cells (200 x 200 grid over the legacy box) within a factor 1.33 of legacy | statistical | legacy `A_sym_adam_gallery.bin` | pass |
 | with `fp_contract='legacy_clang'`: each panel orbit equals the legacy orbit | bitwise, decisive | legacy `A_sym_adam_gallery.bin` | pass (verified) |
 
-The calibration of the statistical bands is in `workflows/shared/adam_gallery/README.md` and `diagnostics/clouds.py`. The reference values are built from the legacy data by `maintainers/reference_builders/build_reference_values_adam.py`. A swap of the two parity colours relative to the paper is expected: which component is visited at even G steps depends on the transient.
+The calibration of the statistical bands is in `workflows/adam/adam_gallery/README.md` and `diagnostics/clouds.py`. The reference values are built from the legacy data by `build_reference_values_adam.py` (a maintainer script, not distributed). A swap of the two parity colours relative to the paper is expected: which component is visited at even G steps depends on the transient.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The panels are post-transient floating-point orbit clouds, not validated attractors.
 

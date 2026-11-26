@@ -1,73 +1,182 @@
-# Code for The Dynamics of RMSProp Beyond the Stability Threshold
+# The Dynamics of RMSProp Beyond the Stability Threshold
 
-This repository accompanies the local SIADS draft with zero initial memory.
-The [paper map](paper_map.toml) links its 33 figures and 11 tables to the
-corresponding workflows. The [manuscript fingerprints](inputs/frozen/paper_zero_memory/manuscript_sha256.json)
-identify the source and PDF files used for this snapshot.
+Python code for the computations and figures in
 
-## Reproduce the manuscript
+> K. Loh, J. Mireles-James, M. Tao and Z. Xu, *The Dynamics of RMSProp Beyond the
+> Stability Threshold*, submitted to SIAM Journal on Applied Dynamical Systems, 2026.
 
-Run these commands from the source checkout using Python 3.12. The final
-command also requires Poppler (`pdfinfo` and `pdftoppm`) and ImageMagick
-(`magick`).
+The paper studies RMSProp on a quadratic loss when the learning rate is too
+large for convergence to the minimizer. The code computes period-two orbits,
+invariant circles and tori with the parameterization method, continues them in
+the learning rate, measures Lyapunov exponents, and runs the parameter surveys
+for RMSProp and an autonomous version of Adam. Every figure and table of the
+paper can be regenerated from this repository.
+
+<p align="center">
+  <img src="docs/images/bifurcation_diagram.png" width="62%" alt="Bifurcation diagram and leading Lyapunov exponent of RMSProp as the learning rate varies"/>
+</p>
+<p align="center"><em>Figure 3 of the paper: bifurcation diagram of the normalized RMSProp map and its leading finite-time Lyapunov exponent.</em></p>
+
+<p align="center">
+  <img src="docs/images/attractor_gallery.png" width="62%" alt="Six chaotic attractors of RMSProp projected to the first two coordinates"/>
+</p>
+<p align="center"><em>Figure SM9: chaotic attractors at six learning rates, with their leading Lyapunov exponents.</em></p>
+
+## The map
+
+For the loss $L(x)=\tfrac12 x^\top A x$ with $A$ symmetric positive definite,
+RMSProp with learning rate $h$, memory decay $\beta$ and regularizer $\epsilon$ is
+
+$$
+v_{k+1}=\beta v_k+(1-\beta)(Ax_k)^{\odot 2},\qquad
+x_{k+1}=x_k-h\,Ax_k\oslash\bigl(\sqrt[\odot]{v_{k+1}}+\epsilon\mathbf 1\bigr).
+$$
+
+Most computations use the normalized variables $X=x/h$ and $W=\sqrt[\odot]{v}/h$, in
+which the map becomes
+
+$$
+W'=\sqrt[\odot]{\beta W^{\odot2}+(1-\beta)(AX)^{\odot2}},\qquad
+X'=X-AX\oslash\bigl(W'+c\mathbf 1\bigr),\qquad c=\epsilon/h .
+$$
+
+We call this map $G$ and its second iterate $P=G^2$. The main example uses
+$\beta=0.98$, $\epsilon=10^{-7}$ and a fixed $3\times3$ matrix whose exact entries
+are in [`inputs/frozen/model/exact_model.json`](inputs/frozen/model/exact_model.json).
+
+## Installation
+
+The code needs Python 3.12. From the repository folder:
 
 ```bash
 python3.12 -m venv .venv
 .venv/bin/python -m pip install -r requirements.lock
 .venv/bin/python -m pytest -q
-.venv/bin/python reproduce.py paper
-.venv/bin/python reproduce.py verify --version paper
-.venv/bin/python reproduce.py figures-compare --version paper
 ```
 
-The full workflow normally takes about 15 minutes on the tested 10-core Apple Silicon
-macOS setup and writes several hundred megabytes under `outputs/`. The
-[verification report](docs/VERIFICATION_REPORT_paper.md) records checks for
-every workflow. Find the figures and coverage summary in `outputs/paper/`.
-Each workflow also writes its data, receipt, and SHA-256 manifest under
-`outputs/<workflow>/paper/`.
+`requirements.lock` pins NumPy, SciPy, Matplotlib and Numba. Comparing figures
+also needs Poppler (`pdfinfo`, `pdftoppm`) and ImageMagick (`magick`).
 
-The comparison command renders all 33 pairs at 110 dpi and writes its index
-to `outputs/figure_comparison_paper/INDEX.md`. It fails for missing pairs and
-reports raster and page-size differences for inspection. Compare the raster
-results alongside the checks on numerical data in the verification report.
+## Reproducing the paper
 
-For an installation check, run `python reproduce.py paper --quick`. To see
-workflow names, run `python reproduce.py list`. For an individual result,
-pass its name after `paper`, for example
-`python reproduce.py paper sm7_saved_evidence`.
+```bash
+.venv/bin/python reproduce.py run               # all figures and tables
+.venv/bin/python reproduce.py verify            # summary of all checks
+.venv/bin/python reproduce.py figures-compare   # paper and regenerated figures side by side
+```
 
-## Numerical conventions and coverage
+The three parameter surveys take most of the time, a few hours in total on a
+recent multicore Mac. Set `NUMBA_NUM_THREADS` to choose the number of threads.
+`reproduce.py run --quick` runs every computation with short windows in a few
+minutes, as an installation check. To regenerate one result, give its workflow
+name, for example
 
-The fixed-matrix RMSProp examples use the exact symmetric matrix `A_sym`
-specified in [the frozen model](inputs/frozen/model/exact_model.json).
-For the normalized map with the regularizer outside the square root,
-`g = A X`, `W' = sqrt(beta W*W + (1-beta) g*g)`, and
-`X' = X - g/(W' + eps/h)`, with `beta = 0.98` and
-`eps = 1e-7` for the standard example. The manuscript calls one iteration `G` and
-uses `P = G²` for a return.
+```bash
+.venv/bin/python reproduce.py run h_beta_atlas
+```
 
-Paper mode uses the Section 6.1 initial state `X0 = (0.3, 0.4, -0.3)`
-and `W0 = (0, 0, 0)` for its standard trajectories, with `M0 = 0` for Adam.
-The manuscript describes special starts and carried sweeps where they apply.
-The paper workflows recompute the main surveys, Figure 3 Lyapunov strip,
-higher-period orbits in Table SM6, and trajectory examples.
-For some supplementary results, they check saved numerical centers or replay
-measurements from longer runs. The [Table SM7 coverage notes](docs/APPENDIX_A_POINTERS.md)
-identify the method for each row. The [frozen input inventory](inputs/frozen/PROVENANCE.json)
-records the sources and hashes.
+`reproduce.py list` prints all workflow names. Each workflow writes its data,
+figures and a record of its checks under `outputs/<workflow>/paper/`, and
+`verify` collects these records in
+[`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
+`figures-compare` renders each regenerated figure next to the one in the paper
+(`reference/paper_figures/`) and writes an index to
+`outputs/figure_comparison_paper/INDEX.md`.
 
-See [numerical conventions](docs/CONVENTIONS.md) for arithmetic choices,
-including the contraction-sensitive point in Figure SM16. The
-[developer guide](docs/DEVELOPER_GUIDE.md) documents the workflow interface.
+## Where each figure comes from
 
-## Earlier experiments
+[`paper_map.toml`](paper_map.toml) lists the workflow behind every figure and
+table, including the supplement. For the main text:
 
-`python reproduce.py run <workflow>` uses that workflow's earlier defaults.
-The [historical verification report](docs/VERIFICATION_REPORT.md) records
-the earlier default runs. The [maintainer archives](maintainers/README.md)
-describe the September figure build and its original checkout.
+| Paper | Workflow | Content |
+|---|---|---|
+| Figure 1 | `high_h_scaling` | orbit radii for large learning rates |
+| Figure 2 | `corner_continuation` | period-two branches continued from the corners |
+| Figure 3 | `master_bifurcation` | bifurcation diagram and leading Lyapunov exponent |
+| Figure 4 | `primary_circle_birth` | birth of the primary invariant circle |
+| Figure 5 | `four_circles` | four circle pairs at $h=1.0514\times10^{-6}$ |
+| Figure 6 | `attracting_saddle_tori` | attracting and saddle invariant tori |
+| Figure 7 | `chaotic_attractor_h1p06` | chaotic attractor at $h=1.06\times10^{-6}$ |
+| Figure 8 | `second_doubling_cascade` | second torus-doubling sequence |
+| Figure 9 | `hessian_orientation_atlas` | survey over Hessian orientations |
+| Figure 10 | `h_beta_atlas` | survey over $(h,\beta)$ |
+| Figure 11 | `d2_coexistence` | dimension two |
+| Figure 12 | `d4_d5` | coupled extensions to dimensions four and five |
+| Figures 13, 14 | `fixed_learning_rate`, `loss_triggered_schedule` | fixed and adaptive learning rates |
+| Figures 15, 16 | `adam_small_momentum_circles`, `adam_circle_continuation` | circles continued into Adam |
+| Figure 17 | `adam_h_beta1_atlas` | survey over $(h,\beta_1)$ for Adam |
+| Table 1 | `common_circles_table` | invariant circles at $h=1.0514\times10^{-6}$ |
+
+## Repository layout
+
+```
+reproduce.py           runs workflows, collects checks, compares figures
+paper_map.toml         figure and table -> workflow
+src/rmsprop_dynamics/  the library
+  model/               the RMSProp and Adam maps, the matrices, the exact model
+  kernels/             compiled (Numba) trajectory, sweep and survey kernels
+  period_two/          period-two orbits near threshold and from the corners
+  circles/, tori/      Fourier parameterization, Newton's method, continuation,
+                       normal bundles and normal Lyapunov exponents
+  ensemble/            Lyapunov exponents along trajectories and over grids
+  diagnostics/         classification rules and checks against printed values
+  plotting/            figure styles
+workflows/             one folder per figure, table or shared computation
+  period_two/          large learning rates and the period-two branches
+  circles_and_tori/    invariant circles and tori, their normal exponents
+  routes_to_chaos/     bifurcation diagram, doubling sequences, chaotic orbits
+  surveys/             the (h, beta) and Hessian-orientation surveys
+  extensions/          dimensions two, four and five; learning-rate schedules
+  adam/                circles continued into Adam and the Adam survey
+inputs/frozen/         saved inputs: initial guesses, grids, long runs, hashes
+reference/             the figures as printed in the paper
+docs/                  conventions, references, verification report
+tests/                 unit and regression tests
+maintainers/           the generator of the survey kernels
+```
+
+## Numerical notes
+
+All computations are in binary64 floating point and are reproducible on the
+tested setup. They are numerical evidence, not interval-validated proofs. The
+Lyapunov exponents use QR reorthonormalization. Every exponent that the paper
+prints, plots or uses for a classification is measured over $10^7$ iterations of
+the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for circles and tori)
+after discarding at least 100,000 iterations. Some scans in Table SM7, Table SM8
+and Figure SM3 carry the final state from one learning rate to the next over
+hundreds of rates and take many hours, so the workflows replay their saved
+results from `inputs/frozen/` and check them against the paper.
+[`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how each row of
+Table SM7 is covered, and [`inputs/frozen/PROVENANCE.md`](inputs/frozen/PROVENANCE.md)
+lists every saved input with its source and hash.
+
+A few chaotic orbits depend on the order of floating-point operations. The
+workflows that reproduce them fix that order, as described in
+[`docs/CONVENTIONS.md`](docs/CONVENTIONS.md). The
+[developer guide](docs/DEVELOPER_GUIDE.md) describes how a workflow is written,
+and [`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods with the
+modules that implement them.
+
+## Citation
+
+```bibtex
+@unpublished{loh2026rmsprop,
+  author = {Loh, Kyle and Mireles-James, Jason and Tao, Molei and Xu, Zhenghao},
+  title  = {The Dynamics of {RMSProp} Beyond the Stability Threshold},
+  note   = {Submitted to SIAM Journal on Applied Dynamical Systems},
+  year   = {2026}
+}
+```
+
+## Acknowledgments
+
+The methods and organization of this code follow the MATLAB codes of
+J. D. Mireles-James for the parameterization method, invariant circles and
+their bundles, and numerical continuation. The Python implementation here was
+written separately. J. D. Mireles-James was partially supported by NSF grant
+DMS-2307987. M. Tao was partially supported by NSF grant DMS-2513699 and DOE
+grants DE-SC0026274 and DE-NA0004261.
 
 ## License
 
-The code is released under the [MIT License](LICENSE).
+MIT. See [LICENSE](LICENSE).

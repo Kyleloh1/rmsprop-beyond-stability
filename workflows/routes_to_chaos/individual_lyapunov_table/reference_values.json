@@ -1,0 +1,75 @@
+{
+  "RMSProp d=3": [
+    250000,
+    10000000,
+    "3.67e-3"
+  ],
+  "RMSProp d=2": [
+    500000,
+    20000,
+    "4.824e-2"
+  ],
+  "RMSProp d=4": [
+    55000,
+    20000,
+    "6.74e-3"
+  ],
+  "RMSProp d=5": [
+    55000,
+    20000,
+    "7.26e-3"
+  ],
+  "Adam beta1=0": [
+    50000,
+    50000,
+    "2.52e-3"
+  ],
+  "Adam beta1=0.01": [
+    50000,
+    50000,
+    "6.06e-3"
+  ],
+  "Adam beta1=0.02": [
+    50000,
+    50000,
+    "5.83e-3"
+  ],
+  "_paper_source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Table SM3 (tab:individual-lyapunov-values), revision of 2026-11-24; read in version 'paper' as the 'paper' entry",
+  "paper": {
+    "RMSProp d=3": [
+      250000,
+      10000000,
+      "3.66e-3"
+    ],
+    "RMSProp d=2": [
+      500000,
+      10000000,
+      "4.912e-2"
+    ],
+    "RMSProp d=4": [
+      100000,
+      10000000,
+      "7.60e-3"
+    ],
+    "RMSProp d=5": [
+      100000,
+      10000000,
+      "6.14e-3"
+    ],
+    "Adam beta1=0": [
+      100000,
+      10000000,
+      "2.66e-3"
+    ],
+    "Adam beta1=0.01": [
+      100000,
+      10000000,
+      "5.84e-3"
+    ],
+    "Adam beta1=0.02": [
+      100000,
+      10000000,
+      "6.20e-3"
+    ]
+  }
+}

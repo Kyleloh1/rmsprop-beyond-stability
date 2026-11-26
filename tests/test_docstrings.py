@@ -17,13 +17,13 @@ import pkgutil
 
 import pytest
 
-import rmsprop_supp
+import rmsprop_dynamics
 
 NUMERICAL = ("model", "kernels", "ensemble", "circles", "tori", "period_two", "diagnostics")
 
 
 def _modules():
-    for info in pkgutil.walk_packages(rmsprop_supp.__path__, "rmsprop_supp."):
+    for info in pkgutil.walk_packages(rmsprop_dynamics.__path__, "rmsprop_dynamics."):
         yield importlib.import_module(info.name)
 
 
@@ -39,7 +39,7 @@ def _public_members(module):
 
 
 def _is_twin_module(module):
-    return module.__name__.startswith("rmsprop_supp.kernels.reference")
+    return module.__name__.startswith("rmsprop_dynamics.kernels.reference")
 
 
 def test_numerical_module_docstrings():

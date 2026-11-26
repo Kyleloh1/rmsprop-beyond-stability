@@ -1,0 +1,176 @@
+{
+  "_about": "Reference values of Figure 11 (fig:low-dimensional-bifurcation-clouds), built by build_reference_values_survey.py (a maintainer script, not distributed). CSV values have 17 significant digits, so parsing is exact.",
+  "printed": {
+    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1689-1729 (Section 7.3.1 and caption)",
+    "rho_count": 2259,
+    "rho_range": [
+      0.2,
+      30.0
+    ],
+    "delta_rho": "0.01320",
+    "h_star": 2.5e-07,
+    "lambda_max": 0.8,
+    "beta": 0.5,
+    "theta": 0.84975,
+    "cloud_values": 160,
+    "burn_G": 500000,
+    "display_G": 20000,
+    "lambda_hat": "0.04824",
+    "rho_panel_b": 15.0,
+    "h_panel_b": 3.75e-06,
+    "A2": [
+      [
+        "0.669252296871",
+        "-0.148759366311"
+      ],
+      [
+        "-0.148759366311",
+        "0.630747703129"
+      ]
+    ],
+    "period2_start": [
+      0.4,
+      -0.4,
+      0.3,
+      0.3
+    ]
+  },
+  "legacy_d2_sweep": {
+    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d2_xw.csv (low_dimensional_xw.cpp, clang++ -O3 -std=c++17 -ffp-contract=off)",
+    "rho_sha256": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
+    "h_sha256": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
+    "lle_sha256": "4e5969621138ed332c3b3aa205a07c287843c72fc24c912e0e1da71801ed96bf",
+    "cloud_sha256": "f3caa492c945aa008770d3dd9c97b07f2439ccbe80c1fc9c3274b3fc8515a9fe",
+    "shape": [
+      2259,
+      163
+    ],
+    "lle_max_finite": 0.06513501243979379,
+    "nonfinite_lle": 44,
+    "nonfinite_lle_rho": [
+      0.2659875996457042,
+      0.83348095659876
+    ],
+    "nonfinite_cloud": 0
+  },
+  "legacy_d1_sweep": {
+    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d1_xw.csv (low_dimensional_xw.cpp, clang++ -O3 -std=c++17 -ffp-contract=off)",
+    "rho_sha256": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
+    "h_sha256": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
+    "lle_sha256": "6b642ca759986a3c2d4ff5e2e9bbf4d64d96db94d37b9575c2704358f7b98516",
+    "cloud_sha256": "3981db67f2260ab9cb9da1aa5cd956e973f0bb0f7660934d31411bf3009c1b76",
+    "shape": [
+      2259,
+      163
+    ],
+    "lle_max_finite": -0.00997850325301955,
+    "nonfinite_lle": 0,
+    "nonfinite_lle_rho": [],
+    "nonfinite_cloud": 0
+  },
+  "legacy_portrait": {
+    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d2_portrait_xw.csv (low_dimensional_xw.cpp main)",
+    "step_first": 500001,
+    "step_last": 600000,
+    "states_sha256": "6d400dfc61d35e37ffd77cc74c6d49618406780b596f334450f53d48735ba5dd",
+    "log_growth_sha256": "a4efe7422f0635c2fc5a3585b7b8a36f010dc3ec5f182498d6fe03b892bbe83a",
+    "display_states_sha256": "c45e167c202c6af04996cd3f6f73ad3df27fd296a7a7215779418cf277880965"
+  },
+  "legacy_period2": {
+    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/figure14_coexistence_2026-09-12/period2.csv (period2.cpp; flags not recorded; the binary contains 11 FMA instructions)",
+    "states_sha256": "8e9da5ef36b765d75d2341906b0584d0982015d3d77880ea15bed494a065d4b7",
+    "log_growth_sha256": "4cdd9390c5eb6bacc178a650119f3fc0fd116efa13439ecf63f88b9bf25571a8",
+    "last_two_states_hex": [
+      [
+        "-0x1.de990d492c25cp-2",
+        "0x1.dcfde73dadb16p-2",
+        "0x1.87427cbb24274p-2",
+        "0x1.740eb1efddc80p-2"
+      ],
+      [
+        "0x1.de990d492c25cp-2",
+        "-0x1.dcfde73dadb16p-2",
+        "0x1.87427cbb24274p-2",
+        "0x1.740eb1efddc80p-2"
+      ]
+    ]
+  },
+  "legacy_audit": {
+    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/figure14_coexistence_2026-09-12/audit.json (figure.py; A from NumPy Q diag Q^T)",
+    "h": 3.75e-06,
+    "beta": 0.5,
+    "epsilon": 1e-07,
+    "A": [
+      [
+        0.6692522968708096,
+        -0.14875936631082504
+      ],
+      [
+        -0.148759366310825,
+        0.6307477031291905
+      ]
+    ],
+    "chaos_initial_X": [
+      0.01658187049753914,
+      0.020821915242771417
+    ],
+    "chaos_initial_W": [
+      0.005333333333333334,
+      0.005333333333333334
+    ],
+    "period2_initial_X": [
+      0.4,
+      -0.4
+    ],
+    "period2_initial_W": [
+      0.3,
+      0.3
+    ],
+    "burn_G": 500000,
+    "displayed_consecutive_steps": 20000,
+    "step_range": [
+      500001,
+      520000
+    ],
+    "period2_nodes": [
+      [
+        -0.46738072165593336,
+        0.4658123141665994,
+        0.3820895661565722,
+        0.36333730722930824
+      ],
+      [
+        0.46738072165593336,
+        -0.4658123141665994,
+        0.3820895661565722,
+        0.36333730722930824
+      ]
+    ],
+    "period2_recurrence_error": 0.0,
+    "period2_Floquet_radius": 0.4999978548997758,
+    "chaos_display_window_FTLE": 0.04823840865476363,
+    "chaos_100000_step_FTLE": 0.04789813119670166,
+    "evidence": "REPRODUCIBLE_FLOATING_POINT"
+  },
+  "tolerances": {
+    "period2_nodes_abs": 1e-12,
+    "period2_recurrence_max": 1e-12,
+    "floquet_radius_abs": 1e-12,
+    "lambda_hat_abs": 1e-15,
+    "start_abs": 1e-15,
+    "h_star_rel": 1e-12,
+    "lambda_max_rel": 1e-14,
+    "rho_range_abs": 1e-12,
+    "rho_panel_rel": 1e-12,
+    "source": "period-two nodes: FMA-free port vs the contracted legacy build of an attracting orbit (rounding level); lambda-hat: the legacy audit averaged the same values in another summation order; h_star: legacy literal 2.5e-7 vs 2 eps / lambda_max(A_2)"
+  },
+  "paper_sweep": {
+    "steps_G": 10505000,
+    "measure_G": 10000000,
+    "source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Section SM3.3 (sec:survey-measurements, sampling for Figure 11(a): 10,505,000 iterates of G, FTLE over the last 10^7), revision of 2026-11-24",
+    "table_burn_G": 500000,
+    "table_measure_G": 10000000,
+    "table_ftle": "4.912e-2",
+    "table_source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Table SM3 (tab:individual-lyapunov-values), RMSProp d = 2 row, revision of 2026-11-24"
+  }
+}

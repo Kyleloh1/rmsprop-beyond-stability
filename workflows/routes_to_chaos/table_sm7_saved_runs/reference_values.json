@@ -1,0 +1,75 @@
+{
+  "first_crossing": "0.99245872",
+  "daughter_h": "0.9950",
+  "inventory_h": "1.055",
+  "labels": [
+    "C0",
+    "C1",
+    "C1_fold_partner",
+    "C2",
+    "C2_fold_partner",
+    "C2_x2",
+    "C_NS",
+    "C_NS_x2"
+  ],
+  "ray_h": [
+    1.0536,
+    1.0539
+  ],
+  "long_window": {
+    "source": "manuscript supplement.tex, Table SM7 (tab:asym-numerical-inventory) row 'Second torus-doubling sequence' and Section SM4.2 (sec:supporting-section7) paragraph 'Second torus-doubling sequence'; main.tex Section 7.3 (sec:phase_locking_torus_doubling). rows, lead_cut_per_G: saved receipt and round51_second.py.",
+    "protocol": {
+      "measured_P": 10000000,
+      "warm_P": 10000,
+      "discard_P": [
+        1000000,
+        4000000,
+        7000000
+      ]
+    },
+    "rows": [
+      574,
+      601
+    ],
+    "lead_cut_per_G": 1e-05,
+    "strands": [
+      3,
+      6,
+      12,
+      24,
+      48
+    ],
+    "brackets": [
+      [
+        "1.95190",
+        "1.95192"
+      ],
+      [
+        "1.95938",
+        "1.95942"
+      ],
+      [
+        "1.96136",
+        "1.96144"
+      ],
+      [
+        "1.961802",
+        "1.961816"
+      ]
+    ],
+    "main_text_near": [
+      "1.95191",
+      "1.95940",
+      "1.96140",
+      "1.96181"
+    ],
+    "second_peak_bound_per_G": 2e-06,
+    "onset": {
+      "cutoff_per_G": 2e-05,
+      "first_exceedance": "1.961928",
+      "main_text": "1.96193",
+      "positive_blocks_h": "1.961926",
+      "positive_blocks_value_per_G": "1.76e-5"
+    }
+  }
+}

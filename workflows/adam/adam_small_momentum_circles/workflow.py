@@ -1,4 +1,4 @@
-"""Figure 15: an RMSProp circle pair and its autonomous-Adam continuations at beta1 = 0.01, 0.02 (Section 8).
+"""Figure 15: an RMSProp circle pair and its autonomous-Adam continuations at beta1 = 0.01, 0.02 (Section 9.1).
 
 Paper
 -----
@@ -50,21 +50,21 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_supp.circles.adam_circle import (AdamContinuationOptions, circle_pair_curves, geometry_summary,
+from rmsprop_dynamics.circles.adam_circle import (AdamContinuationOptions, circle_pair_curves, geometry_summary,
                                               node_quality)
-from rmsprop_supp.errors import require
-from rmsprop_supp.model.adam import adam_sym_spec
-from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import small_circles_figure
-from rmsprop_supp.plotting.style import apply_style
-from rmsprop_supp.verification import check_bound, check_close, check_equal, check_rounds_to
-from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.errors import require
+from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.plotting.adam import small_circles_figure
+from rmsprop_dynamics.plotting.style import apply_style
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_small_momentum_circles"
-TITLE = "Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 (A_sym)"
+TITLE = "Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02"
 REQUIRES = ("adam_circles",)
 PAPER_FIGURES = {"small_momentum_circles.pdf": "Adam/small_momentum_circles.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py paper``).
+# Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
@@ -99,11 +99,11 @@ class Options(BaseOptions):
     def __post_init__(self):
         super().__post_init__()
         require(len(self.panels) >= 1 and all(len(p) == 3 and 0 <= p[2] < 1 for p in self.panels),
-                "rmsprop_supp:fig15:BadPanels", "panels must be (K key, delta key, beta1) triples")
+                "rmsprop_dynamics:fig15:BadPanels", "panels must be (K key, delta key, beta1) triples")
         require(self.samples >= 16 and self.width > 0 and self.height > 0 and self.dpi > 0,
-                "rmsprop_supp:fig15:BadLayout", "samples >= 16 and a positive layout")
+                "rmsprop_dynamics:fig15:BadLayout", "samples >= 16 and a positive layout")
         require(min(self.residual_bound, self.defect_bound, self.legacy_atol, self.defect_rtol) > 0,
-                "rmsprop_supp:fig15:BadBound", "bounds must be positive")
+                "rmsprop_dynamics:fig15:BadBound", "bounds must be positive")
 
 
 def run(options=None):

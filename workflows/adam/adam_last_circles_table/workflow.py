@@ -7,9 +7,9 @@ import json
 
 import numpy as np
 
-from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
-from rmsprop_supp.verification import check_bound, check_equal, check_rounds_to, check_true, info
-from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = 'adam_last_circles_table'
 TITLE = 'Table SM9, last computed Adam circle centers'
@@ -17,19 +17,18 @@ REQUIRES = ()
 PAPER_FIGURES = {}
 PAPER_OPTIONS = {}
 Options = BaseOptions
-FROZEN = "paper_2026_11/"
 
 def run(options=None):
     """Verify the last accepted sample on both saved continuation paths."""
-    from rmsprop_supp.circles.adam_palc import offgrid_defect, spatial_amplitude
-    from rmsprop_supp.model.adam import adam_sym_spec
+    from rmsprop_dynamics.circles.adam_palc import offgrid_defect, spatial_amplitude
+    from rmsprop_dynamics.model.adam import adam_sym_spec
 
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
-    archived = json.loads(ctx.frozen(FROZEN + "adam_terminations.json").read_text())
+    archived = json.loads(ctx.frozen("adam/adam_terminations.json").read_text())
     rows = []
-    with np.load(ctx.frozen(FROZEN + "adam_continuation.npz")) as data:
+    with np.load(ctx.frozen("adam/adam_continuation.npz")) as data:
         for i, reference in enumerate(ctx.reference()):
             mb, width = archived[i]["grid"]
             last = data[f"path_{i}"][-1]

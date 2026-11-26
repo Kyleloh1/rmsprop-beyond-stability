@@ -1,0 +1,117 @@
+{
+  "C0": {
+    "grid": [
+      16384
+    ],
+    "discarded": 8192,
+    "measured": [
+      65536,
+      131072
+    ],
+    "weighted": [
+      "-1.227",
+      "-1.222"
+    ],
+    "ordinary": [
+      "-18.762",
+      "32.334"
+    ]
+  },
+  "attracting": {
+    "grid": [
+      2048,
+      256
+    ],
+    "discarded": 8192,
+    "measured": [
+      131072,
+      262144
+    ],
+    "weighted": [
+      "-2.289",
+      "-2.285"
+    ],
+    "ordinary": [
+      "-4.712",
+      "0.186"
+    ]
+  },
+  "saddle": {
+    "grid": [
+      2048,
+      256
+    ],
+    "discarded": 8192,
+    "measured": [
+      131072,
+      262144
+    ],
+    "weighted": [
+      "1.1779",
+      "1.1781"
+    ],
+    "ordinary": [
+      "0.9516",
+      "4.2077"
+    ]
+  },
+  "paper": {
+    "_source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Tables SM4 (tab:normal-lyapunov-settings) and SM5 (tab:normal-lyapunov-checks), revision of 2026-11-24; endpoints rounded to nearest",
+    "C0": {
+      "grid": [
+        16384
+      ],
+      "discarded": 100000,
+      "measured": [
+        1000000,
+        10000000
+      ],
+      "weighted": [
+        "-1.224432",
+        "-1.224425"
+      ],
+      "ordinary": [
+        "-3.137",
+        "0.560"
+      ]
+    },
+    "attracting": {
+      "grid": [
+        2048,
+        256
+      ],
+      "discarded": 100000,
+      "measured": [
+        1000000,
+        10000000
+      ],
+      "weighted": [
+        "-2.288198",
+        "-2.288196"
+      ],
+      "ordinary": [
+        "-2.152",
+        "-2.102"
+      ]
+    },
+    "saddle": {
+      "grid": [
+        2048,
+        256
+      ],
+      "discarded": 100000,
+      "measured": [
+        1000000,
+        10000000
+      ],
+      "weighted": [
+        "1.178015",
+        "1.178015"
+      ],
+      "ordinary": [
+        "1.290",
+        "2.369"
+      ]
+    }
+  }
+}

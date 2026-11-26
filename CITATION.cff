@@ -1,7 +1,8 @@
 cff-version: 1.2.0
 message: >-
   If you use this code, please cite the paper below. To cite the code itself,
-  use the archived version's DOI.
+  cite this repository and the release tag of the version you used.
+repository-code: "https://github.com/Kyleloh1/rmsprop-beyond-stability"
 title: "Code for: The Dynamics of RMSProp Beyond the Stability Threshold"
 type: software
 version: 1.0.0

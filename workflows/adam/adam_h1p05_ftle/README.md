@@ -1,12 +1,16 @@
-# Figure S14: leading FTLE versus beta1 at h = 1.05e-6
+# Figure SM17: leading FTLE versus beta1 at h = 1.05e-6
 
-- **Paper:** supplement Figure S14, label `fig:supp-adam_fixed_h1p05_beta1_ftle`, asset `Adam/adam_fixed_h1p05_beta1_ftle.pdf`. The caption places the origin-stability boundary at `beta1 ~ 0.72203`.
-- **Run:** `python reproduce.py run adam_h1p05_ftle [--quick]`. It requires `adam_gallery`.
+- **Paper:** supplement Figure SM17 (Figure S14 of the 2026-09-30 manuscript), label `fig:supp-adam_fixed_h1p05_beta1_ftle`, asset `Adam/adam_fixed_h1p05_beta1_ftle.pdf`. The caption places the linear stability boundary of the origin at `beta1 ~ 0.72203` and flags the rounding-sensitive estimate at `beta1 = 0.76`.
+- **Run:** `python reproduce.py run adam_h1p05_ftle`. It requires `adam_gallery`.
+
+## Manuscript protocol (`reproduce.py run`)
+
+The scan of `adam_gallery` in paper mode (`PAPER_FTLE_SCAN`) starts each sample at `X = (0.3, 0.4, -0.3)`, `M = W = 0`, discards 100,000 iterates of `G_beta1` and measures the leading FTLE over the next 10^7 iterates, for `beta1 = 0, .01, ..., .80` (Section SM8.2). This workflow checks that window against `reference_values.json` (`paper_caption`). At `beta1 = 0.76` the spatial and momentum coordinates are subnormal after the discard, and the estimate depends on whether multiply-adds are fused (see `docs/CONVENTIONS.md`). The workflow records this point as a warn. The computation section below describes the non-paper (v1) defaults.
 
 ## Computation
 
-- **Exponents.** The FTLE scan of `workflows/shared/adam_gallery`: `beta1 = 0, .01, ..., .80`, 30,000 discarded and 20,000 measured G steps, with the gallery program's norm guard.
-- **Dashed line.** Computed, not typed in. Solving the Bock-Weiss threshold `h = 2 eps (1+beta1)/((1-beta1) lambda_max)` for `beta1` gives
+- **Exponents.** The v1 FTLE scan of `workflows/adam/adam_gallery`: `beta1 = 0, .01, ..., .80`, 30,000 discarded and 20,000 measured G steps, with the gallery program's norm guard.
+- **Dashed line.** Computed, not typed in. Solving the linear stability boundary of the origin, `h = 2 eps (1+beta1)/((1-beta1) lambda_max)` (Section SM9.6), for `beta1` gives
 
   ```
   beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps) = 0.7220291869...   (h = 1.05e-6, lambda_max of A_sym)

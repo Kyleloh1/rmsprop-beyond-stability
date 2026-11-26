@@ -1,31 +1,31 @@
-"""Tests of the symmetric period-two library (rmsprop_supp.period_two)."""
+"""Tests of the symmetric period-two library (rmsprop_dynamics.period_two)."""
 
 import csv
 
 import numpy as np
 import pytest
 
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.model.maps import rmsprop_jacobian, rmsprop_step
-from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
-from rmsprop_supp.period_two import continuation as continuation_module
-from rmsprop_supp.period_two.continuation import (CrossingOptions, FoldOptions, PalcOptions, analyze_path,
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.model.maps import rmsprop_jacobian, rmsprop_step
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths
+from rmsprop_dynamics.period_two import continuation as continuation_module
+from rmsprop_dynamics.period_two.continuation import (CrossingOptions, FoldOptions, PalcOptions, analyze_path,
                                                   continue_seed, match_multipliers, palc_correct, physical_y,
                                                   refine_fold, refine_unit_crossing, scaled_y, tangent_at)
-from rmsprop_supp.period_two.corners import (CornerContinuationOptions, align_representatives,
+from rmsprop_dynamics.period_two.corners import (CornerContinuationOptions, align_representatives,
                                              continue_from_corners, status_runs)
-from rmsprop_supp.period_two.crossing import (PRIMARY_X0, PrimaryCrossingOptions, PrimaryOrbitOptions,
+from rmsprop_dynamics.period_two.crossing import (PRIMARY_X0, PrimaryCrossingOptions, PrimaryOrbitOptions,
                                               evaluate_leading_modulus, leading_modulus, primary_crossing,
                                               primary_orbits)
-from rmsprop_supp.period_two.requalify import read_branch_table, requalify_arrays
-from rmsprop_supp.period_two.symmetric import (PeriodTwoProblem, SeedOptions, StabilityOptions, canonicalize,
+from rmsprop_dynamics.period_two.requalify import read_branch_table, requalify_arrays
+from rmsprop_dynamics.period_two.symmetric import (PeriodTwoProblem, SeedOptions, StabilityOptions, canonicalize,
                                                classify_multipliers, corner_asymptotic, corner_classes,
                                                corner_seeds, evaluate_orbit, gradient_residual,
                                                period_two_multipliers, period_two_nodes, reduced_residual,
                                                solve_gradient_hybr, solve_reduced_least_squares,
                                                solve_reduced_newton)
-from rmsprop_supp.verification import rounds_to
+from rmsprop_dynamics.verification import rounds_to
 
 
 @pytest.fixture(scope="module")
@@ -64,7 +64,7 @@ def test_problem_parameters(problem):
 
 
 def test_problem_rejects_inside_placement(spec):
-    from rmsprop_supp.model.spec import RMSPropMapSpec
+    from rmsprop_dynamics.model.spec import RMSPropMapSpec
     with pytest.raises(RmspropError, match="Placement"):
         PeriodTwoProblem(RMSPropMapSpec(a=spec.a, placement="inside"))
 

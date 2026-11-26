@@ -6,20 +6,20 @@ import json
 import numpy as np
 import pytest
 
-from rmsprop_supp import constants
-from rmsprop_supp.circles import adam_circle as AC
-from rmsprop_supp.circles.fourier import centered_to_grid
-from rmsprop_supp.diagnostics import clouds as C
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.io.checkpoints import CirclePair
-from rmsprop_supp.kernels import adam as K
-from rmsprop_supp.kernels import reference_adam as R
-from rmsprop_supp.kernels._jit import fma_instructions
-from rmsprop_supp.model.adam import (AdamMapSpec, adam_jacobian, adam_return_with_derivatives, adam_step,
+from rmsprop_dynamics import constants
+from rmsprop_dynamics.circles import adam_circle as AC
+from rmsprop_dynamics.circles.fourier import centered_to_grid
+from rmsprop_dynamics.diagnostics import clouds as C
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.io.checkpoints import CirclePair
+from rmsprop_dynamics.kernels import adam as K
+from rmsprop_dynamics.kernels import reference_adam as R
+from rmsprop_dynamics.kernels._jit import fma_instructions
+from rmsprop_dynamics.model.adam import (AdamMapSpec, adam_jacobian, adam_return_with_derivatives, adam_step,
                                      adam_sym_spec, origin_threshold_beta1, origin_threshold_h)
-from rmsprop_supp.model.maps import rmsprop_step
-from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_dynamics.model.maps import rmsprop_step
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
 
 START = np.array(K.ADAM_START)
 Q2 = constants.ONE_MINUS_BETA_RUNTIME
@@ -162,7 +162,7 @@ def test_norm_guards_differ_as_in_legacy():
 
 
 def test_median_twin():
-    from rmsprop_supp.kernels.orientation import median_of
+    from rmsprop_dynamics.kernels.orientation import median_of
     rng = np.random.default_rng(2)
     for n in (5, 6, 126):
         v = rng.normal(size=n)
@@ -243,7 +243,7 @@ def test_cloud_statistics_known_answers():
 
 def test_gallery_matches_fma_free_rebuild_of_legacy_source(model):
     """IEEE-deterministic without FMA: equals the -ffp-contract=off rebuild of asym_adam_gallery.cpp."""
-    reference = json.loads((setup_project_paths().shared / "adam_gallery" / "reference_values.json").read_text())
+    reference = json.loads((workflow_folder(setup_project_paths(), "adam_gallery") / "reference_values.json").read_text())
     gallery = K.adam_gallery(model.a)
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == reference["gallery_fma_free_sha256"]
 
@@ -251,7 +251,7 @@ def test_gallery_matches_fma_free_rebuild_of_legacy_source(model):
 @pytest.mark.slow
 def test_atlas_matches_fma_free_rebuild_of_legacy_source(model):
     """Platform-dependent (libm log); holds on the arm64 build platform."""
-    reference = json.loads((setup_project_paths().shared / "adam_atlas" / "reference_values.json").read_text())
+    reference = json.loads((workflow_folder(setup_project_paths(), "adam_atlas") / "reference_values.json").read_text())
     atlas = K.adam_atlas(model.a)
     assert hashlib.sha256(atlas.legacy_bytes()).hexdigest() == reference["fma_free_sha256"]
     assert atlas.counts() == {int(k): v for k, v in reference["fma_free_counts"].items()}
@@ -296,7 +296,7 @@ def test_no_fma_in_compiled_kernels(model):
 @pytest.fixture(scope="module")
 def seed_pair():
     """A-0055 PALC record (an A_old solution; used here only as a test initial guess) on 64 nodes."""
-    data = np.load(setup_project_paths().frozen / "cns_primary" / "palc_records.npz")
+    data = np.load(setup_project_paths().frozen / "primary_circles" / "palc_records.npz")
     k1, k2 = centered_to_grid(data["A_0055_Gamma"], 64)
     return CirclePair(k1, k2, float(data["A_0055_omega"]), float(data["A_0055_h"]), "A-0055 (A_old record)")
 
@@ -424,21 +424,21 @@ def test_clang_kernels_do_contain_fma(model):
 
 
 def _references():
-    shared = setup_project_paths().shared
-    return (json.loads((shared / "adam_gallery" / "reference_values.json").read_text()),
-            json.loads((shared / "adam_atlas" / "reference_values.json").read_text()))
+    paths = setup_project_paths()
+    return (json.loads((workflow_folder(paths, "adam_gallery") / "reference_values.json").read_text()),
+            json.loads((workflow_folder(paths, "adam_atlas") / "reference_values.json").read_text()))
 
 
 def test_legacy_clang_reproduces_legacy_gallery_and_scan_bytes(model):
     """Positive control: the legacy_clang kernels give the legacy A_sym_adam_gallery.bin and
-    A_sym_adam_h105_ftle.bin bytes (hashes stored in workflows/shared/adam_gallery/reference_values.json)."""
+    A_sym_adam_h105_ftle.bin bytes (hashes stored in workflows/adam/adam_gallery/reference_values.json)."""
     gallery_reference, _ = _references()
     gallery = K.adam_gallery(model.a, K.AdamGalleryOptions(fp_contract="legacy_clang"))
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == gallery_reference["gallery_legacy_sha256"]
     scan = K.adam_ftle_scan(model.a, K.AdamFtleScanOptions(fp_contract="legacy_clang"))
     assert hashlib.sha256(scan.legacy_bytes()).hexdigest() == gallery_reference["ftle_scan"]["legacy_sha256"]
     # the rounding-sensitive orbits, by content hash
-    from rmsprop_supp.io.manifest import sha256_array
+    from rmsprop_dynamics.io.manifest import sha256_array
     for panel in gallery_reference["panels"]:
         if (panel["h"], panel["beta1"]) in C.ROUNDING_SENSITIVE_PANELS:
             assert sha256_array(gallery.panel(panel["h"], panel["beta1"])) == panel["content_sha256"]
@@ -490,7 +490,7 @@ def test_atlas_status_flags_a_diverged_orbit(model):
 
 def test_atlas_classes_equal_the_survey_rule(model):
     """The kernel classification equals diagnostics.survey.classify_two_parameter (same five-class rule)."""
-    from rmsprop_supp.diagnostics.survey import classify_two_parameter
+    from rmsprop_dynamics.diagnostics.survey import classify_two_parameter
     options = K.AdamAtlasOptions(h_intervals=24, beta1_intervals=18, burn=3000, measure=2000)
     atlas = K.adam_atlas(model.a, options)
     assert len(set(atlas.kind.tolist())) >= 3          # the grid exercises several classes
@@ -536,7 +536,7 @@ def test_newton_counts_steps_not_residual_evaluations(spec, seed_pair):
 
 
 def test_geometry_helpers_are_phase_invariant(spec, seed_pair):
-    from rmsprop_supp.circles.fourier import spectral_shift
+    from rmsprop_dynamics.circles.fourier import spectral_shift
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 49)
     rotated = spectral_shift(np.asarray(seed.k), 0.7)
     assert abs(AC.rms_amplitude_x(rotated) - AC.rms_amplitude_x(seed.k)) < 1e-12
@@ -549,7 +549,7 @@ def test_geometry_helpers_are_phase_invariant(spec, seed_pair):
 
 
 def test_gallery_figure_options_are_validated():
-    from rmsprop_supp.plotting.adam import GalleryFigureOptions
+    from rmsprop_dynamics.plotting.adam import GalleryFigureOptions
     with pytest.raises(RmspropError, match="BadContract"):
         GalleryFigureOptions(fp_contract="on")
     with pytest.raises(RmspropError, match="BadPanels"):

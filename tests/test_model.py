@@ -5,12 +5,12 @@ from fractions import Fraction
 import numpy as np
 import pytest
 
-from rmsprop_supp import constants
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.model.maps import (matvec, rmsprop_jacobian, rmsprop_parameter_derivative_h,
+from rmsprop_dynamics import constants
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.model.maps import (matvec, rmsprop_jacobian, rmsprop_parameter_derivative_h,
                                      rmsprop_return, rmsprop_return_jacobian, rmsprop_step)
-from rmsprop_supp.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_dynamics.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths
 
 
 @pytest.fixture(scope="module")

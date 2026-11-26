@@ -1,11 +1,11 @@
-# Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (Section 8)
+# Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7 (Section 9.1)
 
-- **Paper:** `main.tex`, label `fig:adam-continued-circles-visible`, asset `Adam/circle_continuation_x1x3_m1m3.pdf`. The caption and text say the last computed node is near `beta1 = 0.21509` and describe a decreasing circle radius.
-- **Run:** `python reproduce.py run adam_circle_continuation [--quick]`. It requires `adam_circles`, which requires `cns_primary`.
+- **Paper:** `main.tex`, Section 9.1, label `fig:adam-continued-circles-visible`, asset `Adam/circle_continuation_x1x3_m1m3.pdf`. The current caption and text place the last computed period-two circle near `beta1 = 0.21550`, and `python reproduce.py run adam_circle_continuation` draws that pseudo-arclength branch. The default options reproduce Figure 17 of the 2026-09-30 manuscript, whose caption and text put the last computed node near `beta1 = 0.21509` and describe a decreasing circle radius.
+- **Run:** `python reproduce.py run adam_circle_continuation`. It requires `adam_circles`, which requires `primary_circles`.
 
 ## Computation
 
-The plot uses the A_sym A-0055 branch of `workflows/shared/adam_circles`. Node selection: the legacy indices 0, 4, 8, 11 and 13 of the 15-node branch are drawn (every index must lie below the last node, otherwise the workflow stops rather than dropping nodes); as X1-X3 and M1-M3 projections of `K` and `G_beta1(K)` at 1,000 phases, coloured by `beta1` (viridis). Black diamonds mark phase 0 of the last node, whose X amplitude is below 1e-6.
+The plot uses the A_sym A-0055 branch of `workflows/adam/adam_circles`. Node selection: the legacy indices 0, 4, 8, 11 and 13 of the 15-node branch are drawn (every index must lie below the last node, otherwise the workflow stops rather than dropping nodes); as X1-X3 and M1-M3 projections of `K` and `G_beta1(K)` at 1,000 phases, coloured by `beta1` (viridis). Black diamonds mark phase 0 of the last node, whose X amplitude is below 1e-6.
 
 In the legacy figure these nodes were A_old solutions. Here they are A_sym solutions.
 

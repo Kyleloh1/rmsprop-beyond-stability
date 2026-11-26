@@ -6,15 +6,15 @@ import platform
 import numpy as np
 import pytest
 
-from rmsprop_supp import constants
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.kernels import reference_sweeps as R
-from rmsprop_supp.kernels import sweeps as S
-from rmsprop_supp.kernels._jit import fma_instructions
-from rmsprop_supp.model.maps import rmsprop_step
-from rmsprop_supp.model.spec import a_sym_spec, load_exact_model
-from rmsprop_supp.numerics import fp_flags_silenced
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_dynamics import constants
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.kernels import reference_sweeps as R
+from rmsprop_dynamics.kernels import sweeps as S
+from rmsprop_dynamics.kernels._jit import fma_instructions
+from rmsprop_dynamics.model.maps import rmsprop_step
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.numerics import fp_flags_silenced
+from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
 
 ARM64 = platform.machine() in ("arm64", "aarch64")
 
@@ -246,7 +246,7 @@ def test_centered_radius():
 
 
 def _fig08_module():
-    path = setup_project_paths().workflows / "rmsprop" / "chaotic_attractor_h106" / "workflow.py"
+    path = workflow_folder(setup_project_paths(), "chaotic_attractor_h1p06") / "workflow.py"
     spec = importlib.util.spec_from_file_location("fig08_workflow_for_tests", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
@@ -256,7 +256,7 @@ def _fig08_module():
 @pytest.mark.parametrize("stride", [1, 3])
 def test_fig08_sample_returns_follow_the_kernel(model, stride):
     """The P returns attached to the Figure 8 samples match the kernel's sampling, also for stride != 1."""
-    from rmsprop_supp.kernels import trajectories as T
+    from rmsprop_dynamics.kernels import trajectories as T
     fig08 = _fig08_module()
     end, window = 12_600, 600
     options = T.TrajectoryWindowOptions(checkpoints=(end,), window=window, stride=1)

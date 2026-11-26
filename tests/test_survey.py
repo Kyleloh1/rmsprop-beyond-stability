@@ -1,4 +1,4 @@
-"""Tests of the parameter-survey code (Section 7, Figures 9-12).
+"""Tests of the parameter-survey code (Section 8, Figures 9-12).
 
 * bitwise agreement of every numba kernel with its pure-Python twin
   (kernels/reference_survey.py) on short runs;
@@ -18,30 +18,29 @@ import platform
 import numpy as np
 import pytest
 
-from rmsprop_supp import constants
-from rmsprop_supp.diagnostics import survey as S
-from rmsprop_supp.ensemble import block_extension as BE
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.io.manifest import sha256_array
-from rmsprop_supp.kernels import atlases as AT
-from rmsprop_supp.kernels import lowdim as LD
-from rmsprop_supp.kernels import orientation as OR
-from rmsprop_supp.kernels import reference_survey as R
-from rmsprop_supp.kernels._jit import fma_instructions
-from rmsprop_supp.model.maps import rmsprop_jacobian, rmsprop_step
-from rmsprop_supp.model.matrices import (EulerGrid, a2_matrix, block_extension_matrix, euler_grid_matrices,
+from rmsprop_dynamics import constants
+from rmsprop_dynamics.diagnostics import survey as S
+from rmsprop_dynamics.ensemble import block_extension as BE
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.io.manifest import sha256_array
+from rmsprop_dynamics.kernels import atlases as AT
+from rmsprop_dynamics.kernels import lowdim as LD
+from rmsprop_dynamics.kernels import orientation as OR
+from rmsprop_dynamics.kernels import reference_survey as R
+from rmsprop_dynamics.kernels._jit import fma_instructions
+from rmsprop_dynamics.model.maps import rmsprop_jacobian, rmsprop_step
+from rmsprop_dynamics.model.matrices import (EulerGrid, a2_matrix, block_extension_matrix, euler_grid_matrices,
                                          euler_orientation_matrix, stability_threshold)
-from rmsprop_supp.model.spec import RMSPropMapSpec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_dynamics.model.spec import RMSPropMapSpec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths, workflow_folder
 
 PATHS = setup_project_paths()
-SURVEY = PATHS.workflows / "survey"
 FLOOR = OR.MEMORY_FLOOR
 Q98 = constants.ONE_MINUS_BETA_RUNTIME
 
 
 def reference(folder):
-    return json.loads((SURVEY / folder / "reference_values.json").read_text())
+    return json.loads((workflow_folder(PATHS, folder) / "reference_values.json").read_text())
 
 
 @pytest.fixture(scope="module")

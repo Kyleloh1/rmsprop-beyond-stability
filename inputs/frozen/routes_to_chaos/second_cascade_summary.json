@@ -1,0 +1,238 @@
+{
+  "unit": "P return for windows and stored rates",
+  "source_sha256": {
+    "expA_A.npz": "b2622d5d7b2fa11e9ec4195a1ede7436a23b7c4a1cea9064aa938fe5b4ddf6d9",
+    "expA_followup_onset.npz": "70aae6f89366401002e780bc0b4619b0918f38880726cd20928eb9ba15e7f565"
+  },
+  "coarse_bracket_restarts": [
+    {
+      "name": "bracket1_R",
+      "h": [
+        1.95184e-06,
+        1.95186e-06,
+        1.95188e-06,
+        1.9519e-06,
+        1.95192e-06,
+        1.95194e-06,
+        1.95196e-06,
+        1.95198e-06
+      ],
+      "highest_second_rate_h": 1.9519e-06,
+      "highest_second_per_P": -1.5417976846047583e-06,
+      "elapsed_s": 9.278361916076392,
+      "strand_changes": [
+        {
+          "q_from": 3.0,
+          "q_to": 6.0,
+          "h_last_from": 1.9519e-06,
+          "h_first_to": 1.95192e-06,
+          "n_unresolved_between": 0,
+          "lambda2_max_in_bracket_per_G": -7.708988423023792e-07,
+          "h_lambda2_max": 1.9519e-06
+        }
+      ]
+    },
+    {
+      "name": "bracket2_R",
+      "h": [
+        1.95932e-06,
+        1.95934e-06,
+        1.95936e-06,
+        1.95938e-06,
+        1.9594e-06,
+        1.95942e-06,
+        1.95944e-06,
+        1.95946e-06,
+        1.95948e-06
+      ],
+      "highest_second_rate_h": 1.9594e-06,
+      "highest_second_per_P": -6.822129829811864e-07,
+      "elapsed_s": 9.795022374484688,
+      "strand_changes": [
+        {
+          "q_from": 6.0,
+          "q_to": 12.0,
+          "h_last_from": 1.95938e-06,
+          "h_first_to": 1.95942e-06,
+          "n_unresolved_between": 1,
+          "lambda2_max_in_bracket_per_G": -3.411064914905932e-07,
+          "h_lambda2_max": 1.9594e-06
+        }
+      ]
+    },
+    {
+      "name": "bracket3_R",
+      "h": [
+        1.9613e-06,
+        1.96132e-06,
+        1.96134e-06,
+        1.96136e-06,
+        1.96138e-06,
+        1.9614e-06,
+        1.96142e-06,
+        1.96144e-06,
+        1.96146e-06
+      ],
+      "highest_second_rate_h": 1.96136e-06,
+      "highest_second_per_P": -1.5593998655994542e-06,
+      "elapsed_s": 9.199898957740515,
+      "strand_changes": [
+        {
+          "q_from": 12.0,
+          "q_to": 24.0,
+          "h_last_from": 1.96136e-06,
+          "h_first_to": 1.9614e-06,
+          "n_unresolved_between": 1,
+          "lambda2_max_in_bracket_per_G": -7.796999327997271e-07,
+          "h_lambda2_max": 1.96136e-06
+        }
+      ]
+    }
+  ],
+  "U": {
+    "rows": 574,
+    "elapsed_s": 554.7527042473666,
+    "predecessor_index": 570,
+    "strand_changes": [
+      {
+        "q_from": 3.0,
+        "q_to": 6.0,
+        "h_last_from": 1.9519e-06,
+        "h_first_to": 1.95192e-06,
+        "n_unresolved_between": 0,
+        "lambda2_max_in_bracket_per_G": -8.479483395422772e-07,
+        "h_lambda2_max": 1.9519e-06
+      },
+      {
+        "q_from": 6.0,
+        "q_to": 12.0,
+        "h_last_from": 1.95938e-06,
+        "h_first_to": 1.95942e-06,
+        "n_unresolved_between": 1,
+        "lambda2_max_in_bracket_per_G": -5.425104500567995e-07,
+        "h_lambda2_max": 1.9594e-06
+      },
+      {
+        "q_from": 12.0,
+        "q_to": 24.0,
+        "h_last_from": 1.96136e-06,
+        "h_first_to": 1.96144e-06,
+        "n_unresolved_between": 3,
+        "lambda2_max_in_bracket_per_G": -8.601576700041436e-07,
+        "h_lambda2_max": 1.96136e-06
+      }
+    ]
+  },
+  "U_brackets": [
+    {
+      "h": [
+        1.95184e-06,
+        1.95186e-06,
+        1.95188e-06,
+        1.9519e-06,
+        1.95192e-06,
+        1.95194e-06,
+        1.95196e-06,
+        1.95198e-06
+      ],
+      "highest_second_rate_h": 1.9519e-06,
+      "highest_second_per_P": -1.6958966790845545e-06
+    },
+    {
+      "h": [
+        1.95932e-06,
+        1.95934e-06,
+        1.95936e-06,
+        1.95938e-06,
+        1.9594e-06,
+        1.95942e-06,
+        1.95944e-06,
+        1.95946e-06,
+        1.95948e-06
+      ],
+      "highest_second_rate_h": 1.9594e-06,
+      "highest_second_per_P": -1.085020900113599e-06
+    },
+    {
+      "h": [
+        1.9613e-06,
+        1.96132e-06,
+        1.96134e-06,
+        1.96136e-06,
+        1.96138e-06,
+        1.9614e-06,
+        1.96142e-06,
+        1.96144e-06,
+        1.96146e-06
+      ],
+      "highest_second_rate_h": 1.96136e-06,
+      "highest_second_per_P": -1.7203153400082872e-06
+    }
+  ],
+  "OU": {
+    "old_first_above_original_threshold_h": 1.961928e-06,
+    "new_first_above_same_threshold_h": 1.961928e-06,
+    "old_first_all_ten_positive_h": 1.961926e-06,
+    "new_first_strictly_positive_h": 1.9615e-06,
+    "threshold_per_G": 2e-05,
+    "fourth_near_zero_peak_h": 1.961804e-06,
+    "fourth_second_per_P": -3.143182728338561e-06,
+    "elapsed_s": 773.6517753782682,
+    "strand_changes": [
+      {
+        "q_from": 24.0,
+        "q_to": 48.0,
+        "h_last_from": 1.961802e-06,
+        "h_first_to": 1.961816e-06,
+        "n_unresolved_between": 6,
+        "lambda2_max_in_bracket_per_G": -1.5715913641692805e-06,
+        "h_lambda2_max": 1.961804e-06
+      },
+      {
+        "q_from": 48.0,
+        "q_to": 72.0,
+        "h_last_from": 1.961898e-06,
+        "h_first_to": 1.961984e-06,
+        "n_unresolved_between": 42,
+        "lambda2_max_in_bracket_per_G": 1.8583326339276375e-07,
+        "h_lambda2_max": 1.961964e-06
+      },
+      {
+        "q_from": 72.0,
+        "q_to": 60.0,
+        "h_last_from": 1.961984e-06,
+        "h_first_to": 1.962094e-06,
+        "n_unresolved_between": 54,
+        "lambda2_max_in_bracket_per_G": 3.013290737313997e-07,
+        "h_lambda2_max": 1.96202e-06
+      },
+      {
+        "q_from": 60.0,
+        "q_to": 36.0,
+        "h_last_from": 1.962094e-06,
+        "h_first_to": 1.962196e-06,
+        "n_unresolved_between": 50,
+        "lambda2_max_in_bracket_per_G": 1.61592627400496e-07,
+        "h_lambda2_max": 1.962124e-06
+      },
+      {
+        "q_from": 36.0,
+        "q_to": 48.0,
+        "h_last_from": 1.962208e-06,
+        "h_first_to": 1.96236e-06,
+        "n_unresolved_between": 75,
+        "lambda2_max_in_bracket_per_G": 2.2398918059148753e-07,
+        "h_lambda2_max": 1.9623e-06
+      },
+      {
+        "q_from": 48.0,
+        "q_to": 42.0,
+        "h_last_from": 1.96236e-06,
+        "h_first_to": 1.962538e-06,
+        "n_unresolved_between": 88,
+        "lambda2_max_in_bracket_per_G": 2.409754238618727e-07,
+        "h_lambda2_max": 1.962412e-06
+      }
+    ]
+  }
+}

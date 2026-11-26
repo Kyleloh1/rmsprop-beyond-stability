@@ -10,7 +10,7 @@ __pycache__/
 *.nbi
 *.nbc
 
-# Generated outputs (regenerate with `python reproduce.py all`)
+# Generated outputs (regenerate with `python reproduce.py run`)
 outputs/
 
 # OS / editor

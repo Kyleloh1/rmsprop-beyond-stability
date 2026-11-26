@@ -49,7 +49,7 @@ The QR (Gram–Schmidt) reorthonormalization of tangent vectors is used for ever
 
 ## Parameter surveys
 
-- J. A. C. Gallas. Structure of the parameter space of the Hénon map. *Phys. Rev. Lett.* 70 (1993), 2714–2717. doi [10.1103/PhysRevLett.70.2714](https://doi.org/10.1103/PhysRevLett.70.2714). Detection of fixed-point and period-p behaviour by comparing states p iterates apart, as in Section 6.3.2 of the paper: `diagnostics/survey.py`.
+- J. A. C. Gallas. Structure of the parameter space of the Hénon map. *Phys. Rev. Lett.* 70 (1993), 2714–2717. doi [10.1103/PhysRevLett.70.2714](https://doi.org/10.1103/PhysRevLett.70.2714). Detection of fixed-point and period-p behaviour by comparing states p iterates apart, as in Section 6.3.1 of the paper: `diagnostics/survey.py`.
 - M. J. Feigenbaum. Quantitative universality for a class of nonlinear transformations. *J. Stat. Phys.* 19 (1978), 25–52. doi [10.1007/BF01020332](https://doi.org/10.1007/BF01020332). Cited by the paper for the ratios of successive doubling values.
 
 ## Software
@@ -61,4 +61,4 @@ The QR (Gram–Schmidt) reorthonormalization of tangent vectors is used for ever
 
 ## Code conventions
 
-The organization of the library follows the conventions of an unpublished MATLAB collection for invariant circles and their bundles: explicit path setup (`paths.setup_project_paths`), result records with a schema (`results.ResultBase`) and namespaced error identifiers (`errors.require`). No code was copied from that collection.
+The methods and the organization of this library follow the unpublished MATLAB codes of J. D. Mireles-James for the parameterization method, invariant circles and their bundles, and numerical continuation, which the authors used in their earlier computations. The library is a separate Python implementation of those methods and does not contain code copied from the MATLAB codes. It keeps their conventions: explicit path setup (`paths.setup_project_paths`), result records with a schema (`results.ResultBase`), namespaced error identifiers (`errors.require`) and the centered Fourier coefficient layout described in [CONVENTIONS.md](CONVENTIONS.md). For the method, see also the Blessing and Mireles James paper above.

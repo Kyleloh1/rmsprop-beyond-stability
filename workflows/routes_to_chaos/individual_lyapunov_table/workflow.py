@@ -1,0 +1,118 @@
+"""Table SM3, individual Lyapunov estimates.
+
+Recomputes the d=3 and Adam estimates and reads the d=2 and d=4/5 values from the corresponding workflows. Estimates are per one-step map, with window counts in the stated units.
+
+Manuscript protocol (version ``paper``, SIADS revision of 2026-11-24): d=3 discards 250,000 P and measures 10^7 P
+(four starts, unchanged); d=2 discards 500,000 G and measures 10^7 G (upstream d2_coexistence
+data/d2_portrait_long.npz); d=4, 5 discard 100,000 G and measure 10^7 G (upstream d4_d5); the Adam rows discard
+100,000 G_beta1 and measure 10^7 G_beta1 from zero memory and momentum. The Adam data are checked bit for bit
+against the saved 10^7-iteration arrays (diagnostics.long_window_checks; lyapunov_uniform_10m_2026-11-24 phase1.adam_ind_task).
+Evidence: REPRODUCIBLE_FLOATING_POINT; positive estimates are numerical diagnostics, not a proof of chaos.
+"""
+
+from dataclasses import replace
+import json
+
+import numpy as np
+
+from rmsprop_dynamics.constants import PAPER_ADAM_START, PAPER_START_Z0
+from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_discard
+from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
+from rmsprop_dynamics.kernels.survey_adam import AdamAtlasOptions, survey_adam_cell_clang
+from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+
+WORKFLOW_ID = 'individual_lyapunov_table'
+TITLE = 'Table SM3, individual Lyapunov estimates'
+REQUIRES = ('d2_coexistence', 'd4_d5')
+PAPER_FIGURES = {}
+PAPER_OPTIONS = {}
+Options = BaseOptions
+# Adam rows of the manuscript (Table SM3): 100,000 discarded and 10^7 measured G_beta1 iterates at h = 1.92e-6.
+ADAM_H = 1.92e-6
+ADAM_BETA1 = (0., .01, .02)
+PAPER_ADAM_WINDOW = (paper_discard(50_000), PAPER_MEASURE)
+
+def run(options=None):
+    """Assemble the seven estimates and check the displayed precision."""
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    model = load_exact_model(ctx.exact_model_path())
+    paper = ctx.options.version == "paper"
+    spectra, adam = _zero_memory_estimates(ctx, model)
+    d2_folder = ctx.upstream("d2_coexistence") / "data"
+    d4d5_folder = ctx.upstream("d4_d5") / "data"
+    d2 = json.loads((d2_folder / "audit.json").read_text())
+    rows = {"RMSProp d=3": {"discarded": spectra["discarded_P"], "measured": spectra["measured_P"],
+                            "count_unit": "P", "leading": float(np.mean(spectra["leading_per_G"]))},
+            "RMSProp d=2": {"discarded": d2["burn_G"], "measured": d2["displayed_consecutive_steps"],
+                            "count_unit": "G", "leading": d2["chaos_display_window_FTLE"]}}
+    if paper and not ctx.options.quick:
+        with np.load(d2_folder / "d2_portrait_long.npz") as long:
+            rows["RMSProp d=2"] = {"discarded": int(long["burn_G"]), "measured": int(long["measure_G"]),
+                                   "count_unit": "G", "leading": float(long["ftle"])}
+    d4d5_window = json.loads((d4d5_folder / "A_sym_d4_d5_figure.json").read_text())
+    for dimension in (4, 5):
+        if not ctx.options.quick:
+            source = f"A_sym_d{dimension}_bifurcation.npz" if paper else f"einsum_legacy_d{dimension}.npz"
+            with np.load(d4d5_folder / source) as sweep:
+                ftle = float(sweep["leading_ftle_per_G"][sweep["h"] == 1.06e-6].item())
+            discarded, measured = ((d4d5_window["burn_G"], d4d5_window["measure_G"]) if paper else (55000, 20000))
+            rows[f"RMSProp d={dimension}"] = dict(discarded=discarded, measured=measured, count_unit="G",
+                                                  leading=ftle)
+    for beta1, leading in adam["rows"]:
+        rows[f"Adam beta1={beta1:g}"] = dict(discarded=adam["discarded"], measured=adam["measured"],
+                                             count_unit="G_beta1", leading=leading)
+    references = ctx.reference()
+    if paper:
+        references = references["paper"]
+    else:
+        references = {name: value for name, value in references.items() if not name.startswith(("paper", "_"))}
+    for name, row in rows.items():
+        if ctx.options.quick and (paper or name == "RMSProp d=2"):
+            continue
+        discarded, measured, printed = references[name]
+        ctx.check(check_equal(f"{name}: protocol window", [row["discarded"], row["measured"]],
+                              [discarded, measured], "Table SM3"),
+                  check_rounds_to(f"{name}: leading rate", row["leading"], printed, "Table SM3"))
+    ctx.save_json("individual_lyapunov.json", rows)
+    return ctx.finish(model_binding(a_sym_spec(model), model))
+
+
+def _zero_memory_estimates(ctx, model):
+    start = np.tile(PAPER_START_Z0, (4, 1))
+    start[1:, :3] += np.eye(3) * 1e-6
+    quick = ctx.options.quick
+    options = QRExponentOptions(burn=3_000, warm=1_000, measure=10_000) if quick else QRExponentOptions()
+    fit = qr_exponents(start, 1.06e-6, model.a, options, ctx.options.workers)
+    ctx.save_npz("h106_exponents.npz", h=fit.h, starts=start, blocks_per_G=fit.block_rates, exponents=fit.exponents)
+    spectrum = dict(discarded_P=options.burn, measured_P=options.measure, leading_per_G=fit.exponents[:, 0])
+    if not quick:
+        ctx.check(check_bound("Four-start spread", float(np.ptp(fit.exponents[:, 0])), "Section SM3.5",
+                              upper=1.1e-4),
+                  check_true("Positive estimates across the four starts", (fit.block_rates > 0).all(),
+                             "Section SM3.5"))
+        h = np.array([1.06e-6, 1.0536e-6, 1.0539e-6])
+        long = qr_exponents(np.tile(PAPER_START_Z0, (h.size, 1)), h, model.a,
+                            replace(options, measure=200_000_000, blocks=20), ctx.options.workers)
+        ctx.save_npz("rmsprop_persistence.npz", h=h, start=PAPER_START_Z0, blocks_per_G=long.block_rates)
+        blocks = long.block_rates[0, :, 0]
+        ctx.check(check_true("Positive estimates in all long-run blocks", (long.block_rates > 0).all(), "Table SM7"),
+                  check_bound("Minimum long-run estimate at h=1.06e-6", float(np.min(blocks)), "Table SM7",
+                              lower=3.59e-3),
+                  check_bound("Maximum long-run estimate at h=1.06e-6", float(np.max(blocks)), "Table SM7",
+                              upper=3.73e-3))
+    burn, measure = (3000, 2000) if quick else PAPER_ADAM_WINDOW
+    adam = AdamAtlasOptions()
+    out = np.empty((len(ADAM_BETA1), 5))
+    rows = []
+    for i, beta1 in enumerate(ADAM_BETA1):
+        survey_adam_cell_clang(np.array(PAPER_ADAM_START), beta1, ADAM_H, model.a, adam.beta2,
+                               adam.one_minus_beta2, model.epsilon, adam.w_floor, adam.norm_floor,
+                               burn, measure, 128, 2e-4, 1e-6, out[i])
+        ctx.check(check_equal(f"Adam beta1={beta1:g}: finite orbit and tangent", int(out[i, 4]), 0, "Table SM3"))
+        rows.append((beta1, float(out[i, 0])))
+    ctx.save_npz("adam_individual.npz", beta1=np.array(ADAM_BETA1), z0=np.array(PAPER_ADAM_START), data=out,
+                 burn=np.int64(burn), measure=np.int64(measure))
+    check_long_window_arrays(ctx, "adam_individual.npz")
+    return spectrum, dict(discarded=burn, measured=measure, rows=rows)

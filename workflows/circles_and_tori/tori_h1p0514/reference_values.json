@@ -1,0 +1,79 @@
+{
+  "h_hex": "0x1.1a3ba86837a39p-20",
+  "fine_trial": {
+    "values": [
+      4096,
+      512,
+      0.73,
+      1.17,
+      7
+    ],
+    "source": "legacy torus_downward_2026-09-05/code/normal.py __main__ (grid > 2048: n1/8, phase (.73, 1.17), seed 7) and the task specification of the fine cross-check"
+  },
+  "sign_pattern": {
+    "attracting": [
+      0,
+      4
+    ],
+    "saddle": [
+      1,
+      3
+    ],
+    "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_secondary_ns.json (tori[*].normal_trial.rows[-1].weighted: [count > 0, count < 0]; the legacy script asserts the leading signs) and main.tex line 1556 (one attracting, one saddle torus)"
+  },
+  "frozen_guess_sha256": {
+    "attracting": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
+    "saddle": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88"
+  },
+  "paper": {
+    "h_source": "main.tex line 1555 (Section 6.3, sec:c0-secondary-response); = constants.H_COMMON",
+    "omega_over_2pi": {
+      "attracting": [
+        "0.01226026",
+        "0.00502821"
+      ],
+      "saddle": [
+        "0.01226366",
+        "0.00507259"
+      ]
+    },
+    "omega_source": "main.tex line 1557 (Section 6.3: torus rotations Omega/(2 pi), cycles per P return)",
+    "leading_rate": {
+      "attracting": "-2.289e-6",
+      "saddle": "+1.178e-6"
+    },
+    "rates_source": "main.tex line 1559 (Section 6.3: leading normal rates per P return)",
+    "offgrid_source": "main.tex line 1358 (Section 5.1)",
+    "section_cut": "0.18905212",
+    "section_source": "main.tex line 1574 (caption fig:c0-candidate-torus) and main.tex line 1584 (caption fig:saddle-torus-c0)"
+  },
+  "legacy_A_sym_checks_of_A_old_fields": {
+    "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_torus_pair_figure.json (torus_checks, section_cut_X1): the A_old fields evaluated under the A_sym map",
+    "attracting": {
+      "offgrid": 4.548583731889266e-13,
+      "nodal_residual": 4.9960036108132044e-15,
+      "min_tangent_singular": 0.001457444626992894,
+      "leading_rate_262144": -2.2889322092957387e-06
+    },
+    "saddle": {
+      "offgrid": 2.4515944829772707e-12,
+      "nodal_residual": 1.5543122344752192e-15,
+      "min_tangent_singular": 0.0010842302536756912,
+      "leading_rate_262144": 1.1780150273987282e-06
+    },
+    "rates_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_secondary_ns.json (tori[*].normal_trial.rows[-1].weighted[0]; 2048 x 256, phase 0, seed 2, horizon 262144)",
+    "section_cut_hex": "0x1.832dc21bb5b2bp-3",
+    "sections_content_sha256": {
+      "attracting": "6ee045ecbec30691353ce9a3b3d42a311476f6ae217a6009f507b57906bbd742",
+      "saddle": "9189a40f6a578b718cd9e56b5c6e10a6f95f0678cdde8b29b4a8cf99e1c0562f"
+    },
+    "sections_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_torus_sections.npz (content sha256 of arrays attracting and saddle; sections of the A_old fields)"
+  },
+  "paper_rates": {
+    "leading_rate": {
+      "attracting": "-2.288e-6",
+      "saddle": "+1.178e-6"
+    },
+    "rates_source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Section SM3.6 (sec:normal-lyapunov: leading weighted normal Lyapunov exponents over the full 10^7 returns of P after 100,000 discarded), revision of 2026-11-24"
+  }
+}

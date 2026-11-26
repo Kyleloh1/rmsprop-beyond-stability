@@ -1,0 +1,245 @@
+{
+ "description": "Locate the circle doublings of the C2 family from lambda_2 zeros.\n\nFor each doubling, lambda_2 (per G) of the parent rises linearly to zero and\nthat of the daughter falls linearly from zero (flip normal form: daughter\nslope about -2 times the parent slope). We fit a line to the last parent\npoints and to the first daughter points (four on each side). For the step-5e-8\nchain S7, where lambda_2 near zero is comparable to its finite-time noise,\nwe take the grid point where lambda_2 is closest to zero (+- one step) with |lambda_2| in a window, and\nreport both zero crossings, their mean, the slope ratio, the Feigenbaum\nratios of successive intervals and the geometric extrapolation of the\naccumulation point. Inputs: carry_S1 .. carry_S4 and carry_S7 (single C2\nchain each; S7 has step 5e-8 and resolves doublings 5-7).\nOutput: data/doublings.json.\nEvidence: REPRODUCIBLE_FLOATING_POINT rates; the doubling interpretation and\nthe accumulation estimate are NUMERICAL_DIAGNOSTIC.\n",
+ "events": [
+  {
+   "segment": "S1",
+   "guess": 1.051695,
+   "parent_h": [
+    1.051688,
+    1.05169,
+    1.051692,
+    1.0516940000000001
+   ],
+   "parent_l2": [
+    -5.153297397787005e-06,
+    -3.91518257141944e-06,
+    -2.5182392353715417e-06,
+    -1.4020307040178456e-06
+   ],
+   "daughter_h": [
+    1.051696,
+    1.051698,
+    1.0517,
+    1.0517020000000001
+   ],
+   "daughter_l2": [
+    -2.7571121698238467e-07,
+    -2.424872433077082e-06,
+    -4.731623216322141e-06,
+    -7.186861343780765e-06
+   ],
+   "parent_zero": 1.0516961335915527,
+   "daughter_zero": 1.0516958274868549,
+   "h_doubling": 1.0516959805392037,
+   "half_spread": 1.530523489057245e-07,
+   "parent_slope": 0.6325371708252145,
+   "daughter_slope": -1.152010058134372,
+   "slope_ratio": -1.8212527441374673
+  },
+  {
+   "segment": "S2",
+   "guess": 1.052778,
+   "parent_h": [
+    1.05277,
+    1.052772,
+    1.052774,
+    1.0527760000000002
+   ],
+   "parent_l2": [
+    -1.0534789328369342e-05,
+    -7.974997448816314e-06,
+    -5.324855191197851e-06,
+    -2.6354305245486715e-06
+   ],
+   "daughter_h": [
+    1.05278,
+    1.052782,
+    1.0527840000000002,
+    1.052786
+   ],
+   "daughter_l2": [
+    -5.172272909588077e-06,
+    -1.0540971088078437e-05,
+    -1.6049776484502423e-05,
+    -2.1728333959462426e-05
+   ],
+   "parent_zero": 1.0527780231237314,
+   "daughter_zero": 1.0527781527479254,
+   "h_doubling": 1.0527780879358284,
+   "half_spread": 6.481209702258184e-08,
+   "parent_slope": 1.3174109333751958,
+   "daughter_slope": -2.758849427312801,
+   "slope_ratio": -2.0941449303480817
+  },
+  {
+   "segment": "S3",
+   "guess": 1.0530244,
+   "parent_h": [
+    1.053021,
+    1.0530220000000001,
+    1.0530229999999998,
+    1.053024
+   ],
+   "parent_l2": [
+    -1.0514848722773842e-05,
+    -7.4538593820729034e-06,
+    -4.422057739556465e-06,
+    -1.4190414383699453e-06
+   ],
+   "daughter_h": [
+    1.0530249999999999,
+    1.053026,
+    1.053027,
+    1.053028
+   ],
+   "daughter_l2": [
+    -3.1675995281384174e-06,
+    -9.37620877734283e-06,
+    -1.57597410914836e-05,
+    -2.2466328785629152e-05
+   ],
+   "parent_zero": 1.0530244632599828,
+   "daughter_zero": 1.053024525431733,
+   "h_doubling": 1.0530244943458578,
+   "half_spread": 3.1085875096259485e-08,
+   "parent_slope": 3.0319223497460057,
+   "daughter_slope": -6.427972008024585,
+   "slope_ratio": -2.1200978344854637
+  },
+  {
+   "segment": "S4",
+   "guess": 1.053078,
+   "parent_h": [
+    1.0530760000000001,
+    1.0530765,
+    1.0530769999999998,
+    1.0530775
+   ],
+   "parent_l2": [
+    -1.5070903576151082e-05,
+    -1.1405238173045475e-05,
+    -7.700127561795175e-06,
+    -4.193577214461341e-06
+   ],
+   "daughter_h": [
+    1.0530785,
+    1.0530789999999999,
+    1.0530795000000002,
+    1.05308
+   ],
+   "daughter_l2": [
+    -5.8109214236868014e-06,
+    -1.3680810396138484e-05,
+    -2.22168269849223e-05,
+    -3.192867815951094e-05
+   ],
+   "parent_zero": 1.0530780699270648,
+   "daughter_zero": 1.0530781906456228,
+   "h_doubling": 1.0530781302863437,
+   "half_spread": 6.035927901937299e-08,
+   "parent_slope": 7.267417939012737,
+   "daughter_slope": -17.377857352706002,
+   "slope_ratio": -2.391201042590203
+  },
+  {
+   "segment": "S7",
+   "guess": 1.0530897,
+   "parent_h": [
+    1.05308955,
+    1.0530896,
+    1.05308965
+   ],
+   "parent_l2": [
+    -8.429877771798733e-07,
+    -1.9413886008618797e-07,
+    -1.0795982265515302e-06
+   ],
+   "daughter_h": [
+    1.0530897000000001,
+    1.05308975,
+    1.0530898,
+    1.0530898499999999
+   ],
+   "daughter_l2": [
+    -2.7233832176990915e-06,
+    -4.611462390951479e-06,
+    -6.336426392349267e-06,
+    -8.313309573928568e-06
+   ],
+   "h_doubling": 1.0530896,
+   "half_spread": 5e-08,
+   "l2_at_peak": -1.9413886008618797e-07,
+   "note": "grid point with lambda_2 closest to zero (step 5e-8)"
+  },
+  {
+   "segment": "S7",
+   "guess": 1.053092,
+   "parent_h": [
+    1.0530919,
+    1.05309195
+   ],
+   "parent_l2": [
+    -7.614247033165867e-06,
+    -5.392622015116299e-06
+   ],
+   "daughter_h": [
+    1.05309205,
+    1.0530921
+   ],
+   "daughter_l2": [
+    -1.2376944982840124e-06,
+    -9.504900147309144e-07
+   ],
+   "h_doubling": 1.0530921,
+   "half_spread": 5e-08,
+   "l2_at_peak": -9.504900147309144e-07,
+   "note": "grid point with lambda_2 closest to zero (step 5e-8)"
+  },
+  {
+   "segment": "S7",
+   "guess": 1.0530926,
+   "parent_h": [
+    1.05309255
+   ],
+   "parent_l2": [
+    -6.387434892444418e-06
+   ],
+   "daughter_h": [
+    1.05309265
+   ],
+   "daughter_l2": [
+    -9.354755572040917e-06
+   ],
+   "h_doubling": 1.0530926,
+   "half_spread": 5e-08,
+   "l2_at_peak": -1.2129567020361077e-06,
+   "note": "grid point with lambda_2 closest to zero (step 5e-8)"
+  }
+ ],
+ "h_doublings": [
+  1.0516959805392037,
+  1.0527780879358284,
+  1.0530244943458578,
+  1.0530781302863437,
+  1.0530896,
+  1.0530921,
+  1.0530926
+ ],
+ "gaps": [
+  0.0010821073966247319,
+  0.00024640641002937613,
+  5.3635940485907696e-05,
+  1.1469713656397929e-05,
+  2.4999999999053557e-06,
+  5.00000000069889e-07
+ ],
+ "feigenbaum_ratios": [
+  4.3915553840329276,
+  4.59405405772864,
+  4.676310332820645,
+  4.587885462732858,
+  4.999999999111822
+ ],
+ "h_accumulation_estimate": 1.053092736269427,
+ "units": "h in 1e-6, lambda per G"
+}

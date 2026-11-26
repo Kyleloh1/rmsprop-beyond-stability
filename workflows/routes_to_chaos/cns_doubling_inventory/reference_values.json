@@ -1,0 +1,44 @@
+{
+  "long_window": {
+    "source": "manuscript supplement.tex, Table SM7 (tab:asym-numerical-inventory), second to sixth doubling and first torus doubling of C_NS; main.tex Section 7.1 (sec:primary-circle); protocol of the Table SM8 caption (100,000 discarded, 10^7 measured P)",
+    "horizon_P": 10000000,
+    "pull_P": 100000,
+    "brackets": {
+      "2": [
+        "0.997750",
+        "0.997752"
+      ],
+      "4": [
+        "1.0013690",
+        "1.0013695"
+      ],
+      "8": [
+        "1.00175",
+        "1.00180"
+      ],
+      "16": [
+        "1.001839",
+        "1.0018425"
+      ],
+      "32": [
+        "1.001845",
+        "1.0018475"
+      ]
+    },
+    "main_text_near": {
+      "2": "0.99775",
+      "4": "1.00137",
+      "8": "1.0018",
+      "16": "1.00184"
+    },
+    "first_sign_change": {
+      "table": "0.99245872",
+      "main_text": "0.99246",
+      "sampled": [
+        "0.99245",
+        "0.99246"
+      ],
+      "max_residual": 1e-10
+    }
+  }
+}

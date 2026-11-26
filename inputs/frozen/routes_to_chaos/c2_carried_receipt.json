@@ -1,0 +1,54 @@
+{
+  "S1": {
+    "source": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S1.npz",
+    "sha256": "11f71ac0004a8aea4b1cf9d2305cf0930c2dbd0a9d357bfbfd9f84e3a1afb48f",
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 260.51553988456726,
+    "n_learning_rates": 101,
+    "original_start_matches": true
+  },
+  "S2": {
+    "source": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S2.npz",
+    "sha256": "03a1c80a4fbd671a87e6bc1bb255987a5ebd874a6791afdb08c462c5b7c2146d",
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 193.9372317790985,
+    "n_learning_rates": 81,
+    "original_start_matches": true
+  },
+  "S3": {
+    "source": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S3.npz",
+    "sha256": "6c40ae0c759ac1a27e4220b8737fa8227cccfc0cb783f85942dab1b7b01b03b1",
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 260.7080771923065,
+    "n_learning_rates": 101,
+    "original_start_matches": true
+  },
+  "S4": {
+    "source": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S4.npz",
+    "sha256": "989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d",
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 469.8195049762726,
+    "n_learning_rates": 201,
+    "original_start_matches": true
+  },
+  "S7": {
+    "source": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S7.npz",
+    "sha256": "d2a63075b7d0fe14d96eff23a3d22abd19e3cb0b38e4c8293cb26fe2069bfa0a",
+    "burn_P": 5000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 344.72755098342896,
+    "n_learning_rates": 131,
+    "original_start_matches": false,
+    "first_single_window_h": 1.05309285e-06,
+    "first_all_four_subwindows_h": 1.0530929e-06
+  }
+}

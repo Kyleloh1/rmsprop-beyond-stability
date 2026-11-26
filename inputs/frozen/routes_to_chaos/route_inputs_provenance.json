@@ -1,0 +1,730 @@
+{
+  "schema": "rmsprop-supp-round51-route-inputs-v1",
+  "protocol": "discard max(100,000, original) P, then 10^7 measured P (round 51, 2026-11-24)",
+  "evidence": "REPRODUCIBLE_FLOATING_POINT arrays; crossings and labels NUMERICAL_DIAGNOSTIC",
+  "builder": "a maintainer script (not distributed)",
+  "files": [
+    {
+      "file": "routes_to_chaos/cns_brackets_10m.json",
+      "role": "C_NS second to sixth doubling endpoint trials at 10^6 and 10^7 P after a 100,000 P pull (Table SM7 C_NS rows, Table SM8 leading estimates)",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/cns_brackets_10m.json",
+          "source_sha256": "66179757cedbba4b0cddd77159006eb5870b42b3ebcb95d4ebd08bda7807db87"
+        }
+      ],
+      "sha256": "66179757cedbba4b0cddd77159006eb5870b42b3ebcb95d4ebd08bda7807db87",
+      "bytes": 24797
+    },
+    {
+      "file": "routes_to_chaos/cns_first_crossing_10m.json",
+      "role": "first C_NS sign change: sampled circles and Newton-corrected secant refinement at 10^7 P",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/cns_first_crossing_10m.json",
+          "source_sha256": "af2d6d2e4bb0f143b68e4e3eebee1ea70e2727807db8f7faba6cf98f4781fce9"
+        }
+      ],
+      "sha256": "af2d6d2e4bb0f143b68e4e3eebee1ea70e2727807db8f7faba6cf98f4781fce9",
+      "bytes": 7752
+    },
+    {
+      "file": "routes_to_chaos/cns_first_sampled_10m.json",
+      "role": "first C_NS sign change: the eight sampled stored circles at 10^7 P",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/cns_first_sampled_10m.json",
+          "source_sha256": "d23725dc3c5a46c95a71e34eef853278cc7332fa762892ab0dfd02d8541575ee"
+        }
+      ],
+      "sha256": "d23725dc3c5a46c95a71e34eef853278cc7332fa762892ab0dfd02d8541575ee",
+      "bytes": 3246
+    },
+    {
+      "file": "routes_to_chaos/c2_doublings_10m.json",
+      "role": "C2 cascade local fits and late grid peaks from the 10^7 P carried chains S1-S4, S7",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/doublings.json",
+          "source_sha256": "efa5cc75442e31c3d3b0503cf8788510177e4a75b2c99c13722b49ee78f43fc9"
+        }
+      ],
+      "sha256": "efa5cc75442e31c3d3b0503cf8788510177e4a75b2c99c13722b49ee78f43fc9",
+      "bytes": 6211
+    },
+    {
+      "file": "routes_to_chaos/c2_carried_receipt.json",
+      "role": "C2 carried chain protocol receipt (discard, QR warm-up, measured P, source hashes)",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/c2_carried_receipt.json",
+          "source_sha256": "ab6ff83d01a7a0805ca34aa3a7c3504a95a6bc3fa9f2f8cf162050b17011dda5"
+        }
+      ],
+      "sha256": "bb714d327ce2f578ea5859e62fbbdfdeb9a7f21d84bb12d5a0e24914456a734e",
+      "bytes": 1885,
+      "note": "machine-local path prefix removed; source_sha256 is that of the original file"
+    },
+    {
+      "file": "routes_to_chaos/c2_first_crossing_10m.json",
+      "role": "first C2 normal sign change from the stored 1024-node circles at 1.05168e-6 and 1.0517e-6",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/c2_first_crossing_10m.json",
+          "source_sha256": "f72dbed3c58542436d37111380aa9fd37c5039f1a967d4b92dd85368a3b09db1"
+        }
+      ],
+      "sha256": "f72dbed3c58542436d37111380aa9fd37c5039f1a967d4b92dd85368a3b09db1",
+      "bytes": 3044
+    },
+    {
+      "file": "routes_to_chaos/c2_census_10m.json",
+      "role": "40-start C2 census protocol receipt and per-rate class counts",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/census.json",
+          "source_sha256": "3ab8c3fc4f69429fffc67f9612066d6e2027151c81d6a907afb02b2a29d2ed32"
+        }
+      ],
+      "sha256": "3ab8c3fc4f69429fffc67f9612066d6e2027151c81d6a907afb02b2a29d2ed32",
+      "bytes": 9720
+    },
+    {
+      "file": "routes_to_chaos/second_cascade_summary.json",
+      "role": "second torus-doubling sequence: strand changes, bracket restarts and onset receipt",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_summary.json",
+          "source_sha256": "45aeef8da29afcfab6c6960c8af2abe50f45b95b3749760d1e984229e3175df1"
+        }
+      ],
+      "sha256": "45aeef8da29afcfab6c6960c8af2abe50f45b95b3749760d1e984229e3175df1",
+      "bytes": 6330
+    },
+    {
+      "file": "routes_to_chaos/c2_carried_chains_10m.npz",
+      "role": "C2 carried chains S1-S4, S7: h, C2_rates (per P), C2_blocks[:, :, 0] (four quarter windows, per P), C2_seccnt, C2_ok",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S1.npz",
+          "resolved": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S1.npz",
+          "source_sha256": "11f71ac0004a8aea4b1cf9d2305cf0930c2dbd0a9d357bfbfd9f84e3a1afb48f"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S2.npz",
+          "resolved": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S2.npz",
+          "source_sha256": "03a1c80a4fbd671a87e6bc1bb255987a5ebd874a6791afdb08c462c5b7c2146d"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S3.npz",
+          "resolved": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S3.npz",
+          "source_sha256": "6c40ae0c759ac1a27e4220b8737fa8227cccfc0cb783f85942dab1b7b01b03b1"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S4.npz",
+          "resolved": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S4.npz",
+          "source_sha256": "989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S7.npz",
+          "resolved": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S7.npz",
+          "source_sha256": "d2a63075b7d0fe14d96eff23a3d22abd19e3cb0b38e4c8293cb26fe2069bfa0a"
+        }
+      ],
+      "sha256": "2873bb939f302afc1db24065149bcbbe9aa9dcdc61d5f4e0fe7853f6307308a2",
+      "bytes": 42049,
+      "arrays": {
+        "S1_h": {
+          "shape": [
+            101
+          ],
+          "dtype": "float64",
+          "content_sha256": "f85465fe8866d4c7d5d67724a973b36ebbb4b27f9262517e51ede78911a28385"
+        },
+        "S1_rates_per_P": {
+          "shape": [
+            101,
+            3
+          ],
+          "dtype": "float64",
+          "content_sha256": "d559252652228d6baef9c137e025e793268b88fc7c6d273fd49a7d70f7e6efd2"
+        },
+        "S1_lead_blocks_per_P": {
+          "shape": [
+            101,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "53ee7083b88394c49aafc8ac6f49990563cacd60604b873f62389db1940811ad"
+        },
+        "S1_seccnt": {
+          "shape": [
+            101
+          ],
+          "dtype": "int64",
+          "content_sha256": "2ead558c784598e62fc7c980958b498657163a1dce1da097ddfe32a9bde3a06a"
+        },
+        "S1_ok": {
+          "shape": [
+            101
+          ],
+          "dtype": "bool",
+          "content_sha256": "df5e7ef8b4a2dcbf2d99a0a0ac4527f9b3967daa799f7e0b7c11b06c4cd56a80"
+        },
+        "S2_h": {
+          "shape": [
+            81
+          ],
+          "dtype": "float64",
+          "content_sha256": "74f5756fe1c17f10cb0a9c6c2bd7968d8c32152acfdf5243dc613734ffd66db5"
+        },
+        "S2_rates_per_P": {
+          "shape": [
+            81,
+            3
+          ],
+          "dtype": "float64",
+          "content_sha256": "54c379a043baf80e4fe4df712a987a14f1e274ae3cf903d90a532fb9f1e6ed6c"
+        },
+        "S2_lead_blocks_per_P": {
+          "shape": [
+            81,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "5447e1c60dca1057e48a00e7b80e898ac12ada1294d5a1393ed672f2ac4e7777"
+        },
+        "S2_seccnt": {
+          "shape": [
+            81
+          ],
+          "dtype": "int64",
+          "content_sha256": "4ffaa9480e7fce02ed35f4aec14e31ba3513d267221e20ed8e21af0f4da440bf"
+        },
+        "S2_ok": {
+          "shape": [
+            81
+          ],
+          "dtype": "bool",
+          "content_sha256": "60c285d83690be0345cc75ae7c286b6ed670deb3b87b965f09cae717837b84d3"
+        },
+        "S3_h": {
+          "shape": [
+            101
+          ],
+          "dtype": "float64",
+          "content_sha256": "73d971acea54a36af9fd81260e8cb5dc3c449099035fc88303b7626280b8b459"
+        },
+        "S3_rates_per_P": {
+          "shape": [
+            101,
+            3
+          ],
+          "dtype": "float64",
+          "content_sha256": "09886250bf93f2ee1d0da814329d48edefd0fd124d0ca9b9f915e73bdbe8a842"
+        },
+        "S3_lead_blocks_per_P": {
+          "shape": [
+            101,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "88b644cbd3ea62cd7a985e7c46b5329049f3d80ed5eff95182eabdd681c96468"
+        },
+        "S3_seccnt": {
+          "shape": [
+            101
+          ],
+          "dtype": "int64",
+          "content_sha256": "2ead558c784598e62fc7c980958b498657163a1dce1da097ddfe32a9bde3a06a"
+        },
+        "S3_ok": {
+          "shape": [
+            101
+          ],
+          "dtype": "bool",
+          "content_sha256": "df5e7ef8b4a2dcbf2d99a0a0ac4527f9b3967daa799f7e0b7c11b06c4cd56a80"
+        },
+        "S4_h": {
+          "shape": [
+            201
+          ],
+          "dtype": "float64",
+          "content_sha256": "ed05e04b1308e9bc2a6872bc0cd12e990a33bdc1c36b10edb5dc8bcbac3f79b2"
+        },
+        "S4_rates_per_P": {
+          "shape": [
+            201,
+            3
+          ],
+          "dtype": "float64",
+          "content_sha256": "8c27592e71e4145df9252db4c491bede536a0068f15f9c800b8b45ecd0a0d565"
+        },
+        "S4_lead_blocks_per_P": {
+          "shape": [
+            201,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "318c733538d343477fe4662058009763d22e47c9bf594fab7008140d4efac38c"
+        },
+        "S4_seccnt": {
+          "shape": [
+            201
+          ],
+          "dtype": "int64",
+          "content_sha256": "8902b592c3b6ba36b1cd7936c358e0bae091345fd384fc779a4caa895e420662"
+        },
+        "S4_ok": {
+          "shape": [
+            201
+          ],
+          "dtype": "bool",
+          "content_sha256": "e14e6efc585c2da5ff6283e333fe34edcf83bfbf102c027a5b0e7c552186e0cc"
+        },
+        "S7_h": {
+          "shape": [
+            131
+          ],
+          "dtype": "float64",
+          "content_sha256": "bb6f4fc824671149f0d4fb908a6907d2e0014b7283e7b46a1430448704504305"
+        },
+        "S7_rates_per_P": {
+          "shape": [
+            131,
+            3
+          ],
+          "dtype": "float64",
+          "content_sha256": "e18663108efd09238fc3b82327c0fadf7dac138d404e1f38350c94b0233bd096"
+        },
+        "S7_lead_blocks_per_P": {
+          "shape": [
+            131,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "41ace11e85d2a7d8fb5095171df363fa4d3718b8e2d625ab9765f4a674e18478"
+        },
+        "S7_seccnt": {
+          "shape": [
+            131
+          ],
+          "dtype": "int64",
+          "content_sha256": "9535fbdc8db4ce07f5567fafa580620a396c561aa35a7d0785f02fc7939835e5"
+        },
+        "S7_ok": {
+          "shape": [
+            131
+          ],
+          "dtype": "bool",
+          "content_sha256": "eaee0aa29e17e1cde1f5c2b6b6bdab1480408cb6b50bdace39e1d3175f26ee0f"
+        }
+      }
+    },
+    {
+      "file": "routes_to_chaos/c2_onset_sections_S4.npz",
+      "role": "Figure SM3: h of chain S4 and C2_secs rows 0, 64, 90, 200 (section X1 = 0.18905212; columns 3 and 5 are W1 and W3)",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S4.npz",
+          "resolved": "investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S4.npz",
+          "source_sha256": "989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d"
+        }
+      ],
+      "sha256": "c9300e193fe03a32c29fefa102e1899e035b6ebe4d90e97642226976ece6eb69",
+      "bytes": 73983,
+      "arrays": {
+        "h": {
+          "shape": [
+            201
+          ],
+          "dtype": "float64",
+          "content_sha256": "ed05e04b1308e9bc2a6872bc0cd12e990a33bdc1c36b10edb5dc8bcbac3f79b2"
+        },
+        "picks": {
+          "shape": [
+            4
+          ],
+          "dtype": "int64",
+          "content_sha256": "9268aa4c5b4323a98b149baacc71c796669868d49e1b59d1e2a2331a91e1efaa"
+        },
+        "C2_secs": {
+          "shape": [
+            4,
+            1000,
+            7
+          ],
+          "dtype": "float32",
+          "content_sha256": "00159a77326e3350dfc0f2c890917cc6d19bd2e71c1650d36e115e06dbe4f4a8"
+        },
+        "C2_seccnt": {
+          "shape": [
+            4
+          ],
+          "dtype": "int64",
+          "content_sha256": "22451d9316c4726461ec03a33fcc185a808541104de066a90c8538cf44a37cf7"
+        }
+      }
+    },
+    {
+      "file": "routes_to_chaos/c2_census_10m.npz",
+      "role": "C2 census: h, h_grid, start_index, labels, rates[:, :2] (per P), blocks[:, :, 0] (per P), kind, ok",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/census.npz",
+          "resolved": "investigations/lyapunov_uniform_10m_2026-11-24/data/census.npz",
+          "source_sha256": "44570f82a40040d3c85a2313df2a720638aee7374587f9376da67388bf998d8e"
+        }
+      ],
+      "sha256": "dc458d055b4015180cd6fa20a9631281165b881d56f6bbf058330bf6848540cd",
+      "bytes": 187599,
+      "arrays": {
+        "h": {
+          "shape": [
+            4040
+          ],
+          "dtype": "float64",
+          "content_sha256": "b28ec7bf608138ae5fad2c4290d7d6c184c768e8b42eb896cc928c51d513dd58"
+        },
+        "h_grid": {
+          "shape": [
+            101
+          ],
+          "dtype": "float64",
+          "content_sha256": "4f95bbb98859df1dcca41a5368db72ba2c2160ef1e05a60dbddb464cab764008"
+        },
+        "start_index": {
+          "shape": [
+            4040
+          ],
+          "dtype": "int64",
+          "content_sha256": "0e28a0e9e2d6d2ce2182e2106c396af48d8a1e0fcdbfb05d2a108200c08c9ec8"
+        },
+        "labels": {
+          "shape": [
+            40
+          ],
+          "dtype": "<U9",
+          "content_sha256": "a3e48486a17e892f21dbc10d4db5a4682939d62ef9d8b9f26cef64750223f58b"
+        },
+        "rates_per_P": {
+          "shape": [
+            4040,
+            2
+          ],
+          "dtype": "float64",
+          "content_sha256": "ae77234619a95d330c76614cf5aaad68fcc084f87723c4be37f69224cf72a89f"
+        },
+        "lead_blocks_per_P": {
+          "shape": [
+            4040,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "2aae1a64cc44a7ee9540d1d46c2ed972a00b15d6eeb4804e9cfa9b9ab0f71643"
+        },
+        "kind": {
+          "shape": [
+            4040
+          ],
+          "dtype": "<U7",
+          "content_sha256": "4b37723c7b7d451a1fc955af2e6ccd54a357bc9aa120f573f428d67e12e58213"
+        },
+        "ok": {
+          "shape": [
+            4040
+          ],
+          "dtype": "bool",
+          "content_sha256": "bc2a6403c5928996a02f7fdd95e54fcdce0a41cd7d828a9a6f7ce8b0dd499f21"
+        }
+      }
+    },
+    {
+      "file": "routes_to_chaos/second_cascade_10m.npz",
+      "role": "second sequence chains U, OU, bracket1_R..bracket3_R: h, rates (per P), blocks[:, :, 0] (ten windows, per P), meta, nclus, discrete; base_nclus and q_base of the archived coarse scan expA_A.npz",
+      "sources": [
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_U.npz",
+          "resolved": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_U.npz",
+          "source_sha256": "ce9fe97448ab1fd32fcbbede9051652c3943f8c02cefe94304eb87fd3310a918"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_OU.npz",
+          "resolved": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_OU.npz",
+          "source_sha256": "4800866a77dc652d79332aad49a5248cc4cec1f59aa4dcb9a01d9f694c64099e"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket1_R.npz",
+          "resolved": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket1_R.npz",
+          "source_sha256": "f980e2f927f42b5b2aac9bf7d714d86f6f1061e4d5e41743423e398f63ace1f8"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket2_R.npz",
+          "resolved": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket2_R.npz",
+          "source_sha256": "7ae554220b70986519f55f7e14429e07a326dd984ee10b3c23593455311f32d3"
+        },
+        {
+          "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket3_R.npz",
+          "resolved": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket3_R.npz",
+          "source_sha256": "28c4dbf78a652e9f3550a4352bd0aa1e9a167366d09039c5a40e6502ec12c0c4"
+        },
+        {
+          "source": "investigations/section7_lyapunov_2026-11-18/data/expA_A.npz",
+          "resolved": "investigations/section7_lyapunov_2026-11-18/data/expA_A.npz",
+          "source_sha256": "b2622d5d7b2fa11e9ec4195a1ede7436a23b7c4a1cea9064aa938fe5b4ddf6d9"
+        }
+      ],
+      "sha256": "fcec42fefe8e074277bb7a441b538b37211c1aef1b39ccefcad47ac9c5a25108",
+      "bytes": 127599,
+      "arrays": {
+        "U_h": {
+          "shape": [
+            574
+          ],
+          "dtype": "float64",
+          "content_sha256": "2198ea2a7bb475b17df6536116db977af1e5ba553ae0900c901fc62c2c0b7364"
+        },
+        "U_rates_per_P": {
+          "shape": [
+            574,
+            2
+          ],
+          "dtype": "float64",
+          "content_sha256": "4337cbc54b31d0aec4e319b2a89f17f722bd9e3152aff975d9916fd504e89334"
+        },
+        "U_lead_blocks_per_P": {
+          "shape": [
+            574,
+            10
+          ],
+          "dtype": "float64",
+          "content_sha256": "1d3ce38d24d66798408fdbbe462ed2ed4470021de9963bc57d61fb3e6f584e04"
+        },
+        "U_meta": {
+          "shape": [
+            574,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "0b42858dbb99b2619667ffdbe00fb592b2176433726959d2d814c6ff6634b9a7"
+        },
+        "U_nclus": {
+          "shape": [
+            574,
+            3
+          ],
+          "dtype": "int64",
+          "content_sha256": "feb5828c413182e03de863d17ce2df09e9c4b565d2663ad0ce34c4c603539d5d"
+        },
+        "U_discrete": {
+          "shape": [
+            574,
+            3
+          ],
+          "dtype": "bool",
+          "content_sha256": "a405effa32fd7f23efc0de8553c6a20eddbc3e89d6728251661843ec8e7ea00c"
+        },
+        "OU_h": {
+          "shape": [
+            601
+          ],
+          "dtype": "float64",
+          "content_sha256": "e24fac95bfa426761135c49ba1b9711eb5ebafb721802f23698ee33df6fe5b1b"
+        },
+        "OU_rates_per_P": {
+          "shape": [
+            601,
+            2
+          ],
+          "dtype": "float64",
+          "content_sha256": "16d65d91d1de1313aa0713fbbdd6e73238938492792a44d41c0330d5cc125ea6"
+        },
+        "OU_lead_blocks_per_P": {
+          "shape": [
+            601,
+            10
+          ],
+          "dtype": "float64",
+          "content_sha256": "b9a21b535cd879300ec2ded98f89e69e1e75422eda678a62ae4bf4492c475449"
+        },
+        "OU_meta": {
+          "shape": [
+            601,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "1ebc9b76dc978731f7a0ea24c8af434b2008bf5ec2e3c75ba4f0747ae3ceefb6"
+        },
+        "OU_nclus": {
+          "shape": [
+            601,
+            3
+          ],
+          "dtype": "int64",
+          "content_sha256": "be42f921ad8684b889389dd7e638366934eb203e0832401afa0eebe829723811"
+        },
+        "OU_discrete": {
+          "shape": [
+            601,
+            3
+          ],
+          "dtype": "bool",
+          "content_sha256": "0a67d9a0c29900006d6e13ef47bf83b640b2f6d7afcfc6d971345ea002837bf0"
+        },
+        "bracket1_R_h": {
+          "shape": [
+            8
+          ],
+          "dtype": "float64",
+          "content_sha256": "bdc2756e3312336402d7e0d6cf941b47bf29c31c05cb234267fd96316bd53232"
+        },
+        "bracket1_R_rates_per_P": {
+          "shape": [
+            8,
+            2
+          ],
+          "dtype": "float64",
+          "content_sha256": "9a9cc8fb57e71868f9f0f30a6ea5961a345fe8b26a7fe4804b96b0e8908ec03c"
+        },
+        "bracket1_R_lead_blocks_per_P": {
+          "shape": [
+            8,
+            10
+          ],
+          "dtype": "float64",
+          "content_sha256": "1c098af78b5810d9dfcefb96ecd1c0dd2a4775a7e1d54ab3e1d2dbdeef81820d"
+        },
+        "bracket1_R_meta": {
+          "shape": [
+            8,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "c2cbdc74d3b3397e9db0c069bfe78f529560d0cd01f649915a4a90d49cd4d07e"
+        },
+        "bracket1_R_nclus": {
+          "shape": [
+            8,
+            3
+          ],
+          "dtype": "int64",
+          "content_sha256": "7280eda5cfa365a03de034806ac303f57f062ae2034ca87760370a88afc42ea3"
+        },
+        "bracket1_R_discrete": {
+          "shape": [
+            8,
+            3
+          ],
+          "dtype": "bool",
+          "content_sha256": "835620f3d2dc49c7286ba2405a6c57874ee110a5d4ba6793e2636ccefcfb64c8"
+        },
+        "bracket2_R_h": {
+          "shape": [
+            9
+          ],
+          "dtype": "float64",
+          "content_sha256": "269933e993ab3ab830339279946896f3089870cd06d258db65c5cc3515fb63df"
+        },
+        "bracket2_R_rates_per_P": {
+          "shape": [
+            9,
+            2
+          ],
+          "dtype": "float64",
+          "content_sha256": "09c0c50622c605a15af8798fc0733fd5ee95823ca2b9b67531d8cc3475ef6d8c"
+        },
+        "bracket2_R_lead_blocks_per_P": {
+          "shape": [
+            9,
+            10
+          ],
+          "dtype": "float64",
+          "content_sha256": "f7109b04af6b40017766ed24829a2e3b051683bf083669aa7ebf650e6e1d4f91"
+        },
+        "bracket2_R_meta": {
+          "shape": [
+            9,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "947fc723bbec3448183a1ef3f6a9aaba1a5b7798c54c37b8bac5eb5e092cd3cd"
+        },
+        "bracket2_R_nclus": {
+          "shape": [
+            9,
+            3
+          ],
+          "dtype": "int64",
+          "content_sha256": "bf2409beae7a62bfb67d4cbc7ac091baea3125b347304077513a1a0a492f357b"
+        },
+        "bracket2_R_discrete": {
+          "shape": [
+            9,
+            3
+          ],
+          "dtype": "bool",
+          "content_sha256": "3b2d281633b8b4b14c7a34e97bcac0dc01d0ae651c4f9a4e5c5635cad38f58b0"
+        },
+        "bracket3_R_h": {
+          "shape": [
+            9
+          ],
+          "dtype": "float64",
+          "content_sha256": "5896b66cdaf0aff924e38adec0677f4ee097996f3b3d0389188401adaf76f52d"
+        },
+        "bracket3_R_rates_per_P": {
+          "shape": [
+            9,
+            2
+          ],
+          "dtype": "float64",
+          "content_sha256": "07ab9a54d08f7708fee387c4e534e7b683ce6463f43494084c84a24b2ba9004b"
+        },
+        "bracket3_R_lead_blocks_per_P": {
+          "shape": [
+            9,
+            10
+          ],
+          "dtype": "float64",
+          "content_sha256": "c957bb5bc4c36cc19d5c89e8d49a2039911f15b7d31ff8c09776619f3ac5862d"
+        },
+        "bracket3_R_meta": {
+          "shape": [
+            9,
+            4
+          ],
+          "dtype": "float64",
+          "content_sha256": "9fd7747a57301db0926e0462e197b3a92fee2311d26cdea673856ddb40b3e375"
+        },
+        "bracket3_R_nclus": {
+          "shape": [
+            9,
+            3
+          ],
+          "dtype": "int64",
+          "content_sha256": "03c075cfd7a05a8fdb5d50d13531715f7c4b3ebeccdb5462cf69db84b964676e"
+        },
+        "bracket3_R_discrete": {
+          "shape": [
+            9,
+            3
+          ],
+          "dtype": "bool",
+          "content_sha256": "7764bde9808510ae8d8ea98aef3d85a018d67f8996977d682ce8337a29b73555"
+        },
+        "base_nclus": {
+          "shape": [
+            3
+          ],
+          "dtype": "int64",
+          "content_sha256": "83741980bb129f888c3f1e3cc7b887c43bee761a72cb213843c8959ef9abf4f0"
+        },
+        "q_base": {
+          "shape": [],
+          "dtype": "int64",
+          "content_sha256": "35be322d094f9d154a8aba4733b8497f180353bd7ae7b0a15f90b586b549f28b"
+        }
+      }
+    }
+  ]
+}

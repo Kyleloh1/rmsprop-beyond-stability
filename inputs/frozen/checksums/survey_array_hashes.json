@@ -1,0 +1,47 @@
+{
+  "source": "Round 51 survey arrays (100,000 discarded and 10^7 measured iterates of G or G_beta1, ten cumulative log sums at 10^6-iterate intervals), computed with the survey kernels of this repository plus recorded sums.",
+  "hashes": {
+    "R": {
+      "ftle": "4b2c8cbba101a9a60d01626d49ee18f065c480651b27c24aad1d1e5259c0af14",
+      "e1": "4ad5a0611a6b9bbf052cb9bc994df5d0c2b41ca3f7fbfb33365fb3eabc319e13",
+      "e2": "e647937c3b66210609964363a146d6f2a10be9ab82a3d97af5fb3a6c59a3a7d5",
+      "kind": "f2299879edf1d7da620401ea884d12a18307f794a6389319759681ad041307a5",
+      "cumulative_log_sums": "a7daa29df1c1990658d0cd06a764904a1773387f0ca17672e74ca8ff04ee4abb",
+      "dtypes": {
+        "ftle": "float64",
+        "e1": "float64",
+        "e2": "float64",
+        "kind": "int64",
+        "cumulative_log_sums": "float64"
+      }
+    },
+    "A": {
+      "ftle": "274c2162d173901306dddb6857aad08243bb44b082f55277831bc68823aaf70a",
+      "e1": "503b311cd86e787d50a428baa79e1de31629fbfd23b7fa2921c4a5273f7c9ca3",
+      "e2": "f0b8dffb790db32dfd72dd6696d7d57038dc84cc03551a747400adb9805e9050",
+      "kind": "957eb23fad1308f5c32454a732aa6ec539498c99c669479d15ee6c6d40477c8b",
+      "cumulative_log_sums": "ed839ab1c8a0e1299b7b8baa4c0d5ea280371cf940743329c967a835803cb689",
+      "dtypes": {
+        "ftle": "float64",
+        "e1": "float64",
+        "e2": "float64",
+        "kind": "int64",
+        "cumulative_log_sums": "float64"
+      }
+    },
+    "E": {
+      "ftle": "bb24382ba74be6e951708820174a35681beb435f51a067ace32a4714825263f5",
+      "e1": "c3d5d74e148f40b122749ac924fc2101c7a5304754057c1bed779a85ae7efab0",
+      "e2": "f8642b87f83d1a1de92ad81c1861058e48e05797a3a0300fb69d5085b97761b0",
+      "kind": "cc473df32dfa684623278aaba7bcc432ca556c0acdc934abcb0a0ddd6d3dd2f3",
+      "cumulative_log_sums": "9cc61ef5c099e32353c91df20cce69f0488158608bcba56efc516bc94bd69810",
+      "dtypes": {
+        "ftle": "float64",
+        "e1": "float64",
+        "e2": "float64",
+        "kind": "int64",
+        "cumulative_log_sums": "float64"
+      }
+    }
+  }
+}

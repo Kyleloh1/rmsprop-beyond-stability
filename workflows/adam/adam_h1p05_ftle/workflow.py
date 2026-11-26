@@ -1,19 +1,23 @@
-"""Supplementary Figure S14: leading FTLE versus beta1 at h = 1.05e-6.
+"""Supplementary Figure SM17: leading FTLE versus beta1 at h = 1.05e-6.
 
 Paper
 -----
-Supplement Figure S14, label ``fig:supp-adam_fixed_h1p05_beta1_ftle``, asset
-``Adam/adam_fixed_h1p05_beta1_ftle.pdf``. Caption: beta1 = 0, .01, ..., .80,
-30,000 discarded and 20,000 measured one-step iterates per sample; "the
-indicated origin-stability boundary is beta1 ~ 0.72203".
+Supplement Figure SM17 (Figure S14 of the 2026-09-30 manuscript), label
+``fig:supp-adam_fixed_h1p05_beta1_ftle``, asset
+``Adam/adam_fixed_h1p05_beta1_ftle.pdf``. The current caption places the
+linear stability boundary at beta1 ~ 0.72203 and flags beta1 = 0.76 as
+rounding-sensitive. Section SM8.2 gives beta1 = 0, .01, ..., .80, 100,000
+discarded and 10^7 measured iterates of G_beta1 per sample. The 2026-09-30
+caption, which the default options follow, gave 30,000 discarded and 20,000
+measured one-step iterates per sample.
 
 Computation
 -----------
 Exponents: ``adam_gallery`` output data/adam_ftle_scan.npz
 (``kernels.adam.adam_ftle_scan``, leading FTLE per G step with the
 asym_adam_gallery.cpp norm guard). The dashed line is computed, not typed in:
-solving the Bock-Weiss threshold h = 2 eps (1+beta1)/((1-beta1) lambda_max)
-for beta1 at h = 1.05e-6 gives
+solving the linear stability boundary of the origin,
+h = 2 eps (1+beta1)/((1-beta1) lambda_max) (Section SM9.6), for beta1 at h = 1.05e-6 gives
 
     beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps) = 0.7220291869...
 
@@ -37,6 +41,14 @@ the scan recomputed with the fused multiply-adds of the legacy clang build,
 which reproduces the published curve exactly (decisive bitwise check against
 the legacy A_sym_adam_h105_ftle.bin hash).
 
+Manuscript protocol (version ``paper``)
+---------------------------------------
+The SIADS revision of 2026-11-24 measures each sample over 10^7 G_beta1
+iterates after 100,000 discarded ones, from zero memory and momentum
+(upstream ``adam_gallery`` PAPER_FTLE_SCAN, checked there bit for bit against
+the saved 10^7-iteration arrays). This workflow checks that window against the
+manuscript (reference_values.json ``paper_caption``).
+
 Inputs
 ------
 outputs/adam_gallery/<version>/data/adam_ftle_scan.npz (or adam_ftle_scan_legacy_clang.npz);
@@ -58,27 +70,27 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_supp.errors import require
-from rmsprop_supp.kernels.adam import FP_CONTRACT_MODES, data_file
-from rmsprop_supp.model.adam import adam_sym_spec, origin_threshold_beta1
-from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import ftle_scan_figure
-from rmsprop_supp.plotting.style import apply_style
-from rmsprop_supp.verification import Check, check_band, check_bitwise, check_close, check_equal, check_rounds_to, check_true
-from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.errors import require
+from rmsprop_dynamics.kernels.adam import FP_CONTRACT_MODES, data_file
+from rmsprop_dynamics.model.adam import adam_sym_spec, origin_threshold_beta1
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.plotting.adam import ftle_scan_figure
+from rmsprop_dynamics.plotting.style import apply_style
+from rmsprop_dynamics.verification import Check, check_band, check_bitwise, check_close, check_equal, check_rounds_to, check_true
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_h1p05_ftle"
-TITLE = "Figure S14: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
+TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
 REQUIRES = ("adam_gallery",)
 PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1_ftle.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py paper``).
+# Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0, fp_contract="legacy_clang", math_text=True)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure S14 workflow.
+    """Options of the Figure SM17 workflow.
 
     Fields
     ------
@@ -105,15 +117,15 @@ class Options(BaseOptions):
     def __post_init__(self):
         super().__post_init__()
         require(self.width > 0 and self.height > 0 and len(self.xlim) == 2 and self.xlim[0] < self.xlim[1],
-                "rmsprop_supp:figS14:BadLayout", "layout")
+                "rmsprop_dynamics:figS14:BadLayout", "layout")
         require(self.chaotic_threshold > 0 and self.chaotic_count_band >= 0 and self.deterministic_atol > 0,
-                "rmsprop_supp:figS14:BadBand", "bands")
-        require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_supp:figS14:BadContract",
+                "rmsprop_dynamics:figS14:BadBand", "bands")
+        require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:figS14:BadContract",
                 f"fp_contract={self.fp_contract!r}")
 
 
 def run(options=None):
-    """Draw Figure S14 and verify it (module docstring).
+    """Draw Figure SM17 and verify it (module docstring).
 
     Inputs
     ------
@@ -155,8 +167,9 @@ def run(options=None):
         momenta = beta1[upper]
         trace = 1. + momenta[:, None] - (1. - momenta[:, None]) * h * np.linalg.eigvalsh(model.a) / model.epsilon
         roundoff = np.abs(ftle[upper] - unfused) > 1e-9
-        ctx.check(check_equal("burn / measure (G steps)", [burn, measure], [expected["burn"], expected["measure"]],
-                              caption),
+        window = reference["paper_caption"]
+        ctx.check(check_equal("burn / measure (G steps)", [burn, measure], [window["burn"], window["measure"]],
+                              window["source"]),
                   check_true("Spatial-momentum eigenvalues are conjugate pairs at sampled stable momenta",
                              np.all(trace**2 < 4. * momenta[:, None]), "Adam origin linearization"),
                   check_close("Unfused FTLE vs spatial-momentum decay rate", unfused, .5 * np.log(momenta),
@@ -165,13 +178,13 @@ def run(options=None):
             ctx.check(Check("Stable-side FTLE changes with floating-point contraction",
                             dict(beta1=momenta[roundoff].tolist(), plotted=ftle[upper][roundoff].tolist(),
                                  unfused=unfused[roundoff].tolist()),
-                            "same finite-window estimate", "Figure SM16", "tolerance", {"atol": 1e-9},
+                            "same finite-window estimate", "Figure SM17", "tolerance", {"atol": 1e-9},
                             "warn", "The spatial and momentum coordinates are subnormal after the burn-in."))
     elif not options.quick:
         grid_ok = np.array_equal(beta1, np.array(reference["legacy_beta1"]))
         ctx.check(check_true("scan grid equals the legacy grid", grid_ok, reference["legacy_source"], mode="exact",
                              note="required before comparing exponents by momentum"))
-        require(grid_ok, "rmsprop_supp:figS14:GridMismatch", "the scan grid differs from the legacy grid")
+        require(grid_ok, "rmsprop_dynamics:figS14:GridMismatch", "the scan grid differs from the legacy grid")
         legacy = np.array(reference["legacy_ftle"])
         chaotic = int(np.sum(ftle[~upper] > options.chaotic_threshold))
         legacy_chaotic = int(np.sum(legacy[~upper] > options.chaotic_threshold))

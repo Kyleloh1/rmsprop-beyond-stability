@@ -1,11 +1,11 @@
-# Figure S11: X and M projections of two Adam circle continuations
+# Figure SM10: X and M projections of two Adam circle continuations
 
-- **Paper:** supplement Figure S11, label `fig:adam-extra-continuation`, asset `Adam/adam_continued_circles_xm.pdf`, with learning rates `h = 6.3026e-7` and `7.8089e-7`.
-- **Run:** `python reproduce.py run adam_continued_circles [--quick]`. It requires `adam_circles`, which requires `cns_primary`.
+- **Paper:** supplement Figure SM10 (Figure S11 of the 2026-09-30 manuscript), label `fig:adam-extra-continuation`, asset `Adam/adam_continued_circles_xm.pdf`, with learning rates `h = 6.3026e-7` and `7.8089e-7`.
+- **Run:** `python reproduce.py run adam_continued_circles`. It requires `adam_circles`, which requires `primary_circles`.
 
 ## Computation
 
-- **Columns.** The A_sym branches A-0011 and A-0055 of `workflows/shared/adam_circles`.
+- **Columns.** The A_sym branches A-0011 and A-0055 of `workflows/adam/adam_circles`.
 - **Rows.** X1-X3 and M1-M3 projections.
 - **Nodes.** Four per branch, `np.unique(np.linspace(0, n-2, 4, dtype=int))`; the collapsed last node is omitted, as in the legacy plot. Each node is drawn as `K` and `G_beta1(K)` at 1,000 phases, coloured by `beta1`.
 

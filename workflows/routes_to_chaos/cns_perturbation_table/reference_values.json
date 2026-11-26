@@ -1,0 +1,20 @@
+{
+  "source": "manuscript supplement.tex, Table SM8 (tab:cns-perturbation-check) and its caption",
+  "starts": 16,
+  "iterations_P": 16384,
+  "leading": [
+    "-6.95e-4",
+    "+4.98e-4"
+  ],
+  "final_low_max": "5.45e-9",
+  "final_high_range": [
+    "3.0e-6",
+    "4.7e-5"
+  ],
+  "long_window": {
+    "source": "Table SM8 caption: measured over 10^7 iterations of P after 100,000 are discarded",
+    "horizon_P": 10000000,
+    "pull_P": 100000,
+    "trials": 2
+  }
+}

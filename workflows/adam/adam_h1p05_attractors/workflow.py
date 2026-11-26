@@ -16,7 +16,7 @@ two consecutive states of every four from the final 50,000 are plotted
 Computation
 -----------
 A thin call of ``plotting.adam.run_gallery`` (see its docstring): the h = 1.05e-6
-orbits of ``workflows/shared/adam_gallery`` (autonomous Adam G_{beta1}, A = A_sym,
+orbits of ``workflows/adam/adam_gallery`` (autonomous Adam G_{beta1}, A = A_sym,
 beta2 = 0.98, eps = 1e-7), drawn as X1-X2 clouds of the final 50,000 G steps with
 the states at G steps 0, 1, 4, 5, 8, 9, ... (every fourth G step of each
 parity class) in one colour, in the legacy layout or, with ``PAPER_OPTIONS``,
@@ -81,17 +81,17 @@ orbit clouds, not validated attractors).
 
 from dataclasses import dataclass
 
-from rmsprop_supp.model.adam import adam_sym_spec
-from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import GalleryFigureOptions, run_gallery
-from rmsprop_supp.workflow import WorkflowContext, model_binding
+from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.plotting.adam import GalleryFigureOptions, run_gallery
+from rmsprop_dynamics.workflow import WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_h1p05_attractors"
 TITLE = "Figure SM15: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73"
 REQUIRES = ("adam_gallery",)
 PAPER_FIGURES = {"adam_fixed_h1p05_beta1_attractors.pdf": "Adam/adam_fixed_h1p05_beta1_attractors.pdf",
                  "adam_fixed_h1p05_beta1_attractors_legacy_clang.pdf": "Adam/adam_fixed_h1p05_beta1_attractors.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py paper``).
+# Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=420.73, fp_contract="legacy_clang", companion_figure=False,
                      width=8.2907, row_height=1.95748,

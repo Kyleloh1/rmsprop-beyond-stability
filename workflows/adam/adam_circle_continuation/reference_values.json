@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by maintainers/reference_builders/build_reference_values_adam.py.",
+  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
   "printed_h": "7.8089e-7",
   "printed_last_beta1": "0.21509",
   "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text)",

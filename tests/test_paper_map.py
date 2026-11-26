@@ -9,8 +9,8 @@
 
 import importlib.util
 
-from rmsprop_supp.paper_map import load_paper_map
-from rmsprop_supp.paths import setup_project_paths, workflow_files
+from rmsprop_dynamics.paper_map import load_paper_map
+from rmsprop_dynamics.paths import setup_project_paths, workflow_files
 
 PATHS = setup_project_paths()
 MAP = load_paper_map(PATHS)

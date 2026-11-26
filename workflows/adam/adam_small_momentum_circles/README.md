@@ -1,12 +1,12 @@
-# Figure 15: an RMSProp circle pair lifted to autonomous Adam (Section 8)
+# Figure 15: an RMSProp circle pair lifted to autonomous Adam (Section 9.1)
 
 - **Paper:** `main.tex`, label `fig:adam-small-circle`, asset `Adam/small_momentum_circles.pdf`.
-- **Run:** `python reproduce.py run adam_small_momentum_circles [--quick]`. It requires `adam_circles`, which requires `cns_primary`.
+- **Run:** `python reproduce.py run adam_small_momentum_circles`. It requires `adam_circles`, which requires `primary_circles`.
 
 ## Computation
 
 The three panels show `beta1 = 0, 0.01, 0.02` at `h = 7.808892030379195e-7`:
-- `beta1 = 0`: node 0 of the A_sym A-0055 branch of `workflows/shared/adam_circles`, the lifted A_sym RMSProp pair corrected at `beta1 = 0`;
+- `beta1 = 0`: node 0 of the A_sym A-0055 branch of `workflows/adam/adam_circles`, the lifted A_sym RMSProp pair corrected at `beta1 = 0`;
 - `beta1 = 0.01, 0.02`: the corrections at those momenta.
 
 Each panel draws X1-X3 of the circle `K` at 1,000 phases (blue) and of its image `G_beta1(K)`, the partner component (orange).

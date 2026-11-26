@@ -1,9 +1,13 @@
-"""Figure 17: an RMSProp circle pair continued in beta1 into autonomous Adam (Section 8).
+"""Figure 16: an RMSProp circle pair continued in beta1 into autonomous Adam (Section 9.1).
 
 Paper
 -----
-main.tex, label ``fig:adam-continued-circles-visible``, asset
-``Adam/circle_continuation_x1x3_m1m3.pdf``. Caption: h = 7.8089e-7,
+main.tex, Section 9.1, label ``fig:adam-continued-circles-visible``, asset
+``Adam/circle_continuation_x1x3_m1m3.pdf``. The current caption and text
+place the last computed period-two circle near beta1 = 0.21550. With output
+version ``paper`` the workflow draws the pseudo-arclength branch of
+``circles.paper_adam``. The default (v1) options reproduce Figure 17 of the
+2026-09-30 manuscript, whose caption read: h = 7.8089e-7,
 beta2 = 0.98, eps = 1e-7, A = A_sym; X1-X3 (left) and M1-M3 (right)
 projections; colours encode beta1; black diamonds mark the last computed node
 near beta1 = 0.21509. Text: "The decreasing circle radius suggests that the
@@ -55,28 +59,28 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_supp.circles.adam_circle import (AdamContinuationOptions, circle_pair_curves, node_quality,
+from rmsprop_dynamics.circles.adam_circle import (AdamContinuationOptions, circle_pair_curves, node_quality,
                                               rms_amplitude_x)
-from rmsprop_supp.errors import require
-from rmsprop_supp.model.adam import adam_sym_spec
-from rmsprop_supp.model.spec import load_exact_model
-from rmsprop_supp.plotting.adam import continuation_figure
-from rmsprop_supp.plotting.style import apply_style
-from rmsprop_supp.verification import check_bound, check_close, check_equal, check_rounds_to, check_true
-from rmsprop_supp.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.errors import require
+from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.plotting.adam import continuation_figure
+from rmsprop_dynamics.plotting.style import apply_style
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true
+from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_circle_continuation"
-TITLE = "Figure 17: Adam circle continuation in beta1 at h = 7.8089e-7 (A_sym)"
+TITLE = "Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7"
 REQUIRES = ("adam_circles",)
 PAPER_FIGURES = {"circle_continuation_x1x3_m1m3.pdf": "Adam/circle_continuation_x1x3_m1m3.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py paper``).
+# Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=458.64)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 17 workflow.
+    """Options of the Figure 16 workflow.
 
     Fields
     ------
@@ -107,15 +111,15 @@ class Options(BaseOptions):
     def __post_init__(self):
         super().__post_init__()
         require(len(self.nodes) >= 1 and all(int(j) >= 0 for j in self.nodes) and list(self.nodes) == sorted(self.nodes),
-                "rmsprop_supp:fig17:BadNodes", f"nodes={self.nodes} must be increasing non-negative indices")
+                "rmsprop_dynamics:fig17:BadNodes", f"nodes={self.nodes} must be increasing non-negative indices")
         require(self.samples >= 16 and self.width > 0 and self.height > 0 and self.dpi > 0,
-                "rmsprop_supp:fig17:BadLayout", "samples >= 16 and a positive layout")
+                "rmsprop_dynamics:fig17:BadLayout", "samples >= 16 and a positive layout")
         require(min(self.residual_bound, self.defect_bound, self.legacy_atol, self.collapse_amplitude) > 0,
-                "rmsprop_supp:fig17:BadBound", "bounds must be positive")
+                "rmsprop_dynamics:fig17:BadBound", "bounds must be positive")
 
 
 def run(options=None):
-    """Draw Figure 17 and verify the plotted nodes (module docstring).
+    """Draw Figure 16 and verify the plotted nodes (module docstring).
 
     Inputs
     ------
@@ -130,7 +134,7 @@ def run(options=None):
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     if options.version == "paper":
-        from rmsprop_supp.circles.paper_adam import paper_adam_branch
+        from rmsprop_dynamics.circles.paper_adam import paper_adam_branch
 
         _, curves, last = paper_adam_branch(ctx, 1, options.nodes, spec)
         apply_style("serif_dejavu_8p5", options.style)
@@ -150,7 +154,7 @@ def run(options=None):
     with np.load(ctx.upstream("adam_circles") / "data" / f"adam_branch_{options.branch}.npz") as data:
         h, ks, deltas, beta1s = float(data["h"]), data["K"].copy(), data["delta"].copy(), data["beta1"].copy()
     count = beta1s.shape[0]
-    require(max(options.nodes) < count - 1, "rmsprop_supp:fig17:NodeOutOfRange",
+    require(max(options.nodes) < count - 1, "rmsprop_dynamics:fig17:NodeOutOfRange",
             f"node indices {options.nodes} must lie below the last node {count - 1}")
     curves = [circle_pair_curves(ks[j], beta1s[j], h, spec, options.samples) + (float(beta1s[j]),)
               for j in options.nodes]
@@ -166,7 +170,7 @@ def run(options=None):
               check_equal("coloured node indices", list(options.nodes), reference["legacy_nodes"],
                           reference["legacy_nodes_source"]),
               check_true("spatial rms amplitude decreases along the branch", bool(np.all(np.diff(amplitudes) < 0)),
-                         "main.tex Section 8 text ('decreasing circle radius')", mode="exact"),
+                         "2026-09-30 main.tex Section 8 text ('decreasing circle radius')", mode="exact"),
               check_bound("last node X amplitude (max_i ptp X_i) below the collapse threshold", last_amplitude,
                           "continue_adam_circles.py stop rule (amplitude_X < 1e-6)", upper=options.collapse_amplitude))
     quality_options = AdamContinuationOptions()

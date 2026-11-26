@@ -7,13 +7,13 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from rmsprop_supp import constants
-from rmsprop_supp.errors import RmspropError, require
-from rmsprop_supp.io.manifest import sha256_array, sha256_file
-from rmsprop_supp.paper_map import load_paper_map
-from rmsprop_supp.paths import setup_project_paths, workflow_files
-from rmsprop_supp.verification import check_bitwise, check_close, check_rounds_to, rounds_to
-from rmsprop_supp.workflow import BaseOptions
+from rmsprop_dynamics import constants
+from rmsprop_dynamics.errors import RmspropError, require
+from rmsprop_dynamics.io.manifest import sha256_array, sha256_file
+from rmsprop_dynamics.paper_map import load_paper_map
+from rmsprop_dynamics.paths import setup_project_paths, workflow_files
+from rmsprop_dynamics.verification import check_bitwise, check_close, check_rounds_to, rounds_to
+from rmsprop_dynamics.workflow import BaseOptions
 
 
 def test_rounds_to_formats():
@@ -34,8 +34,8 @@ def test_check_helpers():
 
 def test_require_raises_namespaced_error():
     with pytest.raises(RmspropError) as info:
-        require(False, "rmsprop_supp:test:Example", "message")
-    assert info.value.identifier == "rmsprop_supp:test:Example"
+        require(False, "rmsprop_dynamics:test:Example", "message")
+    assert info.value.identifier == "rmsprop_dynamics:test:Example"
 
 
 def test_base_options_validation():
@@ -59,7 +59,7 @@ def test_frozen_inputs_match_manifest():
 
 def test_manuscript_figure_assets_match_recorded_hashes():
     paths = setup_project_paths()
-    manifest = paths.frozen / "paper_zero_memory" / "figure_sha256.json"
+    manifest = paths.frozen / "checksums" / "figure_sha256.json"
     expected = json.loads(manifest.read_text())
     mapped = {figure.asset for figure in load_paper_map(paths).figures}
     assert expected.keys() == mapped

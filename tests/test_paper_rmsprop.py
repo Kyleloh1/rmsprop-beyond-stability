@@ -2,8 +2,8 @@
 
 import numpy as np
 
-from rmsprop_supp.plotting.paper import paper_pdf_bytes
-from rmsprop_supp.plotting.paper_rmsprop import _keep_pixel_grid, pin_page, use_math_text
+from rmsprop_dynamics.plotting.paper import paper_pdf_bytes
+from rmsprop_dynamics.plotting.paper_rmsprop import _keep_pixel_grid, pin_page, use_math_text
 
 
 def _figure(height_in):

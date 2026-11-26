@@ -1,11 +1,11 @@
-# Figure S13: autonomous-Adam orbit clouds at h = 1.05e-6
+# Figure SM16: autonomous-Adam orbit clouds at h = 1.05e-6
 
-- **Paper:** supplement Figure S13, label `fig:supp-adam_fixed_h1p05_beta1_near_0p3_attractors`, asset `Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf`.
-- **Run:** `python reproduce.py run adam_h1p05_near_0p3 [--quick]`. It requires `adam_gallery`.
+- **Paper:** supplement Figure SM16 (Figure S13 of the 2026-09-30 manuscript), label `fig:supp-adam_fixed_h1p05_beta1_near_0p3_attractors`, asset `Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf`.
+- **Run:** `python reproduce.py run adam_h1p05_near_0p3`. It requires `adam_gallery`.
 
 ## Computation
 
-A thin call of `plotting.adam.run_gallery`. The panels are the `h = 1.05e-6` orbits of `workflows/shared/adam_gallery` at `beta1 = 0.27, 0.272, 0.274, 0.276, 0.278, 0.28`:
+A thin call of `plotting.adam.run_gallery`. The panels are the `h = 1.05e-6` orbits of `workflows/adam/adam_gallery` at `beta1 = 0.27, 0.272, 0.274, 0.276, 0.278, 0.28`:
 - map: `G_beta1` with `A = A_sym`, `beta2 = 0.98`, `eps = 1e-7`;
 - start: `X = (0.3, 0.4, -0.3)`, `M = 0`, `W = (0.2, 0.2, 0.2)`;
 - window: 100,000 discarded G steps, then 50,000 more.
@@ -45,7 +45,7 @@ The published PDFs were rendered by Matplotlib 3.11.0, the pinned environment ha
 | companion figure: each of the 6 panel orbits equals the legacy orbit (content SHA-256) | bitwise, decisive | legacy `A_sym_adam_gallery.bin` | pass |
 | with `fp_contract='legacy_clang'`: each panel orbit equals the legacy orbit | bitwise, decisive | legacy `A_sym_adam_gallery.bin` | pass (verified) |
 
-The calibration of the statistical bands is in `workflows/shared/adam_gallery/README.md` and `diagnostics/clouds.py`. The reference values are built from the legacy data by `maintainers/reference_builders/build_reference_values_adam.py`. A swap of the two parity colours relative to the paper is expected: which component is visited at even G steps depends on the transient.
+The calibration of the statistical bands is in `workflows/adam/adam_gallery/README.md` and `diagnostics/clouds.py`. The reference values are built from the legacy data by `build_reference_values_adam.py` (a maintainer script, not distributed). A swap of the two parity colours relative to the paper is expected: which component is visited at even G steps depends on the transient.
 
 **Rounding-sensitive panel.** At `h = 1.05e-6`, `beta1 = 0.272`, the FMA-free orbit from the caption's start settles on a different coexisting attractor than the published orbit. The legacy panel is thinner; both orbits have near-zero exponents and stay on their attractor for at least 20 million steps (checked for `beta1 = 0`). This is rounding-sensitive multistability. The occupancy check of this panel is therefore a non-decisive warn. The `legacy_clang` companion reproduces the published orbit bit for bit.
 

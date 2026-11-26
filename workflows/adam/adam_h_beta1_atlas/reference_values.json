@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by maintainers/reference_builders/build_reference_values_adam.py.",
+  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
   "printed_counts": {
     "0": 6867,
     "1": 1975,
@@ -172,6 +172,6 @@
   "count_bands": {
     "relative": 0.01,
     "minimum_cells": 3,
-    "source": "statistical band per class: max(1% of the printed count, 3 cells). Calibration: the FMA-free rebuild of the legacy source changes the class-2/3 counts by 7 cells (0.1%) and classes 0, 1, 4 by 0 (see fma_sensitivity in workflows/shared/adam_atlas); the band is ten times the observed rounding sensitivity"
+    "source": "statistical band per class: max(1% of the printed count, 3 cells). Calibration: the FMA-free rebuild of the legacy source changes the class-2/3 counts by 7 cells (0.1%) and classes 0, 1, 4 by 0 (see fma_sensitivity in workflows/adam/adam_atlas); the band is ten times the observed rounding sensitivity"
   }
 }

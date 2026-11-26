@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by maintainers/reference_builders/build_reference_values_adam.py.",
+  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
   "legacy_source": "RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation{_seed10,}.csv (legacy A_old branches)",
   "A_0011": {
     "printed_h": "6.3026e-7",

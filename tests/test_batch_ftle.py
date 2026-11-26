@@ -3,12 +3,12 @@
 import numpy as np
 import pytest
 
-from rmsprop_supp import constants
-from rmsprop_supp.ensemble.batch_ftle import CLASS_LABELS, BatchFTLEOptions, batch_ftle
-from rmsprop_supp.errors import RmspropError
-from rmsprop_supp.model.maps import rmsprop_iterate, rmsprop_step
-from rmsprop_supp.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
-from rmsprop_supp.paths import setup_project_paths
+from rmsprop_dynamics import constants
+from rmsprop_dynamics.ensemble.batch_ftle import CLASS_LABELS, BatchFTLEOptions, batch_ftle
+from rmsprop_dynamics.errors import RmspropError
+from rmsprop_dynamics.model.maps import rmsprop_iterate, rmsprop_step
+from rmsprop_dynamics.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
+from rmsprop_dynamics.paths import setup_project_paths
 
 
 @pytest.fixture(scope="module")
