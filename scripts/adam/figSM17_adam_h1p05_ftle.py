@@ -73,6 +73,7 @@ TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic
 # Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
+    "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",
     "outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz",
 )
 OUTPUTS = (

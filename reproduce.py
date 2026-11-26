@@ -27,6 +27,7 @@ import shutil
 import subprocess
 import sys
 import time
+import traceback
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
@@ -134,7 +135,13 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
             print(f"[redo] {workflow_id}: {reason}")
         print(f"[run ] {workflow_id} ({module.TITLE}){' [quick]' if quick else ''}", flush=True)
         started = time.time()
-        result = module.run(options_for(module, quick))
+        try:
+            result = module.run(options_for(module, quick))
+        except Exception:
+            traceback.print_exc()
+            print(f"[fail] {workflow_id} raised an error after {time.time() - started:.1f}s", flush=True)
+            failures.append(workflow_id)
+            continue
         summary = {s: sum(c.status == s for c in result.checks) for s in ("pass", "fail", "warn")}
         print(f"[done] {workflow_id} in {time.time() - started:.1f}s  checks {summary}", flush=True)
         if not result.passed:
