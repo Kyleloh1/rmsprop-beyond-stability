@@ -17,7 +17,7 @@ This is the legacy C++ `matrix()`, reproduced bit for bit. The integer angles ru
 
 That gives 111,600 triples. The flat index is `k = k_x + 60 (k_y + 31 k_z)` (`EulerGrid`). The angles are read from `inputs/frozen/surveys/E_standard_grid.npz`.
 
-**Survey.** The workflow recomputes the survey of Section 8.1 with `diagnostics.paper_survey`. Each triple runs the one-step map G with `beta = 0.98`, `1 - beta` evaluated at run time, `eps = 1e-7` and `h = 3e-6`. It starts at `X = (0.3, 0.4, -0.3)`, `W = 0` (`PAPER_OPTIONS` sets this start), with tangent entries `1/sqrt(6)`, discards 100,000 iterates of `G` and measures the leading FTLE over the next 10^7 iterates, recording the running log sum every 10^6 measured iterates. The final 1,024 states give the return errors of `eq:recurrence-error`:
+**Survey.** The workflow recomputes the survey of Section 8.1 with `diagnostics.paper_survey`. Each triple runs the one-step map G with `beta = 0.98`, `1 - beta` evaluated at run time, `eps = 1e-7` and `h = 3e-6`. It starts at `X = (0.3, 0.4, -0.3)`, `W = 0` (`PAPER_START_Z0`), with tangent entries `1/sqrt(6)`, discards 100,000 iterates of `G` and measures the leading FTLE over the next 10^7 iterates, recording the running log sum every 10^6 measured iterates. The final 1,024 states give the return errors of `eq:recurrence-error`:
 
 ```
 e_p = median_k |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2),   p = 1, 2

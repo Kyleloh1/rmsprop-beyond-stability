@@ -26,8 +26,10 @@ and for SM15 a panel in units of 1e-4, fixed ticks and two-decimal titles
 edited the PDF files; here every one is a documented ``GalleryFigureOptions``
 field (``margins``, ``math_text``, ``title_format``, ``origin_panels``,
 ``period_two_panels``, ``scaled_panels``, ``panel_ticks`` and the marker
-fields) whose default keeps the legacy drawing. The workflows set them in
-their ``PAPER_OPTIONS``.
+fields) whose default here keeps the legacy drawing. In each gallery workflow's
+``Options`` subclass, fp_contract, style, design_width_pt and the layout fields
+that its figure uses default to the values of the submitted figure, so
+``Options()`` draws the figure as printed.
 
 Not claimed
 -----------
@@ -467,6 +469,9 @@ def continued_circles_figure(branches, width=6.8, height=4.25, cmap_range=(.05, 
 @dataclass(frozen=True)
 class GalleryFigureOptions(BaseOptions):
     """Options shared by the orbit-cloud gallery workflows (each workflow sets h and beta1s).
+
+    The defaults below are the legacy drawing. The workflow subclasses set fp_contract, style,
+    design_width_pt and the layout fields that their figure uses to the submitted figure's values.
 
     Fields (besides BaseOptions)
     ------

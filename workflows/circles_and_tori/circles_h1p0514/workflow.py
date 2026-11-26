@@ -90,12 +90,9 @@ WORKFLOW_ID = "circles_h1p0514"
 TITLE = "Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6"
 REQUIRES = ()
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 # Manuscript normal-rate protocol (Tables 1, SM4, SM5): 100,000 P returns discarded, 10^6 and 10^7 measured.
 PAPER_RATES = NormalRateOptions(pull=PAPER_DISCARD_FLOOR, horizons=(PAPER_MEASURE // 10, PAPER_MEASURE),
                                 sign_threshold=1e-7)
-PAPER_OPTIONS = dict(rates=PAPER_RATES, table_horizon=PAPER_MEASURE, rate_chunk=CHUNK)
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
 SEEDS = (("C_NS", "circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz", None),
@@ -133,8 +130,9 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared circle workflow (defaults = legacy values; PAPER_OPTIONS sets
-    rates = PAPER_RATES, table_horizon = 10^7 and rate_chunk = 2^17).
+    """Options of the shared circle workflow (defaults = the paper's settings: the legacy
+    values, with the manuscript's normal-rate protocol PAPER_RATES, table_horizon = 10^7
+    and rate_chunk = 2^17).
 
     Fields
     ------
@@ -147,15 +145,16 @@ class Options(BaseOptions):
     quality             QualityOptions (m = max(2048, 4M), three offsets)
     verification        FFTVerificationOptions (m = max(4096, 4M), as the legacy scripts)
     gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
-    rates               NormalRateOptions (grid 16384, pull 8192, horizons
-                        (65536, 131072), frame seed 2, sign threshold 1e-7 per P)
+    rates               NormalRateOptions PAPER_RATES (grid 16384, pull 100,000, horizons
+                        (10^6, 10^7), frame seed 2, sign threshold 1e-7 per P; the legacy
+                        trials used pull 8192 and horizons (65536, 131072))
     rate_phases         normal-rate start phases (0, 0.713)
     table_horizon, table_phase   trial whose first weighted rate is the Table 1
-                        leading rate (131072, 0)
-    rate_chunk          0 (default): the cocycle of each trial is formed at once
-                        (``circles.cocycle.normal_rate_trials``); n > 0: it is formed and
-                        reduced in chunks of n returns (``diagnostics.streamed_normal_rates``,
-                        the manuscript computation with n = 2^17)
+                        leading rate (10^7, 0)
+    rate_chunk          n > 0: the cocycle of each trial is formed and reduced in chunks of
+                        n returns (``diagnostics.streamed_normal_rates``; 2^17, the manuscript
+                        computation); 0: it is formed at once
+                        (``circles.cocycle.normal_rate_trials``)
     basin_circles       circles screened (C0, C1, C2)
     basin_phase_nodes   K1 nodes of the starts (20, 100)
     basin_amplitude     displacement norm (1e-6)
@@ -182,11 +181,11 @@ class Options(BaseOptions):
     quality: QualityOptions = QualityOptions()
     verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)
     gate: InvarianceGateOptions = InvarianceGateOptions()
-    rates: NormalRateOptions = NormalRateOptions(horizons=(65536, 131072), sign_threshold=1e-7)
+    rates: NormalRateOptions = PAPER_RATES
     rate_phases: tuple = (0.0, 0.713)
-    table_horizon: int = 131072
+    table_horizon: int = PAPER_MEASURE
     table_phase: float = 0.0
-    rate_chunk: int = 0
+    rate_chunk: int = CHUNK
     basin_circles: tuple = ("C0", "C1", "C2")
     basin_phase_nodes: tuple = (20, 100)
     basin_amplitude: float = 1e-6

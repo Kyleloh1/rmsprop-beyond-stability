@@ -29,7 +29,6 @@ WORKFLOW_ID = 'individual_lyapunov_table'
 TITLE = 'Table SM3, individual Lyapunov estimates'
 REQUIRES = ('d2_coexistence', 'd4_d5')
 PAPER_FIGURES = {}
-PAPER_OPTIONS = {}
 Options = BaseOptions
 # Adam rows of the manuscript (Table SM3): 100,000 discarded and 10^7 measured G_beta1 iterates at h = 1.92e-6.
 ADAM_H = 1.92e-6

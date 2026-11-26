@@ -18,8 +18,8 @@ A thin call of ``plotting.adam.run_gallery`` (see its docstring): the h = 1.92e-
 orbits of ``workflows/adam/adam_gallery`` (autonomous Adam G_{beta1}, A = A_sym,
 beta2 = 0.98, eps = 1e-7), drawn as X1-X2 clouds of the final 50,000 G steps with
 the states at G steps 0, 1, 4, 5, 8, 9, ... (every fourth G step of each
-parity class) in one colour, in the legacy layout or, with ``PAPER_OPTIONS``,
-in the layout of the submitted figure (below).
+parity class) in one colour, by default in the layout of the submitted figure
+(below).
 
 Verification
 ------------
@@ -36,7 +36,7 @@ enlarged origin marker (beta1 = 0.9) has max |X| <= 1e-12.
 
 Submitted figure
 ----------------
-``PAPER_OPTIONS`` draw the submitted asset: fp_contract='legacy_clang' (the
+The default options draw the submitted asset: fp_contract='legacy_clang' (the
 published orbits), STIX text printing at 9 pt at the design width 444.6 pt (0.95 x 468 pt),
 an 8.2 in wide figure with 2.257 in per row (1.22 x 1.85), subplot spacing
 left .095, right .99, bottom .14, top .90, wspace .42, hspace .58, and
@@ -51,15 +51,15 @@ the other text, as in the submitted file).
 
 Arithmetic
 ----------
-fp_contract='off' (default) plots the FMA-free reference arithmetic;
-fp_contract='legacy_clang' plots the orbits recomputed with the fused
-multiply-adds of the legacy clang build, which regenerates the published
-panels exactly and exists only for that purpose.
+fp_contract='legacy_clang' (default) plots the orbits recomputed with the
+fused multiply-adds of the legacy clang build, which regenerates the published
+panels exactly and exists only for that purpose; fp_contract='off' plots the
+FMA-free reference arithmetic.
 
 Inputs
 ------
-outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', as in
-``PAPER_OPTIONS``) or adam_gallery.npz (fp_contract='off').
+outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', default)
+or adam_gallery.npz (fp_contract='off').
 
 Outputs
 -------
@@ -88,11 +88,6 @@ WORKFLOW_ID = "adam_h1p92_high_gallery"
 TITLE = "Figure SM12: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9"
 REQUIRES = ("adam_gallery",)
 PAPER_FIGURES = {"adam_fixed_h1p92_beta1_high_gallery.pdf": "Adam/adam_fixed_h1p92_beta1_high_gallery.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6, fp_contract="legacy_clang", companion_figure=False,
-                     width=8.2, row_height=2.257, margins=(.095, .99, .14, .90, .42, .58), math_text=True,
-                     origin_panels=(0.9,), origin_label_pt=9.0)
 CAPTION = "manuscript supplement.tex, caption of Figure SM12 (fig:adam_fixed_h1p92_beta1_high_gallery)"
 
 
@@ -108,7 +103,21 @@ class Options(GalleryFigureOptions):
     nontrivial_bound  std of X1 or X2 above which a cloud is not at a point (1e-3)
     origin_beta1   momentum whose orbit the caption says reaches the origin (0.9)
     origin_bound   max |X| of that orbit accepted as "at the origin" (1e-12)
+
+    The other fields set here are the submitted figure's layout (module docstring): style='paper',
+    design_width_pt=444.6, fp_contract='legacy_clang', width=8.2, row_height=2.257,
+    margins=(.095, .99, .14, .90, .42, .58), math_text=True,
+    origin_panels=(0.9,), origin_label_pt=9.0.
     """
+    style: str = "paper"
+    design_width_pt: float = 444.6
+    width: float = 8.2
+    row_height: float = 2.257
+    fp_contract: str = "legacy_clang"
+    margins: tuple = (.095, .99, .14, .90, .42, .58)
+    math_text: bool = True
+    origin_panels: tuple = (0.9,)
+    origin_label_pt: float = 9.0
 
     h: float = 1.92e-06
     beta1s: tuple = (0.4, 0.5, 0.6, 0.7, 0.8, 0.9)

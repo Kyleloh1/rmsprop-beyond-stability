@@ -15,7 +15,6 @@ WORKFLOW_ID = 'fourier_settings_table'
 TITLE = 'Table SM1, Fourier grids and invariance errors'
 REQUIRES = ('circles_h1p0514', 'tori_h1p0514')
 PAPER_FIGURES = {}
-PAPER_OPTIONS = {}
 Options = BaseOptions
 
 def run(options=None):

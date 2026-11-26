@@ -25,8 +25,8 @@ to about 1e-16).
 Panels A-F: the six orbits recomputed by ``kernels.adam.adam_gallery`` from
 X = (0.3, 0.4, -0.3), M = W = 0, with 100,000 discarded iterates and
 240,000 more (50,000 at h = 1.05e-6), in the arithmetic ``fp_contract``
-('legacy_clang' in ``PAPER_OPTIONS``: the fused multiply-adds of the legacy
-clang build). Labelled dots mark the six samples on the class map.
+('legacy_clang' by default: the fused multiply-adds of the legacy clang
+build). Labelled dots mark the six samples on the class map.
 
 Verification
 ------------
@@ -65,9 +65,6 @@ WORKFLOW_ID = "adam_h_beta1_atlas"
 TITLE = "Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F"
 REQUIRES = ("adam_atlas",)
 PAPER_FIGURES = {"h_beta1_atlas.pdf": "Adam/h_beta1_atlas.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=421.2, fp_contract="legacy_clang")
 # (h, beta1 list) groups of the six panel orbits.
 PANEL_GROUPS = ((1.05e-6, (0.,)), (1.92e-6, (0., .02)), (2.4e-6, (.75,)), (3e-6, (.30, .40)))
 
@@ -78,17 +75,21 @@ class Options(BaseOptions):
 
     Fields
     ------
+    style, design_width_pt 'paper' at 421.2 pt, the figure as printed ('as_published' draws the
+                           2026-09-30 figure)
     portraits              ((label, h, beta1), ...) of panels A-F
     sample_offsets         point offsets of the letters A-F from their samples
     threshold_two_epsilon  2 eps of the dashed curve (2e-7)
     threshold_lambda_max   lambda_max of the dashed curve (1.18)
     width, height          figure size in inches (6.8, 5.6)
     dpi                    raster resolution (320)
-    fp_contract            arithmetic of the panel orbits: 'off' (default, FMA-free)
-                           or 'legacy_clang' (the legacy clang build's fused multiply-adds)
+    fp_contract            arithmetic of the panel orbits: 'legacy_clang' (default, the legacy
+                           clang build's fused multiply-adds) or 'off' (FMA-free)
     coloring               orbit panels: 'uniform' (default, one colour) or 'parity'
                            (alternating blue/orange colouring)
     """
+    style: str = "paper"
+    design_width_pt: float = 421.2
 
     portraits: tuple = (("A", 1.05e-6, 0.0), ("B", 1.92e-6, 0.0), ("C", 1.92e-6, 0.02),
                         ("D", 3e-6, 0.30), ("E", 2.4e-6, 0.75), ("F", 3e-6, 0.40))
@@ -98,7 +99,7 @@ class Options(BaseOptions):
     width: float = 6.8
     height: float = 5.6
     dpi: int = 320
-    fp_contract: str = "off"
+    fp_contract: str = "legacy_clang"
     coloring: str = "uniform"
 
     def __post_init__(self):

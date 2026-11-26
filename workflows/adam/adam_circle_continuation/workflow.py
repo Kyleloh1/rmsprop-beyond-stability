@@ -56,9 +56,6 @@ WORKFLOW_ID = "adam_circle_continuation"
 TITLE = "Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7"
 REQUIRES = ()
 PAPER_FIGURES = {"circle_continuation_x1x3_m1m3.pdf": "Adam/circle_continuation_x1x3_m1m3.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=458.64)
 
 
 @dataclass(frozen=True)
@@ -67,11 +64,15 @@ class Options(BaseOptions):
 
     Fields
     ------
+    style, design_width_pt  'paper' at 458.64 pt, the figure as printed ('as_published' draws the
+             2026-09-30 figure)
     nodes    source indices of the coloured circles ((0, 4, 8, 11, 13))
     samples  phases per drawn curve (1000)
     width    figure width in inches (6.8; the height is 3.1)
     dpi      savefig resolution (300)
     """
+    style: str = "paper"
+    design_width_pt: float = 458.64
 
     nodes: tuple = (0, 4, 8, 11, 13)
     samples: int = 1000

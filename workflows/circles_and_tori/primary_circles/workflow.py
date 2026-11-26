@@ -90,9 +90,6 @@ WORKFLOW_ID = "primary_circles"
 TITLE = "Primary circle C_NS at the PALC-record learning rates"
 REQUIRES = ()
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = {}
 
 RECORDS = (("D-0003", 64), ("A-0009", 64), ("A-0011", 64), ("A-0055", 96))
 FIGURE4_RECORDS = ("D-0003", "A-0009")

@@ -64,9 +64,6 @@ WORKFLOW_ID = "adam_small_momentum_circles"
 TITLE = "Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02"
 REQUIRES = ("adam_circles",)
 PAPER_FIGURES = {"small_momentum_circles.pdf": "Adam/small_momentum_circles.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 
 @dataclass(frozen=True)
@@ -75,6 +72,8 @@ class Options(BaseOptions):
 
     Fields
     ------
+    style, design_width_pt  'paper' at 468.0 pt, the figure as printed ('as_published' draws the
+                    2026-09-30 figure)
     panels          ((npz key of K, npz key of delta, beta1), ...) in panel order
                     ((K0, delta0, 0), (K001, delta001, 0.01), (K002, delta002, 0.02))
     samples         phases per drawn curve (1000)
@@ -85,6 +84,8 @@ class Options(BaseOptions):
     legacy_atol     tolerance of the geometry summaries and delta vs legacy (1e-8)
     defect_rtol     relative tolerance of the off-grid defects vs the legacy receipt (0.01)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     panels: tuple = (("K0", "delta0", 0.0), ("K001", "delta001", 0.01), ("K002", "delta002", 0.02))
     samples: int = 1000

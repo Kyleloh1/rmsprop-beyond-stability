@@ -4,6 +4,8 @@ Plots four saved Fourier parameterizations at h = 1.001845e-6 after checking the
 """
 
 
+from dataclasses import dataclass
+
 import numpy as np
 
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
@@ -14,8 +16,16 @@ WORKFLOW_ID = 'cns_higher_strands'
 TITLE = 'Figure SM2, higher-strand primary circle components'
 REQUIRES = ()
 PAPER_FIGURES = {'cns_higher_strands.pdf': 'Second-crossing/cns_additional_doubling.pdf'}
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
-Options = BaseOptions
+
+
+@dataclass(frozen=True)
+class Options(BaseOptions):
+    """Options of this workflow: those of BaseOptions, with style='paper' and design_width_pt = 468.0."""
+
+    style: str = "paper"
+    design_width_pt: float = 468.0
+
+
 FROZEN = "routes_to_chaos/"
 
 def run(options=None):

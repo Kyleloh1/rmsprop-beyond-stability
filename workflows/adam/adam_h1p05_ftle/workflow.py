@@ -40,9 +40,8 @@ burn-in.
 
 Arithmetic (``fp_contract``)
 ----------------------------
-'legacy_clang' (``PAPER_OPTIONS``) plots the scan computed with the fused
-multiply-adds of the legacy clang build; 'off' (the Options default) plots
-the FMA-free scan.
+'legacy_clang' (default) plots the scan computed with the fused
+multiply-adds of the legacy clang build; 'off' plots the FMA-free scan.
 
 Inputs
 ------
@@ -73,9 +72,6 @@ WORKFLOW_ID = "adam_h1p05_ftle"
 TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
 REQUIRES = ("adam_gallery",)
 PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1_ftle.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0, fp_contract="legacy_clang", math_text=True)
 
 
 @dataclass(frozen=True)
@@ -84,18 +80,22 @@ class Options(BaseOptions):
 
     Fields
     ------
+    style, design_width_pt  'paper' at 468.0 pt, the figure as printed ('as_published' draws the
+                         2026-09-30 figure)
     width, height        figure size in inches (6.8, 2.65)
     xlim                 beta1 axis range ((0, 0.8))
-    fp_contract          arithmetic of the plotted exponents: 'off' (default, FMA-free)
-                         or 'legacy_clang' (the legacy clang build's fused multiply-adds)
-    math_text            tick labels in math text, as the submitted figure (False)
+    fp_contract          arithmetic of the plotted exponents: 'legacy_clang' (default, the legacy
+                         clang build's fused multiply-adds) or 'off' (FMA-free)
+    math_text            tick labels in math text, as the submitted figure (True)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     width: float = 6.8
     height: float = 2.65
     xlim: tuple = (0.0, 0.8)
-    fp_contract: str = "off"
-    math_text: bool = False
+    fp_contract: str = "legacy_clang"
+    math_text: bool = True
 
     def __post_init__(self):
         super().__post_init__()

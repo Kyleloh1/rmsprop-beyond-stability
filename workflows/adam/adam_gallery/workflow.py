@@ -73,8 +73,6 @@ PAPER_GALLERY = AdamGalleryOptions(start=PAPER_ADAM_START)
 # Manuscript FTLE scan (Section SM4): zero memory, 100,000 discarded and 10^7 measured G_beta1 iterates.
 PAPER_FTLE_SCAN = AdamFtleScanOptions(start=PAPER_ADAM_START, burn=paper_discard(AdamFtleScanOptions().burn),
                                       measure=PAPER_MEASURE)
-# Options of the submitted manuscript's version (``reproduce.py run``).
-PAPER_OPTIONS = dict(ftle_scan=PAPER_FTLE_SCAN)
 
 
 @dataclass(frozen=True)

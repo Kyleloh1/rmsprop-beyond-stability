@@ -71,33 +71,29 @@ WORKFLOW_ID = "high_h_scaling"
 TITLE = "Figure 1: normalized and physical orbit radii for large h"
 REQUIRES = ()
 PAPER_FIGURES = {"normalized_radius_scaling.pdf": "high-h/normalized_radius_scaling.pdf"}
-# Options of the current manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6, reference_lines=False, reference_line_limits=True,
-                     last_return=55_000, window=5_000, thin=1, legacy_einsum_check=False)
 RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius", "physical_v_radius")
-PAPER_OPTIONS["start"] = PAPER_START_Z0
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 1 workflow (defaults = plot_asym_high_h_scaling.py).
+    """Options of the Figure 1 workflow (defaults = the paper's settings; the h grid follows
+    plot_asym_high_h_scaling.py).
 
     Fields
     ------
     log10_h_range   (start, stop, count) of the logspace grid (-6, 0, 46)
     extra_h         learning rates added to the grid (8.7596e-6,)
-    start           initial state (canonical start)
+    start           initial state (X = (0.3, 0.4, -0.3), W = 0)
     one_minus_beta  1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
     last_return, window
                     the kernel runs 2 * last_return G steps and keeps the last 2 * window
-                    (75,000 and 25,000; 55,000 and 5,000 in PAPER_OPTIONS: 100,000 discarded,
-                    10,000 kept)
-    thin            observation stride in G steps, checked against the caption (5; 1 in
-                    PAPER_OPTIONS); every kept state is used
+                    (55,000 and 5,000: 100,000 discarded, 10,000 kept; the legacy script used
+                    75,000 and 25,000)
+    thin            observation stride in G steps, checked against the caption (1); every
+                    kept state is used
     quantile        radius quantile (0.95)
     range_threshold relative ranges use h >= range_threshold (1e-4)
-    legacy_einsum_check  not used by this computation (True; False in PAPER_OPTIONS)
+    legacy_einsum_check  not used by this computation (False)
     quick_log10_h_range, quick_last_return, quick_window
                     quick mode: (-6, 0, 8), 13,000, 2,000
     reference_lines draw slope-one and slope-two reference lines in panel (b) (False, as published;
@@ -107,9 +103,9 @@ class Options(BaseOptions):
                     sample (4, 0.25): the slope-one line runs a factor 4 above x = hX and the
                     slope-two line a factor 4 below v, so neither is hidden under its curve
     reference_line_limits with reference_lines=False, extend the autoscaled limits of panel (b) to
-                    the reference lines without drawing them (False; True in PAPER_OPTIONS: the
-                    submitted figure was drawn with the lines, which were then deleted, so its
-                    panel (b) keeps the axis range of the lines)
+                    the reference lines without drawing them (True: the submitted figure was
+                    drawn with the lines, which were then deleted, so its panel (b) keeps the
+                    axis range of the lines)
     figsize, dpi    (6.6, 2.7), 300
     marker_sizes    (circle, square) marker sizes (2.5, 2.3)
     line_width      0.9
@@ -117,24 +113,26 @@ class Options(BaseOptions):
     grid_alpha      0.15
     subplots_adjust (left, right, top, bottom, wspace) = (.09, .98, .88, .23, .23)
     """
+    style: str = "paper"
+    design_width_pt: float = 444.6
 
     log10_h_range: tuple = (-6.0, 0.0, 46)
     extra_h: tuple = (8.7596e-6,)
-    start: tuple = START_Z0
+    start: tuple = PAPER_START_Z0
     one_minus_beta: str = "runtime"
-    last_return: int = 75_000
-    window: int = 25_000
-    thin: int = 5
+    last_return: int = 55_000
+    window: int = 5_000
+    thin: int = 1
     quantile: float = 0.95
     range_threshold: float = 1e-4
-    legacy_einsum_check: bool = True
+    legacy_einsum_check: bool = False
     quick_log10_h_range: tuple = (-6.0, 0.0, 8)
     quick_last_return: int = 13_000
     quick_window: int = 2000
     reference_lines: bool = False
     reference_line_style: tuple = (":", "0.5", 0.7)
     reference_line_offsets: tuple = (4.0, 0.25)
-    reference_line_limits: bool = False
+    reference_line_limits: bool = True
     figsize: tuple = (6.6, 2.7)
     dpi: int = 300
     marker_sizes: tuple = (2.5, 2.3)

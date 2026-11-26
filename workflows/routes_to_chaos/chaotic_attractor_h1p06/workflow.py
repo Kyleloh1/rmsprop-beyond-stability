@@ -53,7 +53,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.constants import PAPER_START_Z0, START_Z0
+from rmsprop_dynamics.constants import PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
@@ -66,20 +66,17 @@ WORKFLOW_ID = "chaotic_attractor_h1p06"
 TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
 REQUIRES = ()
 PAPER_FIGURES = {"chaotic_attractor_x_w_h106.pdf": "Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf"}
-# Options of the manuscript figure (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6, w3_label_xy=(1.16, 0.58))
-PAPER_OPTIONS["start"] = PAPER_START_Z0
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 7 workflow.
+    """Options of the Figure 7 workflow (defaults = the manuscript figure).
 
     Fields
     ------
+    style, design_width_pt  'paper', 444.6 (the printed width; see plotting.paper)
     h              learning rate (1.06e-6)
-    start          initial state (X1,X2,X3,W1,W2,W3); PAPER_OPTIONS sets PAPER_START_Z0 (W = 0)
+    start          initial state (X1,X2,X3,W1,W2,W3) (PAPER_START_Z0, W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the
                    legacy kernel.cpp choice) or 'literal' (0.02)
     last_return    P return of the last plotted state (300,000)
@@ -100,15 +97,17 @@ class Options(BaseOptions):
     label_pad, tick_pad, tick_labelsize   axis label / tick layout (7, 1.5, 9); the X1 label of
                    panel (a) has 5 pt more padding and the z tick labels 2.5 pt more
     max_ticks      MaxNLocator bins of the thinned axes (4)
-    w3_label_xy    axes-fraction position of the W3 label (1.09, 0.58; PAPER_OPTIONS (1.16, 0.58))
+    w3_label_xy    axes-fraction position of the W3 label (1.16, 0.58)
     w3_fontsize    font size of the W3 label (11)
     pane_edge      RGBA edge colour of the 3-D panes ((1, 1, 1, 0): invisible)
     subplots_adjust (left, right, top, bottom, wspace) = (.03, .95, .93, .08, .08)
     dpi            raster resolution of the scatter layers (320)
     """
+    style: str = "paper"
+    design_width_pt: float = 444.6
 
     h: float = 1.06e-6
-    start: tuple = START_Z0
+    start: tuple = PAPER_START_Z0
     one_minus_beta: str = "runtime"
     last_return: int = 300_000
     window: int = 50_001
@@ -131,7 +130,7 @@ class Options(BaseOptions):
     tick_pad: float = 1.5
     tick_labelsize: float = 9.0
     max_ticks: int = 4
-    w3_label_xy: tuple = (1.09, 0.58)
+    w3_label_xy: tuple = (1.16, 0.58)
     w3_fontsize: float = 11.0
     pane_edge: tuple = (1.0, 1.0, 1.0, 0.0)
     subplots_adjust: tuple = (0.03, 0.95, 0.93, 0.08, 0.08)

@@ -2,8 +2,8 @@
 
 Reports the interpolation and QR windows and derives the ranges of leading weighted and ordinary estimates from the regenerated common-parameter trials, per P = G².
 
-The upstream trials discard 100,000 P returns and measure 10^6 and 10^7 returns (circles_h1p0514 and
-tori_h1p0514 PAPER_OPTIONS, checked bit for bit against the saved 10^7-iteration runs there). The printed range
+The upstream trials discard 100,000 P returns and measure 10^6 and 10^7 returns (the default Options of
+circles_h1p0514 and tori_h1p0514, checked bit for bit against the saved 10^7-iteration runs there). The printed range
 endpoints of Table SM5 are rounded to nearest, so they are compared with round-half-even rounding
 (reference_values.json ``paper``).
 Evidence: REPRODUCIBLE_FLOATING_POINT finite-horizon estimates; signs are numerical diagnostics.
@@ -20,7 +20,6 @@ WORKFLOW_ID = 'normal_lyapunov_table'
 TITLE = 'Tables SM4 and SM5, normal Lyapunov exponent checks'
 REQUIRES = ('circles_h1p0514', 'tori_h1p0514')
 PAPER_FIGURES = {}
-PAPER_OPTIONS = {}
 Options = BaseOptions
 
 def run(options=None):

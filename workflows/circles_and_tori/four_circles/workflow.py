@@ -49,16 +49,14 @@ WORKFLOW_ID = "four_circles"
 TITLE = "Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2)"
 REQUIRES = ("circles_h1p0514",)
 PAPER_FIGURES = {"four_circles_h10514.pdf": "Multistability/four_circles_h10514.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6)
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 5 workflow (defaults = legacy plot values).
+    """Options of the Figure 5 workflow (defaults = the paper's settings: style='paper' at the
+    design width 444.6 pt; the drawing fields keep the legacy plot values).
 
     Fields
     ------
@@ -77,6 +75,8 @@ class Options(BaseOptions):
     layout          subplots_adjust (left, right, bottom, top, wspace, hspace)
                     (0.09, 0.99, 0.11, 0.99, 0.25, 0.30)
     """
+    style: str = "paper"
+    design_width_pt: float = 444.6
 
     one_minus_beta: str = "runtime"
     colors: tuple = (("C_NS", "#0072B2"), ("C0", "#E69F00"), ("C1", "#009E73"), ("C2", "#CC79A7"))

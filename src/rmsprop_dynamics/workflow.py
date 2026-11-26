@@ -57,9 +57,12 @@ class BaseOptions:
     style    : 'as_published' reproduces the figure as published on 2026-09-30;
                'stix_uniform' applies STIX fonts everywhere; 'paper' draws the
                figure as printed in the submitted manuscript (STIX text that
-               prints at 9 pt at ``design_width_pt``; see plotting.paper)
+               prints at 9 pt at ``design_width_pt``; see plotting.paper).
+               The default here is 'as_published'; every workflow that draws a
+               paper figure overrides it with 'paper' in its own Options
     design_width_pt : printed width of the paper figure in pt, used only with
-               style='paper' (0 = not a paper figure)
+               style='paper' (0 = not a paper figure; every figure workflow
+               sets its own value)
     """
 
     version: str = "paper"

@@ -60,9 +60,6 @@ WORKFLOW_ID = "attracting_saddle_tori"
 TITLE = "Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section"
 REQUIRES = ("tori_h1p0514",)
 PAPER_FIGURES = {"attracting_saddle_tori.pdf": "Multistability/attracting_saddle_tori.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 NAMES = ("attracting", "saddle")
 TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant torus"}
@@ -70,7 +67,8 @@ TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant to
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 6 workflow (defaults = legacy plot_h10514_torus_pair.py).
+    """Options of the Figure 6 workflow (defaults = the paper's settings: style='paper' at the
+    design width 468 pt; the drawing fields keep the values of legacy plot_h10514_torus_pair.py).
 
     Fields
     ------
@@ -98,6 +96,8 @@ class Options(BaseOptions):
     quick_gate_nodal, quick_gate_offgrid
                         relaxed gate for the quick tori (1e-10, 1e-4)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     one_minus_beta: str = "runtime"
     surface_coordinates: tuple = (0, 1, 2)

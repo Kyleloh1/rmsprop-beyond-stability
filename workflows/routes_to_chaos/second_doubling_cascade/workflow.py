@@ -48,7 +48,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.constants import PAPER_START_Z0, START_Z0
+from rmsprop_dynamics.constants import PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.sweeps import odd_parity_states
@@ -62,83 +62,76 @@ WORKFLOW_ID = "second_doubling_cascade"
 TITLE = "Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6"
 REQUIRES = ()
 PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cascade.pdf"}
-# Options of the manuscript figure (``reproduce.py run``): the layout of
-# reports/figure_fixes_2026-11-18/fig8/replot_fig8.py, drawn at its printed size
-# 0.95 x 6.151 in = 420.7284 pt with 9 pt text and saved uncropped (fixed_page).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(
-    style="paper", design_width_pt=420.7284, fixed_page=True, figsize=(5.84345, 3.55), dpi=500,
-    rc_overrides=(("axes.labelsize", 9), ("axes.titlesize", 9)),
-    colours=("#00689D", "#B74600", "#007853", "#63458F"), xlim=(-1.05, 1.15),
-    inset_axes=(0.035, 0.035, 0.36, 0.43), marker_sizes=(0.085, 0.12), alpha=1.0,
-    box_edge=(".2", 0.85), inset_spine=(".2", 0.8), shared_axes=True,
-    ticks=((-1.0, 0.0, 1.0), (-1.2, -0.6, 0.0)), tick_pad=2.0, title_pad=3.0, inset_box_points_only=True,
-    subplots_adjust=(0.088, 0.995, 0.105, 0.945, 0.06, 0.17))
-PAPER_OPTIONS["start"] = PAPER_START_Z0
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 8 workflow (PAPER_OPTIONS sets the manuscript start and layout).
+    """Options of the Figure 8 workflow (defaults = the manuscript figure).
+
+    The layout is that of reports/figure_fixes_2026-11-18/fig8/replot_fig8.py,
+    drawn at its printed size 0.95 x 6.151 in = 420.7284 pt with 9 pt text.
 
     Fields
     ------
+    style, design_width_pt  'paper', 420.7284 (the printed width; see plotting.paper)
     h             learning rates, reading order (1.950, 1.953, 1.960, 1.96150) x 1e-6
     q             layer-count labels shown in the titles (3, 6, 12, 24)
-    start         initial state; PAPER_OPTIONS sets PAPER_START_Z0 (W = 0)
+    start         initial state (PAPER_START_Z0, W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
     last_return   P return of the last plotted state (762,144 = 500,000 + 262,144)
     window        P returns covered by the plotted window, ending at last_return (262,144)
     stride        keep every stride-th return of the window (1)
     quick_last_return, quick_window   the same two quantities in quick mode (40,000, 16,384)
-    rc_overrides  rcParams added to the 'serif_9' preset (('axes.labelsize', 9), ('axes.titlesize', 10))
-    colours       panel colours ('#0072B2', '#D55E00', '#009E73', '#7E62A3')
-    xlim, ylim    main-panel limits ((-1.05, 1.12), (-1.29, 0.09))
+    rc_overrides  rcParams added to the 'serif_9' preset (('axes.labelsize', 9), ('axes.titlesize', 9))
+    colours       panel colours ('#00689D', '#B74600', '#007853', '#63458F')
+    xlim, ylim    main-panel limits ((-1.05, 1.15), (-1.29, 0.09))
     inset_box     (x0, y0, width, height) of the magnified box (1.0, -0.72, 0.11, 0.18)
-    inset_axes    inset position in axes fractions (0.05, 0.06, 0.37, 0.31)
-    marker_sizes  (main, inset) scatter sizes (0.03, 0.04)
-    alpha         0.9
-    box_edge      (colour, width) of the magnified-box outline ('.4', 0.6)
-    inset_spine   (colour, width) of the inset frame ('.3', 0.6)
-    figsize, dpi  (6.8, 4.8), 300
-    subplots_adjust (left, right, bottom, top, wspace, hspace) = (.09, .99, .10, .94, .28, .34)
+    inset_axes    inset position in axes fractions (0.035, 0.035, 0.36, 0.43)
+    marker_sizes  (main, inset) scatter sizes (0.085, 0.12)
+    alpha         1.0
+    box_edge      (colour, width) of the magnified-box outline ('.2', 0.85)
+    inset_spine   (colour, width) of the inset frame ('.2', 0.8)
+    figsize, dpi  (5.84345, 3.55), 500
+    subplots_adjust (left, right, bottom, top, wspace, hspace) = (.088, .995, .105, .945, .06, .17)
     shared_axes   share X_1 and X_2 between panels; only the bottom row has X_1 labels and
-                  tick labels and only the left column X_2 ones (False)
-    ticks         (X_1 ticks, X_2 ticks), or None for Matplotlib's ticks (None)
-    tick_pad, title_pad  tick-label and title padding in pt, or None for the defaults (None)
-    inset_box_points_only  the inset draws only the states inside the magnified box (False)
+                  tick labels and only the left column X_2 ones (True)
+    ticks         (X_1 ticks, X_2 ticks), or None for Matplotlib's ticks ((-1, 0, 1), (-1.2, -0.6, 0))
+    tick_pad, title_pad  tick-label and title padding in pt, or None for the defaults (2.0, 3.0)
+    inset_box_points_only  the inset draws only the states inside the magnified box (True)
     fixed_page    with style='paper', save the whole canvas uncropped (plotting.paper_rmsprop.pin_page)
-                  at dpi, instead of the tight bounding box (False)
+                  at dpi, instead of the tight bounding box (True)
     """
+    style: str = "paper"
+    design_width_pt: float = 420.7284
 
     h: tuple = (1.950e-6, 1.953e-6, 1.960e-6, 1.96150e-6)
     q: tuple = (3, 6, 12, 24)
-    start: tuple = START_Z0
+    start: tuple = PAPER_START_Z0
     one_minus_beta: str = "runtime"
     last_return: int = 762_144
     window: int = 262_144
     stride: int = 1
     quick_last_return: int = 40_000
     quick_window: int = 16_384
-    rc_overrides: tuple = (("axes.labelsize", 9), ("axes.titlesize", 10))
-    colours: tuple = ("#0072B2", "#D55E00", "#009E73", "#7E62A3")
-    xlim: tuple = (-1.05, 1.12)
+    rc_overrides: tuple = (("axes.labelsize", 9), ("axes.titlesize", 9))
+    colours: tuple = ("#00689D", "#B74600", "#007853", "#63458F")
+    xlim: tuple = (-1.05, 1.15)
     ylim: tuple = (-1.29, 0.09)
     inset_box: tuple = (1.0, -0.72, 0.11, 0.18)
-    inset_axes: tuple = (0.05, 0.06, 0.37, 0.31)
-    marker_sizes: tuple = (0.03, 0.04)
-    alpha: float = 0.9
-    box_edge: tuple = (".4", 0.6)
-    inset_spine: tuple = (".3", 0.6)
-    figsize: tuple = (6.8, 4.8)
-    dpi: int = 300
-    subplots_adjust: tuple = (0.09, 0.99, 0.10, 0.94, 0.28, 0.34)
-    shared_axes: bool = False
-    ticks: object = None
-    tick_pad: object = None
-    title_pad: object = None
-    inset_box_points_only: bool = False
-    fixed_page: bool = False
+    inset_axes: tuple = (0.035, 0.035, 0.36, 0.43)
+    marker_sizes: tuple = (0.085, 0.12)
+    alpha: float = 1.0
+    box_edge: tuple = (".2", 0.85)
+    inset_spine: tuple = (".2", 0.8)
+    figsize: tuple = (5.84345, 3.55)
+    dpi: int = 500
+    subplots_adjust: tuple = (0.088, 0.995, 0.105, 0.945, 0.06, 0.17)
+    shared_axes: bool = True
+    ticks: object = ((-1.0, 0.0, 1.0), (-1.2, -0.6, 0.0))
+    tick_pad: object = 2.0
+    title_pad: object = 3.0
+    inset_box_points_only: bool = True
+    fixed_page: bool = True
 
     def __post_init__(self):
         super().__post_init__()

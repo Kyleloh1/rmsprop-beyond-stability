@@ -57,9 +57,6 @@ WORKFLOW_ID = "adam_continued_circles"
 TITLE = "Figure SM10: X and M projections of two Adam circle continuations"
 REQUIRES = ()
 PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_xm.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=420.73)
 
 
 @dataclass(frozen=True)
@@ -68,9 +65,13 @@ class Options(BaseOptions):
 
     Fields
     ------
+    style, design_width_pt  'paper' at 420.73 pt, the figure as printed ('as_published' draws the
+             2026-09-30 figure)
     samples  phases per drawn curve (1000)
     dpi      savefig resolution (300)
     """
+    style: str = "paper"
+    design_width_pt: float = 420.73
 
     samples: int = 1000
     dpi: int = 300

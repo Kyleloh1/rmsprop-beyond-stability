@@ -86,9 +86,6 @@ WORKFLOW_ID = "adam_circles"
 TITLE = "Autonomous-Adam circle continuations in beta1 (Figure 15 data)"
 REQUIRES = ("primary_circles",)
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = {}
 
 
 @dataclass(frozen=True)

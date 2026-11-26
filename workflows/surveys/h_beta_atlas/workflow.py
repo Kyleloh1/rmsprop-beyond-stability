@@ -64,11 +64,6 @@ WORKFLOW_ID = "h_beta_atlas"
 TITLE = "Figure 10: (h, beta) atlas of RMSProp"
 REQUIRES = ()
 PAPER_FIGURES = {"rmsprop_h_beta_atlas.pdf": "Parameter-Survey/rmsprop_h_beta_atlas.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0,
-                     portraits=(("A", 0.14e-6, .98), ("B", 1.01e-6, .98), ("C", 1.06e-6, .98),
-                                ("D", 2.70e-6, .93), ("E", 2.39e-6, .90), ("F", 3.00e-6, .50)))
 
 
 @dataclass(frozen=True)
@@ -121,10 +116,11 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 10 workflow.
+    """Options of the Figure 10 workflow (defaults = the manuscript figure).
 
     Fields
     ------
+    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     portraits            (label, h, beta) of panels A-F (the manuscript samples)
     periodic_panels      panels drawn with large markers (A, F)
     portrait_burn, portrait_keep
@@ -133,8 +129,11 @@ class Options(BaseOptions):
     labels               legend labels; a full run replaces the last by "higher-period orbits"
     layout               PlotLayout
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
-    portraits: tuple = PAPER_OPTIONS["portraits"]
+    portraits: tuple = (("A", 0.14e-6, .98), ("B", 1.01e-6, .98), ("C", 1.06e-6, .98),
+                         ("D", 2.70e-6, .93), ("E", 2.39e-6, .90), ("F", 3.00e-6, .50))
     periodic_panels: tuple = ("A", "F")
     portrait_burn: int = 50_000
     portrait_keep: int = 20_000

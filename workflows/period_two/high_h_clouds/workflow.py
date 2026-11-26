@@ -12,8 +12,8 @@ Computation
 -----------
 For each h, one orbit of the epsilon-outside map with A = A_sym,
 beta = 0.98, 1-beta = 1.0-0.98 (run time, the legacy kernel's choice),
-eps = 1e-7 from the canonical start is sampled after every P return for P
-returns 50,001..75,000 (``kernels.trajectories``). The legacy script
+eps = 1e-7 from X = (0.3, 0.4, -0.3), W = 0 is sampled after every P return
+for P returns 50,001..75,000 (``kernels.trajectories``). The legacy script
 completed the odd parity, interleaved both classes into 50,000 consecutive
 G states and plotted every fourth of the last 20,000. Because 4 (and
 20,000) are even, every plotted state is a P-sampled (even-parity) state:
@@ -67,30 +67,22 @@ WORKFLOW_ID = "high_h_clouds"
 TITLE = "Figure SM7: normalized orbit clouds at large h"
 REQUIRES = ()
 PAPER_FIGURES = {"high_h_normalized_clouds.pdf": "high-h/high_h_normalized_clouds.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``): the layout of
+# The Options defaults are the submitted manuscript's version: the layout of
 # reports/figure_fixes_2026-11-18/sm6_sm10/make_sm6.py, drawn at its printed size
 # 0.95 x 6.151 in by 3.27 in with 9 pt text and saved uncropped (fixed_page).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_FIGSIZE = (5.84345, 3.27)
-PAPER_OPTIONS = dict(
-    style="paper", design_width_pt=420.7284, fixed_page=True, figsize=PAPER_FIGSIZE, dpi=600,
-    rc_overrides=(("font.size", 9.0), ("axes.linewidth", 0.6), ("xtick.major.width", 0.6),
-                  ("ytick.major.width", 0.6), ("axes.titlepad", 3.0), ("axes.labelpad", 1.5)),
-    marker_size=0.5, alpha=0.6, title_fontsize=9.0, tick_params=(9.0, 2.5, 2.0), title_style="power_of_ten",
-    shared_axes=True, plot_window=(-2.0, 2.0), ticks=(-1.0, 0.0, 1.0),
-    subplots_adjust=(0.40 / PAPER_FIGSIZE[0], 1 - 0.05 / PAPER_FIGSIZE[0], 1 - 0.19 / PAPER_FIGSIZE[1],
-                     0.36 / PAPER_FIGSIZE[1], 0.20, 0.07))
-PAPER_OPTIONS["start"] = PAPER_START_Z0
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM7 workflow (defaults = plot_asym_supplement_nonadam.high_h).
+    """Options of the Figure SM7 workflow (defaults = the paper's settings; sampling of
+    plot_asym_supplement_nonadam.high_h, layout of make_sm6.py of 2026-11-18).
 
     Fields
     ------
     h              learning rates, reading order (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1)
-    start          initial state (canonical start)
+    start          initial state (X = (0.3, 0.4, -0.3), W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
     last_return    P return of the last sample (75,000: 150,000 G steps in all)
     window         P returns sampled, every return (25,000 = 50,000 G steps)
@@ -103,25 +95,29 @@ class Options(BaseOptions):
     saturation_h   learning rates compared by the saturation check (1e-4, 1e-2, 1)
     saturation_quantile  radius quantile of the saturation check (0.95)
     saturation_band largest accepted relative range of the plotted radius (0.05)
-    figsize, dpi   (6.8, 4.0), 350
-    colour, marker_size, alpha   ('#145a87', 0.14, 0.55)
-    title_fontsize 8
-    tick_params    (labelsize, length, pad) = (6.5, 2, 1)
-    subplots_adjust (left, right, top, bottom, hspace, wspace) = (.08, .985, .94, .10, .43, .28)
-    rc_overrides   rcParams added to the 'serif_dejavu_8' preset (none)
-    title_style    'g' (h=%g, as published before 2026-11-18) or 'power_of_ten'
-                   (h=2.4x10^-6, 10^-5, ..., 1)
+    figsize, dpi   PAPER_FIGSIZE = (5.84345, 3.27) (the printed size), 600
+    colour, marker_size, alpha   ('#145a87', 0.5, 0.6)
+    title_fontsize 9
+    tick_params    (labelsize, length, pad) = (9, 2.5, 2)
+    subplots_adjust (left, right, top, bottom, hspace, wspace): margins of 0.40, 0.05, 0.19 and
+                   0.36 in, hspace 0.20, wspace 0.07
+    rc_overrides   rcParams added to the 'serif_dejavu_8' preset (font size 9, axes and major
+                   tick widths 0.6, title pad 3, label pad 1.5)
+    title_style    'power_of_ten' (h=2.4x10^-6, 10^-5, ..., 1) or 'g' (h=%g, as published
+                   before 2026-11-18)
     shared_axes    share both axes; X_1 labels and tick labels only on the bottom row, X_2 only
-                   on the left column (False)
+                   on the left column (True)
     plot_window    common (lower, upper) limits of X_1 and X_2 in every panel, or None for
-                   Matplotlib's limits (None)
-    ticks          ticks of both axes, or None for Matplotlib's ticks (None)
+                   Matplotlib's limits ((-2, 2))
+    ticks          ticks of both axes, or None for Matplotlib's ticks ((-1, 0, 1))
     fixed_page     with style='paper', save the whole canvas uncropped (plotting.paper_rmsprop.pin_page)
-                   at dpi, instead of the tight bounding box (False)
+                   at dpi, instead of the tight bounding box (True)
     """
+    style: str = "paper"
+    design_width_pt: float = 420.7284
 
     h: tuple = (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1.0)
-    start: tuple = START_Z0
+    start: tuple = PAPER_START_Z0
     one_minus_beta: str = "runtime"
     last_return: int = 75_000
     window: int = 25_000
@@ -136,20 +132,22 @@ class Options(BaseOptions):
     saturation_h: tuple = (1e-4, 1e-2, 1.0)
     saturation_quantile: float = 0.95
     saturation_band: float = 0.05
-    figsize: tuple = (6.8, 4.0)
-    dpi: int = 350
+    figsize: tuple = PAPER_FIGSIZE
+    dpi: int = 600
     colour: str = "#145a87"
-    marker_size: float = 0.14
-    alpha: float = 0.55
-    title_fontsize: float = 8.0
-    tick_params: tuple = (6.5, 2.0, 1.0)
-    subplots_adjust: tuple = (0.08, 0.985, 0.94, 0.10, 0.43, 0.28)
-    rc_overrides: tuple = ()
-    title_style: str = "g"
-    shared_axes: bool = False
-    plot_window: object = None
-    ticks: object = None
-    fixed_page: bool = False
+    marker_size: float = 0.5
+    alpha: float = 0.6
+    title_fontsize: float = 9.0
+    tick_params: tuple = (9.0, 2.5, 2.0)
+    subplots_adjust: tuple = (0.40 / PAPER_FIGSIZE[0], 1 - 0.05 / PAPER_FIGSIZE[0], 1 - 0.19 / PAPER_FIGSIZE[1],
+                     0.36 / PAPER_FIGSIZE[1], 0.20, 0.07)
+    rc_overrides: tuple = (("font.size", 9.0), ("axes.linewidth", 0.6), ("xtick.major.width", 0.6),
+                  ("ytick.major.width", 0.6), ("axes.titlepad", 3.0), ("axes.labelpad", 1.5))
+    title_style: str = "power_of_ten"
+    shared_axes: bool = True
+    plot_window: object = (-2.0, 2.0)
+    ticks: object = (-1.0, 0.0, 1.0)
+    fixed_page: bool = True
 
     def __post_init__(self):
         super().__post_init__()

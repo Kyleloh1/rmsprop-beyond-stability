@@ -85,20 +85,18 @@ WORKFLOW_ID = "epsilon_inside_atlas"
 TITLE = "Figure SM8: epsilon-inside sequential bifurcation diagram"
 REQUIRES = ()
 PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsilon_inside_bifurcation_atlas.pdf"}
-# Options of the manuscript figure (``reproduce.py run``): the restyle of
-# reports/supplement_tone_typography_2026-10-08/replot.py, which drew the legacy-arithmetic
-# sweep at 8.2 x 6.2 in with math-text tick labels.
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0, figure_sweep="legacy_clang", figsize=(8.2, 6.2),
-                     math_text_ticks=True)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM8 workflow.
+    """Options of the Figure SM8 workflow (defaults = the manuscript figure).
+
+    The layout is the restyle of reports/supplement_tone_typography_2026-10-08/replot.py,
+    which drew the legacy-arithmetic sweep at 8.2 x 6.2 in with math-text tick labels.
 
     Fields
     ------
+    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     sweep              InsideSweepOptions (9,999 rates in [0, 0.006], 50,000 + 150 steps,
                        jitter 1e-8, start 1e-8, fp_contract 'off'; 1-beta = sweep.one_minus_beta,
                        (1-b2) = 1.0-0.98 at run time as asym_inside_sweep.cpp); run() sets W_0 = 0
@@ -111,17 +109,19 @@ class Options(BaseOptions):
     quick_stop         quick mode: rows of the sweep prefix (600)
     quick_ftle_burn, quick_ftle_measure, quick_ftle_tail   quick-mode FTLE steps (5,000, 2,000, 128)
     panels             (axis, lower, upper, title) of the three panels
-    figsize, dpi       (6.8, 5.25), 350
+    figsize, dpi       (8.2, 6.2), 350
     grid_spacing       (hspace, wspace) = (0.38, 0.24)
     colour, marker_size, alpha   ('#145a87', 0.07, 0.25)
     ylims              y-limits of the three panels: the limits Matplotlib autoscaled for the
                        published figure from the legacy (FMA-contracted) sweep; None = autoscale
     threshold_style    (colour, linestyle, linewidth) of the h_{*,I} line ('#D55E00', '--', 0.8)
     subplots_adjust    (left, right, top, bottom) = (.085, .985, .96, .09)
-    figure_sweep       sweep drawn in the figure: 'fma_free' or 'legacy_clang' (the
-                       legacy-arithmetic sweep; PAPER_OPTIONS); the checks are the same either way
-    math_text_ticks    typeset linear tick labels as math text (False)
+    figure_sweep       sweep drawn in the figure: 'legacy_clang' (the legacy-arithmetic sweep;
+                       default) or 'fma_free'; the checks are the same either way
+    math_text_ticks    typeset linear tick labels as math text (True)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     sweep: InsideSweepOptions = InsideSweepOptions()
     h_star_inside: float = H_STAR_INSIDE
@@ -135,7 +135,7 @@ class Options(BaseOptions):
     quick_ftle_tail: int = 128
     panels: tuple = (("h", 0.0, 6.0, "(a) Wide view"), ("rho", 1.0, 3.5, "(b) Invariant-circle onset"),
                      ("rho", 3.3, 5.1, "(c) Chaotic dynamics"))
-    figsize: tuple = (6.8, 5.25)
+    figsize: tuple = (8.2, 6.2)
     dpi: int = 350
     grid_spacing: tuple = (0.38, 0.24)
     colour: str = "#145a87"
@@ -145,8 +145,8 @@ class Options(BaseOptions):
                      (-1.7883334587797877, 1.7836750821207121))
     threshold_style: tuple = ("#D55E00", "--", 0.8)
     subplots_adjust: tuple = (0.085, 0.985, 0.96, 0.09)
-    figure_sweep: str = "fma_free"
-    math_text_ticks: bool = False
+    figure_sweep: str = "legacy_clang"
+    math_text_ticks: bool = True
 
     def __post_init__(self):
         super().__post_init__()

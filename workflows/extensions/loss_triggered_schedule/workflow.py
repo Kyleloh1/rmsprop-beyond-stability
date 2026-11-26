@@ -70,9 +70,6 @@ WORKFLOW_ID = "loss_triggered_schedule"
 TITLE = "Figure 14: loss-triggered learning-rate schedule"
 REQUIRES = ()
 PAPER_FIGURES = {"loss_triggered_schedule.pdf": "Adaptive-Learning-Rates/loss_triggered_schedule.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 
 @dataclass(frozen=True)
@@ -97,6 +94,8 @@ class Options(BaseOptions):
     paper_legend_size, paper_tick_pad
                     legend font size when the legend is made and tick label pad (9, 3)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     x0: tuple = (400.0, -300.0, 200.0)
     v0: tuple = (0.0, 0.0, 0.0)

@@ -55,9 +55,6 @@ WORKFLOW_ID = "fixed_learning_rate"
 TITLE = "Figure 13: fixed-learning-rate trajectory and loss (h = 0.1)"
 REQUIRES = ()
 PAPER_FIGURES = {"fixed_learning_rate_trajectory.pdf": "Adaptive-Learning-Rates/fixed_learning_rate_trajectory.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6)
 
 
 @dataclass(frozen=True)
@@ -81,6 +78,8 @@ class Options(BaseOptions):
     figsize            figure size in inches
     dpi                PDF rasterization resolution for the scatter
     """
+    style: str = "paper"
+    design_width_pt: float = 444.6
 
     h: float = 0.1
     steps: int = 50_000

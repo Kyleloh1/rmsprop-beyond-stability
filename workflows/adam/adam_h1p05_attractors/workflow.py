@@ -19,8 +19,8 @@ A thin call of ``plotting.adam.run_gallery`` (see its docstring): the h = 1.05e-
 orbits of ``workflows/adam/adam_gallery`` (autonomous Adam G_{beta1}, A = A_sym,
 beta2 = 0.98, eps = 1e-7), drawn as X1-X2 clouds of the final 50,000 G steps with
 the states at G steps 0, 1, 4, 5, 8, 9, ... (every fourth G step of each
-parity class) in one colour, in the legacy layout or, with ``PAPER_OPTIONS``,
-in the layout of the submitted figure (below).
+parity class) in one colour, by default in the layout of the submitted figure
+(below).
 
 Verification
 ------------
@@ -30,7 +30,7 @@ The plotted orbits themselves are checked bit for bit in ``adam_gallery``.
 
 Submitted figure
 ----------------
-``PAPER_OPTIONS`` draw the submitted asset, which
+The default options draw the submitted asset, which
 a_current_draft_paper/reports/figure_fixes_2026-11-18/sm16/render_sm16.py (private
 project) drew in matplotlib: fp_contract='legacy_clang' (the published orbits);
 an 8.2907 x 5.8724 in figure that is the whole page (``page_frame_in=0.1``),
@@ -46,20 +46,20 @@ marked orbits are what the markers show (``plotting.adam.marker_checks``).
 
 Arithmetic
 ----------
-fp_contract='off' (default) plots the FMA-free reference arithmetic;
-fp_contract='legacy_clang' plots the orbits recomputed with the fused
-multiply-adds of the legacy clang build, which regenerates the published
-panels exactly and exists only for that purpose.
+fp_contract='legacy_clang' (default) plots the orbits recomputed with the
+fused multiply-adds of the legacy clang build, which regenerates the published
+panels exactly and exists only for that purpose; fp_contract='off' plots the
+FMA-free reference arithmetic.
 
 Inputs
 ------
-outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', as in
-``PAPER_OPTIONS``) or adam_gallery.npz (fp_contract='off').
+outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', default)
+or adam_gallery.npz (fp_contract='off').
 
 Outputs
 -------
 figures/adam_fixed_h1p05_beta1_attractors.pdf
-figures/adam_fixed_h1p05_beta1_attractors_legacy_clang.pdf   companion (fp_contract='legacy_clang')
+figures/adam_fixed_h1p05_beta1_attractors_legacy_clang.pdf   companion (only with fp_contract='off', companion_figure=True)
 
 Legacy source
 -------------
@@ -81,15 +81,6 @@ TITLE = "Figure SM15: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73"
 REQUIRES = ("adam_gallery",)
 PAPER_FIGURES = {"adam_fixed_h1p05_beta1_attractors.pdf": "Adam/adam_fixed_h1p05_beta1_attractors.pdf",
                  "adam_fixed_h1p05_beta1_attractors_legacy_clang.pdf": "Adam/adam_fixed_h1p05_beta1_attractors.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=420.73, fp_contract="legacy_clang", companion_figure=False,
-                     width=8.2907, row_height=1.95748,
-                     margins=(.100074, .972661, .098560, .948914, .401888, .694870), math_text=True,
-                     title_format=".2f", origin_panels=(0.73,), period_two_panels=(0.72,),
-                     scaled_panels=((0.72, 1e-4),),
-                     panel_ticks=((0.1, (), (-0.4, 0.0, 0.4)), (0.72, (-1.0, 0.0, 1.0), (-5.0, 0.0, 5.0))),
-                     page_frame_in=0.1)
 CAPTION = "manuscript supplement.tex, caption of Figure SM15 (fig:supp-adam_fixed_h1p05_beta1_attractors)"
 
 
@@ -101,12 +92,31 @@ class Options(GalleryFigureOptions):
     ------
     h       learning rate of the panels (1.05e-6)
     beta1s  momenta in reading order (0.0, 0.02, 0.1, 0.3, 0.5, 0.65, 0.7, 0.72, 0.73)
-    companion_figure  also draw the legacy_clang companion figure (True here)
+    companion_figure  also draw the legacy_clang companion figure (False)
+
+    The other fields set here are the submitted figure's layout (module docstring): style='paper',
+    design_width_pt=420.73, fp_contract='legacy_clang', width=8.2907, row_height=1.95748, the fitted
+    margins, title_format='.2f', math_text=True, origin_panels=(0.73,), period_two_panels=(0.72,),
+    scaled_panels=((0.72, 1e-4),), the panel_ticks of the beta1 = 0.10 and 0.72 panels and
+    page_frame_in=0.1.
     """
+    style: str = "paper"
+    design_width_pt: float = 420.73
+    width: float = 8.2907
+    row_height: float = 1.95748
+    fp_contract: str = "legacy_clang"
+    margins: tuple = (.100074, .972661, .098560, .948914, .401888, .694870)
+    title_format: str = ".2f"
+    math_text: bool = True
+    origin_panels: tuple = (0.73,)
+    period_two_panels: tuple = (0.72,)
+    scaled_panels: tuple = ((0.72, 1e-4),)
+    panel_ticks: tuple = ((0.1, (), (-0.4, 0.0, 0.4)), (0.72, (-1.0, 0.0, 1.0), (-5.0, 0.0, 5.0)))
+    page_frame_in: float = 0.1
 
     h: float = 1.05e-06
     beta1s: tuple = (0.0, 0.02, 0.1, 0.3, 0.5, 0.65, 0.7, 0.72, 0.73)
-    companion_figure: bool = True
+    companion_figure: bool = False
 
 
 def run(options=None):

@@ -76,9 +76,6 @@ WORKFLOW_ID = "primary_circle_birth"
 TITLE = "Figure 4: primary circle birth from the period-two orbit"
 REQUIRES = ("primary_circles",)
 PAPER_FIGURES = {"primary_circle_birth.pdf": "Bif-Analysis-Images/primary_circle_birth.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 SECTION = "main.tex Section 7.1"
 CAPTION = "caption fig:primary-crossing-composite"
@@ -86,9 +83,10 @@ CAPTION = "caption fig:primary-crossing-composite"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 4 workflow.
+    """Options of the Figure 4 workflow (defaults = the paper's settings: style='paper' at the
+    design width 468 pt; the fields below keep the legacy values).
 
-    Fields (defaults = legacy values)
+    Fields
     ------
     one_minus_beta   1-beta convention of the map spec: 'runtime' (1.0-0.98, legacy
                      model.py and kernel.cpp; default) or 'literal' (0.02)
@@ -103,6 +101,8 @@ class Options(BaseOptions):
     line_widths      (circle curves 1.0, cross strokes 1.0, grid 0.4);  grid_alpha 0.2
     font             ('DejaVu Serif', 8) via the serif_dejavu_8 preset, axes labels 8 pt
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     one_minus_beta: str = "runtime"
     panel_h: tuple = (5.4946134739e-7, 5.579260172307548e-7, 6.043069398690025e-7)

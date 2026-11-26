@@ -111,14 +111,11 @@ WORKFLOW_ID = "tori_h1p0514"
 TITLE = "Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov)"
 REQUIRES = ()
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 # Manuscript normal-rate protocol (Tables SM4, SM5): 100,000 P returns discarded, 10^6 and 10^7 measured.
 PAPER_HORIZONS = (PAPER_MEASURE // 10, PAPER_MEASURE)
 PAPER_NORMAL_BASE = TorusNormalOptions(pull=PAPER_DISCARD_FLOOR, horizons=PAPER_HORIZONS)
 PAPER_NORMAL_FINE = TorusNormalOptions(n1=4096, n2=512, phase=(0.73, 1.17), seed=7, pull=PAPER_DISCARD_FLOOR,
                                        horizons=PAPER_HORIZONS)
-PAPER_OPTIONS = dict(normal_base=PAPER_NORMAL_BASE, normal_fine=PAPER_NORMAL_FINE, normal_chunk=CHUNK)
 
 NAMES = ("attracting", "saddle")
 GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.npz",
@@ -127,10 +124,10 @@ GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.np
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared torus workflow.
+    """Options of the shared torus workflow (defaults = the paper's settings: the legacy
+    values, with the manuscript's normal-rate trials and normal_chunk = 2^17).
 
-    Fields (defaults = legacy values; PAPER_OPTIONS sets normal_base = PAPER_NORMAL_BASE,
-    normal_fine = PAPER_NORMAL_FINE and normal_chunk = 2^17)
+    Fields
     ------
     h                   learning rate of the solve (H_COMMON, exactly 0x1.1a3ba86837a39p-20)
     one_minus_beta      binary64 value of 1 - beta: 'runtime' (1.0 - 0.98, the kernel.cpp /
@@ -140,12 +137,14 @@ class Options(BaseOptions):
                         docstring; the legacy rule is min_steps 0, gmres_atol 1e-13), other
                         GMRES/damping settings legacy
     quality             TorusQualityOptions (legacy grid rules and offsets)
-    normal_base         TorusNormalOptions() (2048 x 256, phase 0, seed 2)
-    normal_fine         cross-check (4096 x 512, phase (0.73, 1.17), seed 7)
-    normal_chunk        0 (default): the normal cocycle of each trial is formed at once
-                        (``tori.normal.torus_normal_rates``); n > 0: it is formed and reduced in
-                        chunks of n returns (``diagnostics.streamed_normal_rates``, the manuscript
-                        computation with n = 2^17)
+    normal_base         PAPER_NORMAL_BASE (2048 x 256, phase 0, seed 2, pull 100,000, horizons
+                        (10^6, 10^7); the legacy trials used pull 8192 and horizons
+                        (131072, 262144))
+    normal_fine         cross-check PAPER_NORMAL_FINE (4096 x 512, phase (0.73, 1.17), seed 7,
+                        same pull and horizons)
+    normal_chunk        n > 0: the normal cocycle of each trial is formed and reduced in chunks
+                        of n returns (``diagnostics.streamed_normal_rates``; 2^17, the manuscript
+                        computation); 0: it is formed at once (``tori.normal.torus_normal_rates``)
     rate_sign_threshold tau of the normal-rate sign counts, passed to both trials (0.0:
                         strict signs, as asserted by legacy check_h10514_secondary_ns.py)
     section             TorusSectionOptions (257 phi, 513 bracket nodes, increasing, X2 > -0.5)
@@ -166,17 +165,16 @@ class Options(BaseOptions):
     quick_accept_residual, quick_accept_offgrid, quick_accept_tail, quick_fine_rate_rtol
                         relaxed quick-mode bounds (1e-10, 1e-4, 1e-6, 0.2)
 
-    In quick mode, fields still at their defaults or at their PAPER_OPTIONS values are
-    replaced by QUICK_OVERRIDES.
+    In quick mode, fields still at their defaults are replaced by QUICK_OVERRIDES.
     """
 
     h: float = H_COMMON
     one_minus_beta: str = "runtime"
     correction: TorusCorrectionOptions = TorusCorrectionOptions(tolerance=1e-12, min_steps=1, gmres_atol=0.0)
     quality: TorusQualityOptions = TorusQualityOptions()
-    normal_base: TorusNormalOptions = TorusNormalOptions()
-    normal_fine: TorusNormalOptions = TorusNormalOptions(n1=4096, n2=512, phase=(0.73, 1.17), seed=7)
-    normal_chunk: int = 0
+    normal_base: TorusNormalOptions = PAPER_NORMAL_BASE
+    normal_fine: TorusNormalOptions = PAPER_NORMAL_FINE
+    normal_chunk: int = CHUNK
     rate_sign_threshold: float = 0.0
     section: TorusSectionOptions = TorusSectionOptions()
     cut_surface_grid: tuple = (384, 128)
@@ -217,7 +215,7 @@ QUICK_OVERRIDES = MappingProxyType(dict(
 
 
 def quick_options(options):
-    """Replace the fields still at their defaults or PAPER_OPTIONS values by QUICK_OVERRIDES (quick mode).
+    """Replace the fields still at their defaults by QUICK_OVERRIDES (quick mode).
 
     Inputs
     ------
@@ -229,7 +227,7 @@ def quick_options(options):
     """
     defaults = Options.__dataclass_fields__
     return replace(options, **{k: v for k, v in QUICK_OVERRIDES.items()
-                               if getattr(options, k) in (defaults[k].default, PAPER_OPTIONS.get(k))})
+                               if getattr(options, k) == defaults[k].default})
 
 
 def run(options=None):

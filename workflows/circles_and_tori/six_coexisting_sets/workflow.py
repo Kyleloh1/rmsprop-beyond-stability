@@ -24,17 +24,18 @@ documented Options field; the font preset is ``serif_9`` at 8 pt with 9 pt
 axis labels (as published).
 
 Published figure versus caption. The published figure draws only the stored
-P-invariant component K of each torus (``torus_components='one'``, default),
-although the caption says both components exchanged by G are shown for every
-family. ``torus_components='both'`` adds the other component G(K) (evaluated
-node by node with ``model.maps.rmsprop_step``), as the caption describes.
+P-invariant component K of each torus (``torus_components='one'``), although
+the caption says both components exchanged by G are shown for every family.
+``torus_components='both'`` (the default) adds the other component G(K)
+(evaluated node by node with ``model.maps.rmsprop_step``), as the caption
+describes.
 
-Submitted version (``style='paper'``)
--------------------------------------
+Submitted version (``style='paper'``, the default)
+--------------------------------------------------
 The submitted asset was drawn by
 ``a_current_draft_paper/reports/figure_fixes_2026-11-18/sm3_sm4/replot_sm3_sm4_v2.py``
-(private project). With ``style='paper'`` (and ``torus_components='both'``,
-set in PAPER_OPTIONS) this workflow draws the same figure: the geometry of
+(private project). With ``style='paper'`` and ``torus_components='both'``
+(both defaults) this workflow draws the same figure: the geometry of
 ``plotting.paper_projections.SixProjectionPaperLayout`` shared with SM3, the
 circles in the SM3 order (C2 at alpha 0.65, then C1, C0, C_NS), both torus
 components drawn between C1 and C0 (attracting #56B4E9, saddle #D55E00 above
@@ -85,10 +86,6 @@ WORKFLOW_ID = "six_coexisting_sets"
 TITLE = "Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections"
 REQUIRES = ("tori_h1p0514", "circles_h1p0514")
 PAPER_FIGURES = {"six_sets_projections.pdf": "Multistability/six_sets_projections.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-# The text prints at 9 pt at 0.95 of the SIAM supplement text width (420.73 pt).
-PAPER_OPTIONS = dict(style="paper", design_width_pt=420.73, torus_components="both")
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
 TORI = ("attracting", "saddle")
@@ -96,13 +93,15 @@ TORI = ("attracting", "saddle")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM5 workflow (defaults = legacy plot_h10514_six_sets.py).
+    """Options of the Figure SM5 workflow (defaults = the paper's settings: style='paper' at the
+    design width 420.73 pt and torus_components='both'; the other drawing fields keep the
+    values of legacy plot_h10514_six_sets.py).
 
     Fields
     ------
     one_minus_beta    1 - beta of G for the G(K) component: 'runtime' (1.0 - 0.98) or 'literal'
-    torus_components  'one' (published: the stored P-invariant component only) or
-                      'both' (add G(K), as the caption states)
+    torus_components  'both' (add G(K), as the caption states) or 'one' (as published
+                      before the submission: the stored P-invariant component only)
     projections       coordinate pairs of the six panels (plotting.projections.SIX_PROJECTIONS)
     circle_colors     C_NS, C0, C1, C2 ('#0072B2', '#E69F00', '#009E73', '#CC79A7')
     torus_colors      attracting, saddle ('#D55E00', '#7E62A3')
@@ -134,9 +133,11 @@ class Options(BaseOptions):
     swatch_atol       tolerance of the swatch colours against the submitted values (2/255)
     limits_atol       tolerance of the autoscaled limits against the submitted asset (1e-12)
     """
+    style: str = "paper"
+    design_width_pt: float = 420.73
 
     one_minus_beta: str = "runtime"
-    torus_components: str = "one"
+    torus_components: str = "both"
     projections: tuple = SIX_PROJECTIONS
     circle_colors: tuple = ("#0072B2", "#E69F00", "#009E73", "#CC79A7")
     torus_colors: tuple = ("#D55E00", "#7E62A3")

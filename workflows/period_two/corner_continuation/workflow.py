@@ -88,11 +88,6 @@ WORKFLOW_ID = "corner_continuation"
 TITLE = "Figure 2: period-two branches continued from the asymptotic corners"
 REQUIRES = ()
 PAPER_FIGURES = {"corner_seeded_continuation.pdf": "Per-2-Images/corner_seeded_continuation.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6, fold_marker="refined", marker_contrast=True,
-                     title="Continuation from large learning rates", unicode_minus=True,
-                     legend_layout="figure_legend", axes_style=(0.7, 3.0, 0.5, "#262626"))
 
 TEXT = "main.tex Section 6.4.2 (sec:period_two_corner_experiment)"
 CAPTION = "caption fig:period_two_case_A_corner_paths"
@@ -119,10 +114,10 @@ class Options(BaseOptions):
                         A_sym requalification is recomputed and compared with the legacy
                         receipt; otherwise the receipt numbers are reported as info
 
-    Figure (defaults = the published PDF, measured in PDF points)
+    Figure (defaults = the submitted figure; positions in PDF points, measured on the published PDF)
     ------
-    fold_marker     'as_published' (fold symbol at the continuation node nearest the
-                    refined fold, as in the paper) or 'refined' (at the refined fold)
+    fold_marker     'refined' (fold symbol at the refined fold) or 'as_published' (at the
+                    continuation node nearest the refined fold, as in the published PDF)
     page_pt         (508, 367) page size
     panel_left_pt   left edges of the three columns (35.25, 197.75, 360.0)
     panel_bottom_pt bottom edges of the X and W rows (192.5, 37.5)
@@ -134,7 +129,8 @@ class Options(BaseOptions):
     line_width      1.25;  marker_size 5.0;  marker_edge_width 0.9
     dash_pt, dot_pt on/off lengths (pt) of unstable (9.9, 6.0) and undefined (1.25, 3.0)
                     runs, measured from the MATLAB vector output
-    title           'Continuation from asymptotic corners' (figure_labels.py)
+    title           'Continuation from large learning rates' (the SIADS title;
+                    figure_labels.py had 'Continuation from asymptotic corners')
     inset_frame_pt  (251, 236, 61.2, 45.36) inset frame (x, y, w, h)
     inset_margin    0.04 axes margin inside the frame (subplots_adjust .04/.96)
     inset_rho_max   2.5 (nodes of s1 with rho < 2.5 are drawn in the inset)
@@ -154,30 +150,33 @@ class Options(BaseOptions):
     tick_length_pt  (major 2.2, minor 1.2);  grid_alpha (major 0.16, minor 0.10)
     inset_style     (line width 1.0, dot size 3.6, frame width 0.65, arrow width 0.75)
     axes_style      (axes and tick line width 0.7 = MATLAB formatAxes LineWidth, tick label
-                    pad 2.0, grid line width 0.5, grid colour '#262626' = MATLAB GridColor)
+                    pad 3.0 (2.0 in the published PDF), grid line width 0.5, grid colour
+                    '#262626' = MATLAB GridColor)
     x_ticks         y ticks of the X panels (-0.5, 0, 0.5) and their minor-grid spacing 0.1
 
-    Submitted-manuscript layout (all off by default; on in PAPER_OPTIONS, which also sets the
-    tick label pad axes_style[1] to 3.0 pt; figure_repairs and figure_followup of 2026-09-30)
+    Submitted-manuscript layout (all on by default, together with the 3.0 pt tick label pad
+    axes_style[1]; figure_repairs and figure_followup of 2026-09-30)
     marker_contrast   draw the fold, threshold and inset dots filled at contrast_filled and the
-                      unresolved crosses at contrast_cross (False); full-corner diamonds and
+                      unresolved crosses at contrast_cross (True); full-corner diamonds and
                       support-boundary triangles keep marker_size
     contrast_filled   (size, edge width) of the filled 'o' and 's' markers (5.5, 1.0), zorder 5
     contrast_cross    (size, edge width, colour) of the 'x' markers (3.5, 0.7, 'black'), zorder 6
-    unicode_minus     y tick labels use the minus sign U+2212 instead of a hyphen (False)
-    legend_layout     'as_published' (line samples and labels at legend_line_pt and
-                      legend_label_pt) or 'figure_legend' (one Matplotlib figure legend in four
-                      columns, centred, using figure_legend_style)
+    unicode_minus     y tick labels use the minus sign U+2212 instead of a hyphen (True)
+    legend_layout     'figure_legend' (one Matplotlib figure legend in four columns, centred,
+                      using figure_legend_style) or 'as_published' (line samples and labels at
+                      legend_line_pt and legend_label_pt)
     figure_legend_style (line width 1.7, handle length 2.0, handle-text pad 0.8, column spacing
                       1.6, centre 25 pt below the top of the page); lengths in font-size units
     """
+    style: str = "paper"
+    design_width_pt: float = 444.6
 
     one_minus_beta: str = "runtime"
     continuation: CornerContinuationOptions = CornerContinuationOptions(palc=PalcOptions(curvature_ds_floor=1.0e-3))
     legacy_stall_check: bool = True
     legacy_branch_table_relpath: str = ("paper_empirical_bifurcation/derived_data/period_two_synthesis/"
                                         "all_branch_points.csv")
-    fold_marker: str = "as_published"
+    fold_marker: str = "refined"
     page_pt: tuple = (508.0, 367.0)
     panel_left_pt: tuple = (35.25, 197.75, 360.0)
     panel_bottom_pt: tuple = (192.5, 37.5)
@@ -192,7 +191,7 @@ class Options(BaseOptions):
     dot_pt: tuple = (1.25, 3.0)
     marker_size: float = 5.0
     marker_edge_width: float = 0.9
-    title: str = "Continuation from asymptotic corners"
+    title: str = "Continuation from large learning rates"
     inset_frame_pt: tuple = (251.0, 236.0, 61.2, 45.36)
     inset_margin: float = 0.04
     inset_rho_max: float = 2.5
@@ -214,13 +213,13 @@ class Options(BaseOptions):
     tick_length_pt: tuple = (2.2, 1.2)
     grid_alpha: tuple = (0.16, 0.10)
     inset_style: tuple = (1.0, 3.6, 0.65, 0.75)
-    axes_style: tuple = (0.7, 2.0, 0.5, "#262626")
+    axes_style: tuple = (0.7, 3.0, 0.5, "#262626")
     x_ticks: tuple = ((-0.5, 0.0, 0.5), 0.1)
-    marker_contrast: bool = False
+    marker_contrast: bool = True
     contrast_filled: tuple = (5.5, 1.0)
     contrast_cross: tuple = (3.5, 0.7, "black")
-    unicode_minus: bool = False
-    legend_layout: str = "as_published"
+    unicode_minus: bool = True
+    legend_layout: str = "figure_legend"
     figure_legend_style: tuple = (1.7, 2.0, 0.8, 1.6, 25.0)
 
     def __post_init__(self):

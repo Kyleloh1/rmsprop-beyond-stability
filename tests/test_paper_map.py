@@ -4,7 +4,7 @@
   and every file there is in the map.
 * Every workflow named in the map exists.
 * A figure's output name is one of its workflow's PAPER_FIGURES, and every
-  workflow's PAPER_OPTIONS are valid options.
+  workflow's default options draw it in the paper's style.
 """
 
 import importlib.util
@@ -50,8 +50,8 @@ def test_figure_outputs_are_declared():
         assert module.PAPER_FIGURES[figure.output] == figure.asset, (figure.number, figure.asset)
 
 
-def test_paper_options_are_valid():
+def test_default_options_are_the_paper_style():
     for workflow_id, module in MODULES.items():
-        options = module.Options(**getattr(module, "PAPER_OPTIONS", {}))
+        options = module.Options()
         if any(f.workflow == workflow_id for f in MAP.figures):
             assert options.style == "paper" and options.design_width_pt > 0, workflow_id

@@ -10,8 +10,8 @@ Usage
     python reproduce.py figures-compare [--quick]  paper and regenerated figures side by side
 
 Workflows live in workflows/<group>/<id>/, each with a workflow.py (see
-src/rmsprop_dynamics/workflow.py for the contract). ``run`` uses the settings of
-the paper (each workflow's PAPER_OPTIONS). Outputs go to
+src/rmsprop_dynamics/workflow.py for the contract). ``run`` uses each workflow's
+default options, which are the settings of the paper. Outputs go to
 outputs/<id>/paper[-quick]/, and the figures are also copied to
 outputs/paper[-quick]/figures/<path of the figure in the paper's source>.
 """
@@ -87,9 +87,8 @@ def order(targets, modules, with_deps=True):
 
 
 def options_for(module, quick, version):
-    """Options of ``module`` for one run: PAPER_OPTIONS for the version 'paper', defaults otherwise."""
-    extra = dict(getattr(module, "PAPER_OPTIONS", {})) if version == PAPER_VERSION else {}
-    return module.Options(quick=quick, version=version, **extra)
+    """Options of ``module`` for one run: its defaults, which are the paper's settings."""
+    return module.Options(quick=quick, version=version)
 
 
 def run_ids(ids, modules, quick, with_deps=True, force_deps=False, version=PAPER_VERSION):
@@ -99,8 +98,8 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False, version=PAPER
     failed check and was produced by the current package sources and
     workflow file; otherwise it is rerun. A workflow whose upstream failed in
     this invocation is not run. ``version`` is the output version; with
-    'paper' every workflow, upstream ones included, runs with its
-    PAPER_OPTIONS.
+    'paper' every workflow, upstream ones included, runs with its default
+    options, which are the paper's settings.
     """
     paths = setup_project_paths()
     plan = order(ids, modules, with_deps)

@@ -8,8 +8,8 @@ design width. This module implements that rule once. It is used by
 The design width is the printed width the figure was laid out for. For the
 figures restyled for the arXiv layout it is a fraction of 468 pt; for the
 figures redrawn for the SIAM layout it is a fraction of the SIAM text width
-6.151 in = 442.87 pt. The value of each figure is stored in its workflow's
-``PAPER_OPTIONS``. The figure is drawn at its own size, the text size is
+6.151 in = 442.87 pt. The value of each figure is the default of
+``design_width_pt`` in its workflow's ``Options``. The figure is drawn at its own size, the text size is
 iterated until ``size * design_width / pdf_width = 9``, and the PDF is saved
 with a tight bounding box, so the PDF width depends on the text size.
 

@@ -50,8 +50,6 @@ WORKFLOW_ID = "adam_atlas"
 TITLE = "Autonomous-Adam (h, beta1) atlas (Figure 17 data)"
 REQUIRES = ()
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-PAPER_OPTIONS = {}
 Options = BaseOptions
 
 

@@ -70,14 +70,13 @@ WORKFLOW_ID = "saddle_torus_c0"
 TITLE = "Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections"
 REQUIRES = ("tori_h1p0514", "circles_h1p0514")
 PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM6 workflow (defaults = legacy plot_h10514_saddle_torus_c0.py).
+    """Options of the Figure SM6 workflow (defaults = the paper's settings: style='paper' at the
+    design width 468 pt; the drawing fields keep the values of legacy
+    plot_h10514_saddle_torus_c0.py).
 
     Fields
     ------
@@ -113,6 +112,8 @@ class Options(BaseOptions):
     plane_error_bound      bound on |X1 - cut| of the circle section points (1e-12)
     legacy_point_atol      tolerance of the nearest C0 section point vs legacy (1e-8)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     one_minus_beta: str = "runtime"
     circle_section: CircleSectionOptions = CircleSectionOptions()

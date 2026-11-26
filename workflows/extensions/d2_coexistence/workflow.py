@@ -81,14 +81,10 @@ WORKFLOW_ID = "d2_coexistence"
 TITLE = "Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit"
 REQUIRES = ()
 PAPER_FIGURES = {"d2_bifurcation_coexistence.pdf": "Parameter-Survey/d2_bifurcation_coexistence.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 # Manuscript protocol (Section SM3.4): 505,000 discarded and 10^7 measured G steps per rho value.
 _SWEEP = RhoSweepOptions()
 PAPER_SWEEP = RhoSweepOptions(steps=paper_discard(_SWEEP.steps - _SWEEP.measure) + PAPER_MEASURE,
                               measure=PAPER_MEASURE)
-PAPER_OPTIONS["sweep"] = PAPER_SWEEP
 
 
 @dataclass(frozen=True)
@@ -138,14 +134,14 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 11 workflow (defaults = legacy values).
+    """Options of the Figure 11 workflow (defaults = the paper's settings).
 
     Fields
     ------
     theta              rotation angle of A_2 (0.84975)
     beta               memory decay (0.5)
-    sweep              RhoSweepOptions (2,259 rho values, 525,000 steps, FTLE over 20,000, 160 cloud values;
-                       PAPER_SWEEP in PAPER_OPTIONS: 10,505,000 steps, FTLE over 10^7)
+    sweep              PAPER_SWEEP (2,259 rho values, 10,505,000 steps, FTLE over 10^7, 160 cloud values;
+                       the legacy sweep RhoSweepOptions() runs 525,000 steps, FTLE over 20,000)
     portrait_h         learning rate of the purple trajectory (3.75e-6, rho = 15)
     portrait_c         eps/h used for the purple trajectory (C_D2_PORTRAIT = 1e-7/3.75e-6)
     portrait_burn      discarded steps (500,000)
@@ -167,10 +163,12 @@ class Options(BaseOptions):
     quick_period2_steps  quick mode: total steps of the orange run (30,000)
     layout             PlotLayout (published geometry)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     theta: float = A2_THETA
     beta: float = 0.5
-    sweep: RhoSweepOptions = RhoSweepOptions()
+    sweep: RhoSweepOptions = PAPER_SWEEP
     portrait_h: float = 3.75e-6
     portrait_c: float = C_D2_PORTRAIT
     portrait_burn: int = 500_000

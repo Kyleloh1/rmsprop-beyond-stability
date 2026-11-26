@@ -63,9 +63,6 @@ WORKFLOW_ID = "hessian_orientation_atlas"
 TITLE = "Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6"
 REQUIRES = ()
 PAPER_FIGURES = {"hessian_orientation_atlas.pdf": "Parameter-Survey/hessian_orientation_atlas.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=458.64)
 
 
 @dataclass(frozen=True)
@@ -109,14 +106,17 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 9 workflow.
+    """Options of the Figure 9 workflow (defaults = the manuscript figure).
 
     Fields
     ------
+    style, design_width_pt  'paper', 458.64 (the printed width; see plotting.paper)
     grid               EulerGrid of the drawn panels (six-degree ZYX grid, 111,600 triples)
     slices_y           theta_y values drawn (-90, -60, ..., 90)
     layout             PlotLayout
     """
+    style: str = "paper"
+    design_width_pt: float = 458.64
 
     grid: EulerGrid = EulerGrid()
     slices_y: tuple = (-90, -60, -30, 0, 30, 60, 90)

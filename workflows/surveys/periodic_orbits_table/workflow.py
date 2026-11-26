@@ -65,8 +65,6 @@ WORKFLOW_ID = "periodic_orbits_table"
 TITLE = "Table SM6: higher-period orbits refined by multiple shooting"
 REQUIRES = ()
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-PAPER_OPTIONS = {}
 
 # Survey cells in the order of the private records. Period None marks the cell of the former
 # period-214 row, which is followed for 10^7 steps and checked to have no return lag.

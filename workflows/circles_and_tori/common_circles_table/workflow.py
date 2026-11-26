@@ -20,9 +20,8 @@ weighted-Birkhoff normal rates). The table entry is
                         explicit sign)
 
 There is a single definition of the tabulated trial: the upstream options
-``table_horizon`` / ``table_phase`` of circles_h1p0514 (set by its
-PAPER_OPTIONS and checked bit for bit against the saved 10^7-iteration runs
-there). This workflow checks the trial against reference_values.json
+``table_horizon`` / ``table_phase`` of circles_h1p0514 (its defaults, checked
+bit for bit against the saved 10^7-iteration runs there). This workflow checks the trial against reference_values.json
 ``paper_trial``.
 
 Inputs
@@ -52,9 +51,6 @@ WORKFLOW_ID = "common_circles_table"
 TITLE = "Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6"
 REQUIRES = ("circles_h1p0514",)
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = {}
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
 LATEX_NAMES = MappingProxyType({"C_NS": r"$C_{\mathrm{NS}}$", "C0": r"$C_0$", "C1": r"$C_1$", "C2": r"$C_2$"})

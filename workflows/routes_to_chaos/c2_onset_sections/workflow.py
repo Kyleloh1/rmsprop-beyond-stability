@@ -50,10 +50,11 @@ EXTRACTED_ROWS = (0, 64, 90, 200)
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM3 workflow (defaults = round51_draw_c2.py).
+    """Options of the Figure SM3 workflow (defaults = the manuscript figure, drawn as round51_draw_c2.py).
 
     Fields
     ------
+    style, design_width_pt  'paper', 0.85 x 6.151 in = 376.44 pt (the printed width; see plotting.paper)
     picks       rows of chain S4 drawn, reading order (0, 64, 90, 200), i.e.
                 h = 1.05306, 1.053092 (below) and 1.053105, 1.05316 (above) x 1e-6;
                 only the extracted rows EXTRACTED_ROWS are available
@@ -64,6 +65,8 @@ class Options(BaseOptions):
     figsize     (5.4, 3.9) inches, 2 x 2 panels with shared axes
     marker_size 2.2 (Matplotlib '.' marker, black, no edge)
     """
+    style: str = "paper"
+    design_width_pt: float = 0.85 * SIAM_TEXT_WIDTH_PT
 
     picks: tuple = (0, 64, 90, 200)
     w1_window: tuple = (0.28095, 0.28170)
@@ -83,9 +86,6 @@ class Options(BaseOptions):
             require(lo < hi, "rmsprop_dynamics:workflow:BadWindow", f"{name}={getattr(self, name)!r}")
         require(self.marker_size > 0 and len(self.figsize) == 2 and min(self.figsize) > 0,
                 "rmsprop_dynamics:workflow:BadFigure", f"figsize={self.figsize!r}, marker_size={self.marker_size!r}")
-
-
-PAPER_OPTIONS = dict(style="paper", design_width_pt=0.85 * SIAM_TEXT_WIDTH_PT)
 
 
 def title_h(h):

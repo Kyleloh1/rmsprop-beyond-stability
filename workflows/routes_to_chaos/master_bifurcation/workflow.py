@@ -77,9 +77,6 @@ WORKFLOW_ID = "master_bifurcation"
 TITLE = "Figure 3: sequential bifurcation diagram and FTLE strip"
 REQUIRES = ("lyapunov_protocols",)
 PAPER_FIGURES = {"rmsprop_bifurcation_ftle.pdf": "Bif-Analysis-Images/rmsprop_bifurcation_ftle.pdf"}
-# Options of the manuscript figure (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 FTLE_EVENTS = (2e-7 / 1.18, 5.5222245969e-7, 9.57756775e-7, 9.9246010318e-7, 1.0464e-6, 1.0491e-6, 1.05147235e-6,
                1.05169625e-6, 1.05287827e-6, 1.05356624e-6, 1.13502593e-6, 1.8169423874228e-6,
@@ -88,10 +85,11 @@ FTLE_EVENTS = (2e-7 / 1.18, 5.5222245969e-7, 9.57756775e-7, 9.9246010318e-7, 1.0
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 3 workflow.
+    """Options of the Figure 3 workflow (defaults = the manuscript figure).
 
     Fields
     ------
+    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     sweep               MasterSweepOptions (50,000 + 150 steps, X_0 = 1e-8, W floor 1e-8;
                         1-beta = sweep.one_minus_beta, the literal 0.02 of asym_master_sweep.cpp);
                         run() starts the first row from W_0 = 0 without the floor
@@ -117,6 +115,8 @@ class Options(BaseOptions):
     subplots_adjust     (left, right, top, bottom) = (.085, .985, .96, .09)
     dpi                 350
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     sweep: MasterSweepOptions = MasterSweepOptions()
     jitter_seed: int = 20260928

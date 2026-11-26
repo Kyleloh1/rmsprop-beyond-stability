@@ -14,7 +14,7 @@ steps. A full run checks that below h_* the long curve agrees with the linear co
 Evidence: REPRODUCIBLE_FLOATING_POINT; the class reading at +-2e-4 is a numerical diagnostic.
 """
 
-from dataclasses import replace
+from dataclasses import dataclass, replace
 
 import numpy as np
 
@@ -30,8 +30,16 @@ WORKFLOW_ID = 'lyapunov_protocols'
 TITLE = 'Figure SM1, Lyapunov exponent protocols'
 REQUIRES = ()
 PAPER_FIGURES = {'fig3b_protocols.pdf': 'Bif-Analysis-Images/fig3b_protocols.pdf'}
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
-Options = BaseOptions
+
+
+@dataclass(frozen=True)
+class Options(BaseOptions):
+    """Options of this workflow: those of BaseOptions, with style='paper' and design_width_pt = 468.0."""
+
+    style: str = "paper"
+    design_width_pt: float = 468.0
+
+
 # Long protocol of the manuscript: 1.6e7 P discarded, 10^4 P warm-up, 10^7 P measured in ten blocks.
 PAPER_LONG = LongProtocolOptions(retry_disagreements=False, measure=PAPER_MEASURE)
 LONG_LABEL = r"$3.2\times10^{7}$ discarded, $2\times10^{7}$ measured"

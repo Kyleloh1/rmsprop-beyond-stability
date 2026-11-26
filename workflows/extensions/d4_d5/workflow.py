@@ -72,9 +72,6 @@ WORKFLOW_ID = "d4_d5"
 TITLE = "Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1"
 REQUIRES = ()
 PAPER_FIGURES = {"d4_d5_bifurcations.pdf": "Parameter-Survey/d4_d5_bifurcations.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)  # layout=PAPER_LAYOUT is added below PlotLayout
 
 
 @dataclass(frozen=True)
@@ -114,36 +111,38 @@ class PlotLayout:
 
 # Geometry of the submitted SM9 (figure_repairs_2026-09-30/replot.py, figure 12).
 PAPER_LAYOUT = PlotLayout(cloud_marker_size=0.12, cloud_alpha=0.50, adjust=(0.11, 0.98, 0.93, 0.14), tick_pad=3.0)
-PAPER_OPTIONS["layout"] = PAPER_LAYOUT
 # Manuscript protocol (Section SM7): W_0 = 0, 100,000 discarded and 10^7 measured G steps.
 PAPER_SWEEP = BlockSweepOptions(burn=paper_discard(BlockSweepOptions().burn), measure=PAPER_MEASURE,
                                 w_head=(0., 0., 0.), w_tail=0.)
-PAPER_OPTIONS["sweep"] = PAPER_SWEEP
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 12 workflow (defaults = legacy values).
+    """Options of the Figure 12 workflow (defaults = the paper's settings).
 
     Fields
     ------
     eta                 coupling strength (0.1)
     dimensions          (4, 5)
-    sweep               BlockSweepOptions (621 learning rates, 55,000 + 20,000 steps, 150
-                        cloud values, literal 0.02, explicit sums; PAPER_SWEEP in PAPER_OPTIONS:
-                        100,000 + 10^7 steps); run() always starts from W = 0
+    sweep               PAPER_SWEEP (621 learning rates, 100,000 + 10^7 steps, 150 cloud
+                        values, W_0 = 0, literal 0.02, explicit sums; the legacy sweep
+                        BlockSweepOptions() runs 55,000 + 20,000 steps); run() always starts
+                        from W = 0
     h_ftle              learning rate of the printed FTLEs (1.06e-6)
     ensemble_size       starts of the FTLE ensemble at h_ftle (24)
     ensemble_step       relative perturbation of X_4 per start (1e-9)
     hstar_rtol          relative tolerance of h_* vs the legacy receipt (1e-14; both from LAPACK eigvalsh)
     quick_h_count, quick_burn, quick_measure
                         quick mode: 41 (+1) learning rates, 5,000 + 2,000 steps
-    layout              PlotLayout (published geometry)
+    layout              PAPER_LAYOUT (geometry of the submitted figure; PlotLayout() is the
+                        legacy geometry)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     eta: float = 0.1
     dimensions: tuple = (4, 5)
-    sweep: BlockSweepOptions = BlockSweepOptions()
+    sweep: BlockSweepOptions = PAPER_SWEEP
     h_ftle: float = 1.06e-6
     ensemble_size: int = 24
     ensemble_step: float = 1e-9
@@ -151,7 +150,7 @@ class Options(BaseOptions):
     quick_h_count: int = 41
     quick_burn: int = 5000
     quick_measure: int = 2000
-    layout: PlotLayout = PlotLayout()
+    layout: PlotLayout = PAPER_LAYOUT
 
     def __post_init__(self):
         super().__post_init__()

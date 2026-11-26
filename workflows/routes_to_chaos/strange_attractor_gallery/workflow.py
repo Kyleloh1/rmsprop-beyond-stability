@@ -62,7 +62,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL, PAPER_START_Z0, START_Z0
+from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_full
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
@@ -79,40 +79,36 @@ WORKFLOW_ID = "strange_attractor_gallery"
 TITLE = "Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs"
 REQUIRES = ()
 PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_attractor_gallery.pdf"}
-# Options of the manuscript figure (``reproduce.py run``): the restyle of
-# reports/supplement_tone_typography_2026-10-08/replot.py (8.2 in wide, 1.22 times the height,
-# wider panel gaps, two-line titles, math-text tick labels) on the legacy-rounded odd parity.
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0, odd_matvec_order="blas_fma_chain",
-                     figsize=(8.2, 4.6 * 1.22), subplots_adjust=(0.095, 0.99, 0.90, 0.14, 0.58, 0.42),
-                     title_lines=2, math_text_ticks=True)
-PAPER_OPTIONS["start"] = PAPER_START_Z0
-PAPER_OPTIONS["panel_rates"] = "long"
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM9 workflow.
+    """Options of the Figure SM9 workflow (defaults = the manuscript figure).
+
+    The layout is the restyle of reports/supplement_tone_typography_2026-10-08/replot.py
+    (8.2 in wide, 1.22 times the height, wider panel gaps, two-line titles, math-text
+    tick labels), drawn on the legacy-rounded odd parity.
 
     Fields
     ------
+    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     h_micro        learning rates in units of 1e-6 (1.06, 1.1, 1.93, 2.4, 3.0, 6.654); h = h_micro * 1e-6
-    start          initial state; PAPER_OPTIONS sets PAPER_START_Z0 (W = 0)
+    start          initial state (PAPER_START_Z0, W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
     last_return    P return of the last sample (400,000 = 800,000 G steps)
     window         sampled P returns (25,000 = 50,000 G states shown)
     qr_warm, qr_measure, qr_blocks  QR settings of the legacy kernel (2048, 10,000, 5)
-    panel_rates    'final_window' (default: the QR blocks of the plotted run) or 'long' (PAPER_OPTIONS:
-                   a separate run discarding last_return - window P returns, then long_warm and long_measure)
+    panel_rates    'long' (default: a separate run discarding last_return - window P returns, then
+                   long_warm and long_measure) or 'final_window' (the QR blocks of the plotted run)
     long_warm, long_measure, long_blocks   QR warm-up, measured P returns and blocks of the long
                    panel rates (10,000, 10^7, 10)
     quick_long_measure  measured P returns of the long panel rates in quick mode (10,000)
     odd_beta, odd_one_minus_beta, odd_epsilon
                    constants of the odd-parity step (legacy literals .98, .02, 1e-7)
     odd_matvec_order summation order of A X in the odd step: 'left_to_right' (FMA-free reference)
-                   or 'blas_fma_chain' (the legacy x @ A.T rounding; PAPER_OPTIONS)
+                   or 'blas_fma_chain' (the legacy x @ A.T rounding; default)
     quick_last_return, quick_window   quick mode (20,000, 4,000)
-    figsize, dpi   (6.8, 4.6), 350
+    figsize, dpi   (8.2, 4.6 x 1.22 = 5.612), 350
     coloring       'uniform' (default: both parity classes in colours[0] with alphas[0])
                    or 'parity' (even states colours[0], odd states colours[1], as in the
                    figure replaced on 2026-09-30; where the classes overlap the colours mix)
@@ -121,20 +117,22 @@ class Options(BaseOptions):
     marker_size    0.13
     title_fontsize 7.4
     tick_params    (labelsize, length, pad) = (6.5, 2, 1)
-    subplots_adjust (left, right, top, bottom, hspace, wspace) = (.075, .99, .94, .09, .45, .26)
-    title_lines    1 (h and the rate on one line) or 2 (the rate on a second line) (1)
-    math_text_ticks typeset linear tick labels as math text (False)
+    subplots_adjust (left, right, top, bottom, hspace, wspace) = (.095, .99, .90, .14, .58, .42)
+    title_lines    1 (h and the rate on one line) or 2 (the rate on a second line) (2)
+    math_text_ticks typeset linear tick labels as math text (True)
     """
+    style: str = "paper"
+    design_width_pt: float = 468.0
 
     h_micro: tuple = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654)
-    start: tuple = START_Z0
+    start: tuple = PAPER_START_Z0
     one_minus_beta: str = "runtime"
     last_return: int = 400_000
     window: int = 25_000
     qr_warm: int = 2048
     qr_measure: int = 10_000
     qr_blocks: int = 5
-    panel_rates: str = "final_window"
+    panel_rates: str = "long"
     long_warm: int = 10_000
     long_measure: int = PAPER_MEASURE
     long_blocks: int = 10
@@ -142,10 +140,10 @@ class Options(BaseOptions):
     odd_beta: float = BETA
     odd_one_minus_beta: float = ONE_MINUS_BETA_LITERAL
     odd_epsilon: float = EPSILON
-    odd_matvec_order: str = "left_to_right"
+    odd_matvec_order: str = "blas_fma_chain"
     quick_last_return: int = 20_000
     quick_window: int = 4000
-    figsize: tuple = (6.8, 4.6)
+    figsize: tuple = (8.2, 4.6 * 1.22)
     dpi: int = 350
     coloring: str = "uniform"
     colours: tuple = ("#145a87", "#D55E00")
@@ -153,9 +151,9 @@ class Options(BaseOptions):
     marker_size: float = 0.13
     title_fontsize: float = 7.4
     tick_params: tuple = (6.5, 2.0, 1.0)
-    subplots_adjust: tuple = (0.075, 0.99, 0.94, 0.09, 0.45, 0.26)
-    title_lines: int = 1
-    math_text_ticks: bool = False
+    subplots_adjust: tuple = (0.095, 0.99, 0.90, 0.14, 0.58, 0.42)
+    title_lines: int = 2
+    math_text_ticks: bool = True
 
     def __post_init__(self):
         super().__post_init__()

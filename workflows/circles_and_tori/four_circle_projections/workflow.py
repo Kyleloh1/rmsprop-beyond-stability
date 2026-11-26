@@ -63,17 +63,15 @@ WORKFLOW_ID = "four_circle_projections"
 TITLE = "Figure SM4: six projections of the four circle pairs at h = 1.0514e-6"
 REQUIRES = ("circles_h1p0514",)
 PAPER_FIGURES = {"four_circles_projections.pdf": "Multistability/four_circles_projections.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-# The text prints at 9 pt at 0.95 of the SIAM supplement text width (420.73 pt).
-PAPER_OPTIONS = dict(style="paper", design_width_pt=420.73)
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM4 workflow (defaults = legacy plot values).
+    """Options of the Figure SM4 workflow (defaults = the paper's settings: style='paper' at the
+    design width 420.73 pt, which uses the paper_* fields; the other fields keep the legacy
+    plot values).
 
     Fields
     ------
@@ -94,6 +92,8 @@ class Options(BaseOptions):
     paper_alphas    (name, alpha) of translucent circles with style='paper' ((C2, 0.65))
     limits_atol     tolerance of the autoscaled limits against the submitted asset (1e-12)
     """
+    style: str = "paper"
+    design_width_pt: float = 420.73
 
     one_minus_beta: str = "runtime"
     colors: tuple = (("C_NS", "#0072B2"), ("C0", "#E69F00"), ("C1", "#009E73"), ("C2", "#CC79A7"))

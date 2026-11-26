@@ -92,10 +92,6 @@ WORKFLOW_ID = "c0_secondary_bracket"
 TITLE = "Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6"
 REQUIRES = ("circles_h1p0514",)
 PAPER_FIGURES = {}
-# Options of the submitted manuscript's version (``reproduce.py run``).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-# Manuscript normal-rate window (Table SM7): 100,000 P returns discarded, 10^6 and 10^7 measured.
-PAPER_OPTIONS = dict(window_pull=PAPER_DISCARD_FLOOR, window_horizons=(PAPER_MEASURE // 10, PAPER_MEASURE))
 
 H_HEX = ("0x1.1a409f714a58cp-20", "0x1.1a40a052786c0p-20", "0x1.1a40a214d4929p-20")
 CONTINUATION_SEEDS = ("c0_bracket/C0_1.05144000.npz", "c0_bracket/C0_1.05146000.npz",
@@ -124,7 +120,8 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the C0 bracket workflow (defaults = legacy values).
+    """Options of the C0 bracket workflow (defaults = the paper's settings: the legacy
+    values, with the uniform normal-rate windows of Table SM7 on).
 
     Fields
     ------
@@ -140,8 +137,8 @@ class Options(BaseOptions):
     rate_pull, rate_frame_seed   (8192, 2)
     sign_threshold      |rate| counted as a sign, per P return (0: strict sign)
     window_pull, window_horizons   uniform normal-rate windows measured on both anchors with the phase
-                        and grid of their trials ((0, ()): off; the manuscript uses (100,000,
-                        (10^6, 10^7)))
+                        and grid of their trials ((100,000, (10^6, 10^7)), the manuscript's
+                        windows; (0, ()) turns them off)
     window_chunk        returns per chunk of those windows (2^17; part of the summation order)
     replay_phases       direct replay phases per center (64)
     replay_seed         base seed of the replay phases (105472; + h index)
@@ -167,8 +164,8 @@ class Options(BaseOptions):
     rate_pull: int = 8192
     rate_frame_seed: int = 2
     sign_threshold: float = 0.0
-    window_pull: int = 0
-    window_horizons: tuple = ()
+    window_pull: int = PAPER_DISCARD_FLOOR
+    window_horizons: tuple = (PAPER_MEASURE // 10, PAPER_MEASURE)
     window_chunk: int = CHUNK
     replay_phases: int = 64
     replay_seed: int = 105472

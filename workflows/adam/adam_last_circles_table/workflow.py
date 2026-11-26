@@ -15,7 +15,6 @@ WORKFLOW_ID = 'adam_last_circles_table'
 TITLE = 'Table SM9, last computed Adam circle centers'
 REQUIRES = ()
 PAPER_FIGURES = {}
-PAPER_OPTIONS = {}
 Options = BaseOptions
 
 def run(options=None):
