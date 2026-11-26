@@ -32,15 +32,15 @@ v_{k+1}=\beta v_k+(1-\beta)(Ax_k)^{\odot 2},\qquad
 x_{k+1}=x_k-h\,Ax_k\oslash\bigl(\sqrt[\odot]{v_{k+1}}+\epsilon\mathbf 1\bigr).
 $$
 
-Most computations use the normalized variables $X=x/h$ and $W=\sqrt[\odot]{v}/h$, in
-which the map becomes
+Most computations use the normalized variables $X_k=x_k/h$ and
+$W_k=\sqrt[\odot]{v_k}/h$, in which the iteration becomes
 
 $$
-W'=\sqrt[\odot]{\beta W^{\odot2}+(1-\beta)(AX)^{\odot2}},\qquad
-X'=X-AX\oslash\bigl(W'+c\mathbf 1\bigr),\qquad c=\epsilon/h .
+W_{k+1}=\sqrt[\odot]{\beta W_k^{\odot2}+(1-\beta)(AX_k)^{\odot2}},\qquad
+X_{k+1}=X_k-AX_k\oslash\bigl(W_{k+1}+c\mathbf 1\bigr),\qquad c=\epsilon/h .
 $$
 
-We call this map $G$ and its second iterate $P=G^2$. The main example uses
+We call the map $G:(X_k,W_k)\mapsto(X_{k+1},W_{k+1})$ and its second iterate $P=G^2$. The main example uses
 $\beta=0.98$, $\epsilon=10^{-7}$ and a fixed $3\times3$ matrix whose exact entries
 are in [`inputs/frozen/model/exact_model.json`](inputs/frozen/model/exact_model.json).
 
@@ -65,8 +65,8 @@ also needs Poppler (`pdfinfo`, `pdftoppm`) and ImageMagick (`magick`).
 .venv/bin/python reproduce.py figures-compare   # paper and regenerated figures side by side
 ```
 
-The full run took 8.8 hours with six threads on an Apple M4, and the three
-parameter surveys account for 7.7 of them. Set `NUMBA_NUM_THREADS` to choose the
+The full run took 5.1 hours with six threads on an Apple M4, and the three
+parameter surveys account for 4.2 of them. Set `NUMBA_NUM_THREADS` to choose the
 number of threads.
 `reproduce.py run --quick` runs every computation with short windows in a few
 minutes, as an installation check. To regenerate one result, give the name of
@@ -85,10 +85,22 @@ to `outputs/<script>/`, and `verify` collects the records in
 [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
 `figures-compare` renders each regenerated figure next to the one in the paper
 (`reference/paper_figures/`) and writes an index to
-`outputs/figure_comparison/INDEX.md`. Of the 34 figures, 26 come out
-pixel-identical to the printed ones at 110 dpi. The other eight show the same
+`outputs/figure_comparison/INDEX.md`. Of the 34 figures, 25 come out
+pixel-identical to the printed ones at 110 dpi. The other nine show the same
 data with small differences in layout, because the printed versions were
 restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
+
+## Exploring other orbits
+
+[`explore/explore_orbit.py`](explore/README.md) plots one orbit of RMSProp in
+dimension 1 to 5 for a Hessian, learning rate, initial state and window of
+iterates that you choose, and computes its full Lyapunov spectrum and
+Kaplan-Yorke dimension over the window. Without options it uses the paper's
+setting for each dimension.
+
+```bash
+.venv/bin/python explore/explore_orbit.py --d 3 --h 1.06e-6 --start 100000 --end 1100000
+```
 
 ## Where each figure comes from
 
@@ -137,6 +149,7 @@ scripts/               one script per figure, table or shared computation;
   surveys/             the (h, beta) and Hessian-orientation surveys
   extensions/          dimensions two, four and five; learning-rate schedules
   adam/                circles continued into Adam and the Adam survey
+explore/               the orbit explorer (any d, h, start and window)
 inputs/frozen/         saved inputs: initial guesses, grids, long runs, hashes
 reference/             the figures and numbers as printed in the paper
 docs/                  conventions, references, verification report

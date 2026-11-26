@@ -1,0 +1,198 @@
+#!/usr/bin/env python3
+"""Plot one RMSProp orbit and compute its full Lyapunov spectrum and Kaplan-Yorke dimension.
+
+Choose the dimension d (1 to 5), the Hessian, the learning rate and the other
+hyperparameters, the initial state and the window of iterates. The orbit is
+iterated from the initial state (iterate 0); iterates before --start are
+discarded, and the plot and the exponents use iterates start..end-1.
+
+Examples
+--------
+    .venv/bin/python explore/explore_orbit.py                       # d = 3, h = 1.06e-6 (Figure 7)
+    .venv/bin/python explore/explore_orbit.py --d 2 --h 3.75e-6     # the d = 2 orbit of Figure 11(b)
+    .venv/bin/python explore/explore_orbit.py --d 3 --h 1.0514e-6 --start 500000 --end 2500000 --plot W1,W3
+    .venv/bin/python explore/explore_orbit.py --d 3 --x0 0.1,0.2,0.3 --v0 0,0,0   # physical start (x, v)
+    .venv/bin/python explore/explore_orbit.py --d 2 --matrix "[[1.0, 0.2], [0.2, 0.5]]" --h 5e-7
+
+Without --matrix, --h or a start, each dimension uses the setting of the paper:
+
+    d = 1   A = [[0.8]],          h = 3.75e-6, start of the d = 1 sweep of Section 8.3
+    d = 2   A = A_2,              h = 3.75e-6, start of Figure 11(b)
+    d = 3   A = A_sym,            h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
+    d = 4,5 A = A_d(0.1),         h = 1.06e-6, starts of Figure 12, W = 0
+
+The variables are the normalized ones of the paper, X = x/h and W = sqrt(v)/h.
+The figure, the orbit and the exponents are written to outputs/explore/.
+The estimates are finite-time floating-point values (NUMERICAL_DIAGNOSTIC).
+"""
+
+import argparse
+import json
+import sys
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "src"))
+sys.path.insert(0, str(ROOT / "explore"))
+
+from rmsprop_dynamics.constants import ONE_MINUS_BETA_LITERAL, PAPER_START_Z0  # noqa: E402
+from rmsprop_dynamics.ensemble.block_extension import BlockSweepOptions  # noqa: E402
+from rmsprop_dynamics.kernels.lowdim import lowdim_initial  # noqa: E402
+from rmsprop_dynamics.model.matrices import a2_matrix, block_extension_matrix  # noqa: E402
+from rmsprop_dynamics.model.spec import load_exact_model  # noqa: E402
+from rmsprop_dynamics.paths import setup_project_paths  # noqa: E402
+from spectrum_kernels import lyapunov_spectrum  # noqa: E402
+
+
+def paper_setting(d):
+    """Matrix, learning rate, initial state and 1-beta of the paper for dimension ``d``.
+
+    Inputs
+    ------
+    d : int, 1 to 5
+
+    Outputs
+    -------
+    (a, h, z0, one_minus_beta, label): one_minus_beta is None for 1.0 - beta at run time.
+    """
+    if d in (1, 2):
+        a = np.array([[0.8]]) if d == 1 else a2_matrix()
+        h = 3.75e-6
+        return a, h, lowdim_initial(a, h), None, "A = [[0.8]]" if d == 1 else "A = A_2"
+    a3 = load_exact_model(setup_project_paths().frozen / "model" / "exact_model.json").a
+    if d == 3:
+        return a3, 1.06e-6, np.array(PAPER_START_Z0), None, "A = A_sym"
+    options = BlockSweepOptions()
+    tail = options.x_tail_d4 if d == 4 else options.x_tail_d5
+    z0 = np.r_[options.x_head, tail, np.zeros(d)]
+    return block_extension_matrix(a3, d), 1.06e-6, z0, ONE_MINUS_BETA_LITERAL, f"A = A_{d}(0.1)"
+
+
+def _floats(text, n, name):
+    values = [float(v) for v in text.split(",")]
+    if len(values) != n:
+        raise SystemExit(f"{name} needs {n} comma-separated values, got {len(values)}")
+    return np.array(values)
+
+
+def coordinate_labels(d):
+    """Labels X1..Xd, W1..Wd of the state coordinates."""
+    return [f"X{i + 1}" for i in range(d)] + [f"W{i + 1}" for i in range(d)]
+
+
+def main(argv=None):
+    p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    p.add_argument("--d", type=int, default=3, choices=[1, 2, 3, 4, 5], help="dimension (3)")
+    p.add_argument("--matrix", help="Hessian as JSON, e.g. \"[[1.0, 0.2], [0.2, 0.5]]\" (default: the paper's)")
+    p.add_argument("--h", type=float, help="learning rate (default: the paper's for this d)")
+    p.add_argument("--beta", type=float, default=0.98, help="memory decay (0.98)")
+    p.add_argument("--one-minus-beta", type=float, help="value used for 1 - beta (default: the paper's)")
+    p.add_argument("--epsilon", type=float, default=1e-7, help="regularizer (1e-7)")
+    p.add_argument("--X0", help="initial X, d comma-separated values (normalized)")
+    p.add_argument("--W0", help="initial W, d values (normalized; default 0 when --X0 is given)")
+    p.add_argument("--x0", help="initial x, d values (physical; X = x/h)")
+    p.add_argument("--v0", help="initial v, d values >= 0 (physical; W = sqrt(v)/h; default 0)")
+    p.add_argument("--start", type=int, default=100_000, help="first plotted and measured iterate (100,000)")
+    p.add_argument("--end", type=int, default=1_100_000, help="end of the window (1,100,000)")
+    p.add_argument("--blocks", type=int, default=10, help="blocks for the spread of the exponents (10)")
+    p.add_argument("--keep", type=int, default=100_000, help="largest number of plotted iterates (100,000)")
+    p.add_argument("--plot", default=None, help="coordinates to plot, e.g. X1,X2 or X1,X2,X3 (default X1,X2; d = 1: X1,W1)")
+    p.add_argument("--name", help="output file name (default from d, h and the window)")
+    p.add_argument("--no-show", action="store_true", help="do not open a window")
+    args = p.parse_args(argv)
+
+    d = args.d
+    a, h, z0, q, label = paper_setting(d)
+    if args.matrix:
+        a = np.array(json.loads(args.matrix), dtype=np.float64)
+        if a.shape != (d, d) or not np.allclose(a, a.T) or np.linalg.eigvalsh(a).min() <= 0:
+            raise SystemExit(f"--matrix must be a symmetric positive definite {d} x {d} matrix")
+        label = "A from --matrix"
+    if args.h is not None:
+        h = args.h
+    if args.one_minus_beta is not None:
+        q = args.one_minus_beta
+    if args.x0 or args.v0:
+        x = _floats(args.x0, d, "--x0") if args.x0 else z0[:d] * h
+        v = _floats(args.v0, d, "--v0") if args.v0 else np.zeros(d)
+        if (v < 0).any():
+            raise SystemExit("--v0 must be >= 0")
+        z0 = np.r_[x / h, np.sqrt(v) / h]
+    if args.X0 or args.W0:
+        X = _floats(args.X0, d, "--X0") if args.X0 else z0[:d]
+        W = _floats(args.W0, d, "--W0") if args.W0 else np.zeros(d)
+        z0 = np.r_[X, W]
+
+    names = coordinate_labels(d)
+    plot = (args.plot or ("X1,W1" if d == 1 else "X1,X2")).split(",")
+    if len(plot) not in (2, 3) or any(c not in names for c in plot):
+        raise SystemExit(f"--plot takes 2 or 3 of {', '.join(names)}")
+
+    lam_max = float(np.linalg.eigvalsh(a).max())
+    print(f"d = {d}, {label}, lambda_max = {lam_max:.6g}, h = {h:.6g} (h/h_* = {h * lam_max / (2 * args.epsilon):.4g}), "
+          f"beta = {args.beta}, 1-beta = {'1.0 - beta' if q is None else q}, epsilon = {args.epsilon}")
+    print(f"initial state {names} = {np.array2string(z0, precision=6)}")
+    print(f"discard {args.start:,} iterates, measure {args.end - args.start:,}")
+    r = lyapunov_spectrum(z0, a, h, args.start, args.end, beta=args.beta, one_minus_beta=q,
+                          epsilon=args.epsilon, blocks=args.blocks, keep=args.keep)
+
+    if r["first_bad"] >= 0:
+        print(f"warning: non-finite value at iterate {r['first_bad']:,} (the orbit probably reached the origin, "
+              f"where W underflows and DG is singular); the estimates below stop there")
+    lo, hi = r["block_exponents"].min(axis=0), r["block_exponents"].max(axis=0)
+    print("\nLyapunov exponents per G step (mean over the window; min and max over the blocks):")
+    for j, (m, l, u) in enumerate(zip(r["exponents"], lo, hi), 1):
+        print(f"  lambda_{j:<2d} = {m: .6e}   [{l: .3e}, {u: .3e}]")
+    total, logdet = r["sum_check"]
+    print(f"sum of the exponents {total: .6e}; mean log|det DG| {logdet: .6e} (should agree)")
+    print(f"Kaplan-Yorke dimension D_KY = {r['kaplan_yorke']:.4f}")
+    if r["first_bad"] < 0 and (hi[0] > 0) != (lo[0] > 0):
+        print("note: the sign of the leading exponent changes between blocks; use a longer window")
+
+    out = ROOT / "outputs" / "explore"
+    out.mkdir(parents=True, exist_ok=True)
+    name = args.name or f"d{d}_h{h:.6g}_{args.start}-{args.end}"
+    np.savez(out / f"{name}.npz", a=a, h=h, beta=args.beta, epsilon=args.epsilon, z0=z0, start=args.start,
+             end=args.end, stride=r["stride"], orbit=r["orbit"], exponents=r["exponents"],
+             block_exponents=r["block_exponents"], kaplan_yorke=r["kaplan_yorke"])
+
+    import matplotlib
+    if args.no_show:
+        matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    fig = plt.figure(figsize=(10, 4.2))
+    idx = [names.index(c) for c in plot]
+    orbit = r["orbit"]
+    if len(idx) == 3:
+        ax = fig.add_subplot(1, 2, 1, projection="3d")
+        ax.scatter(*(orbit[:, i] for i in idx), s=0.3, alpha=0.5, lw=0)
+        ax.set_zlabel(plot[2])
+    else:
+        ax = fig.add_subplot(1, 2, 1)
+        ax.scatter(orbit[:, idx[0]], orbit[:, idx[1]], s=0.3, alpha=0.5, lw=0)
+    ax.set_xlabel(plot[0])
+    ax.set_ylabel(plot[1])
+    ax.set_title(f"d = {d}, h = {h:.6g}, iterates {args.start:,} to {args.end:,}"
+                 + (f" (every {r['stride']})" if r["stride"] > 1 else ""), fontsize=9)
+    bx = fig.add_subplot(1, 2, 2)
+    k = np.arange(1, 2 * d + 1)
+    bx.axhline(0, color="0.6", lw=0.8)
+    bx.errorbar(k, r["exponents"], yerr=[r["exponents"] - lo, hi - r["exponents"]], fmt="o", capsize=3)
+    bx.set_xticks(k)
+    bx.set_xlabel("j")
+    bx.set_ylabel(r"$\lambda_j$ per G step")
+    bx.set_yscale("symlog", linthresh=1e-4)
+    bx.set_title(f"Lyapunov spectrum; D_KY = {r['kaplan_yorke']:.3f}", fontsize=9)
+    fig.tight_layout()
+    fig.savefig(out / f"{name}.png", dpi=200)
+    fig.savefig(out / f"{name}.pdf")
+    print(f"\nwrote {out / name}.png, .pdf and .npz")
+    if not args.no_show:
+        plt.show()
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())
