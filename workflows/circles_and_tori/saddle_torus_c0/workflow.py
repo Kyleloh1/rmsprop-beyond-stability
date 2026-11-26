@@ -3,8 +3,9 @@
 Paper
 -----
 supplement.tex, label ``fig:saddle-torus-c0``, asset ``Multistability/saddle_torus_c0.pdf``.
-Caption: "Each inset shows the section X1 = 0.18905212 in W1-W3. The torus
-section is a closed curve, whereas the circle gives two section points."
+Caption: "Both lower panels show the same window of the section
+X1 = 0.18905212 in the W1-W3 plane. In this window, the torus section is a
+closed curve, and C0 crosses the section at one point inside it."
 
 Computation
 -----------
@@ -19,12 +20,12 @@ G = normalized RMSProp map with A = A_sym, h = H_COMMON, P = G o G.
   X1 = cut (``tori.section.circle_section``: sign changes on 2049 bracket
   nodes, Brent refinement, filter X2 > -0.5).
 
-Section points of C0. The caption says the circle gives two section points.
-The number of filtered points is checked against these two, and the inset of
-panel (b) draws all of them (``circle_section_points='all_filtered'``). Each
-inset takes its limits from its own points, the torus section in panel (a)
-and the C0 points in panel (b). The legacy figure drew only the filtered point
-nearest the mean of the saddle-torus section (``'nearest'``).
+Section points of C0. K1 crosses the section at two filtered points. Both
+insets use the window of the torus section curve (its limits padded by
+``inset_margin``), and only the point nearest the mean of the torus section
+falls in that window. The workflow checks that exactly one point lies in the
+window, that this point lies inside the torus section curve, and that it is
+the point the legacy figure drew.
 
 Figure gate (legacy): torus off-grid defect < 1e-10 and C0 off-grid defect
 < 1e-10 (``circles.quality.circle_quality``). Every number of the legacy
@@ -39,7 +40,7 @@ outputs/circles_h1p0514/paper/data/C0.npz.
 Outputs
 -------
 figures/saddle_torus_c0.pdf; data/figure_data.npz (saddle section, all
-filtered circle section points, the drawn point indices).
+filtered circle section points, the drawn point index).
 
 Legacy source
 -------------
@@ -71,7 +72,7 @@ REQUIRES = ("tori_h1p0514", "circles_h1p0514")
 PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 # Options of the submitted manuscript's version (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
-PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0, circle_section_points="all_filtered")
+PAPER_OPTIONS = dict(style="paper", design_width_pt=468.0)
 
 
 @dataclass(frozen=True)
@@ -81,9 +82,6 @@ class Options(BaseOptions):
     Fields
     ------
     one_minus_beta         1 - beta of the gate maps: 'runtime' (1.0 - 0.98, legacy) or 'literal'
-    circle_section_points  'nearest' (legacy figure: the filtered C0 point nearest the
-                           saddle-section mean) or 'all_filtered' (every filtered point,
-                           as the caption describes; PAPER_OPTIONS)
     circle_section         CircleSectionOptions (2049 bracket nodes, either direction,
                            X2 > -0.5, xtol 1e-14)
     circle_component       'K1' (legacy) or 'K2'
@@ -100,14 +98,14 @@ class Options(BaseOptions):
     view                   (elevation, azimuth) of the 3-D panels ((25, 35))
     box_zoom               zoom argument of Axes3D.set_box_aspect (0.93)
     margin                 relative padding of the common 3-D limits (0.04)
-    inset_margin           relative padding of the inset limits around the drawn
-                           section points (0.12)
+    inset_margin           relative padding of the common inset window around the
+                           torus section curve (0.12)
     panel_rects            3-D axes rectangles [left, bottom, width, height] of (a), (b)
                            (((0.07, 0.36, 0.40, 0.54), (0.55, 0.36, 0.40, 0.54)))
     inset_rects            inset rectangles of (a), (b)
                            (((0.11, 0.09, 0.31, 0.23), (0.61, 0.09, 0.31, 0.23)))
     title_pad              3-D title padding (7); title_size 3-D title font size (10)
-    inset_title_size       inset title font size (8)
+    inset_title_size       inset title font size (8); inset_title ('Local section (zoom)')
     tick_bins              MaxNLocator bins of 3-D axes and insets (2)
     tick_format_3d, tick_format_inset  ('%.2f', '%.3f')
     figsize                ((6.5, 4.4))
@@ -117,7 +115,6 @@ class Options(BaseOptions):
     """
 
     one_minus_beta: str = "runtime"
-    circle_section_points: str = "nearest"
     circle_section: CircleSectionOptions = CircleSectionOptions()
     circle_component: str = "K1"
     surface_grid: tuple = (512, 192)
@@ -142,6 +139,7 @@ class Options(BaseOptions):
     title_pad: float = 7
     title_size: float = 10
     inset_title_size: float = 8
+    inset_title: str = "Local section (zoom)"
     tick_bins: int = 2
     tick_format_3d: str = "%.2f"
     tick_format_inset: str = "%.3f"
@@ -155,8 +153,6 @@ class Options(BaseOptions):
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig07:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
-        require(self.circle_section_points in ("nearest", "all_filtered"), "rmsprop_dynamics:fig07:BadPoints",
-                f"circle_section_points={self.circle_section_points!r}")
         require(self.circle_component in ("K1", "K2"), "rmsprop_dynamics:fig07:BadComponent",
                 f"circle_component={self.circle_component!r}")
         require(len(self.coordinates) == 3 and len(self.inset_coordinates) == 2,
@@ -193,15 +189,20 @@ def run(options=None):
     points = np.asarray(section.points)
     require(len(points) >= 1, "rmsprop_dynamics:fig07:NoSectionPoint", "C0 does not cross the section plane")
     nearest = int(np.argmin(np.linalg.norm(points - saddle_section.mean(axis=0), axis=1)))
-    drawn = [nearest] if options.circle_section_points == "nearest" else list(range(len(points)))
-    ctx.check(check_equal("filtered C0 section points", len(points), reference["circle_section_points"],
-                          reference["circle_section_points_source"], mode="exact"),
-              check_bound("C0 section plane error", section.max_plane_error, "brentq xtol",
+    window = _inset_window(saddle_section, options)
+    ci, cj = options.inset_coordinates
+    in_window = [k for k, q in enumerate(points)
+                 if window[0][0] < q[ci] < window[0][1] and window[1][0] < q[cj] < window[1][1]]
+    from matplotlib.path import Path
+    inside_curve = bool(Path(saddle_section[:, [ci, cj]]).contains_point(points[nearest, [ci, cj]]))
+    ctx.check(check_bound("C0 section plane error", section.max_plane_error, "brentq xtol",
                           upper=options.plane_error_bound),
-              info("drawn C0 section point indices", drawn),
-              info("C0 section points (all filtered)", points.tolist()))
-    ctx.check(check_equal("Both C0 section points are plotted", len(drawn),
-                          reference["circle_section_points"], "Figure SM6 caption"))
+              check_equal("C0 section points in the common inset window", in_window, [nearest],
+                          reference["caption_source"]),
+              check_equal("the C0 point lies inside the torus section curve", inside_curve, True,
+                          reference["caption_source"]),
+              info("C0 section points (all filtered)", points.tolist()),
+              info("common inset window (W1, W3)", [list(window[0]), list(window[1])]))
     if not options.quick:
         ctx.check(check_rounds_to("section cut X1", cut, reference["section_cut"], reference["caption_source"]),
                   check_close("nearest C0 section point vs legacy", points[nearest],
@@ -210,15 +211,24 @@ def run(options=None):
     surface = fourier2.resize(np.asarray(torus.k), *options.surface_grid)
     curve = circle_fourier.resample(circle, options.curve_nodes)
     ctx.save_npz("figure_data.npz", saddle_section=saddle_section, circle_section_points=points,
-                 drawn_indices=np.asarray(drawn), X1=np.float64(cut))
-    _plot(ctx, options, surface, curve, saddle_section, points[drawn])
+                 drawn_indices=np.asarray([nearest]), X1=np.float64(cut))
+    _plot(ctx, options, surface, curve, saddle_section, points[[nearest]], window)
     ctx.note(section_cut_X1=cut, nearest_circle_section_point=points[nearest].tolist(),
-             circle_section_points=points.tolist(), drawn=drawn,
+             circle_section_points=points.tolist(), drawn=[nearest],
              torus_quality=torus_q.as_dict(), circle_offgrid=circle_q.offgrid)
     return ctx.finish(model_binding(spec, model))
 
 
-def _plot(ctx, options, surface, curve, saddle_section, circle_points):
+def _inset_window(saddle_section, options):
+    """Limits ((W1 lo, hi), (W3 lo, hi)) of both insets: the torus section curve padded by inset_margin."""
+    ci, cj = options.inset_coordinates
+    bounds = saddle_section[:, [ci, cj]]
+    low, high = bounds.min(axis=0), bounds.max(axis=0)
+    pad = options.inset_margin * (high - low)
+    return tuple((float(low[k] - pad[k]), float(high[k] + pad[k])) for k in range(2))
+
+
+def _plot(ctx, options, surface, curve, saddle_section, circle_points, window):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FormatStrFormatter, MaxNLocator
     apply_style("serif_9", options.style, **{"axes.titlesize": options.title_size})
@@ -262,14 +272,11 @@ def _plot(ctx, options, surface, curve, saddle_section, circle_points):
         else:
             inset.plot(circle_points[:, ci], circle_points[:, cj], "o", color=options.circle_color,
                        ms=options.marker_size)
-        bounds = (saddle_section if i == 0 else circle_points)[:, [ci, cj]]
-        low, high = bounds.min(axis=0), bounds.max(axis=0)
-        m = options.inset_margin
-        inset.set_xlim(low[0] - m * (high[0] - low[0]), high[0] + m * (high[0] - low[0]))
-        inset.set_ylim(low[1] - m * (high[1] - low[1]), high[1] + m * (high[1] - low[1]))
+        inset.set_xlim(*window[0])
+        inset.set_ylim(*window[1])
         inset.set_xlabel(STATE_LABELS[ci])
         inset.set_ylabel(STATE_LABELS[cj])
-        inset.set_title("Local section", fontsize=options.inset_title_size)
+        inset.set_title(options.inset_title, fontsize=options.inset_title_size)
         inset.xaxis.set_major_locator(MaxNLocator(options.tick_bins))
         inset.yaxis.set_major_locator(MaxNLocator(options.tick_bins))
         inset.xaxis.set_major_formatter(FormatStrFormatter(options.tick_format_inset))

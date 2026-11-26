@@ -65,8 +65,9 @@ also needs Poppler (`pdfinfo`, `pdftoppm`) and ImageMagick (`magick`).
 .venv/bin/python reproduce.py figures-compare   # paper and regenerated figures side by side
 ```
 
-The three parameter surveys take most of the time, a few hours in total on a
-recent multicore Mac. Set `NUMBA_NUM_THREADS` to choose the number of threads.
+The full run took 8.8 hours with six threads on an Apple M4, and the three
+parameter surveys account for 7.7 of them. Set `NUMBA_NUM_THREADS` to choose the
+number of threads.
 `reproduce.py run --quick` runs every computation with short windows in a few
 minutes, as an installation check. To regenerate one result, give its workflow
 name, for example
@@ -81,7 +82,10 @@ figures and a record of its checks under `outputs/<workflow>/paper/`, and
 [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
 `figures-compare` renders each regenerated figure next to the one in the paper
 (`reference/paper_figures/`) and writes an index to
-`outputs/figure_comparison_paper/INDEX.md`.
+`outputs/figure_comparison_paper/INDEX.md`. Of the 34 figures, 26 come out
+pixel-identical to the printed ones at 110 dpi. The other eight show the same
+data with small differences in layout, because the printed versions were
+restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
 
 ## Where each figure comes from
 

@@ -25,6 +25,6 @@ The plotted states must be finite. In a full run, the arrays of `data/h106_orbit
 
 A test (`tests/test_sweeps.py`) checks `sample_returns` against the kernel for stride 1 and stride 3.
 
-Evidence: REPRODUCIBLE_FLOATING_POINT. This is a positive finite-time exponent, not a proof of chaos. The regenerated PDF is pixel-identical to the published asset.
+Evidence: REPRODUCIBLE_FLOATING_POINT. This is a positive finite-time exponent, not a proof of chaos. The plotted states are the manuscript's to the last bit, but the printed PDF was cropped separately (710 x 323 pt against 723 x 324 pt here), so the 3-D axes sit slightly differently.
 
 **Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_h106_chaos.py`.

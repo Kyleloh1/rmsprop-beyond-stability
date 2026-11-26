@@ -1,15 +1,13 @@
 {
   "h_hex": "0x1.1a3ba86837a39p-20",
-  "h_source": "main.tex line 1584 caption of fig:saddle-torus-c0 (h = 1.0514e-6 = constants.H_COMMON)",
+  "h_source": "supplement.tex, caption of fig:saddle-torus-c0 (h = 1.0514e-6 = constants.H_COMMON)",
   "section_cut": "0.18905212",
-  "caption_source": "main.tex line 1584-1585 caption of fig:saddle-torus-c0: 'Each inset shows the section X1 = 0.18905212 in W1-W3. The torus section is a closed curve. The displayed component of C_0 crosses the section at two points with X_2>-0.5; the inset shows the one nearest the torus section, and the other lies outside the inset.' (caption of 2026-09-30; D4 resolved)",
-  "circle_section_points": 2,
-  "circle_section_points_source": "main.tex line 1585",
+  "caption_source": "supplement.tex, caption of fig:saddle-torus-c0 (2026-11-23): 'Both lower panels show the same window of the section $X_1=0.18905212$ in the $W_1$--$W_3$ plane. In this window, the torus section is a closed curve, and $C_0$ crosses the section at one point inside it.'",
   "inset_coordinates": [
     3,
     5
   ],
-  "inset_coordinates_source": "main.tex line 1584 ('in W1--W3')",
+  "inset_coordinates_source": "supplement.tex, caption of fig:saddle-torus-c0 ('in the W1--W3 plane')",
   "legacy_circle_section_point": [
     0.1890521206575726,
     -0.3080365403419096,
