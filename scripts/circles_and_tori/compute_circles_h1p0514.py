@@ -56,7 +56,7 @@ The circle and basin-screen checks compare with the legacy A_sym checkpoints
 and basin receipt of
 RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
 port_h10514_three_circles.py, plot_h10514_four_circles.py (C_NS correction)
-and screen_h10514_three_basins.py (reference_values.json ``legacy_circles``,
+and screen_h10514_three_basins.py (reference/printed_values/compute_circles_h1p0514.json ``legacy_circles``,
 ``legacy_basin_screen``).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (Newton residuals, sampled defects and
@@ -88,7 +88,25 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_circles_h1p0514"
 TITLE = "Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/circles_h1p0514/C0_1.05140000.npz",
+    "inputs/frozen/circles_h1p0514/C1_1.05140000.npz",
+    "inputs/frozen/circles_h1p0514/C2_1.05140000.npz",
+    "inputs/frozen/circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/compute_circles_h1p0514/data/C0.npz",
+    "outputs/compute_circles_h1p0514/data/C1.npz",
+    "outputs/compute_circles_h1p0514/data/C2.npz",
+    "outputs/compute_circles_h1p0514/data/C_NS.npz",
+    "outputs/compute_circles_h1p0514/data/basin_screen.json",
+    "outputs/compute_circles_h1p0514/data/basin_screen_orbits.npz",
+    "outputs/compute_circles_h1p0514/data/invariance.json",
+    "outputs/compute_circles_h1p0514/data/normal_rates.json",
+)
 PAPER_FIGURES = {}
 # Manuscript normal-rate protocol (Tables 1, SM4, SM5): 100,000 P returns discarded, 10^6 and 10^7 measured.
 PAPER_RATES = NormalRateOptions(pull=PAPER_DISCARD_FLOOR, horizons=(PAPER_MEASURE // 10, PAPER_MEASURE),
@@ -232,7 +250,7 @@ def _quick(options):
 def run(options=None):
     """Correct, verify and classify the four circles; run the basin screen."""
     options = _quick(options or Options())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()

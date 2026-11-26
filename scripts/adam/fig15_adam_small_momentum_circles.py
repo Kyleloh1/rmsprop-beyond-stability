@@ -33,7 +33,7 @@ beta1 = 0.01, 0.02 circles agree with the legacy receipt values to 1%.
 
 Inputs
 ------
-outputs/adam_circles/paper/data/adam_small_momentum.npz.
+outputs/compute_adam_circles/data/adam_small_momentum.npz.
 
 Outputs
 -------
@@ -62,7 +62,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig15_adam_small_momentum_circles"
 TITLE = "Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02"
-REQUIRES = ("compute_adam_circles",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_adam_circles/data/adam_small_momentum.npz",
+)
+OUTPUTS = (
+    "outputs/fig15_adam_small_momentum_circles/figures/small_momentum_circles.pdf",
+)
 PAPER_FIGURES = {"small_momentum_circles.pdf": "Adam/small_momentum_circles.pdf"}
 
 
@@ -119,11 +126,11 @@ def run(options=None):
     workflow.WorkflowResult.
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     reference = ctx.reference()
-    with np.load(ctx.upstream("compute_adam_circles") / "data" / "adam_small_momentum.npz") as data:
+    with np.load(ctx.input("outputs/compute_adam_circles/data/adam_small_momentum.npz")) as data:
         h = float(data["h"])
         circles = [(data[k].copy(), float(data[d]), beta1) for k, d, beta1 in options.panels]
 

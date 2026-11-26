@@ -68,7 +68,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig14_loss_triggered_schedule"
 TITLE = "Figure 14: loss-triggered learning-rate schedule"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig14_loss_triggered_schedule/data/loss_triggered_schedule.npz",
+    "outputs/fig14_loss_triggered_schedule/figures/loss_triggered_schedule.pdf",
+)
 PAPER_FIGURES = {"loss_triggered_schedule.pdf": "Adaptive-Learning-Rates/loss_triggered_schedule.pdf"}
 
 
@@ -132,7 +139,7 @@ def run(options=None):
     WorkflowResult (outputs listed in the module docstring).
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     schedule = replace(options.schedule, one_minus_beta=spec.q)

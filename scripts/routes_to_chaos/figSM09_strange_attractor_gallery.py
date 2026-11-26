@@ -77,7 +77,18 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM09_strange_attractor_gallery"
 TITLE = "Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/figSM09_strange_attractor_gallery/data/chaotic_gallery_orbits.npz",
+    "outputs/figSM09_strange_attractor_gallery/data/gallery_exponents.npz",
+    "outputs/figSM09_strange_attractor_gallery/data/gallery_rates.json",
+    "outputs/figSM09_strange_attractor_gallery/figures/strange_attractor_gallery.pdf",
+)
 PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_attractor_gallery.pdf"}
 
 
@@ -187,7 +198,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Compute the six orbits and rates, draw Figure SM9 and verify them."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick

@@ -29,7 +29,7 @@ at the design width 468 pt (``style='paper'``, plotting.paper).
 
 Inputs
 ------
-outputs/tori_h1p0514/paper/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}.
+outputs/compute_tori_h1p0514/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}.
 
 Outputs
 -------
@@ -58,7 +58,17 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig06_attracting_saddle_tori"
 TITLE = "Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section"
-REQUIRES = ("compute_tori_h1p0514",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_tori_h1p0514/data/attracting_torus.npz",
+    "outputs/compute_tori_h1p0514/data/saddle_torus.npz",
+    "outputs/compute_tori_h1p0514/data/sections.npz",
+)
+OUTPUTS = (
+    "outputs/fig06_attracting_saddle_tori/data/figure_data.npz",
+    "outputs/fig06_attracting_saddle_tori/figures/attracting_saddle_tori.pdf",
+)
 PAPER_FIGURES = {"attracting_saddle_tori.pdf": "Multistability/attracting_saddle_tori.pdf"}
 
 NAMES = ("attracting", "saddle")
@@ -136,12 +146,11 @@ class Options(BaseOptions):
 def run(options=None):
     """Load the shared tori, re-check the figure gate, draw Figure 6 (module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
-    upstream = ctx.upstream("compute_tori_h1p0514") / "data"
-    tori = {name: load_torus(upstream / f"{name}_torus.npz", label=name) for name in NAMES}
-    with np.load(upstream / "sections.npz") as z:
+    tori = {name: load_torus(ctx.input(f"outputs/compute_tori_h1p0514/data/{name}_torus.npz"), label=name) for name in NAMES}
+    with np.load(ctx.input("outputs/compute_tori_h1p0514/data/sections.npz")) as z:
         sections = {name: z[name].copy() for name in NAMES}
         cut, h = float(z["X1"]), float(z["h"])
 

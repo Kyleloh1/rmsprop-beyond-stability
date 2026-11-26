@@ -21,12 +21,12 @@ weighted-Birkhoff normal rates). The table entry is
 
 There is a single definition of the tabulated trial: the upstream options
 ``table_horizon`` / ``table_phase`` of compute_circles_h1p0514 (its defaults, checked
-bit for bit against the saved 10^7-iteration runs there). This workflow checks the trial against reference_values.json
+bit for bit against the saved 10^7-iteration runs there). This workflow checks the trial against reference/printed_values/tab01_common_circles.json
 ``paper_trial``.
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz and normal_rates.json.
+Upstream outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz and normal_rates.json.
 
 Outputs
 -------
@@ -49,7 +49,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "tab01_common_circles"
 TITLE = "Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6"
-REQUIRES = ("compute_circles_h1p0514",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/C0.npz",
+    "outputs/compute_circles_h1p0514/data/C1.npz",
+    "outputs/compute_circles_h1p0514/data/C2.npz",
+    "outputs/compute_circles_h1p0514/data/C_NS.npz",
+    "outputs/compute_circles_h1p0514/data/normal_rates.json",
+)
+OUTPUTS = (
+    "outputs/tab01_common_circles/data/table01.csv",
+    "outputs/tab01_common_circles/data/table01.tex",
+)
 PAPER_FIGURES = {}
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
@@ -101,15 +113,14 @@ def format_rate_plain(value, digits=3):
 def run(options=None):
     """Assemble Table 1 from the shared circle outputs and verify every entry."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()
-    upstream = ctx.upstream("compute_circles_h1p0514")
-    rates = json.loads((upstream / "data" / "normal_rates.json").read_text())
+    rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     rows = []
     for name in CIRCLES:
-        pair = load_circle_pair(upstream / "data" / f"{name}.npz", label=name)
+        pair = load_circle_pair(ctx.input(f"outputs/compute_circles_h1p0514/data/{name}.npz"), label=name)
         rate_row = [r for r in rates["rows"] if r["label"] == name][0]
         table = rate_row["table_leading_rate"]
         rows.append(dict(circle=name, omega=pair.omega, rho_P=pair.rho_p, h_hex=pair.h.hex(),

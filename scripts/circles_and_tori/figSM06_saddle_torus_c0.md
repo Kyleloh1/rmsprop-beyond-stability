@@ -30,14 +30,14 @@ The printed figure was drawn in MATLAB with STIX text (2026-11-23). This workflo
 
 | | |
 |---|---|
-| Inputs | `outputs/tori_h1p0514/paper/data/{saddle_torus.npz, sections.npz}`, `outputs/circles_h1p0514/paper/data/C0.npz` |
+| Inputs | `outputs/compute_tori_h1p0514/data/{saddle_torus.npz, sections.npz}`, `outputs/compute_circles_h1p0514/data/C0.npz` |
 | Output | `figures/saddle_torus_c0.pdf` |
 | Output | `data/figure_data.npz` (saddle section, all filtered circle section points, drawn index, cut) |
 | Runtime | about 0.7 s (quick: about 0.5 s) |
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
 
 | Check | Mode | Reference |
 |---|---|---|

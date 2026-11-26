@@ -6,7 +6,7 @@ Manuscript protocol (SIADS revision of 2026-11-24): d=3 discards 250,000 P and m
 (four starts, unchanged); d=2 discards 500,000 G and measures 10^7 G (upstream fig11_d2_coexistence
 data/d2_portrait_long.npz); d=4, 5 discard 100,000 G and measure 10^7 G (upstream fig12_d4_d5); the Adam rows discard
 100,000 G_beta1 and measure 10^7 G_beta1 from zero memory and momentum. A full run checks the protocol windows and
-the printed rates of every row against Table SM3 (reference_values.json, entry "paper"); the Adam data are checked
+the printed rates of every row against Table SM3 (reference/printed_values/tabSM03_individual_lyapunov.json, entry "paper"); the Adam data are checked
 bit for bit against the saved 10^7-iteration arrays (diagnostics.long_window_checks;
 lyapunov_uniform_10m_2026-11-24 phase1.adam_ind_task).
 Evidence: REPRODUCIBLE_FLOATING_POINT; positive estimates are numerical diagnostics, not a proof of chaos.
@@ -27,7 +27,22 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM03_individual_lyapunov'
 TITLE = 'Table SM3, individual Lyapunov estimates'
-REQUIRES = ('fig11_d2_coexistence', 'fig12_d4_d5')
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/model/exact_model.json",
+    "outputs/fig11_d2_coexistence/data/audit.json",
+    "outputs/fig11_d2_coexistence/data/d2_portrait_long.npz",
+    "outputs/fig12_d4_d5/data/A_sym_d4_bifurcation.npz",
+    "outputs/fig12_d4_d5/data/A_sym_d4_d5_figure.json",
+    "outputs/fig12_d4_d5/data/A_sym_d5_bifurcation.npz",
+)
+OUTPUTS = (
+    "outputs/tabSM03_individual_lyapunov/data/adam_individual.npz",
+    "outputs/tabSM03_individual_lyapunov/data/h106_exponents.npz",
+    "outputs/tabSM03_individual_lyapunov/data/individual_lyapunov.json",
+    "outputs/tabSM03_individual_lyapunov/data/rmsprop_persistence.npz",
+)
 PAPER_FIGURES = {}
 Options = BaseOptions
 # Adam rows of the manuscript (Table SM3): 100,000 discarded and 10^7 measured G_beta1 iterates at h = 1.92e-6.
@@ -37,24 +52,22 @@ PAPER_ADAM_WINDOW = (paper_discard(50_000), PAPER_MEASURE)
 
 def run(options=None):
     """Assemble the seven estimates and check the displayed precision."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spectra, adam = _zero_memory_estimates(ctx, model)
-    d2_folder = ctx.upstream("fig11_d2_coexistence") / "data"
-    d4d5_folder = ctx.upstream("fig12_d4_d5") / "data"
-    d2 = json.loads((d2_folder / "audit.json").read_text())
+    d2 = json.loads(ctx.input("outputs/fig11_d2_coexistence/data/audit.json").read_text())
     rows = {"RMSProp d=3": {"discarded": spectra["discarded_P"], "measured": spectra["measured_P"],
                             "count_unit": "P", "leading": float(np.mean(spectra["leading_per_G"]))},
             "RMSProp d=2": {"discarded": d2["burn_G"], "measured": d2["displayed_consecutive_steps"],
                             "count_unit": "G", "leading": d2["chaos_display_window_FTLE"]}}
     if not ctx.options.quick:
-        with np.load(d2_folder / "d2_portrait_long.npz") as long:
+        with np.load(ctx.input("outputs/fig11_d2_coexistence/data/d2_portrait_long.npz")) as long:
             rows["RMSProp d=2"] = {"discarded": int(long["burn_G"]), "measured": int(long["measure_G"]),
                                    "count_unit": "G", "leading": float(long["ftle"])}
-    d4d5_window = json.loads((d4d5_folder / "A_sym_d4_d5_figure.json").read_text())
+    d4d5_window = json.loads(ctx.input("outputs/fig12_d4_d5/data/A_sym_d4_d5_figure.json").read_text())
     for dimension in (4, 5):
         if not ctx.options.quick:
-            with np.load(d4d5_folder / f"A_sym_d{dimension}_bifurcation.npz") as sweep:
+            with np.load(ctx.input(f"outputs/fig12_d4_d5/data/A_sym_d{dimension}_bifurcation.npz")) as sweep:
                 ftle = float(sweep["leading_ftle_per_G"][sweep["h"] == 1.06e-6].item())
             rows[f"RMSProp d={dimension}"] = dict(discarded=d4d5_window["burn_G"], measured=d4d5_window["measure_G"],
                                                   count_unit="G", leading=ftle)

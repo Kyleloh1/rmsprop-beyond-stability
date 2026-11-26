@@ -20,19 +20,19 @@ The published PDFs were rendered by Matplotlib 3.11.0, the pinned environment ha
 
 | | |
 |---|---|
-| Input | `outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz` |
+| Input | `outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz` |
 | Output | `figures/adam_fixed_h3p00_beta1_high_gallery.pdf` |
 
 ## Checks
 
 | Check | Mode | Reference |
 |---|---|---|
-| `h`, `beta1` list, plotted stride 4 | config | caption (reference_values.json `caption`) |
+| `h`, `beta1` list, plotted stride 4 | config | caption (reference/printed_values/figSM14_adam_h3p00_high_gallery.json `caption`) |
 | upstream burn 100,000 / measure 240,000 / kept 50,000 (full run) | config | caption |
 | origin marker, `beta1 = 0.9`: max abs X <= 1e-12 (full run) | bound | caption |
 | the `beta1 = 0.9` orbit is at the origin (max abs X < 1e-12) (full run) | bound | caption |
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 The reference values are built by `build_reference_values_adam.py` (a maintainer script, not distributed).
 

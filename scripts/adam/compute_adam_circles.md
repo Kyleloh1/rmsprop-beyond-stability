@@ -25,7 +25,7 @@ In the legacy figures (2026-09-30 numbering), the Figure 17 and S11 nodes and th
 
 | | |
 |---|---|
-| Input | `outputs/primary_circles/paper/data/A_0055.npz`, `A_0011.npz` (circle-pair contract) |
+| Input | `outputs/compute_primary_circles/data/A_0055.npz`, `A_0011.npz` (circle-pair contract) |
 | Output | `data/adam_branch_A_0055.npz`, `data/adam_branch_A_0011.npz`: `h`, `K (n,49,9)`, `delta (n,)`, `beta1 (n,)`, `seed_K`, `seed_delta` |
 | Output | `data/adam_small_momentum.npz`: `h`, `K0`, `delta0`, `K001`, `delta001`, `K002`, `delta002` |
 | Output | `data/adam_circles.json`: per-node diagnostics, stop records, lift and small-momentum records |
@@ -51,7 +51,7 @@ In the legacy figures (2026-09-30 numbering), the Figure 17 and S11 nodes and th
 | branch ended by a stop rule (`converged`: not a Newton/PALC failure) and the stop rule is the amplitude collapse | exact | legacy summaries |
 | beta1 = 0.01, 0.02: Newton steps equal the legacy counts (2, 2) and off-grid defects within 1% of the legacy receipt | exact / tolerance | legacy receipt |
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 ## Notes
 

@@ -78,7 +78,7 @@ The regenerated PDF has the page size of the submitted asset (495.4 x 367.2 pt) 
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference_values.json`. They are rebuilt from the legacy project by `build_reference_values_period_two.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`. The workflow never reads the legacy project, except for the optional requalification described below.
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference/printed_values/fig02_corner_continuation.json`. They are rebuilt from the legacy project by `build_reference_values_period_two.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`. The workflow never reads the legacy project, except for the optional requalification described below.
 
 | Check | Mode | Reference |
 |---|---|---|

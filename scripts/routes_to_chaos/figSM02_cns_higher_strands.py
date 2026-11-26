@@ -14,7 +14,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'figSM02_cns_higher_strands'
 TITLE = 'Figure SM2, higher-strand primary circle components'
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/routes_to_chaos/A_sym_CNS_x16_h1001845_4096_refinement.npz",
+    "inputs/frozen/routes_to_chaos/A_sym_CNS_x32_h1001845_6144.npz",
+    "inputs/frozen/routes_to_chaos/A_sym_CNS_x4_x8_h1001845_invariance.npz",
+)
+OUTPUTS = (
+    "outputs/figSM02_cns_higher_strands/figures/cns_higher_strands.pdf",
+)
 PAPER_FIGURES = {'cns_higher_strands.pdf': 'Second-crossing/cns_additional_doubling.pdf'}
 
 
@@ -35,7 +44,7 @@ def run(options=None):
     from rmsprop_dynamics.circles.fourier import resample, spectral_shift
     from rmsprop_dynamics.model.maps import rmsprop_step
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model)
     h = 1.001845e-6

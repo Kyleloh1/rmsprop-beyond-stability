@@ -35,7 +35,7 @@ checked in ``compute_adam_atlas``.
 
 Inputs
 ------
-outputs/adam_atlas/paper/data/paper_survey.npz;
+outputs/compute_adam_atlas/data/paper_survey.npz;
 inputs/frozen/model/exact_model.json.
 
 Outputs
@@ -63,7 +63,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig17_adam_h_beta1_atlas"
 TITLE = "Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F"
-REQUIRES = ("compute_adam_atlas",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_adam_atlas/data/paper_survey.npz",
+)
+OUTPUTS = (
+    "outputs/fig17_adam_h_beta1_atlas/figures/h_beta1_atlas.pdf",
+)
 PAPER_FIGURES = {"h_beta1_atlas.pdf": "Adam/h_beta1_atlas.pdf"}
 # (h, beta1 list) groups of the six panel orbits.
 PANEL_GROUPS = ((1.05e-6, (0.,)), (1.92e-6, (0., .02)), (2.4e-6, (.75,)), (3e-6, (.30, .40)))
@@ -119,12 +126,12 @@ def run(options=None):
     from matplotlib.ticker import MaxNLocator
 
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     gallery = adam_gallery(model.a, AdamGalleryOptions(groups=PANEL_GROUPS, start=PAPER_ADAM_START,
                                                        fp_contract=options.fp_contract), threads=options.workers)
-    with np.load(ctx.upstream("compute_adam_atlas") / "data/paper_survey.npz") as archive:
+    with np.load(ctx.input("outputs/compute_adam_atlas/data/paper_survey.npz")) as archive:
         data = dict(archive)
     kind = data["selected_kind"]
     h, beta1 = np.unique(data["h"]), np.unique(data["beta1"])

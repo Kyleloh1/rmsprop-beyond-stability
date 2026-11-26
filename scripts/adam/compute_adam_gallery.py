@@ -26,7 +26,7 @@ second computation.
 Verification
 ------------
 config: the gallery groups and the scan grid against the caption values in
-reference_values.json (``caption``, ``scan_caption``), the start against
+reference/printed_values/compute_adam_gallery.json (``caption``, ``scan_caption``), the start against
 Section 6.1; in a full run also the orbit windows (``caption``) and the scan
 window (``paper_scan_caption``, Section SM4).
 exact: every scan exponent with beta1 above the analytic origin threshold
@@ -66,7 +66,18 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_adam_gallery"
 TITLE = "Autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",
+    "outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz",
+    "outputs/compute_adam_gallery/data/adam_gallery.npz",
+    "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
+)
 PAPER_FIGURES = {}
 # Manuscript orbits (Table SM10): zero memory and momentum, the gallery windows.
 PAPER_GALLERY = AdamGalleryOptions(start=PAPER_ADAM_START)
@@ -111,7 +122,7 @@ def _quick(options):
 def run(options=None):
     """Compute the orbits and the FTLE scan, save and verify them (module docstring)."""
     options = _quick(options or Options())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     reference = ctx.reference()

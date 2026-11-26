@@ -48,7 +48,7 @@ The legacy `d2_xw.csv` contains the same 44 NaN values, and the published FTLE s
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|

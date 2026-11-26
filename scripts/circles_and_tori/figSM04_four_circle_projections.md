@@ -25,13 +25,13 @@ This workflow does no new numerics. It uses the A_sym circle pairs from `scripts
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
 | each circle file has `h = H_COMMON` | config | caption |
-| the six projections (validated as six index pairs in `Options`) | config | `reference_values.json` `caption.projections` |
-| legend labels | config | `reference_values.json` `caption.legend_labels` |
+| the six projections (validated as six index pairs in `Options`) | config | `reference/printed_values/figSM04_four_circle_projections.json` `caption.projections` |
+| legend labels | config | `reference/printed_values/figSM04_four_circle_projections.json` `caption.legend_labels` |
 | C0, C1, C2: sign counts (0+, 5-) in every trial and basin starts tracked | exact | caption (`supplement.tex` line 75) |
 | C_NS: sign counts (1+, 4-) in every trial (a saddle) | exact | caption |
 | autoscaled axis limits | tolerance | limits of the submitted asset |

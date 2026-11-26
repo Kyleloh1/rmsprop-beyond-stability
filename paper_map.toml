@@ -2,7 +2,7 @@
 #
 # `python reproduce.py run` runs every workflow named here with its default
 # options, which are the paper's settings, under the output version "paper". Each
-# figure output is then copied to outputs/paper/figures/<asset>, the same
+# figure output is then copied to outputs/paper_figures/<asset>, the same
 # relative path that the manuscript's figures/ folder uses, and
 # `python reproduce.py figures-compare` compares it with the
 # manuscript file in reference/paper_figures/<asset>.

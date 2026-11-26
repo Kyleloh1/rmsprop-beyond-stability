@@ -20,7 +20,7 @@
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -42,7 +42,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 
 The regenerated PDF has the page size of the submitted asset (420.73 x 235.44 pt) and is pixel-identical to it at 110 dpi.
 
-Reference values come from `reference_values.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed).
+Reference values come from `reference/printed_values/figSM07_high_h_clouds.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 

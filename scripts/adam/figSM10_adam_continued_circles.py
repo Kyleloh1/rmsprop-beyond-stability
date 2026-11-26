@@ -55,7 +55,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM10_adam_continued_circles"
 TITLE = "Figure SM10: X and M projections of two Adam circle continuations"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/adam/adam_continuation.npz",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/figSM10_adam_continued_circles/figures/adam_continued_circles_xm.pdf",
+)
 PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_xm.pdf"}
 
 
@@ -94,7 +101,7 @@ def run(options=None):
     workflow.WorkflowResult.
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     reference = ctx.reference()

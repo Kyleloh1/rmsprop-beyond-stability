@@ -53,7 +53,7 @@ Sign counts use a zero threshold (`Options.sign_threshold`), because the rates a
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -65,7 +65,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | rotation difference `< 1e-12`, return defects `< 1e-14` | bound | legacy report |
 | continuation cross-check signs | exact | A_old C0 records corrected under A_sym |
 
-All tolerances and bounds are documented `Options` fields. `reference_values.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
+All tolerances and bounds are documented `Options` fields. `reference/printed_values/text_c0_secondary_bracket.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT. The sign change of finite-horizon rates is numerical evidence consistent with a Neimark--Sacker-type normal crossing. It is not a validated bifurcation, a torus, or a claim of branch uniqueness.
 

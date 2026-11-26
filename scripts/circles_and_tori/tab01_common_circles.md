@@ -36,7 +36,7 @@ For C0 and C1 the two leading rates form a conjugate normal pair.
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -48,7 +48,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | only C_NS has a positive leading rate | exact | Section 7.2 |
 | tabulated trial, rank-two means | info | upstream `table_leading_rate` |
 
-**Options:** `one_minus_beta` ('runtime'), `rho_decimals` (8), `rate_digits` (3). `reference_values.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
+**Options:** `one_minus_beta` ('runtime'), `rho_decimals` (8), `rate_digits` (3). `reference/printed_values/tab01_common_circles.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT.
 

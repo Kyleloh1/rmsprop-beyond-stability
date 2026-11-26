@@ -48,7 +48,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_adam_atlas"
 TITLE = "Autonomous-Adam (h, beta1) atlas (Figure 17 data)"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/survey_array_hashes.json",
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/surveys/A_standard_grid.npz",
+    "inputs/frozen/surveys/survey_prior_discard_kinds.npz",
+)
+OUTPUTS = (
+    "outputs/compute_adam_atlas/data/paper_survey.npz",
+)
 PAPER_FIGURES = {}
 Options = BaseOptions
 
@@ -56,7 +65,7 @@ Options = BaseOptions
 def run(options=None):
     """Recompute the survey, save it and verify it (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     paper_survey(ctx, "A", model.a)

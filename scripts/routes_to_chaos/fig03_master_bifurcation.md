@@ -26,7 +26,7 @@ The dashed line marks `h_* = 2e-7/1.18`.
 |---|---|
 | Input | `inputs/frozen/model/exact_model.json` |
 | Input | `inputs/frozen/master_sweep/master_sweep_h.npy` (SHA-256 checked) |
-| Input | `outputs/lyapunov_protocols/paper/data/protocols.npz` |
+| Input | `outputs/figSM01_lyapunov_protocols/data/protocols.npz` |
 | Output | `data/A_sym_master_sweep_input.bin`: reconstructed input table (legacy layout) |
 | Output | `data/master_sweep.npz`: `h`, `x1` (9000,150), `final_state` |
 | Output | `figures/rmsprop_bifurcation_ftle.pdf` |
@@ -35,9 +35,9 @@ Quick mode computes the sweep prefix of `quick_rows = 400` rows.
 
 ## Checks
 
-The workflow checks that panel (b) uses the 336 rates above and that the carried sweep has 150 values of `X_1` per row. In a full run it compares `h` and `x1` of `data/master_sweep.npz` bit for bit with the independent zero-memory manuscript run of 2026-11-18, and the plotted rates of panel (b) with the saved 10^7-iteration arrays. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The workflow checks that panel (b) uses the 336 rates above and that the carried sweep has 150 values of `X_1` per row. In a full run it compares `h` and `x1` of `data/master_sweep.npz` bit for bit with the independent zero-memory manuscript run of 2026-11-18, and the plotted rates of panel (b) with the saved 10^7-iteration arrays. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
-Reference values come from `reference_values.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed); each entry names its source.
+Reference values come from `reference/printed_values/fig03_master_bifurcation.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed); each entry names its source.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. Finite-time exponents and labels are floating-point diagnostics, not proofs of chaos.
 

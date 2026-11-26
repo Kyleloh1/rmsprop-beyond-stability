@@ -29,7 +29,7 @@ The layout follows `a_current_draft_paper/reports/supplement_tone_typography_202
 
 ## Checks
 
-In a full run, `h`, `states`, `odd` and `block_rates_per_P` of `data/chaotic_gallery_orbits.npz` are compared bit for bit with the content hashes of the independent zero-memory manuscript run of 2026-11-18, the arrays of `data/gallery_exponents.npz` are compared bit for bit with the saved 10^7-iteration arrays, and every panel must show a positive leading estimate. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+In a full run, `h`, `states`, `odd` and `block_rates_per_P` of `data/chaotic_gallery_orbits.npz` are compared bit for bit with the content hashes of the independent zero-memory manuscript run of 2026-11-18, the arrays of `data/gallery_exponents.npz` are compared bit for bit with the saved 10^7-iteration arrays, and every panel must show a positive leading estimate. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. These are positive finite-time exponents, not proofs of chaos.
 

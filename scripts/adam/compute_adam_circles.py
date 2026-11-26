@@ -47,7 +47,7 @@ residual < 2e-11, every off-grid P defect < 1e-8, lift consistency < 1e-8.
 
 Inputs
 ------
-inputs/frozen/model/exact_model.json; outputs/primary_circles/paper/data/A_0011.npz, A_0055.npz.
+inputs/frozen/model/exact_model.json; outputs/compute_primary_circles/data/A_0011.npz, A_0055.npz.
 
 Outputs
 -------
@@ -84,7 +84,18 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_adam_circles"
 TITLE = "Autonomous-Adam circle continuations in beta1 (Figure 15 data)"
-REQUIRES = ("compute_primary_circles",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_primary_circles/data/A_0011.npz",
+    "outputs/compute_primary_circles/data/A_0055.npz",
+)
+OUTPUTS = (
+    "outputs/compute_adam_circles/data/adam_branch_A_0011.npz",
+    "outputs/compute_adam_circles/data/adam_branch_A_0055.npz",
+    "outputs/compute_adam_circles/data/adam_circles.json",
+    "outputs/compute_adam_circles/data/adam_small_momentum.npz",
+)
 PAPER_FIGURES = {}
 
 
@@ -145,17 +156,16 @@ def _quick(options):
 def run(options=None):
     """Lift, continue and verify the Adam circles (module docstring)."""
     options = _quick(options or Options())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model, options.one_minus_beta2)
     reference = ctx.reference()
     printed = reference["printed"]
-    upstream = ctx.upstream("compute_primary_circles") / "data"
     cont = options.continuation
     record = dict(branches={}, small_momentum=[])
     branches = {}
     for stem in options.branches:
-        pair = load_circle_pair(upstream / f"{stem}.npz", label=stem)
+        pair = load_circle_pair(ctx.input(f"outputs/compute_primary_circles/data/{stem}.npz"), label=stem)
         seed = lift_rmsprop_pair(pair, spec, cont.nodes)
         seed_residual = invariance_defect(seed.k, seed.delta, 0.0, pair.h, spec)
         identity = float(np.max(np.abs(adam_step(seed.k, pair.h, 0.0, spec) - _shifted(seed.k2, pair.omega))))

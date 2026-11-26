@@ -16,7 +16,7 @@ panel per circle, fixed limits X1 in [-1.25, 1.30], X2 in [-0.90, 0.92].
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
+Upstream outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
 basin_screen.json.
 
 Outputs
@@ -47,7 +47,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig05_four_circles"
 TITLE = "Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2)"
-REQUIRES = ("compute_circles_h1p0514",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/C0.npz",
+    "outputs/compute_circles_h1p0514/data/C1.npz",
+    "outputs/compute_circles_h1p0514/data/C2.npz",
+    "outputs/compute_circles_h1p0514/data/C_NS.npz",
+    "outputs/compute_circles_h1p0514/data/basin_screen.json",
+    "outputs/compute_circles_h1p0514/data/normal_rates.json",
+)
+OUTPUTS = (
+    "outputs/fig05_four_circles/figures/four_circles_h10514.pdf",
+)
 PAPER_FIGURES = {"four_circles_h10514.pdf": "Multistability/four_circles_h10514.pdf"}
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
@@ -101,12 +113,12 @@ class Options(BaseOptions):
                 "rmsprop_dynamics:fig05:BadLabels", f"colours and labels must be given for {CIRCLES}")
 
 
-def caption_stability_checks(upstream, caption):
+def caption_stability_checks(ctx, caption):
     """Checks of the caption's stability statements from the upstream receipts.
 
     Inputs
     ------
-    upstream : Path of the compute_circles_h1p0514 output folder
+    ctx : the WorkflowContext (reads normal_rates.json and basin_screen.json of compute_circles_h1p0514)
     caption  : reference_values caption dict (attracting, saddle, expected_sign_counts, source)
 
     Outputs
@@ -115,8 +127,8 @@ def caption_stability_checks(upstream, caption):
     circle has the expected (positive, negative) sign counts and its basin
     starts stay nearest to it; every trial of the saddle has one positive count.
     """
-    rates = json.loads((upstream / "data" / "normal_rates.json").read_text())
-    basin = json.loads((upstream / "data" / "basin_screen.json").read_text())
+    rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
+    basin = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/basin_screen.json").read_text())
     counts = {r["label"]: r["sign_counts"] for r in rates["rows"]}
     thresholds = {r["label"]: r["sign_threshold_per_P"] for r in rates["rows"]}
     attracting, saddle = caption["expected_sign_counts"]["attracting"], caption["expected_sign_counts"]["saddle"]
@@ -136,13 +148,12 @@ def caption_stability_checks(upstream, caption):
 def run(options=None):
     """Draw Figure 5 from the shared circles and check the caption statements."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     caption = reference["caption"]
-    upstream = ctx.upstream("compute_circles_h1p0514")
-    pairs = {name: load_circle_pair(upstream / "data" / f"{name}.npz", label=name) for name in CIRCLES}
+    pairs = {name: load_circle_pair(ctx.input(f"outputs/compute_circles_h1p0514/data/{name}.npz"), label=name) for name in CIRCLES}
     curves = {name: tuple(fourier.resample(k, max(options.min_points, 8 * pair.nodes)) for k in (pair.k1, pair.k2))
               for name, pair in pairs.items()}
     path = _plot(ctx, options, curves)
@@ -153,7 +164,7 @@ def run(options=None):
                 for name, pair in pairs.items()],
               check_equal("panel labels", dict(options.labels), caption["panel_labels"],
                           "manuscript naming convention (C_NS, never 'Primary saddle')"),
-              *caption_stability_checks(upstream, caption),
+              *caption_stability_checks(ctx, caption),
               check_true("every plotted component lies inside the fixed axis limits", inside, "plot layout"),
               info("paper asset sha256 (equals the legacy figure sha256)", reference["paper_asset_sha256"],
                    reference["legacy_figure_source"]),

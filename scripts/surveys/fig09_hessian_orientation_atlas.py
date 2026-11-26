@@ -28,7 +28,7 @@ The configuration checks compare the values the survey uses (h and the tail
 of ``EulerSweepOptions``, the spectrum, the discarded and measured iterates of
 ``survey_protocol``, the classification thresholds, the size of the saved grid
 and the start state recorded with the arrays) and the drawn grid step and
-slices with reference_values.json ``printed``, taken from the manuscript
+slices with reference/printed_values/fig09_hessian_orientation_atlas.json ``printed``, taken from the manuscript
 (Sections 6 and 8.1, eq:canonical-initial-state, eq:survey-classification and
 supplement Table SM2, tab:survey-settings).
 
@@ -61,7 +61,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 
 WORKFLOW_ID = "fig09_hessian_orientation_atlas"
 TITLE = "Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/survey_array_hashes.json",
+    "inputs/frozen/surveys/E_standard_grid.npz",
+    "inputs/frozen/surveys/survey_prior_discard_kinds.npz",
+)
+OUTPUTS = (
+    "outputs/fig09_hessian_orientation_atlas/data/paper_survey.npz",
+    "outputs/fig09_hessian_orientation_atlas/figures/hessian_orientation_atlas.pdf",
+)
 PAPER_FIGURES = {"hessian_orientation_atlas.pdf": "Parameter-Survey/hessian_orientation_atlas.pdf"}
 
 
@@ -130,7 +139,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Check the configuration, recompute the survey, draw Figure 9 (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     printed = ctx.reference()["printed"]
     source = printed["source"]
     grid = options.grid

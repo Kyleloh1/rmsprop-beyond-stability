@@ -21,7 +21,7 @@
 
 ## Checks
 
-The plotted states must be finite. In a full run, the arrays of `data/h106_orbit.npz` are compared bit for bit with the content hashes of the independent zero-memory manuscript run of 2026-11-18 (`inputs/frozen/checksums/array_hashes_zero_memory.json`). The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The plotted states must be finite. In a full run, the arrays of `data/h106_orbit.npz` are compared bit for bit with the content hashes of the independent zero-memory manuscript run of 2026-11-18 (`inputs/frozen/checksums/array_hashes_zero_memory.json`). The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 A test (`tests/test_sweeps.py`) checks `sample_returns` against the kernel for stride 1 and stride 3.
 

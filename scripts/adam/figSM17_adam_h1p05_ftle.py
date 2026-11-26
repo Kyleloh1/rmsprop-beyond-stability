@@ -25,7 +25,7 @@ with lambda_max the largest eigenvalue of A_sym (1.18 to about 1e-16).
 
 Verification
 ------------
-config: h and the scan grid against reference_values.json ``caption`` (the
+config: h and the scan grid against reference/printed_values/figSM17_adam_h1p05_ftle.json ``caption`` (the
 Figure S14 caption of the 2026-09-30 manuscript); in a full run the burn and
 window against ``paper_caption``.
 rounds_to: beta1* against the printed 0.72203 (analytic).
@@ -45,7 +45,7 @@ multiply-adds of the legacy clang build; 'off' plots the FMA-free scan.
 
 Inputs
 ------
-outputs/adam_gallery/paper/data/adam_ftle_scan_legacy_clang.npz and adam_ftle_scan.npz;
+outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz and adam_ftle_scan.npz;
 inputs/frozen/model/exact_model.json.
 
 Outputs
@@ -70,7 +70,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM17_adam_h1p05_ftle"
 TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
-REQUIRES = ("compute_adam_gallery",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz",
+)
+OUTPUTS = (
+    "outputs/figSM17_adam_h1p05_ftle/figures/adam_fixed_h1p05_beta1_ftle.pdf",
+)
 PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1_ftle.pdf"}
 
 
@@ -117,12 +124,11 @@ def run(options=None):
     workflow.WorkflowResult.
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     reference = ctx.reference()
-    gallery = ctx.upstream("compute_adam_gallery") / "data"
-    with np.load(gallery / data_file("adam_ftle_scan", options.fp_contract)) as data:
+    with np.load(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_ftle_scan", options.fp_contract))) as data:
         beta1, ftle = data["beta1"].copy(), data["ftle"].copy()
         h, burn, measure = float(data["h"]), int(data["burn"]), int(data["measure"])
     lambda_max = float(np.linalg.eigvalsh(model.a).max())
@@ -143,7 +149,7 @@ def run(options=None):
               check_true("FTLE < 0 for every beta1 > beta1*", bool(np.all(ftle[upper] < 0)),
                          "origin stability above beta1*", mode="exact", note=f"{int(upper.sum())} momenta"))
     if not options.quick:
-        with np.load(gallery / data_file("adam_ftle_scan", "off")) as diagnostic:
+        with np.load(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_ftle_scan", "off"))) as diagnostic:
             unfused = diagnostic["ftle"][upper]
         momenta = beta1[upper]
         trace = 1. + momenta[:, None] - (1. - momenta[:, None]) * h * np.linalg.eigvalsh(model.a) / model.epsilon

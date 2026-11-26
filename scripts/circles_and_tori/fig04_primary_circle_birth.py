@@ -35,7 +35,7 @@ Map G with A = A_sym, beta = 0.98 (1-beta at run time), eps = 1e-7.
 
 Inputs
 ------
-inputs/frozen/model/exact_model.json; upstream outputs/primary_circles/paper/data/{D_0003,A_0009}.npz.
+inputs/frozen/model/exact_model.json; upstream outputs/compute_primary_circles/data/{D_0003,A_0009}.npz.
 
 Outputs
 -------
@@ -74,7 +74,18 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig04_primary_circle_birth"
 TITLE = "Figure 4: primary circle birth from the period-two orbit"
-REQUIRES = ("compute_primary_circles",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_primary_circles/data/A_0009.npz",
+    "outputs/compute_primary_circles/data/D_0003.npz",
+)
+OUTPUTS = (
+    "outputs/fig04_primary_circle_birth/data/circle_checks.json",
+    "outputs/fig04_primary_circle_birth/data/primary_crossing.json",
+    "outputs/fig04_primary_circle_birth/data/primary_orbits.npz",
+    "outputs/fig04_primary_circle_birth/figures/primary_circle_birth.pdf",
+)
 PAPER_FIGURES = {"primary_circle_birth.pdf": "Bif-Analysis-Images/primary_circle_birth.pdf"}
 
 SECTION = "main.tex Section 7.1"
@@ -146,7 +157,7 @@ def run(options=None):
     WorkflowResult (outputs listed in the module docstring).
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()
@@ -154,8 +165,7 @@ def run(options=None):
 
     orbits = primary_orbits(options.panel_h, spec, options.orbit)
     crossing = primary_crossing(spec, options.crossing)
-    upstream = ctx.upstream("compute_primary_circles")
-    circles = [load_circle_pair(upstream / "data" / f"{name}.npz", label=name.replace("_", "-"))
+    circles = [load_circle_pair(ctx.input(f"outputs/compute_primary_circles/data/{name}.npz"), label=name.replace("_", "-"))
                for name in options.circles]
     defects = [_exchange_defect(pair, spec, options) for pair in circles]
 

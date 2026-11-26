@@ -7,7 +7,7 @@ supplement.tex, Section SM3.7 (``sec:higher-period-motion``), Table SM6
 the magenta samples of Figure 10 (periods 108 and 1,814), one more of
 RMSProp (4,706) and two of Adam (6,455 and 7,077), each with the residual
 norm ||R_p||_inf of eq:multiple-shooting-residual after refinement.
-reference_values.json ``printed`` holds the five rows.
+reference/printed_values/tabSM06_periodic_orbits.json ``printed`` holds the five rows.
 
 Computation
 -----------
@@ -63,7 +63,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "tabSM06_periodic_orbits"
 TITLE = "Table SM6: higher-period orbits refined by multiple shooting"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/tabSM06_periodic_orbits/data/periodic_orbits.npz",
+    "outputs/tabSM06_periodic_orbits/data/shooting_summary.json",
+    "outputs/tabSM06_periodic_orbits/data/table_sm6.csv",
+    "outputs/tabSM06_periodic_orbits/data/table_sm6.tex",
+)
 PAPER_FIGURES = {}
 
 # Survey cells in the order of the private records. Period None marks the cell of the former
@@ -122,7 +131,7 @@ def format_error(value):
 def run(options=None):
     """Seed, refine and check the five higher-period orbits; write Table SM6."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
     printed = {row["id"]: row for row in reference["printed"]["rows"]}
     source = reference["printed"]["source"]

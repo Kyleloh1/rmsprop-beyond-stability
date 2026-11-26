@@ -13,13 +13,13 @@
 
 | | |
 |---|---|
-| Input | `outputs/adam_atlas/paper/data/paper_survey.npz` |
+| Input | `outputs/compute_adam_atlas/data/paper_survey.npz` |
 | Input | `inputs/frozen/model/exact_model.json` |
 | Output | `figures/h_beta1_atlas.pdf` |
 
 ## Checks
 
-The workflow checks that the class map has 195 x 181 grid points. The survey itself is checked in `compute_adam_atlas`. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The workflow checks that the class map has 195 x 181 grid points. The survey itself is checked in `compute_adam_atlas`. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. This is a finite-time classification. It does not prove chaos, tori or attraction.
 

@@ -23,14 +23,14 @@ The grids, line steps and widths, colours, view, padding, tick counts and format
 
 | | |
 |---|---|
-| Inputs | `outputs/tori_h1p0514/paper/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}` |
+| Inputs | `outputs/compute_tori_h1p0514/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}` |
 | Output | `figures/attracting_saddle_tori.pdf` |
 | Output | `data/figure_data.npz` (the drawn section curves, cut and surface bounding box) |
 | Runtime | about 1 s (quick mode: about 0.6 s, on the quick tori) |
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
 
 | Check | Mode | Reference |
 |---|---|---|

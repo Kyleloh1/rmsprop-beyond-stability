@@ -56,9 +56,9 @@ The sweep is repeated with `fp_contract='legacy_clang'`, which emulates these wi
 | sweep finite | exact | The C++ sweep has no finiteness gate. |
 | arrays of `inside_sweep_legacy_clang.npz` and `inside_ftle.npz` (full run) | bitwise | content hashes of the independent zero-memory manuscript run of 2026-11-18 |
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
-Reference values come from `reference_values.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed).
+Reference values come from `reference/printed_values/figSM08_epsilon_inside_atlas.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. Positive finite-time exponents are not a proof of chaos.
 

@@ -17,7 +17,7 @@ In the legacy figure the `beta1 = 0` panel was an A_old node. Here every plotted
 
 | | |
 |---|---|
-| Input | `outputs/adam_circles/paper/data/adam_small_momentum.npz` |
+| Input | `outputs/compute_adam_circles/data/adam_small_momentum.npz` |
 | Output | `figures/small_momentum_circles.pdf` |
 
 ## Checks
@@ -30,7 +30,7 @@ In the legacy figure the `beta1 = 0` panel was an A_old node. Here every plotted
 | off-grid P defects of the beta1 = 0.01, 0.02 circles within 1% of the legacy receipt | tolerance | legacy `A_sym_adam_circle_figure.json` |
 | phase-invariant geometry (`geometry_summary`: zero mode and rms per coordinate) and `delta` vs legacy | tolerance 1e-8 | legacy `A_sym_adam_small_momentum_circles.npz` |
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. These are numerical collocation solutions. Persistence of the circle is observed, not proved.
 

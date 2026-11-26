@@ -60,7 +60,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig08_second_doubling_cascade"
 TITLE = "Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig08_second_doubling_cascade/data/q3_doubling_orbits.npz",
+    "outputs/fig08_second_doubling_cascade/data/q3_odd_orbits.npz",
+    "outputs/fig08_second_doubling_cascade/figures/second_doubling_cascade.pdf",
+)
 PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cascade.pdf"}
 
 
@@ -149,7 +158,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Compute the four orbits and their odd-parity states, draw Figure 8 and verify them."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick

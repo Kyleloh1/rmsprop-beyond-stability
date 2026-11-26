@@ -21,7 +21,7 @@ The map is `G` with `A = A_sym`, `beta = 0.98` (`1-beta` evaluated at run time) 
 | | |
 |---|---|
 | Input | `inputs/frozen/model/exact_model.json` |
-| Input | upstream `outputs/primary_circles/paper/data/D_0003.npz` and `A_0009.npz` |
+| Input | upstream `outputs/compute_primary_circles/data/D_0003.npz` and `A_0009.npz` |
 | Output | `data/primary_orbits.npz`: `h`, `X`, nodes, multipliers and leading modulus at the three panel values |
 | Output | `data/primary_crossing.json`: `h_c`, bracket moduli, critical pair and brentq history |
 | Output | `data/circle_checks.json`: `h`, `omega` and exchange defect of both circles |
@@ -30,7 +30,7 @@ The map is `G` with `A = A_sym`, `beta = 0.98` (`1-beta` evaluated at run time) 
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference_values.json`, rebuilt by `build_reference_values_period_two.py` (a maintainer script, not distributed) (which needs `RMSPROP_LEGACY_ROOT`).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference/printed_values/fig04_primary_circle_birth.json`, rebuilt by `build_reference_values_period_two.py` (a maintainer script, not distributed) (which needs `RMSPROP_LEGACY_ROOT`).
 
 | Check | Mode | Reference |
 |---|---|---|

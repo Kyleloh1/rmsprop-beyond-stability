@@ -38,7 +38,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM08_cns_perturbation'
 TITLE = 'Table SM8, distances from the 32-fold circle'
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz",
+    "inputs/frozen/routes_to_chaos/cns_brackets_10m.json",
+    "inputs/frozen/routes_to_chaos/cns_perturbation.json",
+)
+OUTPUTS = (
+    "outputs/tabSM08_cns_perturbation/data/selected_perturbations.json",
+)
 PAPER_FIGURES = {}
 
 
@@ -57,7 +66,7 @@ def run(options=None):
     WorkflowResult; data/selected_perturbations.json holds, for each h, the
     leading normal estimates and the distance summaries at each checkpoint.
     """
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
     meta = json.loads(ctx.frozen("routes_to_chaos/cns_perturbation.json").read_text())

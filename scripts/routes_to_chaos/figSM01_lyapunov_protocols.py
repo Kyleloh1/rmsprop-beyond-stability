@@ -28,7 +28,17 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'figSM01_lyapunov_protocols'
 TITLE = 'Figure SM1, Lyapunov exponent protocols'
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/routes_to_chaos/fig3b_corrected.npz",
+)
+OUTPUTS = (
+    "outputs/figSM01_lyapunov_protocols/data/long_blocks.npz",
+    "outputs/figSM01_lyapunov_protocols/data/protocols.npz",
+    "outputs/figSM01_lyapunov_protocols/figures/fig3b_protocols.pdf",
+)
 PAPER_FIGURES = {'fig3b_protocols.pdf': 'Bif-Analysis-Images/fig3b_protocols.pdf'}
 
 
@@ -49,7 +59,7 @@ def run(options=None):
     from matplotlib import pyplot as plt
     from rmsprop_dynamics.plotting.style import apply_style
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     with np.load(ctx.frozen("routes_to_chaos/fig3b_corrected.npz")) as z:
         h = z["h"]

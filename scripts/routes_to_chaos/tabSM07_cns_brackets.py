@@ -44,7 +44,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM07_cns_brackets'
 TITLE = 'Table SM7, primary-circle normal sign brackets'
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/routes_to_chaos/c0_at_h1001845.npz",
+    "inputs/frozen/routes_to_chaos/cns_brackets_10m.json",
+    "inputs/frozen/routes_to_chaos/cns_first_crossing_10m.json",
+    "inputs/frozen/routes_to_chaos/cns_first_sampled_10m.json",
+)
+OUTPUTS = (
+    "outputs/tabSM07_cns_brackets/data/c0_zero_start.npz",
+    "outputs/tabSM07_cns_brackets/data/first_sign_change.json",
+    "outputs/tabSM07_cns_brackets/data/normal_sign_brackets.json",
+)
 PAPER_FIGURES = {}
 
 
@@ -64,7 +76,7 @@ def run(options=None):
     data/first_sign_change.json holds the first C_NS
     sign change; a full run adds data/c0_zero_start.npz.
     """
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
     _long_window_brackets(ctx, ref["long_window"])

@@ -42,7 +42,20 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "tabSM07_saved_runs"
 TITLE = "Table SM7, first doubling, eight circles, and saved trajectory spectra"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/routes_to_chaos/cns_first_crossing.json",
+    "inputs/frozen/routes_to_chaos/cns_sampled_circles.npz",
+    "inputs/frozen/routes_to_chaos/second_cascade_10m.npz",
+    "inputs/frozen/routes_to_chaos/second_cascade_summary.json",
+    "inputs/frozen/routes_to_chaos/selected_200m.npz",
+)
+OUTPUTS = (
+    "outputs/tabSM07_saved_runs/data/circle_evidence.json",
+    "outputs/tabSM07_saved_runs/data/ray_checkpoint_spectra.npz",
+    "outputs/tabSM07_saved_runs/data/second_cascade_brackets.json",
+)
 PAPER_FIGURES = {}
 TABLE = "Table SM7"
 
@@ -62,7 +75,7 @@ def run(options=None):
     WorkflowResult; data/circle_evidence.json, data/ray_checkpoint_spectra.npz
     and data/second_cascade_brackets.json.
     """
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, "runtime")
     ref = ctx.reference()

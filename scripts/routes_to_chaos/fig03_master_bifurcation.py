@@ -43,7 +43,7 @@ Inputs
 ------
 inputs/frozen/model/exact_model.json (A_sym);
 inputs/frozen/master_sweep/master_sweep_h.npy (the 9,000 learning rates);
-outputs/lyapunov_protocols/paper/data/protocols.npz (panel b).
+outputs/figSM01_lyapunov_protocols/data/protocols.npz (panel b).
 
 Outputs
 -------
@@ -75,7 +75,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig03_master_bifurcation"
 TITLE = "Figure 3: sequential bifurcation diagram and FTLE strip"
-REQUIRES = ("figSM01_lyapunov_protocols",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/master_sweep/master_sweep_h.npy",
+    "inputs/frozen/model/exact_model.json",
+    "outputs/figSM01_lyapunov_protocols/data/protocols.npz",
+)
+OUTPUTS = (
+    "outputs/fig03_master_bifurcation/data/A_sym_master_sweep_input.bin",
+    "outputs/fig03_master_bifurcation/data/master_sweep.npz",
+    "outputs/fig03_master_bifurcation/figures/rmsprop_bifurcation_ftle.pdf",
+)
 PAPER_FIGURES = {"rmsprop_bifurcation_ftle.pdf": "Bif-Analysis-Images/rmsprop_bifurcation_ftle.pdf"}
 
 FTLE_EVENTS = (2e-7 / 1.18, 5.5222245969e-7, 9.57756775e-7, 9.9246010318e-7, 1.0464e-6, 1.0491e-6, 1.05147235e-6,
@@ -164,7 +176,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Run the carried sweep, draw Figure 3 with the upstream exponent curve and verify them."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec_sweep = RMSPropMapSpec(a=model.a, beta=options.sweep.beta, one_minus_beta=options.sweep.one_minus_beta,
                                 epsilon=options.sweep.epsilon, label="A_sym (master sweep)")
@@ -190,7 +202,7 @@ def run(options=None):
     ctx.save_npz("master_sweep.npz", h=sweep.h, x1=sweep.x1, final_state=sweep.final_state)
 
     # --- (b) upstream long-protocol curve ------------------------------
-    with np.load(ctx.upstream("figSM01_lyapunov_protocols") / "data/protocols.npz") as protocols:
+    with np.load(ctx.input("outputs/figSM01_lyapunov_protocols/data/protocols.npz")) as protocols:
         plot_h = protocols["h"]
         plot_rates = SimpleNamespace(largest_le=protocols["long"], block_min_le=protocols["block_min"])
     ctx.check(check_true("Figure 3(b) protocol grid", np.array_equal(plot_h, options.ftle_grid()),

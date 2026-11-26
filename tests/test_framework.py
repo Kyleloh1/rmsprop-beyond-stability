@@ -13,7 +13,7 @@ from rmsprop_dynamics.io.manifest import sha256_array, sha256_file
 from rmsprop_dynamics.paper_map import load_paper_map
 from rmsprop_dynamics.paths import printed_values_file, setup_project_paths, workflow_files
 from rmsprop_dynamics.verification import check_bitwise, check_close, check_rounds_to, rounds_to
-from rmsprop_dynamics.workflow import BaseOptions
+from rmsprop_dynamics.workflow import BaseOptions, upstream_ids
 
 
 def test_rounds_to_formats():
@@ -83,10 +83,19 @@ def test_every_workflow_follows_the_contract():
     paths = setup_project_paths()
     modules = _load_workflows()
     ids = {module.WORKFLOW_ID for _, module in modules}
+    modules_by_id = {module.WORKFLOW_ID: module for _, module in modules}
     for path, module in modules:
         assert module.WORKFLOW_ID == path.stem
         assert isinstance(module.TITLE, str) and module.TITLE
-        assert all(upstream in ids for upstream in module.REQUIRES), (path.stem, module.REQUIRES)
+        assert all(upstream in ids for upstream in upstream_ids(module.INPUTS)), (path.stem, module.INPUTS)
+        assert all(o.startswith(f"outputs/{path.stem}/") for o in module.OUTPUTS), path.stem
+        assert len(set(module.INPUTS)) == len(module.INPUTS) and len(set(module.OUTPUTS)) == len(module.OUTPUTS)
+        for declared in module.INPUTS:
+            if declared.startswith("inputs/"):
+                assert (paths.root / declared).is_file(), (path.stem, declared)
+            else:
+                producer = declared.split("/")[1]
+                assert declared in modules_by_id[producer].OUTPUTS, (path.stem, declared)
         assert issubclass(module.Options, BaseOptions)
         assert callable(module.run)
         assert module.__doc__ and len(module.__doc__.strip()) > 80, path
@@ -106,3 +115,12 @@ def test_every_paper_figure_has_a_workflow():
     missing = sorted(assets - covered)
     if missing:
         pytest.xfail(f"figures without a workflow yet: {missing}")
+
+
+def test_script_index_is_current():
+    """scripts/README.md is what ``reproduce.py index`` writes."""
+    import sys
+    paths = setup_project_paths()
+    sys.path.insert(0, str(paths.root))
+    import reproduce
+    assert (paths.scripts / "README.md").read_text() == reproduce.script_index(reproduce.discover())

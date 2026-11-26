@@ -68,9 +68,9 @@ P(K(theta1, theta2)) = K(theta1 + Omega_1, theta2 + Omega_2)        (Omega in ra
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
-Every bound and tolerance is an `Options` field. The printed paper values, the expected sign patterns and the legacy receipt values are in `reference_values.json`. That file is written by `build_reference_values_tori.py` (a maintainer script, not distributed), which records the `main.tex` line of each printed number.
+Every bound and tolerance is an `Options` field. The printed paper values, the expected sign patterns and the legacy receipt values are in `reference/printed_values/compute_tori_h1p0514.json`. That file is written by `build_reference_values_tori.py` (a maintainer script, not distributed), which records the `main.tex` line of each printed number.
 
 | Check | Mode | Reference |
 |---|---|---|

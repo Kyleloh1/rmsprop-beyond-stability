@@ -37,7 +37,7 @@ floor disabled and checks that it reproduces the legacy stall.
 Inputs
 ------
 inputs/frozen/model/exact_model.json (A_sym). No A_old input. Reference values
-and check tolerances: reference_values.json, built by
+and check tolerances: reference/printed_values/fig02_corner_continuation.json, built by
 build_reference_values_period_two.py (a maintainer script, not distributed).
 
 Outputs
@@ -86,7 +86,17 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig02_corner_continuation"
 TITLE = "Figure 2: period-two branches continued from the asymptotic corners"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig02_corner_continuation/data/corner_path_points.csv",
+    "outputs/fig02_corner_continuation/data/corner_paths.npz",
+    "outputs/fig02_corner_continuation/data/corner_summary.json",
+    "outputs/fig02_corner_continuation/data/requalification.json",
+    "outputs/fig02_corner_continuation/figures/corner_seeded_continuation.pdf",
+)
 PAPER_FIGURES = {"corner_seeded_continuation.pdf": "Per-2-Images/corner_seeded_continuation.pdf"}
 
 TEXT = "main.tex Section 6.4.2 (sec:period_two_corner_experiment)"
@@ -265,7 +275,7 @@ def run(options=None):
         # stall rerun and the crossing refinement.
         options = replace(options, legacy_stall_check=False,
                           continuation=replace(options.continuation, refine_crossings=False))
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     problem = PeriodTwoProblem(spec)

@@ -259,7 +259,7 @@ def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_blo
     ||b||_2 = sqrt((b_0 b_0 + b_1 b_1) + b_2 b_2), evaluated left to right.
     The legacy script used ``np.linalg.norm``; for these vectors its value is
     identical (checked against the legacy matrices, whose hex entries are in
-    the Figure 12 reference_values.json).
+    reference/printed_values/fig12_d4_d5.json).
 
     Legacy source
     -------------

@@ -53,7 +53,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig13_fixed_learning_rate"
 TITLE = "Figure 13: fixed-learning-rate trajectory and loss (h = 0.1)"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig13_fixed_learning_rate/data/fixed_rate_trajectory.npz",
+    "outputs/fig13_fixed_learning_rate/figures/fixed_learning_rate_trajectory.pdf",
+)
 PAPER_FIGURES = {"fixed_learning_rate_trajectory.pdf": "Adaptive-Learning-Rates/fixed_learning_rate_trajectory.pdf"}
 
 
@@ -122,7 +129,7 @@ def run(options=None):
     options = options or Options()
     if options.quick:
         options = replace(options, steps=options.quick_steps, last_states=options.quick_last_states)
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
 

@@ -50,8 +50,8 @@ against ``other_component_defect_bound``.
 
 Inputs
 ------
-outputs/tori_h1p0514/paper/data/{attracting,saddle}_torus.npz;
-outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz.
+outputs/compute_tori_h1p0514/data/{attracting,saddle}_torus.npz;
+outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz.
 
 Outputs
 -------
@@ -84,7 +84,20 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM05_six_coexisting_sets"
 TITLE = "Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections"
-REQUIRES = ("compute_tori_h1p0514", "compute_circles_h1p0514")
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/C0.npz",
+    "outputs/compute_circles_h1p0514/data/C1.npz",
+    "outputs/compute_circles_h1p0514/data/C2.npz",
+    "outputs/compute_circles_h1p0514/data/C_NS.npz",
+    "outputs/compute_tori_h1p0514/data/attracting_torus.npz",
+    "outputs/compute_tori_h1p0514/data/saddle_torus.npz",
+)
+OUTPUTS = (
+    "outputs/figSM05_six_coexisting_sets/data/figure_data.npz",
+    "outputs/figSM05_six_coexisting_sets/figures/six_sets_projections.pdf",
+)
 PAPER_FIGURES = {"six_sets_projections.pdf": "Multistability/six_sets_projections.pdf"}
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
@@ -194,14 +207,12 @@ class Options(BaseOptions):
 def run(options=None):
     """Load the circles and tori, draw the six projections of Figure SM5 and record the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()
-    circles_data = ctx.upstream("compute_circles_h1p0514") / "data"
-    tori_data = ctx.upstream("compute_tori_h1p0514") / "data"
-    pairs = {name: load_circle_pair(circles_data / f"{name}.npz", label=name) for name in CIRCLES}
-    tori = {name: load_torus(tori_data / f"{name}_torus.npz", label=name) for name in TORI}
+    pairs = {name: load_circle_pair(ctx.input(f"outputs/compute_circles_h1p0514/data/{name}.npz"), label=name) for name in CIRCLES}
+    tori = {name: load_torus(ctx.input(f"outputs/compute_tori_h1p0514/data/{name}_torus.npz"), label=name) for name in TORI}
     circles = {name: [circle_fourier.resample(np.asarray(k), max(options.circle_min_nodes,
                                                                  options.circle_factor * len(k)))
                       for k in (pair.k1, pair.k2)] for name, pair in pairs.items()}

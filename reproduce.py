@@ -3,17 +3,21 @@
 
 Usage
 -----
-    python reproduce.py list                       list workflows and the manuscript items they produce
-    python reproduce.py run [<id> ...] [--quick] [--no-deps] [--force-deps]
-                                                   every figure and table of the paper, or the named workflows
+    python reproduce.py list                       list the scripts and the paper items they produce
+    python reproduce.py run [<name> ...] [--quick] [--no-deps] [--force-deps]
+                                                   every figure and table of the paper, or the named scripts
+                                                   (a unique prefix such as fig05 is enough)
     python reproduce.py verify [--quick]           collect the checks into docs/VERIFICATION_REPORT.md
     python reproduce.py figures-compare [--quick]  paper and regenerated figures side by side
+    python reproduce.py index                      write scripts/README.md (what each script reads and writes)
 
-Workflows live in workflows/<group>/<id>/, each with a workflow.py (see
-src/rmsprop_dynamics/workflow.py for the contract). ``run`` uses each workflow's
-default options, which are the settings of the paper. Outputs go to
-outputs/<id>/paper[-quick]/, and the figures are also copied to
-outputs/paper[-quick]/figures/<path of the figure in the paper's source>.
+The scripts are scripts/<group>/<name>.py (see src/rmsprop_dynamics/workflow.py
+for what a script defines). Each declares the files it reads (INPUTS) and
+writes (OUTPUTS); the scripts whose outputs it reads are run first. ``run``
+uses each script's default options, which are the settings of the paper.
+Outputs go to outputs/<name>/ (quick: outputs/quick/<name>/), and the figures
+are also copied to outputs/paper_figures/<path of the figure in the paper's
+source>.
 """
 
 import argparse
@@ -31,16 +35,14 @@ sys.path.insert(0, str(ROOT / "src"))
 from rmsprop_dynamics.io.manifest import sha256_file
 from rmsprop_dynamics.paths import setup_project_paths, workflow_files  # noqa: E402
 from rmsprop_dynamics.paper_map import load_paper_map  # noqa: E402
-from rmsprop_dynamics.workflow import output_folder, receipt_is_current  # noqa: E402
-
-PAPER_VERSION = "paper"
+from rmsprop_dynamics.workflow import output_folder, receipt_is_current, upstream_ids  # noqa: E402
 
 
 BROKEN = {}
 
 
 def discover():
-    """Return {workflow_id: module} for every workflow.py, in paper order.
+    """Return {script name: module} for every script, folder by folder.
 
     A workflow whose module cannot be imported is reported (and recorded in
     ``BROKEN``) but does not prevent the others from running.
@@ -76,7 +78,7 @@ def order(targets, modules, with_deps=True):
         if workflow_id not in modules:
             raise SystemExit(f"unknown workflow {workflow_id!r}")
         if with_deps:
-            for upstream in modules[workflow_id].REQUIRES:
+            for upstream in upstream_ids(modules[workflow_id].INPUTS):
                 visit(upstream, stack + (workflow_id,))
         seen.add(workflow_id)
         result.append(workflow_id)
@@ -86,32 +88,42 @@ def order(targets, modules, with_deps=True):
     return result
 
 
-def options_for(module, quick, version):
+def options_for(module, quick):
     """Options of ``module`` for one run: its defaults, which are the paper's settings."""
-    return module.Options(quick=quick, version=version)
+    return module.Options(quick=quick)
 
 
-def run_ids(ids, modules, quick, with_deps=True, force_deps=False, version=PAPER_VERSION):
+def expand(names, modules):
+    """Script names from command-line names; a unique prefix (e.g. 'fig05') selects one script."""
+    out = []
+    for name in names:
+        matches = [w for w in modules if w == name] or [w for w in modules if w.startswith(name)]
+        if len(matches) != 1:
+            raise SystemExit(f"{name!r} matches {len(matches)} scripts: {', '.join(matches) or 'none'}")
+        out.append(matches[0])
+    return out
+
+
+def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
     """Run ``ids`` (and, unless ``with_deps`` is False, their upstream workflows).
 
     An upstream workflow is skipped only when its receipt exists, has no
     failed check and was produced by the current package sources and
     workflow file; otherwise it is rerun. A workflow whose upstream failed in
-    this invocation is not run. ``version`` is the output version; with
-    'paper' every workflow, upstream ones included, runs with its default
-    options, which are the paper's settings.
+    this invocation is not run. Every script, upstream ones included, runs
+    with its default options, which are the paper's settings.
     """
     paths = setup_project_paths()
     plan = order(ids, modules, with_deps)
     failures, blocked = [], []
     for workflow_id in plan:
         module = modules[workflow_id]
-        failed_upstream = [u for u in module.REQUIRES if u in failures or u in blocked]
+        failed_upstream = [u for u in upstream_ids(module.INPUTS) if u in failures or u in blocked]
         if failed_upstream:
             print(f"[stop] {workflow_id}: upstream {', '.join(failed_upstream)} failed", flush=True)
             blocked.append(workflow_id)
             continue
-        receipt_path = output_folder(paths, workflow_id, version, quick) / "receipt.json"
+        receipt_path = output_folder(paths, workflow_id, quick) / "receipt.json"
         is_target = workflow_id in ids
         if not is_target and receipt_path.is_file() and not force_deps:
             current, reason = receipt_is_current(paths, json.loads(receipt_path.read_text()),
@@ -122,7 +134,7 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False, version=PAPER
             print(f"[redo] {workflow_id}: {reason}")
         print(f"[run ] {workflow_id} ({module.TITLE}){' [quick]' if quick else ''}", flush=True)
         started = time.time()
-        result = module.run(options_for(module, quick, version))
+        result = module.run(options_for(module, quick))
         summary = {s: sum(c.status == s for c in result.checks) for s in ("pass", "fail", "warn")}
         print(f"[done] {workflow_id} in {time.time() - started:.1f}s  checks {summary}", flush=True)
         if not result.passed:
@@ -133,21 +145,19 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False, version=PAPER
     return failures + blocked
 
 
-def verify(modules, quick, version=PAPER_VERSION):
-    """Aggregate every receipt of ``version`` into a Markdown verification report."""
+def verify(modules, quick):
+    """Aggregate every receipt into a Markdown verification report."""
     paths = setup_project_paths()
-    unmapped = []
-    if version == PAPER_VERSION:
-        mapped = load_paper_map(paths).workflow_ids()
-        unmapped = [w for w in mapped if w not in modules]
-        wanted = [w for w in mapped if w in modules]
-        modules = {w: modules[w] for w in order(wanted, modules)}
+    mapped = load_paper_map(paths).workflow_ids()
+    unmapped = [w for w in mapped if w not in modules]
+    wanted = [w for w in mapped if w in modules]
+    modules = {w: modules[w] for w in order(wanted, modules)}
     flags = " --quick" if quick else ""
     lines = ["# Verification report", "",
              f"Checks of the {'quick' if quick else 'full'} runs. Generated by "
              f"`python reproduce.py verify{flags}`.", "",
              "Status legend: pass / fail / warn (bitwise mismatch where a statistical check decides) / info.",
-             "", "| Workflow | Title | pass | fail | warn | info | wall s |", "|---|---|---|---|---|---|---|"]
+             "", "| Script | Title | pass | fail | warn | info | wall s |", "|---|---|---|---|---|---|---|"]
     details = []
     missing = []
     stale = []
@@ -156,7 +166,7 @@ def verify(modules, quick, version=PAPER_VERSION):
     current_tree = tree_digest(package_source_hashes(paths))
     totals = dict(pass_=0, fail=0, warn=0, info=0)
     for workflow_id, module in modules.items():
-        receipt_path = output_folder(paths, workflow_id, version, quick) / "receipt.json"
+        receipt_path = output_folder(paths, workflow_id, quick) / "receipt.json"
         if not receipt_path.is_file():
             missing.append(workflow_id)
             continue
@@ -202,7 +212,7 @@ def verify(modules, quick, version=PAPER_VERSION):
     if BROKEN:
         lines += ["", "Could not be imported: " + ", ".join(f"`{m}` ({e})" for m, e in BROKEN.items())]
     if unmapped:
-        lines += ["", "Missing mapped workflows: " + ", ".join(f"`{m}`" for m in unmapped)]
+        lines += ["", "Scripts named in paper_map.toml but missing: " + ", ".join(f"`{m}`" for m in unmapped)]
     if missing:
         lines += ["", "Not run: " + ", ".join(f"`{m}`" for m in missing)]
     if stale:
@@ -212,11 +222,11 @@ def verify(modules, quick, version=PAPER_VERSION):
         lines += ["", "Every receipt was produced by the current package sources."]
     if invalid_outputs:
         lines += ["", "Output manifest mismatches: " + ", ".join(f"`{p}`" for p in invalid_outputs)]
-    name = "VERIFICATION_REPORT.md" if version == PAPER_VERSION else f"VERIFICATION_REPORT_{version}.md"
-    target = (paths.docs if not quick else paths.outputs) / name
+    target = (paths.docs if not quick else paths.outputs / "quick") / "VERIFICATION_REPORT.md"
+    target.parent.mkdir(parents=True, exist_ok=True)
     target.write_text("\n".join(lines + details) + "\n")
     print(f"wrote {target}")
-    if version == PAPER_VERSION and not collect_paper_figures(quick):
+    if not collect_paper_figures(quick):
         return False
     return totals["fail"] == 0 and not unmapped and not missing and not stale and not invalid_outputs and not BROKEN
 
@@ -227,22 +237,19 @@ def _short(value, limit=60):
     return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
-def figures_compare(modules, quick, version=PAPER_VERSION):
+def figures_compare(modules, quick):
     """Render manuscript and regenerated figures to PNG and place them side by side.
 
     The pairs come from paper_map.toml. The index records each pair's page
     sizes and the normalized RMS pixel difference.
     """
     paths = setup_project_paths()
-    target = paths.outputs / (f"figure_comparison_{version}" + ("-quick" if quick else ""))
+    target = (paths.outputs / "quick" if quick else paths.outputs) / "figure_comparison"
     target.mkdir(parents=True, exist_ok=True)
-    if version == PAPER_VERSION:
-        pairs = [(f.workflow, f.output, f.asset, f"Fig. {f.number}") for f in load_paper_map(paths).figures]
-    else:
-        pairs = [(w, o, a, "") for w, m in modules.items() for o, a in getattr(m, "PAPER_FIGURES", {}).items()]
+    pairs = [(f.workflow, f.output, f.asset, f"Fig. {f.number}") for f in load_paper_map(paths).figures]
     rows = []
     for workflow_id, output_name, paper_asset, number in pairs:
-        new = output_folder(paths, workflow_id, version, quick) / "figures" / output_name
+        new = output_folder(paths, workflow_id, quick) / "figures" / output_name
         old = paths.reference / "paper_figures" / paper_asset
         if not new.is_file() or not old.is_file():
             rows.append((number, workflow_id, output_name, "missing"))
@@ -274,16 +281,16 @@ def _page_size(pdf):
 
 
 def collect_paper_figures(quick):
-    """Copy every paper figure to outputs/paper[-quick]/figures/<asset>; write SUMMARY.json."""
+    """Copy every paper figure to outputs/paper_figures/<asset>; write outputs/SUMMARY.json (quick: under outputs/quick/)."""
     paths = setup_project_paths()
     paper_map = load_paper_map(paths)
-    target = paths.outputs / (PAPER_VERSION + ("-quick" if quick else ""))
+    target = paths.outputs / "quick" if quick else paths.outputs
     rows = []
     for f in paper_map.figures:
-        src = output_folder(paths, f.workflow, PAPER_VERSION, quick) / "figures" / f.output
+        src = output_folder(paths, f.workflow, quick) / "figures" / f.output
         entry = dict(number=f.number, label=f.label, workflow=f.workflow, asset=f.asset)
         if src.is_file():
-            dst = target / "figures" / f.asset
+            dst = target / "paper_figures" / f.asset
             dst.parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(src, dst)
             entry.update(status="produced", sha256=sha256_file(dst),
@@ -293,7 +300,7 @@ def collect_paper_figures(quick):
         rows.append(entry)
     tables = []
     for t in paper_map.tables:
-        receipts = {w: output_folder(paths, w, PAPER_VERSION, quick) / "receipt.json" for w in t.workflows}
+        receipts = {w: output_folder(paths, w, quick) / "receipt.json" for w in t.workflows}
         status = {w: (json.loads(r.read_text())["check_summary"] if r.is_file() else "missing")
                   for w, r in receipts.items()}
         tables.append(dict(number=t.number, label=t.label, workflows=status))
@@ -312,7 +319,7 @@ def collect_paper_figures(quick):
         if result == "missing" or result["fail"]
     ]
     if missing_tables:
-        print("Incomplete table workflows: " + ", ".join(missing_tables))
+        print("Incomplete table scripts: " + ", ".join(missing_tables))
     return produced == len(rows) and not missing_tables
 
 
@@ -329,9 +336,42 @@ def _pixel_rmse(paper_png, new_png):
     return text.split("(")[-1].rstrip(")") if "(" in text else text
 
 
+def script_index(modules):
+    """Markdown page listing, folder by folder, each script with its paper item, inputs and outputs."""
+    paths = setup_project_paths()
+    paper_map = load_paper_map(paths)
+    lines = ["# Scripts", "",
+             "One script per figure, table or shared computation of the paper. Scripts whose",
+             "names start with `compute_` produce data that several figures or tables use.",
+             "Each script lists the files it reads in `INPUTS` and the files it writes in",
+             "`OUTPUTS`; reading or writing any other file is an error. The notes on each",
+             "script are in the `.md` file of the same name, and the printed numbers it is",
+             "checked against are in `reference/printed_values/<script>.json`.", "",
+             "Run one script, and the scripts whose outputs it reads, with",
+             "`python reproduce.py run <script>` (a unique prefix such as `fig05` is enough).", "",
+             "This page is written by `python reproduce.py index`.", ""]
+    by_group = {}
+    for workflow_id, module in modules.items():
+        by_group.setdefault(Path(module.__file__).parent.name, []).append((workflow_id, module))
+    for group, items in by_group.items():
+        lines += [f"## `{group}/`", "", "| Script | Paper | Reads | Writes |", "|---|---|---|---|"]
+        for workflow_id, module in items:
+            used = ", ".join(paper_map.label_of(workflow_id)) or "shared data"
+            reads = "<br>".join(f"`{p}`" for p in module.INPUTS) or "-"
+            prefix = f"outputs/{workflow_id}/"
+            writes = "<br>".join(f"`{p[len(prefix):]}`" for p in module.OUTPUTS) or "-"
+            lines.append(f"| [`{workflow_id}`]({group}/{workflow_id}.py) ([notes]({group}/{workflow_id}.md)) | "
+                         f"{used} | {reads} | {writes} |")
+        lines.append("")
+    lines += ["Paths under Writes are relative to `outputs/<script>/`. Every script also writes",
+              "`receipt.json` (inputs and outputs with their SHA-256, options, checks, environment) and",
+              "`MANIFEST.sha256` there. A quick run (`--quick`) writes to `outputs/quick/<script>/`.", ""]
+    return "\n".join(lines)
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("command", choices=["list", "run", "verify", "figures-compare"])
+    parser.add_argument("command", choices=["list", "run", "verify", "figures-compare", "index"])
     parser.add_argument("ids", nargs="*")
     parser.add_argument("--quick", action="store_true")
     parser.add_argument("--no-deps", action="store_true")
@@ -341,9 +381,9 @@ def main():
     if args.command == "list":
         paper_map = load_paper_map(setup_project_paths())
         for workflow_id, module in modules.items():
-            requires = ", ".join(module.REQUIRES) or "-"
-            used = ", ".join(paper_map.label_of(workflow_id)) or "not in the manuscript"
-            print(f"{workflow_id:34s} {used:28s} {module.TITLE}  [requires: {requires}]")
+            requires = ", ".join(upstream_ids(module.INPUTS)) or "-"
+            used = ", ".join(paper_map.label_of(workflow_id)) or "shared computation"
+            print(f"{workflow_id:36s} {used:24s} {module.TITLE}  [uses: {requires}]")
         missing = [w for w in paper_map.workflow_ids() if w not in modules]
         if missing:
             print("named in paper_map.toml but not yet implemented: " + ", ".join(missing))
@@ -354,8 +394,8 @@ def main():
         if not args.ids and missing:
             print("Missing mapped workflows: " + ", ".join(missing), file=sys.stderr)
             return 1
-        wanted = args.ids or paper_map.workflow_ids()
-        failures = run_ids(wanted, modules, args.quick, not args.no_deps, args.force_deps, PAPER_VERSION)
+        wanted = expand(args.ids, modules) if args.ids else paper_map.workflow_ids()
+        failures = run_ids(wanted, modules, args.quick, not args.no_deps, args.force_deps)
         complete = collect_paper_figures(args.quick)
         print("failed checks in: " + (", ".join(failures) if failures else "none"))
         return 1 if failures or BROKEN or (not args.ids and not complete) else 0
@@ -363,6 +403,11 @@ def main():
         return 0 if verify(modules, args.quick) else 1
     if args.command == "figures-compare":
         return 0 if figures_compare(modules, args.quick) else 1
+    if args.command == "index":
+        target = setup_project_paths().scripts / "README.md"
+        target.write_text(script_index(modules))
+        print(f"wrote {target}")
+        return 0
     return 2
 
 

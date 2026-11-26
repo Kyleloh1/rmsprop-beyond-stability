@@ -13,19 +13,25 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM01_fourier_settings'
 TITLE = 'Table SM1, Fourier grids and invariance errors'
-REQUIRES = ('compute_circles_h1p0514', 'compute_tori_h1p0514')
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/invariance.json",
+    "outputs/compute_tori_h1p0514/data/quality.json",
+)
+OUTPUTS = (
+    "outputs/tabSM01_fourier_settings/data/fourier_settings.json",
+)
 PAPER_FIGURES = {}
 Options = BaseOptions
 
 def run(options=None):
     """Record the grids and off-grid defects and compare them with Table SM1."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     source = "Table SM1"
-    circles = ctx.upstream("compute_circles_h1p0514")
-    tori = ctx.upstream("compute_tori_h1p0514")
-    inv = json.loads((circles / "data/invariance.json").read_text())
-    quality = json.loads((tori / "data/quality.json").read_text())
+    inv = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/invariance.json").read_text())
+    quality = json.loads(ctx.input("outputs/compute_tori_h1p0514/data/quality.json").read_text())
     rows = {row["label"]: {"grid": [row["nodes"]], "error": row["on_grid_quality"]["offgrid"]}
             for row in inv["rows"]}
     rows.update({name: {"grid": rec["corrected"]["shape"], "error": rec["corrected"]["offgrid"]}

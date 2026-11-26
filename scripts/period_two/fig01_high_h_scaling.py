@@ -69,7 +69,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig01_high_h_scaling"
 TITLE = "Figure 1: normalized and physical orbit radii for large h"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig01_high_h_scaling/data/high_h_scaling.npz",
+    "outputs/fig01_high_h_scaling/data/relative_ranges.json",
+    "outputs/fig01_high_h_scaling/figures/normalized_radius_scaling.pdf",
+)
 PAPER_FIGURES = {"normalized_radius_scaling.pdf": "high-h/normalized_radius_scaling.pdf"}
 RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius", "physical_v_radius")
 
@@ -196,7 +205,7 @@ def relative_ranges(h, values, threshold):
 def run(options=None):
     """Compute the radii, draw Figure 1 and verify it (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     h = options.learning_rates(options.quick)

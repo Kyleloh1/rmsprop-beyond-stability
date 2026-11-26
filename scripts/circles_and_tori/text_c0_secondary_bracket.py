@@ -50,7 +50,7 @@ which the five A_old C0 records at h = 1.05144, 1.05146, 1.05147, 1.05148,
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/paper/data/C0.npz;
+Upstream outputs/compute_circles_h1p0514/data/C0.npz;
 inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz and C0_1.0514*.npz.
 
 Outputs
@@ -90,7 +90,22 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "text_c0_secondary_bracket"
 TITLE = "Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6"
-REQUIRES = ("compute_circles_h1p0514",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
+    "inputs/frozen/c0_bracket/C0_1.05144000.npz",
+    "inputs/frozen/c0_bracket/C0_1.05146000.npz",
+    "inputs/frozen/c0_bracket/C0_1.05147000.npz",
+    "inputs/frozen/c0_bracket/C0_1.05148000.npz",
+    "inputs/frozen/c0_bracket/C0_1.05150000.npz",
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/C0.npz",
+)
+OUTPUTS = (
+    "outputs/text_c0_secondary_bracket/data/c0_bracket.json",
+    "outputs/text_c0_secondary_bracket/data/c0_bracket_centers.npz",
+)
 PAPER_FIGURES = {}
 
 H_HEX = ("0x1.1a409f714a58cp-20", "0x1.1a40a052786c0p-20", "0x1.1a40a214d4929p-20")
@@ -218,14 +233,13 @@ def run(options=None):
                           continuation_seeds=options.continuation_seeds if q.continuation else (),
                           window_pull=q.window_pull if windows else 0,
                           window_horizons=tuple(q.window_horizons) if windows else ())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     legacy = reference["legacy_bracket"]
     paper = reference["paper"]
-    upstream = ctx.upstream("compute_circles_h1p0514")
-    low = load_circle_pair(upstream / "data" / "C0.npz", label="C0 at 1.0514e-6")
+    low = load_circle_pair(ctx.input("outputs/compute_circles_h1p0514/data/C0.npz"), label="C0 at 1.0514e-6")
     high = load_circle_pair(ctx.frozen(options.upper_anchor), label="C0 at 1.0537e-6")
     ctx.check(check_equal("bracket lower h", float.fromhex(options.h_hex[1]), float(paper["bracket"]["lower"]),
                           paper["bracket"]["source"]),

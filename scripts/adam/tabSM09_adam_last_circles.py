@@ -13,7 +13,15 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM09_adam_last_circles'
 TITLE = 'Table SM9, last computed Adam circle centers'
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/adam/adam_continuation.npz",
+    "inputs/frozen/adam/adam_terminations.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/tabSM09_adam_last_circles/data/adam_last_circles.json",
+)
 PAPER_FIGURES = {}
 Options = BaseOptions
 
@@ -22,7 +30,7 @@ def run(options=None):
     from rmsprop_dynamics.circles.adam_palc import offgrid_defect, spatial_amplitude
     from rmsprop_dynamics.model.adam import adam_sym_spec
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
     archived = json.loads(ctx.frozen("adam/adam_terminations.json").read_text())

@@ -10,6 +10,6 @@ generated file is current and that it agrees with the original kernels.
 .venv/bin/python maintainers/generate_survey_blocks.py
 ```
 
-The reference values in each workflow's `reference_values.json` were taken from the authors' working files and
+The printed values in `reference/printed_values/<script>.json` were taken from the authors' working files and
 from the manuscript. Each value records its source, for example `manuscript main.tex, <place>`. The saved inputs
 are described in [`inputs/frozen/PROVENANCE.md`](../inputs/frozen/PROVENANCE.md).

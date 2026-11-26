@@ -64,7 +64,16 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig07_chaotic_attractor_h1p06"
 TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig07_chaotic_attractor_h1p06/data/h106_orbit.npz",
+    "outputs/fig07_chaotic_attractor_h1p06/data/h106_summary.json",
+    "outputs/fig07_chaotic_attractor_h1p06/figures/chaotic_attractor_x_w_h106.pdf",
+)
 PAPER_FIGURES = {"chaotic_attractor_x_w_h106.pdf": "Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf"}
 
 
@@ -167,7 +176,7 @@ def sample_returns(last_return, window, stride):
 def run(options=None):
     """Compute the orbit, draw Figure 7 and verify it (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick

@@ -58,7 +58,7 @@ About 4 s in full mode. Quick mode takes about 1 s and uses horizons 8192/16384,
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -73,7 +73,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | route B: omega vs route A; aligned distance `< 1e-10` | tolerance / bound | cross-check target |
 | route B: final `h`, convergence, re-solved and projection distances | info | continuation ends at the target by construction and raises on failure |
 
-**Reference values:** `reference_values.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
+**Reference values:** `reference/printed_values/compute_primary_circles.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT. The multiplier crossing is a floating-point eigenvalue computation. It is not a validated Neimark-Sacker bifurcation.
 

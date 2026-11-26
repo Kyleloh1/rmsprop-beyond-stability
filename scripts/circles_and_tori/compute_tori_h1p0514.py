@@ -74,7 +74,7 @@ Checks
 ------
 Bounds, tolerances and the rate-sign threshold are Options fields; printed
 paper values, expected sign patterns and legacy receipt values are in
-reference_values.json (built by maintainers/reference_builders/
+reference/printed_values/compute_tori_h1p0514.json (built by maintainers/reference_builders/
 build_reference_values_tori.py).
 
 Legacy source
@@ -109,7 +109,21 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_tori_h1p0514"
 TITLE = "Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov)"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/tori_h1p0514/attracting_common.npz",
+    "inputs/frozen/tori_h1p0514/saddle_common.npz",
+)
+OUTPUTS = (
+    "outputs/compute_tori_h1p0514/data/attracting_torus.npz",
+    "outputs/compute_tori_h1p0514/data/correction.json",
+    "outputs/compute_tori_h1p0514/data/normal_rates.json",
+    "outputs/compute_tori_h1p0514/data/quality.json",
+    "outputs/compute_tori_h1p0514/data/saddle_torus.npz",
+    "outputs/compute_tori_h1p0514/data/sections.npz",
+)
 PAPER_FIGURES = {}
 # Manuscript normal-rate protocol (Tables SM4, SM5): 100,000 P returns discarded, 10^6 and 10^7 measured.
 PAPER_HORIZONS = (PAPER_MEASURE // 10, PAPER_MEASURE)
@@ -235,7 +249,7 @@ def run(options=None):
     options = options or Options()
     if options.quick:
         options = quick_options(options)
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()

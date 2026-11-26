@@ -46,7 +46,7 @@ Nodes: C_NS 384, C0 384, C1 2048, C2 2048 (quick run: C1 and C2 on 1024).
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -77,7 +77,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 - **Independent off-grid defects:** exchange at most 1.3e-14, P defect at most 1.2e-14.
 - **Leading rates:** C_NS +6.086e-2, C0 -1.224e-6, C1 -2.698e-5, C2 -4.071e-4 per P, as printed in Table 1.
 
-**Reference values:** `reference_values.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`.
+**Reference values:** `reference/printed_values/compute_circles_h1p0514.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`.
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT. These are Newton residuals, sampled defects and finite-horizon normal rates. There is no interval enclosure, no validated normal hyperbolicity, and no basin theorem.
 

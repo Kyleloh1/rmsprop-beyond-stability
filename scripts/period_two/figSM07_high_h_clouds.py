@@ -65,7 +65,15 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM07_high_h_clouds"
 TITLE = "Figure SM7: normalized orbit clouds at large h"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/figSM07_high_h_clouds/data/high_h_clouds.npz",
+    "outputs/figSM07_high_h_clouds/figures/high_h_normalized_clouds.pdf",
+)
 PAPER_FIGURES = {"high_h_normalized_clouds.pdf": "high-h/high_h_normalized_clouds.pdf"}
 # The Options defaults are the submitted manuscript's version: the layout of
 # reports/figure_fixes_2026-11-18/sm6_sm10/make_sm6.py, drawn at its printed size
@@ -190,7 +198,7 @@ def plotted_states(even, h, a, options, plotted_last):
 def run(options=None):
     """Compute the six orbits, draw Figure SM7 and verify the configuration."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     last_return, window, plotted_last = (

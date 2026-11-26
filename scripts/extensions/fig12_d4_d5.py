@@ -70,7 +70,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig12_d4_d5"
 TITLE = "Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/fig12_d4_d5/data/A_sym_d4_bifurcation.npz",
+    "outputs/fig12_d4_d5/data/A_sym_d4_d5_figure.json",
+    "outputs/fig12_d4_d5/data/A_sym_d5_bifurcation.npz",
+    "outputs/fig12_d4_d5/data/ftle_ensemble_h106_d4.npz",
+    "outputs/fig12_d4_d5/data/ftle_ensemble_h106_d5.npz",
+    "outputs/fig12_d4_d5/figures/d4_d5_bifurcations.pdf",
+)
 PAPER_FIGURES = {"d4_d5_bifurcations.pdf": "Parameter-Survey/d4_d5_bifurcations.pdf"}
 
 
@@ -164,7 +176,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Compute both sweeps, draw Figure 12 and verify (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
     printed = reference["printed"]
     receipt = reference["legacy_receipt"]

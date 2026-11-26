@@ -22,7 +22,7 @@ parity class) in one colour, by default in the layout of the submitted figure
 Verification
 ------------
 config: h, the beta1 list and the plotted stride against the caption values
-in reference_values.json; (full runs) the upstream burn / measure / kept.
+in reference/printed_values/figSM13_adam_h3p00_node_gallery.json; (full runs) the upstream burn / measure / kept.
 The plotted orbits themselves are checked bit for bit in ``compute_adam_gallery``.
 
 Submitted figure
@@ -44,7 +44,7 @@ FMA-free reference arithmetic.
 
 Inputs
 ------
-outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', default)
+outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', default)
 or adam_gallery.npz (fp_contract='off').
 
 Outputs
@@ -68,7 +68,14 @@ from rmsprop_dynamics.workflow import WorkflowContext, model_binding
 
 WORKFLOW_ID = "figSM13_adam_h3p00_node_gallery"
 TITLE = "Figure SM13: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3"
-REQUIRES = ("compute_adam_gallery",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
+)
+OUTPUTS = (
+    "outputs/figSM13_adam_h3p00_node_gallery/figures/adam_fixed_h3p00_beta1_node_gallery.pdf",
+)
 PAPER_FIGURES = {"adam_fixed_h3p00_beta1_node_gallery.pdf": "Adam/adam_fixed_h3p00_beta1_node_gallery.pdf"}
 CAPTION = "manuscript supplement.tex, caption of Figure SM13 (fig:adam_fixed_h3p00_beta1_node_gallery)"
 
@@ -110,7 +117,7 @@ def run(options=None):
     workflow.WorkflowResult.
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     run_gallery(ctx, options, "adam_fixed_h3p00_beta1_node_gallery.pdf", ctx.reference(), CAPTION)
     return ctx.finish(model_binding(adam_sym_spec(model), model))

@@ -5,7 +5,7 @@ Reports the interpolation and QR windows and derives the ranges of leading weigh
 The upstream trials discard 100,000 P returns and measure 10^6 and 10^7 returns (the default Options of
 compute_circles_h1p0514 and compute_tori_h1p0514, checked bit for bit against the saved 10^7-iteration runs there). The printed range
 endpoints of Table SM5 are rounded to nearest, so they are compared with round-half-even rounding
-(reference_values.json ``paper``).
+(reference/printed_values/tabSM04_SM05_normal_lyapunov.json ``paper``).
 Evidence: REPRODUCIBLE_FLOATING_POINT finite-horizon estimates; signs are numerical diagnostics.
 """
 
@@ -18,16 +18,24 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM04_SM05_normal_lyapunov'
 TITLE = 'Tables SM4 and SM5, normal Lyapunov exponent checks'
-REQUIRES = ('compute_circles_h1p0514', 'compute_tori_h1p0514')
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/normal_rates.json",
+    "outputs/compute_tori_h1p0514/data/normal_rates.json",
+)
+OUTPUTS = (
+    "outputs/tabSM04_SM05_normal_lyapunov/data/normal_lyapunov_ranges.json",
+)
 PAPER_FIGURES = {}
 Options = BaseOptions
 
 def run(options=None):
     """Aggregate two QR columns for C0 and one for each phase-zero torus."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    circles = json.loads((ctx.upstream("compute_circles_h1p0514") / "data/normal_rates.json").read_text())
-    tori = json.loads((ctx.upstream("compute_tori_h1p0514") / "data/normal_rates.json").read_text())
+    circles = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
+    tori = json.loads(ctx.input("outputs/compute_tori_h1p0514/data/normal_rates.json").read_text())
     circle = next(row for row in circles["rows"] if row["label"] == "C0")
     trials = {"C0": circle["trials"], **{key: value["base"]["rows"] for key, value in tori.items()}}
     grids = {"C0": [circle["trials"][0]["cocycle_grid"]],

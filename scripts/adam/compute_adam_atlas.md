@@ -37,7 +37,7 @@ Every trajectory must stay finite, and the last recorded log sum divided by the 
 - 702 chaotic samples have their last five block FTLEs within `2e-5` of zero, and each of them has an FTLE above `4e-4` over the first five blocks.
 - 8 torus samples have every block FTLE above `2e-5` and 1 has every block FTLE below `-2e-5`.
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The classes are finite-time floating-point diagnostics. They do not prove chaos, invariant tori or attraction.
 

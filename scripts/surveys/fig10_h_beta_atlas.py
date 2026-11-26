@@ -9,7 +9,7 @@ after 100,000 discarded and 10^7 measured iterates of G from zero memory
 (Section SM3.4, Table SM2), and prints the counts 805 origin / 28,157 period
 two / 1,821 torus / 771 chaotic, with 2 samples outside these classes. The
 caption gives panels A-F of 20,000 states after 50,000 discarded iterates.
-reference_values.json ``paper_printed`` records these values.
+reference/printed_values/fig10_h_beta_atlas.json ``paper_printed`` records these values.
 
 Computation
 -----------
@@ -62,7 +62,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig10_h_beta_atlas"
 TITLE = "Figure 10: (h, beta) atlas of RMSProp"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/checksums/survey_array_hashes.json",
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/surveys/R_standard_grid.npz",
+    "inputs/frozen/surveys/survey_prior_discard_kinds.npz",
+)
+OUTPUTS = (
+    "outputs/fig10_h_beta_atlas/data/A_sym_h_beta_portraits.npz",
+    "outputs/fig10_h_beta_atlas/data/paper_survey.npz",
+    "outputs/fig10_h_beta_atlas/figures/rmsprop_h_beta_atlas.pdf",
+)
 PAPER_FIGURES = {"rmsprop_h_beta_atlas.pdf": "Parameter-Survey/rmsprop_h_beta_atlas.pdf"}
 
 
@@ -152,7 +164,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Recompute the survey and the panels, draw Figure 10 and verify (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, "runtime")
     kind, data = paper_survey(ctx, "R", model.a)

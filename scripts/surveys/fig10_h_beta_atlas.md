@@ -5,7 +5,7 @@
 
 ## Computation
 
-The workflow recomputes the survey of Section 8.2 with `diagnostics.paper_survey`. The grid coordinates, 196 values of `h` and 161 values of `beta`, are read from `inputs/frozen/surveys/R_standard_grid.npz`. Each of the 196 x 161 cells runs the one-step map G with A_sym, `eps = 1e-7` and `1 - beta` evaluated at run time. It starts at `X = (0.3, 0.4, -0.3)`, `W = 0`, discards 100,000 iterates of `G` and measures the leading FTLE over the next 10^7 iterates, recording the running log sum every 10^6 measured iterates. The final 128 states give the return errors, and the classes follow `eq:survey-classification` with `tau = 2e-4` and `delta = 1e-6`: origin, period two, torus, chaotic and other. The manuscript counts are 805 / 28,157 / 1,821 / 771 (origin, period two, torus, chaotic), with 2 samples outside these classes. `reference_values.json` records them under `paper_printed`.
+The workflow recomputes the survey of Section 8.2 with `diagnostics.paper_survey`. The grid coordinates, 196 values of `h` and 161 values of `beta`, are read from `inputs/frozen/surveys/R_standard_grid.npz`. Each of the 196 x 161 cells runs the one-step map G with A_sym, `eps = 1e-7` and `1 - beta` evaluated at run time. It starts at `X = (0.3, 0.4, -0.3)`, `W = 0`, discards 100,000 iterates of `G` and measures the leading FTLE over the next 10^7 iterates, recording the running log sum every 10^6 measured iterates. The final 128 states give the return errors, and the classes follow `eq:survey-classification` with `tau = 2e-4` and `delta = 1e-6`: origin, period two, torus, chaotic and other. The manuscript counts are 805 / 28,157 / 1,821 / 771 (origin, period two, torus, chaotic), with 2 samples outside these classes. `reference/printed_values/fig10_h_beta_atlas.json` records them under `paper_printed`.
 
 Panels A-F (`rmsprop_dynamics.kernels.atlases.portrait_orbit`) show 20,000 states `(X1, X2)` after 50,000 discarded iterates from the same start, at `(h/1e-6, beta) = (0.14, 0.98), (1.01, 0.98), (1.06, 0.98), (2.70, 0.93), (2.39, 0.90), (3.00, 0.50)`.
 
@@ -22,7 +22,7 @@ Panels A-F (`rmsprop_dynamics.kernels.atlases.portrait_orbit`) show 20,000 state
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|

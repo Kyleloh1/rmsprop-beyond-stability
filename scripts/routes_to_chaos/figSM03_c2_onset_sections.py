@@ -42,7 +42,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 
 WORKFLOW_ID = "figSM03_c2_onset_sections"
 TITLE = "Figure SM3: C2-cascade attractor sections across the onset"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/routes_to_chaos/c2_onset_sections_S4.npz",
+)
+OUTPUTS = (
+    "outputs/figSM03_c2_onset_sections/data/c2_onset_sections.npz",
+    "outputs/figSM03_c2_onset_sections/figures/c2_onset_sections.pdf",
+)
 PAPER_FIGURES = {"c2_onset_sections.pdf": "Bif-Analysis-Images/c2_onset_sections.pdf"}
 FROZEN = "routes_to_chaos/c2_onset_sections_S4.npz"
 EXTRACTED_ROWS = (0, 64, 90, 200)
@@ -117,7 +124,7 @@ def run(options=None):
     """
     import matplotlib.pyplot as plt
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     options = ctx.options
     ref = ctx.reference()
     with np.load(ctx.frozen(FROZEN)) as data:

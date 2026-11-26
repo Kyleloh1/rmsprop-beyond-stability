@@ -31,12 +31,12 @@ The orbits and the scan are computed twice, once in the FMA-free arithmetic and 
 
 | Check | Mode | Reference |
 |---|---|---|
-| groups, start, scan grid; in a full run also the orbit windows and the scan window | config | caption values in `reference_values.json`; Section 6.1 for the start |
+| groups, start, scan grid; in a full run also the orbit windows and the scan window | config | caption values in `reference/printed_values/compute_adam_gallery.json`; Section 6.1 for the start |
 | FTLE < 0 for every `beta1 > beta1*` (0.72203, analytic) | exact | origin stability above `beta1*` |
 | orbit arrays in both arithmetics (full run) | bitwise | content hashes of the independent zero-memory manuscript run of 2026-11-18 |
 | both FTLE scans (full run) | bitwise | saved 10^7-iteration arrays |
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 The reference values are built by `build_reference_values_adam.py` (a maintainer script, not distributed).
 

@@ -18,7 +18,7 @@ At `beta1 = 0.76` the spatial and momentum coordinates are subnormal after the d
 
 | | |
 |---|---|
-| Input | `outputs/adam_gallery/paper/data/adam_ftle_scan_legacy_clang.npz` (plotted) and `adam_ftle_scan.npz` (FMA-free, used by the checks) |
+| Input | `outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz` (plotted) and `adam_ftle_scan.npz` (FMA-free, used by the checks) |
 | Input | `inputs/frozen/model/exact_model.json` |
 | Output | `figures/adam_fixed_h1p05_beta1_ftle.pdf` |
 
@@ -29,12 +29,12 @@ At `beta1 = 0.76` the spatial and momentum coordinates are subnormal after the d
 | `h`, scan grid (count, first, last) | config | caption |
 | `beta1*` rounds to `0.72203` | rounds_to (analytic) | caption |
 | FTLE < 0 for every `beta1 > beta1*` | exact | origin stability above `beta1*` |
-| burn / measure (full run) | config | `reference_values.json` `paper_caption` |
+| burn / measure (full run) | config | `reference/printed_values/figSM17_adam_h1p05_ftle.json` `paper_caption` |
 | at the sampled momenta above `beta1*`, the spatial-momentum eigenvalues of the origin linearization are conjugate pairs (full run) | exact | Adam origin linearization |
 | the FMA-free FTLE above `beta1*` agrees with `0.5 log(beta1)` within `4e-5` (full run) | tolerance | Adam origin linearization |
 | plotted and FMA-free estimates above `beta1*` agree within `1e-9`; momenta where they differ are recorded as a warn (full run) | tolerance | Figure SM17 |
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (finite-time exponents).
 

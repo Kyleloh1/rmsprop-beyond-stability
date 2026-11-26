@@ -83,7 +83,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM08_epsilon_inside_atlas"
 TITLE = "Figure SM8: epsilon-inside sequential bifurcation diagram"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_zero_memory.json",
+    "inputs/frozen/model/exact_model.json",
+)
+OUTPUTS = (
+    "outputs/figSM08_epsilon_inside_atlas/data/A_sym_inside_sweep.bin",
+    "outputs/figSM08_epsilon_inside_atlas/data/inside_ftle.npz",
+    "outputs/figSM08_epsilon_inside_atlas/data/inside_summary.json",
+    "outputs/figSM08_epsilon_inside_atlas/data/inside_sweep.npz",
+    "outputs/figSM08_epsilon_inside_atlas/data/inside_sweep_legacy_clang.npz",
+    "outputs/figSM08_epsilon_inside_atlas/figures/epsilon_inside_bifurcation_atlas.pdf",
+)
 PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsilon_inside_bifurcation_atlas.pdf"}
 
 
@@ -164,7 +176,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Run both sweeps and the FTLE diagnostic, draw Figure SM8 and verify them (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = RMSPropMapSpec(a=model.a, beta=options.sweep.beta, one_minus_beta=options.sweep.one_minus_beta,
                           epsilon=options.sweep.epsilon, placement="inside", label="A_sym (epsilon inside)")

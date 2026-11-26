@@ -652,7 +652,7 @@ def run_gallery(ctx, options, figure_name, reference, caption):
     ctx         : workflow.WorkflowContext of the calling workflow
     options     : GalleryFigureOptions (or a subclass)
     figure_name : output name of the main figure (the paper asset's name)
-    reference   : the workflow's reference_values.json, with
+    reference   : the script's printed values (reference/printed_values/<script>.json), with
                   'caption' {h, beta1s, stride, burn, measure, kept} (the caption values;
                   an optional 'lengths_source' names the source of burn / measure / kept),
                   'panels' (legacy panel statistics and content hashes) and 'panels_source'
@@ -669,8 +669,7 @@ def run_gallery(ctx, options, figure_name, reference, caption):
     from ..kernels.adam import data_file, load_gallery
 
     expected = reference["caption"]
-    upstream = ctx.upstream("compute_adam_gallery") / "data"
-    gallery = load_gallery(upstream / data_file("adam_gallery", options.fp_contract))
+    gallery = load_gallery(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_gallery", options.fp_contract)))
     ctx.save_figure(render_gallery(gallery, options), figure_name, dpi=options.dpi)
     ctx.check(check_equal("h", options.h, expected["h"], caption),
               check_equal("beta1 panels", list(options.beta1s), list(expected["beta1s"]), caption),
@@ -682,7 +681,7 @@ def run_gallery(ctx, options, figure_name, reference, caption):
                               expected.get("lengths_source", caption)))
         ctx.check(*marker_checks(gallery, options, caption))
     if options.companion_figure and options.fp_contract == "off":
-        legacy = load_gallery(upstream / data_file("adam_gallery", "legacy_clang"))
+        legacy = load_gallery(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_gallery", "legacy_clang")))
         stem = figure_name[:-4] if figure_name.endswith(".pdf") else figure_name
         ctx.save_figure(render_gallery(legacy, options), f"{stem}_legacy_clang.pdf", dpi=options.dpi)
         if not options.quick:

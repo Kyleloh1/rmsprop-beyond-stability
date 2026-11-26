@@ -28,7 +28,7 @@ The layout is that of `a_current_draft_paper/reports/figure_fixes_2026-11-18/fig
 
 ## Checks
 
-In a full run, `h`, `z0`, `odd` and `returns` of `data/q3_odd_orbits.npz` are compared bit for bit with the content hashes of the independent zero-memory manuscript run of 2026-11-18. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+In a full run, `h`, `z0`, `odd` and `returns` of `data/q3_odd_orbits.npz` are compared bit for bit with the content hashes of the independent zero-memory manuscript run of 2026-11-18. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. These finite trajectories do not establish a bifurcation or a transition to chaos. The regenerated PDF is pixel-identical to the published asset.
 

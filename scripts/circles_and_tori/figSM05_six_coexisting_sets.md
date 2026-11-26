@@ -36,14 +36,14 @@ The text prints at 9 pt at the design width 420.73 pt.
 
 | | |
 |---|---|
-| Inputs | `outputs/tori_h1p0514/paper/data/{attracting,saddle}_torus.npz`, `outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz` |
+| Inputs | `outputs/compute_tori_h1p0514/data/{attracting,saddle}_torus.npz`, `outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz` |
 | Output | `figures/six_sets_projections.pdf` |
 | Output | `data/figure_data.npz` (axis limits of the six panels) |
 | Runtime | about 0.5 s (quick: about 0.2 s) |
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
 
 | Check | Mode | Reference |
 |---|---|---|

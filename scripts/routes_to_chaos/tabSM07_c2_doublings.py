@@ -42,7 +42,21 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM07_c2_doublings'
 TITLE = 'Table SM7, C2 doublings'
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/routes_to_chaos/c2_carried_chains_10m.npz",
+    "inputs/frozen/routes_to_chaos/c2_carried_receipt.json",
+    "inputs/frozen/routes_to_chaos/c2_census_10m.json",
+    "inputs/frozen/routes_to_chaos/c2_census_10m.npz",
+    "inputs/frozen/routes_to_chaos/c2_doublings_10m.json",
+    "inputs/frozen/routes_to_chaos/c2_first_crossing_10m.json",
+)
+OUTPUTS = (
+    "outputs/tabSM07_c2_doublings/data/c2_census.json",
+    "outputs/tabSM07_c2_doublings/data/c2_doublings.json",
+    "outputs/tabSM07_c2_doublings/data/c2_onset.json",
+)
 PAPER_FIGURES = {}
 SM42 = "Section SM4.2"
 
@@ -62,7 +76,7 @@ def run(options=None):
     WorkflowResult; data/c2_doublings.json (events, spacing ratios),
     data/c2_onset.json and data/c2_census.json.
     """
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()["long_window"]
     _long_window_cascade(ctx, ref)

@@ -88,7 +88,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_primary_circles"
 TITLE = "Primary circle C_NS at the PALC-record learning rates"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "inputs/frozen/primary_circles/palc_records.npz",
+)
+OUTPUTS = (
+    "outputs/compute_primary_circles/data/A_0009.npz",
+    "outputs/compute_primary_circles/data/A_0011.npz",
+    "outputs/compute_primary_circles/data/A_0055.npz",
+    "outputs/compute_primary_circles/data/D_0003.npz",
+    "outputs/compute_primary_circles/data/D_0003_route_B.npz",
+    "outputs/compute_primary_circles/data/primary_circles.json",
+)
 PAPER_FIGURES = {}
 
 RECORDS = (("D-0003", 64), ("A-0009", 64), ("A-0011", 64), ("A-0055", 96))
@@ -125,7 +137,7 @@ class Options(BaseOptions):
     resolution_factor   the record is also solved on factor*M nodes (2)
     resolution_bound    max node difference between the M and factor*M solutions (1e-12)
     figure4_phases, figure4_offset   Figure 4 caption check grid (512, 0.213);
-                        the bound 5e-14 is in reference_values.json
+                        the bound 5e-14 is in reference/printed_values/compute_primary_circles.json
     record_defect_atol  A_old record defect vs the legacy receipt (1e-15)
     rates               NormalRateOptions (grid 16384, pull 8192, horizons
                         (65536, 131072), frame seed 2, sign threshold 1e-7 per P)
@@ -197,7 +209,7 @@ def run(options=None):
         q = options.quick_settings
         options = replace(options, rates=replace(options.rates, horizons=tuple(q.rate_horizons), pull=q.rate_pull,
                                                  grid=q.rate_grid))
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()

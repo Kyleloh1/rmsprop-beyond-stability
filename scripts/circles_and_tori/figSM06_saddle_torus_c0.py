@@ -34,8 +34,8 @@ drawing code is a documented Options field. The text is STIX and prints at
 
 Inputs
 ------
-outputs/tori_h1p0514/paper/data/{saddle_torus.npz, sections.npz};
-outputs/circles_h1p0514/paper/data/C0.npz.
+outputs/compute_tori_h1p0514/data/{saddle_torus.npz, sections.npz};
+outputs/compute_circles_h1p0514/data/C0.npz.
 
 Outputs
 -------
@@ -68,7 +68,17 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM06_saddle_torus_c0"
 TITLE = "Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections"
-REQUIRES = ("compute_tori_h1p0514", "compute_circles_h1p0514")
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_circles_h1p0514/data/C0.npz",
+    "outputs/compute_tori_h1p0514/data/saddle_torus.npz",
+    "outputs/compute_tori_h1p0514/data/sections.npz",
+)
+OUTPUTS = (
+    "outputs/figSM06_saddle_torus_c0/data/figure_data.npz",
+    "outputs/figSM06_saddle_torus_c0/figures/saddle_torus_c0.pdf",
+)
 PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 
 
@@ -163,16 +173,14 @@ class Options(BaseOptions):
 def run(options=None):
     """Load the saddle invariant torus, its section and C0, check the gate and draw Figure SM6."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, options.one_minus_beta)
     reference = ctx.reference()
-    tori_data = ctx.upstream("compute_tori_h1p0514") / "data"
-    circles_data = ctx.upstream("compute_circles_h1p0514") / "data"
-    torus = load_torus(tori_data / "saddle_torus.npz", label="saddle")
-    with np.load(tori_data / "sections.npz") as z:
+    torus = load_torus(ctx.input("outputs/compute_tori_h1p0514/data/saddle_torus.npz"), label="saddle")
+    with np.load(ctx.input("outputs/compute_tori_h1p0514/data/sections.npz")) as z:
         saddle_section, cut, section_h = z["saddle"].copy(), float(z["X1"]), float(z["h"])
-    pair = load_circle_pair(circles_data / "C0.npz", label="C0")
+    pair = load_circle_pair(ctx.input("outputs/compute_circles_h1p0514/data/C0.npz"), label="C0")
     circle = np.asarray(pair.k1 if options.circle_component == "K1" else pair.k2)
 
     offgrid_bound = options.quick_gate_offgrid if options.quick else options.gate_offgrid

@@ -24,7 +24,7 @@ parity class) in one colour, by default in the layout of the submitted figure
 Verification
 ------------
 config: h, the beta1 list and the plotted stride against the caption values
-in reference_values.json; (full runs) the upstream burn / measure / kept.
+in reference/printed_values/figSM12_adam_h1p92_high_gallery.json; (full runs) the upstream burn / measure / kept.
 The plotted orbits themselves are checked bit for bit in ``compute_adam_gallery``.
 statistical (caption claim): every orbit with beta1 <= 0.8 is not at a point
 (std of X1 or X2 above 1e-3). The caption calls the beta1 = 0.8 motion chaotic;
@@ -58,7 +58,7 @@ FMA-free reference arithmetic.
 
 Inputs
 ------
-outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', default)
+outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', default)
 or adam_gallery.npz (fp_contract='off').
 
 Outputs
@@ -86,7 +86,14 @@ from rmsprop_dynamics.workflow import WorkflowContext, model_binding
 
 WORKFLOW_ID = "figSM12_adam_h1p92_high_gallery"
 TITLE = "Figure SM12: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9"
-REQUIRES = ("compute_adam_gallery",)
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/model/exact_model.json",
+    "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
+)
+OUTPUTS = (
+    "outputs/figSM12_adam_h1p92_high_gallery/figures/adam_fixed_h1p92_beta1_high_gallery.pdf",
+)
 PAPER_FIGURES = {"adam_fixed_h1p92_beta1_high_gallery.pdf": "Adam/adam_fixed_h1p92_beta1_high_gallery.pdf"}
 CAPTION = "manuscript supplement.tex, caption of Figure SM12 (fig:adam_fixed_h1p92_beta1_high_gallery)"
 
@@ -144,7 +151,7 @@ def run(options=None):
     workflow.WorkflowResult.
     """
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     gallery = run_gallery(ctx, options, "adam_fixed_h1p92_beta1_high_gallery.pdf", ctx.reference(), CAPTION)
     if not options.quick:

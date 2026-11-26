@@ -30,7 +30,7 @@ On `h >= 1e-4`, the log-log slopes of the original-coordinate radii are 1.0003 a
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -41,7 +41,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | large-`h` log-log slopes of the physical radii equal 1 and 2 (`atol` 0.02) | statistical | caption |
 | arrays of `high_h_scaling.npz` | bitwise | content SHA-256 of the zero-memory manuscript run of 2026-11-18 (`inputs/frozen/checksums/array_hashes_zero_memory.json`) |
 
-The caption settings and legacy reference values are in `reference_values.json`. The legacy values were extracted by `build_reference_values_sweeps.py` (a maintainer script, not distributed). Each entry names its source.
+The caption settings and legacy reference values are in `reference/printed_values/fig01_high_h_scaling.json`. The legacy values were extracted by `build_reference_values_sweeps.py` (a maintainer script, not distributed). Each entry names its source.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 

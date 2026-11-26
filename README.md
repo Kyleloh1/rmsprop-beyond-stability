@@ -69,30 +69,34 @@ The full run took 8.8 hours with six threads on an Apple M4, and the three
 parameter surveys account for 7.7 of them. Set `NUMBA_NUM_THREADS` to choose the
 number of threads.
 `reproduce.py run --quick` runs every computation with short windows in a few
-minutes, as an installation check. To regenerate one result, give its workflow
-name, for example
+minutes, as an installation check. To regenerate one result, give the name of
+its script, or the start of the name, for example
 
 ```bash
-.venv/bin/python reproduce.py run fig10_h_beta_atlas
+.venv/bin/python reproduce.py run fig10            # Figure 10 and the scripts it reads from
 ```
 
-`reproduce.py list` prints all workflow names. Each workflow writes its data,
-figures and a record of its checks under `outputs/<workflow>/paper/`, and
-`verify` collects these records in
+Each figure, table and shared computation has one script in `scripts/`, named
+after the paper item it produces. A script lists the files it reads in
+`INPUTS` and the files it writes in `OUTPUTS` at its top, and
+[`scripts/README.md`](scripts/README.md) collects these lists for every script.
+A script writes its data, figures and a record of its checks (`receipt.json`)
+to `outputs/<script>/`, and `verify` collects the records in
 [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
 `figures-compare` renders each regenerated figure next to the one in the paper
 (`reference/paper_figures/`) and writes an index to
-`outputs/figure_comparison_paper/INDEX.md`. Of the 34 figures, 26 come out
+`outputs/figure_comparison/INDEX.md`. Of the 34 figures, 26 come out
 pixel-identical to the printed ones at 110 dpi. The other eight show the same
 data with small differences in layout, because the printed versions were
 restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
 
 ## Where each figure comes from
 
-[`paper_map.toml`](paper_map.toml) lists the workflow behind every figure and
-table, including the supplement. For the main text:
+[`paper_map.toml`](paper_map.toml) lists the script behind every figure and
+table, including the supplement, and [`scripts/README.md`](scripts/README.md)
+gives the files each script reads and writes. For the main text:
 
-| Paper | Workflow | Content |
+| Paper | Script | Content |
 |---|---|---|
 | Figure 1 | `fig01_high_h_scaling` | orbit radii for large learning rates |
 | Figure 2 | `fig02_corner_continuation` | period-two branches continued from the corners |
@@ -114,8 +118,8 @@ table, including the supplement. For the main text:
 ## Repository layout
 
 ```
-reproduce.py           runs workflows, collects checks, compares figures
-paper_map.toml         figure and table -> workflow
+reproduce.py           runs the scripts, collects checks, compares figures
+paper_map.toml         figure and table -> script
 src/rmsprop_dynamics/  the library
   model/               the RMSProp and Adam maps, the matrices, the exact model
   kernels/             compiled (Numba) trajectory, sweep and survey kernels
@@ -125,7 +129,8 @@ src/rmsprop_dynamics/  the library
   ensemble/            Lyapunov exponents along trajectories and over grids
   diagnostics/         classification rules and checks against printed values
   plotting/            figure styles
-workflows/             one folder per figure, table or shared computation
+scripts/               one script per figure, table or shared computation;
+                       README.md lists what each one reads and writes
   period_two/          large learning rates and the period-two branches
   circles_and_tori/    invariant circles and tori, their normal exponents
   routes_to_chaos/     bifurcation diagram, doubling sequences, chaotic orbits
@@ -133,7 +138,7 @@ workflows/             one folder per figure, table or shared computation
   extensions/          dimensions two, four and five; learning-rate schedules
   adam/                circles continued into Adam and the Adam survey
 inputs/frozen/         saved inputs: initial guesses, grids, long runs, hashes
-reference/             the figures as printed in the paper
+reference/             the figures and numbers as printed in the paper
 docs/                  conventions, references, verification report
 tests/                 unit and regression tests
 maintainers/           the generator of the survey kernels
@@ -148,16 +153,16 @@ prints, plots or uses for a classification is measured over $10^7$ iterations of
 the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for circles and tori)
 after discarding at least 100,000 iterations. Some scans in Table SM7, Table SM8
 and Figure SM3 carry the final state from one learning rate to the next over
-hundreds of rates and take many hours, so the workflows replay their saved
+hundreds of rates and take many hours, so the scripts replay their saved
 results from `inputs/frozen/` and check them against the paper.
 [`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how each row of
 Table SM7 is covered, and [`inputs/frozen/PROVENANCE.md`](inputs/frozen/PROVENANCE.md)
 lists every saved input with its source and hash.
 
 A few chaotic orbits depend on the order of floating-point operations. The
-workflows that reproduce them fix that order, as described in
+scripts that reproduce them fix that order, as described in
 [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md). The
-[developer guide](docs/DEVELOPER_GUIDE.md) describes how a workflow is written,
+[developer guide](docs/DEVELOPER_GUIDE.md) describes how a script is written,
 and [`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods with the
 modules that implement them.
 

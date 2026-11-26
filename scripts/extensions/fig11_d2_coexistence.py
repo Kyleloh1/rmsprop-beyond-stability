@@ -79,7 +79,19 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 
 WORKFLOW_ID = "fig11_d2_coexistence"
 TITLE = "Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit"
-REQUIRES = ()
+# Files this script reads (saved inputs, and outputs of other scripts) and writes.
+INPUTS = (
+    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+)
+OUTPUTS = (
+    "outputs/fig11_d2_coexistence/data/audit.json",
+    "outputs/fig11_d2_coexistence/data/d1_sweep.npz",
+    "outputs/fig11_d2_coexistence/data/d2_portrait.npz",
+    "outputs/fig11_d2_coexistence/data/d2_portrait_long.npz",
+    "outputs/fig11_d2_coexistence/data/d2_sweep.npz",
+    "outputs/fig11_d2_coexistence/data/period2.npz",
+    "outputs/fig11_d2_coexistence/figures/d2_bifurcation_coexistence.pdf",
+)
 PAPER_FIGURES = {"d2_bifurcation_coexistence.pdf": "Parameter-Survey/d2_bifurcation_coexistence.pdf"}
 # Manuscript protocol (Section SM3.4): 505,000 discarded and 10^7 measured G steps per rho value.
 _SWEEP = RhoSweepOptions()
@@ -203,7 +215,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Compute the sweep and panel (b), draw Figure 11 and verify (see module docstring)."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
     printed = reference["printed"]
     tol = reference["tolerances"]
