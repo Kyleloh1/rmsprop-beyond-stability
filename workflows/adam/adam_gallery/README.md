@@ -1,4 +1,4 @@
-# Shared: autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan
+# autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan
 
 - **Used by:** Figures SM11-SM16 (orbits) and Figure SM17 (FTLE scan).
 - **Run:** `python reproduce.py run adam_gallery`.

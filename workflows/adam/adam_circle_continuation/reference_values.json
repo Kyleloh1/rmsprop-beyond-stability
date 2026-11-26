@@ -1,33 +1,5 @@
 {
-  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
-  "printed_h": "7.8089e-7",
-  "printed_last_beta1": "0.21509",
-  "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text)",
-  "legacy_source": "RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation.{npz,csv} and adam_circle_continuation_summary.json (legacy A_old-seeded branch, A_old map; rechecked under A_sym in A_sym_adam_circle_figure.json)",
-  "legacy_node_count": 15,
-  "legacy_beta1": [
-    0.0,
-    0.005,
-    0.015235955146863262,
-    0.027651127829113647,
-    0.042638540681496924,
-    0.06074245175759949,
-    0.07888744954918266,
-    0.09698661401422597,
-    0.11503299272749244,
-    0.13301718822167558,
-    0.15091986583834227,
-    0.168696859496851,
-    0.18622914314858324,
-    0.20307966490513285,
-    0.21509401597309818
-  ],
-  "legacy_nodes": [
-    0,
-    4,
-    8,
-    11,
-    13
-  ],
-  "legacy_nodes_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py plot_continuation (chosen = [0,4,8,11,13])"
+  "source": "manuscript main.tex, Figure 16 (fig:adam-continued-circles-visible) caption",
+  "printed_h": "7.80889203e-7",
+  "printed_last_beta1": "0.21550"
 }

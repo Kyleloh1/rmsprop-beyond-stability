@@ -32,7 +32,6 @@ chaotic attractor is validated.
 """
 
 import json
-from dataclasses import dataclass
 from itertools import product
 
 import numpy as np

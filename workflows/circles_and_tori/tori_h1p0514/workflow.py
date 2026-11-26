@@ -6,10 +6,10 @@ main.tex Section 7.2 (label ``sec:c0-secondary-response``) and the captions
 of Figures 6 and SM6: section X1 = 0.18905212. The 2026-09-30 text, which
 this workflow also checks, gave in Section 6.3 the rotation vectors
 Omega/(2 pi) ~ (0.01226026, 0.00502821) (attracting) and
-(0.01226366, 0.00507259) (saddle) cycles per P return and the leading normal
-rates -2.289e-6 and +1.178e-6 per return, and in Section 5.1 "the two-tori
-shown nearby have defects below 3e-12". The outputs feed Figure 6,
-Figure SM6 and Figure SM5.
+(0.01226366, 0.00507259) (saddle) cycles per P return, and in Section 5.1
+"the two-tori shown nearby have defects below 3e-12". Section SM3.6 prints the
+leading weighted normal rates -2.288e-6 and +1.178e-6 per P return. The
+outputs feed Figure 6, Figure SM6 and Figure SM5.
 
 Owner model decision
 --------------------
@@ -37,16 +37,14 @@ For each torus (G = normalized RMSProp map with A = A_sym, P = G o G):
    (2n1+1, 2n2+1) and (3n1, 3n2) grids at offsets (0.371, 0.237) and
    (0.1414, 0.618), min tangent singular value, min memory, spectral tails.
    The same diagnostics of the A_old guess under A_sym are recorded.
-3. Normal rates (legacy normal.rates): base trial n1=2048, n2=256, phase 0,
-   seed 2; finer cross-check n1=4096, n2=512, phase (0.73, 1.17), seed 7;
-   horizons 131072 and 262144 P returns after 8192 discarded.
-   Manuscript version (``paper``, SIADS revision of 2026-11-24, Tables SM4 and
-   SM5): both trials discard 100,000 P returns and measure 10^6 and 10^7
-   returns (``PAPER_NORMAL_BASE``, ``PAPER_NORMAL_FINE``); the cocycle is formed
-   and reduced in chunks of 2^17 returns (``normal_chunk``,
-   ``diagnostics.streamed_normal_rates``). The full manuscript run checks the
-   tori and every weighted and ordinary rate vector bit for bit against round
-   51 (``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
+3. Normal rates (legacy normal.rates, Tables SM4 and SM5): base trial
+   n1=2048, n2=256, phase 0, seed 2 (``PAPER_NORMAL_BASE``); finer cross-check
+   n1=4096, n2=512, phase (0.73, 1.17), seed 7 (``PAPER_NORMAL_FINE``). Both
+   trials discard 100,000 P returns and measure 10^6 and 10^7 returns; the
+   cocycle is formed and reduced in chunks of 2^17 returns (``normal_chunk``,
+   ``diagnostics.streamed_normal_rates``). The full run checks the tori and
+   every weighted and ordinary rate vector bit for bit against round 51
+   (``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
    phase2.tori() with PULL = 100000).
 4. Section X1 = cut, cut = mean X1 of the attracting torus resampled to
    384 x 128 (legacy plot_h10514_torus_pair.py), 257 theta2 values,
@@ -131,7 +129,8 @@ GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.np
 class Options(BaseOptions):
     """Options of the shared torus workflow.
 
-    Fields (defaults = legacy values)
+    Fields (defaults = legacy values; PAPER_OPTIONS sets normal_base = PAPER_NORMAL_BASE,
+    normal_fine = PAPER_NORMAL_FINE and normal_chunk = 2^17)
     ------
     h                   learning rate of the solve (H_COMMON, exactly 0x1.1a3ba86837a39p-20)
     one_minus_beta      binary64 value of 1 - beta: 'runtime' (1.0 - 0.98, the kernel.cpp /
@@ -367,7 +366,7 @@ def _checks(ctx, options, trials, reference, results, quality, guess_quality, ra
         if not quick:
             printed = paper["omega_over_2pi"][name]
             omega = results[name].omega / (2 * np.pi)
-            rate_reference = reference["paper_rates"] if options.version == "paper" else paper
+            rate_reference = reference["paper_rates"]
             ctx.check(check_rounds_to(f"{name}: Omega_1/(2 pi)", omega[0], printed[0], paper["omega_source"]),
                       check_rounds_to(f"{name}: Omega_2/(2 pi)", omega[1], printed[1], paper["omega_source"]),
                       check_rounds_to(f"{name}: leading normal rate per P", base.rates[0],

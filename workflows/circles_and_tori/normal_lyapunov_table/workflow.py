@@ -2,20 +2,18 @@
 
 Reports the interpolation and QR windows and derives the ranges of leading weighted and ordinary estimates from the regenerated common-parameter trials, per P = G².
 
-Manuscript version (``paper``, SIADS revision of 2026-11-24): the upstream trials discard 100,000 P returns and
-measure 10^6 and 10^7 returns (circles_h1p0514 and tori_h1p0514 PAPER_OPTIONS, checked bit for bit against the saved 10^7-iteration runs
-there). The printed range endpoints of Table SM5 are rounded to nearest, so they are compared with round-half-even
-rounding (reference_values.json ``paper``); other versions keep the outward rounding of the earlier tables.
+The upstream trials discard 100,000 P returns and measure 10^6 and 10^7 returns (circles_h1p0514 and
+tori_h1p0514 PAPER_OPTIONS, checked bit for bit against the saved 10^7-iteration runs there). The printed range
+endpoints of Table SM5 are rounded to nearest, so they are compared with round-half-even rounding
+(reference_values.json ``paper``).
 Evidence: REPRODUCIBLE_FLOATING_POINT finite-horizon estimates; signs are numerical diagnostics.
 """
 
-from decimal import Decimal, ROUND_CEILING, ROUND_FLOOR, ROUND_HALF_EVEN
+from decimal import Decimal, ROUND_HALF_EVEN
 import json
 
-import numpy as np
-
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.verification import check_equal
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = 'normal_lyapunov_table'
@@ -46,16 +44,13 @@ def run(options=None):
         rows[name] = row
         if ctx.options.quick:
             continue
-        paper = ctx.options.version == "paper"
-        ref = ctx.reference()["paper"][name] if paper else ctx.reference()[name]
-        roundings = (ROUND_HALF_EVEN, ROUND_HALF_EVEN) if paper else (ROUND_FLOOR, ROUND_CEILING)
+        ref = ctx.reference()["paper"][name]
         for field in ("grid", "discarded", "measured"):
             ctx.check(check_equal(f"{name}: {field}", row[field], ref[field], "Table SM4"))
         for field in ("weighted", "ordinary"):
-            for endpoint, actual, expected, rounding in zip(
-                    ("min", "max"), row[field], ref[field], roundings, strict=True):
+            for endpoint, actual, expected in zip(("min", "max"), row[field], ref[field], strict=True):
                 decimal = Decimal(expected)
-                rounded = Decimal(str(actual * 1e6)).quantize(decimal, rounding=rounding)
+                rounded = Decimal(str(actual * 1e6)).quantize(decimal, rounding=ROUND_HALF_EVEN)
                 ctx.check(check_equal(f"{name}: {field} {endpoint} (10^-6 per P)",
                                       str(rounded), expected, "Table SM5"))
     ctx.save_json("normal_lyapunov_ranges.json", rows)

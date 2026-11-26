@@ -1,4 +1,4 @@
-"""Reference checks for the manuscript's uniform Lyapunov windows (SIADS revision, rounds 50 and 51).
+"""Reference checks for the manuscript's uniform Lyapunov windows.
 
 Every finite-time Lyapunov exponent of the manuscript outside the three
 parameter surveys discards max(100,000, original discard) iterates and then
@@ -6,8 +6,8 @@ measures exactly 10^7 iterates of the map that the computation iterates (G for
 RMSProp in d = 2, 4, 5, G_beta1 for Adam, P = G o G where the computation
 iterates P). The normal Lyapunov exponents of the circles and tori discard
 100,000 returns of P and are measured over 10^6 and 10^7 returns. This module
-compares the arrays of a manuscript run (version 'paper', full mode) with the
-hashes of the runs of 2026-11-23 and 2026-11-24 arrays in
+compares the arrays of a full (not quick) run with the hashes of the arrays
+of the runs of 2026-11-23 and 2026-11-24 in
 ``inputs/frozen/checksums/array_hashes_nonsurvey.json``.
 
 Conventions
@@ -37,13 +37,13 @@ from ..io.manifest import sha256_array
 from ..verification import check_bitwise
 
 LONG_WINDOW_HASHES = "checksums/array_hashes_nonsurvey.json"
-LONG_WINDOW_SOURCE = "Uniform Lyapunov windows, SIADS revision rounds 50 and 51 (2026-11-23 and 2026-11-24)"
+LONG_WINDOW_SOURCE = "Arrays of the 10^7-iteration manuscript runs (2026-11-23 and 2026-11-24)"
 PAPER_DISCARD_FLOOR = 100_000
 PAPER_MEASURE = 10_000_000
 
 
 def paper_full(options):
-    """True for a full (not quick) run of the manuscript version.
+    """True for a full (not quick) run.
 
     Inputs
     ------
@@ -51,9 +51,9 @@ def paper_full(options):
 
     Outputs
     -------
-    bool, options.version == 'paper' and not options.quick.
+    bool, not options.quick.
     """
-    return options.version == "paper" and not options.quick
+    return not options.quick
 
 
 def paper_discard(original):

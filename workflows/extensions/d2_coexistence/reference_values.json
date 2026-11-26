@@ -39,13 +39,10 @@
     "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d2_xw.csv (low_dimensional_xw.cpp, clang++ -O3 -std=c++17 -ffp-contract=off)",
     "rho_sha256": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
     "h_sha256": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
-    "lle_sha256": "4e5969621138ed332c3b3aa205a07c287843c72fc24c912e0e1da71801ed96bf",
-    "cloud_sha256": "f3caa492c945aa008770d3dd9c97b07f2439ccbe80c1fc9c3274b3fc8515a9fe",
     "shape": [
       2259,
       163
     ],
-    "lle_max_finite": 0.06513501243979379,
     "nonfinite_lle": 44,
     "nonfinite_lle_rho": [
       0.2659875996457042,
@@ -57,8 +54,6 @@
     "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d1_xw.csv (low_dimensional_xw.cpp, clang++ -O3 -std=c++17 -ffp-contract=off)",
     "rho_sha256": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
     "h_sha256": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
-    "lle_sha256": "6b642ca759986a3c2d4ff5e2e9bbf4d64d96db94d37b9575c2704358f7b98516",
-    "cloud_sha256": "3981db67f2260ab9cb9da1aa5cd956e973f0bb0f7660934d31411bf3009c1b76",
     "shape": [
       2259,
       163

@@ -8,12 +8,10 @@ default is the legacy value; they return matplotlib figures and the calling
 workflow saves them.
 
 ``GalleryFigureOptions`` and ``run_gallery`` hold the steps that every
-orbit-cloud gallery workflow (Figures SM11-SM16, and the extras workflows of
-the 2026-09-30 Figures 16 and S15) shares:
+orbit-cloud gallery workflow (Figures SM11-SM16) shares:
 read the workflows/adam/adam_gallery orbits of the chosen arithmetic, draw the
-figure, check the caption configuration and upstream windows, compare every
-panel with its legacy orbit (``diagnostics.clouds.gallery_panel_checks``) and,
-optionally, draw and check the legacy_clang companion figure.
+figure, check the caption configuration, the upstream windows and the marked
+panels, and, optionally, draw and check the legacy_clang companion figure.
 
 Submitted-manuscript layout
 ---------------------------
@@ -478,8 +476,6 @@ class GalleryFigureOptions(BaseOptions):
     stride            plotted G-step stride per parity class (4, "every fourth state")
     width, row_height figure size in inches (6.8, 1.85 per row)
     dpi               savefig resolution of the rasterized scatter (300)
-    cloud_band        statistical band of the cloud statistics (0.02 of the legacy scale)
-    occupancy_band    statistical band [1/band, band] of the occupied-cell ratio (1.33)
     fp_contract       arithmetic of the plotted orbits: 'off' (default; the FMA-free
                       reference, data/adam_gallery.npz) or 'legacy_clang' (the fused
                       multiply-adds of the legacy clang build, data/adam_gallery_legacy_clang.npz;
@@ -522,8 +518,6 @@ class GalleryFigureOptions(BaseOptions):
     width: float = 6.8
     row_height: float = 1.85
     dpi: int = 300
-    cloud_band: float = 0.02
-    occupancy_band: float = 1.33
     fp_contract: str = "off"
     companion_figure: bool = False
     coloring: str = "uniform"
@@ -548,8 +542,6 @@ class GalleryFigureOptions(BaseOptions):
                 "rmsprop_dynamics:adam_gallery_figure:BadPanels", f"h={self.h}, beta1s={self.beta1s}")
         require(self.cols >= 1 and self.stride >= 1 and self.width > 0 and self.row_height > 0 and self.dpi > 0,
                 "rmsprop_dynamics:adam_gallery_figure:BadLayout", "layout values must be positive")
-        require(self.cloud_band > 0 and self.occupancy_band > 1, "rmsprop_dynamics:adam_gallery_figure:BadBand",
-                f"cloud_band={self.cloud_band}, occupancy_band={self.occupancy_band}")
         require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:adam_gallery_figure:BadContract",
                 f"fp_contract={self.fp_contract!r}")
         require(self.coloring in CLOUD_COLORINGS, "rmsprop_dynamics:adam_gallery_figure:BadColoring",
@@ -664,9 +656,8 @@ def run_gallery(ctx, options, figure_name, reference, caption):
     Outputs
     -------
     The AdamGalleryResult that was plotted. Checks recorded: config (h, beta1
-    list, stride), upstream windows (full runs), the panel checks of
-    ``diagnostics.clouds.gallery_panel_checks`` in the chosen arithmetic, the
-    ``marker_checks`` of the marked panels (full runs), and, for the companion
+    list, stride), upstream windows (full runs), the ``marker_checks`` of the
+    marked panels (full runs), and, for the companion
     figure, the bitwise legacy_clang checks.
     """
     from ..diagnostics.clouds import gallery_panel_checks
@@ -684,10 +675,6 @@ def run_gallery(ctx, options, figure_name, reference, caption):
         ctx.check(check_equal("upstream burn / measure / kept (G steps)", [gallery.burn, measures, gallery.kept],
                               [expected["burn"], [expected["measure"]], expected["kept"]],
                               expected.get("lengths_source", caption)))
-        if options.version != "paper":
-            checks, _ = gallery_panel_checks(gallery, reference["panels"], reference["panels_source"], options.fp_contract,
-                                             options.cloud_band, options.occupancy_band)
-            ctx.check(*checks)
         ctx.check(*marker_checks(gallery, options, caption))
     if options.companion_figure and options.fp_contract == "off":
         legacy = load_gallery(upstream / data_file("adam_gallery", "legacy_clang"))

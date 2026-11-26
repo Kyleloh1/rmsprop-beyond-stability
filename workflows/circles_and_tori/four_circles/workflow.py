@@ -16,7 +16,7 @@ panel per circle, fixed limits X1 in [-1.25, 1.30], X2 in [-0.90, 0.92].
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/v1/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
+Upstream outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
 basin_screen.json.
 
 Outputs

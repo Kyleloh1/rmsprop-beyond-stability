@@ -16,7 +16,7 @@ and axis labels come from ``plotting.projections`` (shared with Figure SM5).
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/v1/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
+Upstream outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
 basin_screen.json.
 
 Outputs

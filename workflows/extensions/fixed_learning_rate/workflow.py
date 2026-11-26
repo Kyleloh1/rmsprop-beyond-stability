@@ -13,7 +13,8 @@ eps = 1e-7, x0 = (400, -300, 200), v0 = 0, for 50,000 updates:
     v' = 0.98 v + 0.02 g*g,   x' = x - h g/(sqrt(v') + 1e-7),   g = A x.
 
 Panels: (a) first 6,000 states in x, (b) final 20,000 states, (c) loss
-L(x_k) = x_k^T A x_k / 2 through k = 7,700.
+L(x_k) = x_k^T A x_k / 2 through k = 7,700. The text is STIX and prints at
+9 pt at the design width 444.6 pt (``style='paper'``, plotting.paper).
 
 Inputs
 ------
@@ -174,15 +175,11 @@ def _plot(ctx, options, result):
             axis.pane.fill = False
         ax.tick_params(labelsize=7, pad=0)
     axes[1].set_zlabel("")
-    paper = options.version == "paper"
-    axes[1].text2D(.91 if paper else .96, .60, "$x_3$", transform=axes[1].transAxes, rotation=90, ha="center", va="center",
+    axes[1].text2D(.91, .60, "$x_3$", transform=axes[1].transAxes, rotation=90, ha="center", va="center",
                    fontsize=8)
     n = options.loss_through + 1
     axes[2].semilogy(np.arange(n), loss[:n], c="#145a87", lw=.65)
     axes[2].set(xlabel="step $k$", ylabel="$L(x_k)$", title="(c) Initial loss")
-    if paper:
-        axes[2].spines[["top", "right"]].set_visible(False)
-    else:
-        axes[2].grid(alpha=.15)
-    fig.subplots_adjust(left=.02, right=.99, top=.88, bottom=.16, wspace=.54 if paper else .18)
+    axes[2].spines[["top", "right"]].set_visible(False)
+    fig.subplots_adjust(left=.02, right=.99, top=.88, bottom=.16, wspace=.54)
     ctx.save_figure(fig, "fixed_learning_rate_trajectory.pdf", dpi=options.dpi, bbox_inches="tight")

@@ -15,30 +15,24 @@ weighted-Birkhoff normal rates). The table entry is
     rho_P             = omega / pi                          (8 decimals)
     lambda_perp,1^(P) = ``table_leading_rate`` of circles_h1p0514
                         normal_rates.json: the first weighted QR rate of the
-                        (131072 P returns, phase 0) trial (4 significant
-                        digits, explicit sign)
+                        trial that discards 100,000 P returns and measures
+                        10^7 P returns from phase 0 (4 significant digits,
+                        explicit sign)
 
-There is a single definition of the tabulated trial: the upstream option
-``table_horizon`` / ``table_phase`` of circles_h1p0514. In the manuscript
-version (``paper``, SIADS revision of 2026-11-24) that trial discards 100,000
-P returns and measures 10^7 returns from phase 0 (upstream PAPER_OPTIONS,
-checked bit for bit against the saved 10^7-iteration runs there); this workflow checks the trial
-against reference_values.json ``paper_trial``.
+There is a single definition of the tabulated trial: the upstream options
+``table_horizon`` / ``table_phase`` of circles_h1p0514 (set by its
+PAPER_OPTIONS and checked bit for bit against the saved 10^7-iteration runs
+there). This workflow checks the trial against reference_values.json
+``paper_trial``.
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/v1/data/{C_NS,C0,C1,C2}.npz and normal_rates.json.
+Upstream outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz and normal_rates.json.
 
 Outputs
 -------
 data/table01.csv    circle, omega, rho_P, leading rate, rank-two mean, trial spread
 data/table01.tex    the LaTeX table in the layout of main.tex
-
-Legacy source
--------------
-Table values were typed into main.tex from the receipts
-A_sym_h10514_three_circle_invariance.json, A_sym_h10514_three_circle_normal_rates.json,
-A_sym_h10514_four_circle_figure.json and an unsaved heredoc for the C_NS rate.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 """
@@ -146,7 +140,7 @@ def run(options=None):
     source = reference["source"]
     ctx.check(info("tabulated trial (upstream table_leading_rate)", [rows[0]["horizon"], rows[0]["phase"]],
                    "circles_h1p0514 Options.table_horizon / table_phase"))
-    if options.version == "paper" and not options.quick:
+    if not options.quick:
         trial = reference["paper_trial"]
         ctx.check(check_equal("tabulated trial: discarded and measured P returns, phase",
                               [rates["options"]["pull"], rows[0]["horizon"], rows[0]["phase"]],

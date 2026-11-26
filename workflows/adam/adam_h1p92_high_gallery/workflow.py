@@ -25,18 +25,13 @@ Verification
 ------------
 config: h, the beta1 list and the plotted stride against the caption values
 in reference_values.json; (full runs) the upstream burn / measure / kept.
-statistical: per panel, the means and standard deviations of X1 and X2 lie
-within 2% of the legacy orbit's scale and the number of occupied cells of a
-200 x 200 grid over the legacy cloud's box is within a factor 1.33 of the
-legacy number (``diagnostics.clouds``; skipped for clouds at the origin).
-bitwise (decisive): with fp_contract='legacy_clang' (and for a companion
-figure) every orbit equals the legacy orbit (content SHA-256).
+The plotted orbits themselves are checked bit for bit in ``adam_gallery``.
 statistical (caption claim): every orbit with beta1 <= 0.8 is not at a point
 (std of X1 or X2 above 1e-3). The caption calls the beta1 = 0.8 motion chaotic;
 its exponent is not computed here.
 bound (caption claim): the beta1 = 0.9 orbit is at the origin (max |X| < 1e-12;
 contraction, FMA-insensitive).
-bound (paper version, ``plotting.adam.marker_checks``): the panel with the
+bound (full runs, ``plotting.adam.marker_checks``): the panel with the
 enlarged origin marker (beta1 = 0.9) has max |X| <= 1e-12.
 
 Submitted figure
@@ -63,7 +58,8 @@ panels exactly and exists only for that purpose.
 
 Inputs
 ------
-outputs/adam_gallery/<version>/data/adam_gallery.npz (or adam_gallery_legacy_clang.npz).
+outputs/adam_gallery/paper/data/adam_gallery_legacy_clang.npz (fp_contract='legacy_clang', as in
+``PAPER_OPTIONS``) or adam_gallery.npz (fp_contract='off').
 
 Outputs
 -------

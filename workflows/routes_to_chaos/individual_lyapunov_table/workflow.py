@@ -2,11 +2,13 @@
 
 Recomputes the d=3 and Adam estimates and reads the d=2 and d=4/5 values from the corresponding workflows. Estimates are per one-step map, with window counts in the stated units.
 
-Manuscript protocol (version ``paper``, SIADS revision of 2026-11-24): d=3 discards 250,000 P and measures 10^7 P
+Manuscript protocol (SIADS revision of 2026-11-24): d=3 discards 250,000 P and measures 10^7 P
 (four starts, unchanged); d=2 discards 500,000 G and measures 10^7 G (upstream d2_coexistence
 data/d2_portrait_long.npz); d=4, 5 discard 100,000 G and measure 10^7 G (upstream d4_d5); the Adam rows discard
-100,000 G_beta1 and measure 10^7 G_beta1 from zero memory and momentum. The Adam data are checked bit for bit
-against the saved 10^7-iteration arrays (diagnostics.long_window_checks; lyapunov_uniform_10m_2026-11-24 phase1.adam_ind_task).
+100,000 G_beta1 and measure 10^7 G_beta1 from zero memory and momentum. A full run checks the protocol windows and
+the printed rates of every row against Table SM3 (reference_values.json, entry "paper"); the Adam data are checked
+bit for bit against the saved 10^7-iteration arrays (diagnostics.long_window_checks;
+lyapunov_uniform_10m_2026-11-24 phase1.adam_ind_task).
 Evidence: REPRODUCIBLE_FLOATING_POINT; positive estimates are numerical diagnostics, not a proof of chaos.
 """
 
@@ -20,7 +22,7 @@ from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check
 from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
 from rmsprop_dynamics.kernels.survey_adam import AdamAtlasOptions, survey_adam_cell_clang
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = 'individual_lyapunov_table'
@@ -38,7 +40,6 @@ def run(options=None):
     """Assemble the seven estimates and check the displayed precision."""
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
     model = load_exact_model(ctx.exact_model_path())
-    paper = ctx.options.version == "paper"
     spectra, adam = _zero_memory_estimates(ctx, model)
     d2_folder = ctx.upstream("d2_coexistence") / "data"
     d4d5_folder = ctx.upstream("d4_d5") / "data"
@@ -47,34 +48,27 @@ def run(options=None):
                             "count_unit": "P", "leading": float(np.mean(spectra["leading_per_G"]))},
             "RMSProp d=2": {"discarded": d2["burn_G"], "measured": d2["displayed_consecutive_steps"],
                             "count_unit": "G", "leading": d2["chaos_display_window_FTLE"]}}
-    if paper and not ctx.options.quick:
+    if not ctx.options.quick:
         with np.load(d2_folder / "d2_portrait_long.npz") as long:
             rows["RMSProp d=2"] = {"discarded": int(long["burn_G"]), "measured": int(long["measure_G"]),
                                    "count_unit": "G", "leading": float(long["ftle"])}
     d4d5_window = json.loads((d4d5_folder / "A_sym_d4_d5_figure.json").read_text())
     for dimension in (4, 5):
         if not ctx.options.quick:
-            source = f"A_sym_d{dimension}_bifurcation.npz" if paper else f"einsum_legacy_d{dimension}.npz"
-            with np.load(d4d5_folder / source) as sweep:
+            with np.load(d4d5_folder / f"A_sym_d{dimension}_bifurcation.npz") as sweep:
                 ftle = float(sweep["leading_ftle_per_G"][sweep["h"] == 1.06e-6].item())
-            discarded, measured = ((d4d5_window["burn_G"], d4d5_window["measure_G"]) if paper else (55000, 20000))
-            rows[f"RMSProp d={dimension}"] = dict(discarded=discarded, measured=measured, count_unit="G",
-                                                  leading=ftle)
+            rows[f"RMSProp d={dimension}"] = dict(discarded=d4d5_window["burn_G"], measured=d4d5_window["measure_G"],
+                                                  count_unit="G", leading=ftle)
     for beta1, leading in adam["rows"]:
         rows[f"Adam beta1={beta1:g}"] = dict(discarded=adam["discarded"], measured=adam["measured"],
                                              count_unit="G_beta1", leading=leading)
-    references = ctx.reference()
-    if paper:
-        references = references["paper"]
-    else:
-        references = {name: value for name, value in references.items() if not name.startswith(("paper", "_"))}
-    for name, row in rows.items():
-        if ctx.options.quick and (paper or name == "RMSProp d=2"):
-            continue
-        discarded, measured, printed = references[name]
-        ctx.check(check_equal(f"{name}: protocol window", [row["discarded"], row["measured"]],
-                              [discarded, measured], "Table SM3"),
-                  check_rounds_to(f"{name}: leading rate", row["leading"], printed, "Table SM3"))
+    if not ctx.options.quick:
+        references = ctx.reference()["paper"]
+        for name, row in rows.items():
+            discarded, measured, printed = references[name]
+            ctx.check(check_equal(f"{name}: protocol window", [row["discarded"], row["measured"]],
+                                  [discarded, measured], "Table SM3"),
+                      check_rounds_to(f"{name}: leading rate", row["leading"], printed, "Table SM3"))
     ctx.save_json("individual_lyapunov.json", rows)
     return ctx.finish(model_binding(a_sym_spec(model), model))
 

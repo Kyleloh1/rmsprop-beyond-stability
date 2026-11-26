@@ -3,12 +3,11 @@
 Plots four saved Fourier parameterizations at h = 1.001845e-6 after checking the component exchange under G on a shifted grid. Each component is invariant under P = G².
 """
 
-import json
 
 import numpy as np
 
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.verification import check_bound
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = 'cns_higher_strands'

@@ -1,4 +1,4 @@
-# Shared: attracting and saddle two-tori at h = 1.0514e-6 (A_sym recompute)
+# attracting and saddle two-tori at h = 1.0514e-6 (A_sym recompute)
 
 - **Paper:** `main.tex` Section 7.2 (`sec:c0-secondary-response`) and the section plane `X1 = 0.18905212` of Figures 6 and SM6. The rotation vectors and the bound "the two-tori shown nearby have defects below 3e-12" come from the 2026-09-30 text (Sections 6.3 and 5.1). The leading normal rates are those printed in Section SM3.6.
 - **Used by:** `attracting_saddle_tori`, `saddle_torus_c0`, `six_coexisting_sets`.

@@ -44,7 +44,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 
 | Check | Mode | Reference |
 |---|---|---|
-| `h`, grid size and step, spectrum, `m`, thresholds, start, plotted slices | config | Sections 6.1 and 8.1, caption |
+| `h`, spectrum, discarded and measured iterates, `m`, thresholds, grid size and step, start, plotted slices (the values the survey uses) | config | Sections 6 and 8.1, supplement Table SM2 |
 | no non-finite trajectory | config | survey kernels |
 | the last recorded log sum divided by the window equals the FTLE | exact | survey kernels |
 | FTLE, return errors, class and running log sums | bitwise | survey arrays of the 10^7-iteration manuscript runs (2026-11-24) |

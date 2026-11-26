@@ -1,4 +1,4 @@
-# Shared: the primary circle C_NS under A_sym at four PALC-record learning rates
+# the primary circle C_NS under A_sym at four PALC-record learning rates
 
 - **Used by:** the Figure 4 panels (b, c) (`fig:primary-crossing-composite`, Section 7.1; records D-0003 and A-0009) and the seeds of the autonomous-Adam continuation (Section 9.1; records A-0011 and A-0055).
 - **Run:** `python reproduce.py run primary_circles`.

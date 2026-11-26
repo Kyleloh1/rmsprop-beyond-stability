@@ -32,7 +32,7 @@ def check_paper_arrays(ctx, *names):
     -------
     None. Records checks in the context in full manuscript mode.
     """
-    if ctx.options.version != "paper" or ctx.options.quick:
+    if ctx.options.quick:
         return
     reference = json.loads(ctx.frozen("checksums/array_hashes_zero_memory.json").read_text())[ctx.workflow_id]
     outputs = {entry["path"]: entry for entry in ctx.outputs}

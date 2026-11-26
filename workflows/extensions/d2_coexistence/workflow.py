@@ -6,9 +6,9 @@ main.tex, Section 8.3, label ``fig:low-dimensional-bifurcation-clouds``, asset
 ``Parameter-Survey/d2_bifurcation_coexistence.pdf``. The text prints A_2,
 h_* = 2.5e-7, 2,259 values of rho in [0.2, 30] and Delta rho ~ 0.01320;
 Section SM3.4 gives the sampling and Table SM3 the leading FTLE 4.912e-2 per
-G step of the purple trajectory. The 2026-09-30 caption, which the default
-options follow, printed lambda-hat_1 = 0.04824 per step over the displayed
-window.
+G step of the purple trajectory. The 2026-09-30 caption printed
+lambda-hat_1 = 0.04824 per step over the displayed window; this value is
+still checked.
 
 Computation
 -----------
@@ -17,9 +17,9 @@ A_2 = Q(0.84975) diag(0.5, 0.8) Q(0.84975)^T in the legacy literal form
 beta = 0.5, eps = 1e-7.
 
 (a) ``kernels.lowdim.rho_sweep``: rho_k = 0.2 + 29.8 k/2258, h = 2.5e-7 rho,
-    X_0 = (eps/h) A_2^{-1} (0.3, 0.4), W_0 = (eps/h)(0.2, 0.2), 525,000 G
-    steps; the FTLE averages the final 20,000 steps and the cloud keeps the
-    final 160 values of X_1.
+    X_0 = (eps/h) A_2^{-1} (0.3, 0.4), W_0 = (eps/h)(0.2, 0.2), 10,505,000 G
+    steps (``PAPER_SWEEP``, Section SM3.4); the FTLE averages the final 10^7
+    steps and the cloud keeps the final 160 values of X_1.
 (b) purple: the same start at h = 3.75e-6 (c = eps/h = 1e-7/3.75e-6),
     500,000 discarded and 20,000 displayed steps (the legacy run recorded
     100,000); lambda-hat_1 is the mean tangent log growth over the displayed
@@ -28,20 +28,17 @@ beta = 0.5, eps = 1e-7.
     the last two states are the period-two nodes P_1, P_2. The Floquet
     radius is the spectral radius of DP(P_1) = DG(P_2) DG(P_1)
     (``kernels.lowdim.period_two_multipliers``).
-(d = 1 text claim) ``rho_sweep`` with A = [[0.8]], beta = 0.98 (option ``d1_sweep``).
+(d = 1 text claim) ``rho_sweep`` with A = [[0.8]], beta = 0.98 and the same
+window (option ``d1_sweep``).
+(Table SM3) In full runs the d = 2 estimate is the mean tangent log growth over
+the 10^7 G steps after the 500,000 discarded steps of the purple start
+(``table_measure``), saved to data/d2_portrait_long.npz and read by
+``individual_lyapunov_table``.
 
-Manuscript protocol (version ``paper``)
----------------------------------------
-The SIADS revision of 2026-11-23 (Section SM3.4, Table SM3) computes
-10,505,000 G steps per rho value, measures the FTLE over the last 10^7 and
-plots the last 160 X_1 values (``PAPER_SWEEP``; the d = 1 sweep uses the same
-window). Panel (b) is unchanged. In full manuscript runs the Table SM3 d = 2
-estimate is the mean tangent log growth over the 10^7 G steps after the
-500,000 discarded steps of the purple start (``table_measure``), saved to
-data/d2_portrait_long.npz and read by ``individual_lyapunov_table``. The
-arrays are checked bit for bit against the saved 10^7-iteration runs
-(``diagnostics.long_window_checks``; lyapunov_10m_2026-11-23 phase1.d2() and
-phase1.d2_portrait_task()).
+The full run checks the sweep, portrait and period-two arrays bit for bit
+against the saved 10^7-iteration runs (``diagnostics.long_window_checks``;
+lyapunov_10m_2026-11-23 phase1.d2() and phase1.d2_portrait_task()), and the
+recorded portrait against the legacy CSV.
 
 Inputs
 ------
@@ -53,7 +50,7 @@ data/d2_sweep.npz, data/d1_sweep.npz     rho, h, lle, cloud (legacy d2_xw.csv / 
 data/d2_portrait.npz                      step, states (X1,X2,W1,W2), log_growth
 data/period2.npz                          step, states, log_growth
 data/d2_portrait_long.npz                 Table SM3 estimate: start, burn_G, measure_G, ftle,
-                                          block_means (10 blocks), final_state (full paper runs)
+                                          block_means (10 blocks), final_state (full runs)
 data/audit.json                           the legacy audit.json fields
 figures/d2_bifurcation_coexistence.pdf
 
@@ -147,7 +144,8 @@ class Options(BaseOptions):
     ------
     theta              rotation angle of A_2 (0.84975)
     beta               memory decay (0.5)
-    sweep              RhoSweepOptions (2,259 rho values, 525,000 steps, FTLE over 20,000, 160 cloud values)
+    sweep              RhoSweepOptions (2,259 rho values, 525,000 steps, FTLE over 20,000, 160 cloud values;
+                       PAPER_SWEEP in PAPER_OPTIONS: 10,505,000 steps, FTLE over 10^7)
     portrait_h         learning rate of the purple trajectory (3.75e-6, rho = 15)
     portrait_c         eps/h used for the purple trajectory (C_D2_PORTRAIT = 1e-7/3.75e-6)
     portrait_burn      discarded steps (500,000)
@@ -311,7 +309,6 @@ def _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown,
     ctx.check(check_equal("d2 sweep table shape (rows, rho + h + FTLE + cloud)",
                           [int(sweep.rho.size), 3 + int(sweep.cloud.shape[1])], d2["shape"], d2["source"],
                           mode="exact"))
-    paper = options.version == "paper"
     ctx.check(check_equal("d2 sweep samples with a non-finite FTLE", int(bad.sum()), d2["nonfinite_lle"],
                           d2["source"], mode="exact",
                           note="origin orbits whose memory underflows to exact zero inside the measured window "
@@ -322,19 +319,11 @@ def _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown,
                           d2["nonfinite_cloud"], d2["source"], mode="exact"),
               check_bitwise("d2 sweep rho (content sha256)", sha256_array(sweep.rho), d2["rho_sha256"], d2["source"]),
               check_bitwise("d2 sweep h (content sha256)", sha256_array(sweep.h), d2["h_sha256"], d2["source"]))
-    if paper:
-        window = reference["paper_sweep"]
-        ctx.check(check_equal("d2 sweep G steps per rho / measured steps", [sweep_options.steps, sweep_options.measure],
-                              [window["steps_G"], window["measure_G"]], window["source"]),
-                  info("largest finite d2 FTLE (manuscript window)", float(np.nanmax(sweep.lle))))
-        check_long_window_arrays(ctx, "d2_sweep.npz", "d2_portrait.npz", "period2.npz")
-    else:
-        ctx.check(check_bound("largest finite d2 FTLE", float(np.nanmax(sweep.lle)), d2["source"],
-                              lower=d2["lle_max_finite"], upper=d2["lle_max_finite"], mode="exact"),
-                  check_bitwise("d2 sweep FTLE (content sha256)", sha256_array(sweep.lle), d2["lle_sha256"],
-                                d2["source"]),
-                  check_bitwise("d2 sweep X_1 cloud (content sha256)", sha256_array(sweep.cloud), d2["cloud_sha256"],
-                                d2["source"]))
+    window = reference["paper_sweep"]
+    ctx.check(check_equal("d2 sweep G steps per rho / measured steps", [sweep_options.steps, sweep_options.measure],
+                          [window["steps_G"], window["measure_G"]], window["source"]),
+              info("largest finite d2 FTLE (manuscript window)", float(np.nanmax(sweep.lle))))
+    check_long_window_arrays(ctx, "d2_sweep.npz", "d2_portrait.npz", "period2.npz")
     lp = reference["legacy_portrait"]
     ctx.check(check_equal("portrait recorded steps", [int(portrait.step[0]), int(portrait.step[-1])],
                           [lp["step_first"], lp["step_last"]], lp["source"], mode="exact"),
@@ -360,13 +349,7 @@ def _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown,
         d1 = rho_sweep(np.array([[options.d1_matrix]]), options.d1_beta, sweep_options, options.workers)
         ctx.save_npz("d1_sweep.npz", rho=d1.rho, h=d1.h, lle=d1.lle, cloud=d1.cloud)
         ref1 = reference["legacy_d1_sweep"]
-        if paper:
-            check_long_window_arrays(ctx, "d1_sweep.npz")
-        else:
-            ctx.check(check_bitwise("d1 sweep FTLE (content sha256)", sha256_array(d1.lle), ref1["lle_sha256"],
-                                    ref1["source"]),
-                      check_bitwise("d1 sweep X_1 cloud (content sha256)", sha256_array(d1.cloud),
-                                    ref1["cloud_sha256"], ref1["source"]))
+        check_long_window_arrays(ctx, "d1_sweep.npz")
         ctx.check(check_equal("d1 sweep table shape", [int(d1.rho.size), 3 + int(d1.cloud.shape[1])], ref1["shape"],
                               ref1["source"], mode="exact"),
                   check_equal("d1 sweep samples with a non-finite FTLE",

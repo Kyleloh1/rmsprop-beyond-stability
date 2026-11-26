@@ -4,38 +4,41 @@ Paper
 -----
 supplement.tex, label ``fig:strange-gallery``, asset
 ``Bif-Analysis-Images/strange_attractor_gallery.pdf``. Caption: A_sym,
-beta = 0.98, eps = 1e-7, canonical start, 750,000 discarded G steps and the
-next 50,000 G states shown; both parity classes in the X1-X2 projection; the
-leading FTLE printed above each panel is per G step (0.0045, 0.0056, 0.0022,
-0.0064, 0.0043, 0.0050 in the published panel titles).
+beta = 0.98, eps = 1e-7, 750,000 discarded G steps and the next 50,000 G
+states shown; both parity classes in the X1-X2 projection; the leading FTLE
+printed above each panel is per G step.
 
 Computation
 -----------
 For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (products, as in the legacy
 script), one P-orbit of the epsilon-outside map (1-beta = 1.0-0.98, the
-legacy kernel's choice) from the canonical start is sampled every P return
-for P returns 375,001..400,000 (``kernels.trajectories``), i.e. G steps
+legacy kernel's choice) from X = (0.3, 0.4, -0.3), W = 0 is sampled every P
+return for P returns 375,001..400,000 (``kernels.trajectories``), i.e. G steps
 750,002, 750,004, ..., 800,000. The odd parity is one further G step
-(G steps 750,003..800,001) with the literals .98/.02 of the legacy script and,
-by default, the FMA-free sum; the opt-in ``odd_matvec_order='blas_fma_chain'``
-reproduces the legacy x @ A.T rounding. The shown states are therefore
+(G steps 750,003..800,001, ``kernels.sweeps.odd_parity_states``) with the
+literals .98/.02 of the legacy script and A X rounded as the legacy x @ A.T
+(``odd_matvec_order='blas_fma_chain'``). The shown states are therefore
 G steps 750,002..800,001, one step after the caption's range, as in the
 legacy script. Even and odd states use different binary64 values of 1-beta
-(1.0-0.98 and 0.02, 5 ulp apart), as in the legacy script. Even states are
-drawn in blue, odd states in orange. The panel rate is
+(1.0-0.98 and 0.02, 5 ulp apart), as in the legacy script. Both parity
+classes are drawn in one colour (``coloring='uniform'``).
 
-    lambda-hat_1 = mean(block rates per P)/2   (per G step),
+The panel exponents come from a separate run from the same start
+(``panel_rates='long'``, ``ensemble.lyapunov_protocols.qr_exponents``):
+375,000 P returns discarded (the 750,000 G steps of the caption), a
+10,000-return QR warm-up and 10^7 P returns measured in ten blocks, reported
+per G step. The QR blocks of the plotted run (final 10,000 P returns, 5
+blocks of 2,000) are stored as block_rates_per_P but not printed.
 
-from the QR blocks of the final 10,000 P returns (5 blocks of 2,000).
-
-Manuscript version (``paper``, SIADS revision of 2026-11-23): the plotted
-states are unchanged (zero-memory start), and the panel exponents come from a
-separate run from the same start with ``panel_rates='long'``: 375,000 P
-returns discarded (the 750,000 G steps of the caption), a 10,000-return QR
-warm-up and 10^7 P returns measured in ten blocks
-(``ensemble.lyapunov_protocols.qr_exponents``). The full manuscript run
-checks those exponents bit for bit against the saved 10^7-iteration runs
-(``diagnostics.long_window_checks``; lyapunov_10m_2026-11-23 phase1.gallery()).
+Checks
+------
+The full run compares the arrays of data/chaotic_gallery_orbits.npz bit for
+bit with the content hashes of the zero-memory manuscript run of 2026-11-18
+(``diagnostics.zero_memory_checks``) and data/gallery_exponents.npz bit for
+bit with the saved 10^7-iteration runs (``diagnostics.long_window_checks``;
+lyapunov_10m_2026-11-23 phase1.gallery()), and every panel must show a
+positive leading estimate. Evidence: REPRODUCIBLE_FLOATING_POINT; positive
+finite-time exponents are not a proof of chaos.
 
 Inputs
 ------
@@ -46,42 +49,37 @@ Outputs
 data/chaotic_gallery_orbits.npz   h, states (6, 25000, 6), odd (6, 25000, 6), block_rates_per_P (6, 5)
 data/gallery_rates.json           lambda-hat per G per panel
 data/gallery_exponents.npz        h, exponents (6, 1), block_rates (6, 10, 1) per G, final_state
-                                  (panel_rates='long')
 figures/strange_attractor_gallery.pdf
 
 Legacy source
 -------------
 RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
 plot_asym_supplement_nonadam.py, function chaos_gallery (run under
-/opt/anaconda3, Matplotlib 3.11.0, NumPy with Accelerate). The even states
-and block rates are reproduced bit for bit; the legacy odd states were not
-saved.
+/opt/anaconda3, Matplotlib 3.11.0, NumPy with Accelerate).
 """
 
 from dataclasses import dataclass
 
 import numpy as np
 
+from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL, PAPER_START_Z0, START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_full
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
-from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL, START_Z0
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.sweeps import MATVEC_ORDERS, odd_parity_states
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_rmsprop import use_math_text
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_band, check_bitwise, check_close, check_equal, check_rounds_to, check_true
+from rmsprop_dynamics.verification import check_true
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "strange_attractor_gallery"
 TITLE = "Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs"
 REQUIRES = ()
 PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_attractor_gallery.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``): the restyle of
+# Options of the manuscript figure (``reproduce.py run``): the restyle of
 # reports/supplement_tone_typography_2026-10-08/replot.py (8.2 in wide, 1.22 times the height,
 # wider panel gaps, two-line titles, math-text tick labels) on the legacy-rounded odd parity.
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
@@ -94,34 +92,30 @@ PAPER_OPTIONS["panel_rates"] = "long"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM9 workflow (defaults = plot_asym_supplement_nonadam.chaos_gallery).
+    """Options of the Figure SM9 workflow.
 
     Fields
     ------
     h_micro        learning rates in units of 1e-6 (1.06, 1.1, 1.93, 2.4, 3.0, 6.654); h = h_micro * 1e-6
-    start          initial state (canonical start)
+    start          initial state; PAPER_OPTIONS sets PAPER_START_Z0 (W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
     last_return    P return of the last sample (400,000 = 800,000 G steps)
     window         sampled P returns (25,000 = 50,000 G states shown)
     qr_warm, qr_measure, qr_blocks  QR settings of the legacy kernel (2048, 10,000, 5)
-    panel_rates    'final_window' (default: the QR blocks of the plotted run) or 'long' (a separate
-                   run discarding last_return - window P returns, then long_warm and long_measure)
+    panel_rates    'final_window' (default: the QR blocks of the plotted run) or 'long' (PAPER_OPTIONS:
+                   a separate run discarding last_return - window P returns, then long_warm and long_measure)
     long_warm, long_measure, long_blocks   QR warm-up, measured P returns and blocks of the long
                    panel rates (10,000, 10^7, 10)
     quick_long_measure  measured P returns of the long panel rates in quick mode (10,000)
     odd_beta, odd_one_minus_beta, odd_epsilon
                    constants of the odd-parity step (legacy literals .98, .02, 1e-7)
     odd_matvec_order summation order of A X in the odd step: 'left_to_right' (FMA-free reference)
-                   or 'blas_fma_chain' (opt-in legacy x @ A.T rounding)
+                   or 'blas_fma_chain' (the legacy x @ A.T rounding; PAPER_OPTIONS)
     quick_last_return, quick_window   quick mode (20,000, 4,000)
-    h_rtol         relative tolerance of h against the caption decimals (1e-15: h is formed as
-                   h_micro * 1e-6 and may differ from the decimal literal by one ulp)
-    rate_band      relative plausibility band of the per-G rates against the legacy receipt (0.3)
-    bound          every plotted |X_i| must stay below this (2.0; "bounded clouds")
     figsize, dpi   (6.8, 4.6), 350
     coloring       'uniform' (default: both parity classes in colours[0] with alphas[0])
-                   or 'parity' (the published figure: even states colours[0], odd
-                   states colours[1]; where the classes overlap the colours mix)
+                   or 'parity' (even states colours[0], odd states colours[1], as in the
+                   figure replaced on 2026-09-30; where the classes overlap the colours mix)
     colours        (even, odd) = ('#145a87', '#D55E00')
     alphas         (even, odd) = (0.52, 0.35)
     marker_size    0.13
@@ -151,9 +145,6 @@ class Options(BaseOptions):
     odd_matvec_order: str = "left_to_right"
     quick_last_return: int = 20_000
     quick_window: int = 4000
-    h_rtol: float = 1e-15
-    rate_band: float = 0.3
-    bound: float = 2.0
     figsize: tuple = (6.8, 4.6)
     dpi: int = 350
     coloring: str = "uniform"
@@ -229,48 +220,12 @@ def run(options=None):
                                              block_rates_per_P=rates.tolist(), panel_rates=options.panel_rates,
                                              qr_measured_P_returns=measured))
     _plot(ctx, options, h, states, odd, per_g)
-    if options.version == "paper":
-        check_paper_arrays(ctx, "chaotic_gallery_orbits.npz")
-        if paper_full(options) and options.panel_rates == "long":
-            check_long_window_arrays(ctx, "gallery_exponents.npz")
-        if not options.quick:
-            ctx.check(check_true("Each gallery shows a positive leading estimate", (per_g > 0).all(), "Figure SM9"))
-        ctx.note(start=list(options.start), leading_rate_per_G=per_g.tolist())
-        return ctx.finish(model_binding(spec, model))
-
-    ref = ctx.reference()
-    cap, legacy, receipt, kernel = ref["caption"], ref["legacy_arrays"], ref["legacy_receipt"], ref["legacy_kernel"]
-    printed = ref["printed_panel_rates"]
-    ctx.check(check_close("learning rates h", h, cap["h"], cap["source"], rtol=options.h_rtol, mode="config",
-                          note="h = h_micro*1e-6 as in the legacy script; within one ulp of the caption decimals"),
-              check_equal("start (X, W)", list(options.start), cap["start"], cap["source"]),
-              check_equal("trajectory 1-beta = legacy kernel choice", spec.q, kernel["one_minus_beta"],
-                          kernel["source"]),
-              check_equal("odd-parity 1-beta = legacy literal", options.odd_one_minus_beta,
-                          ref["legacy_script"]["odd_one_minus_beta"], ref["legacy_script"]["source"]))
+    check_paper_arrays(ctx, "chaotic_gallery_orbits.npz")
+    if paper_full(options) and options.panel_rates == "long":
+        check_long_window_arrays(ctx, "gallery_exponents.npz")
     if not options.quick:
-        ctx.check(
-            check_equal("discarded G steps", 2 * (last_return - window), cap["burn_G"], cap["source"],
-                        note="shown states are G steps 750,002..800,001, one step after the caption range, as legacy"),
-            check_equal("shown G states", 2 * window, cap["shown_G"], cap["source"]),
-            check_bitwise("h (content sha256)", sha256_array(h), legacy["h"], legacy["source"]),
-            check_bitwise("even-parity states (content sha256)", sha256_array(states), legacy["states"],
-                          legacy["source"]),
-            check_bitwise("block rates per P (content sha256)", sha256_array(rates), legacy["block_rates_per_P"],
-                          legacy["source"]),
-            *[check_rounds_to(f"panel {i + 1} lambda-hat per G (h={v:g}e-6)", per_g[i], printed["values"][i],
-                              printed["source"]) for i, v in enumerate(options.h_micro)],
-            *[check_band(f"panel {i + 1} lambda-hat per G vs legacy receipt", per_g[i],
-                         receipt["chaos_gallery_rates_per_G"][i], receipt["source"], rel_band=options.rate_band,
-                         note="statistical plausibility band for a finite-time chaotic exponent")
-              for i in range(len(h))],
-            check_true("every panel has positive block rates", bool(np.all(rates > 0)), cap["source"],
-                       mode="statistical", note="text before the caption: positive leading FTLEs"),
-            check_true(f"clouds bounded (max |X_i| < {options.bound})",
-                       bool(np.max(np.abs(states[:, :, :3])) < options.bound
-                            and np.max(np.abs(odd[:, :, :3])) < options.bound),
-                       cap["source"], mode="statistical"))
-    ctx.note(leading_rate_per_G=per_g.tolist())
+        ctx.check(check_true("Each gallery shows a positive leading estimate", (per_g > 0).all(), "Figure SM9"))
+    ctx.note(start=list(options.start), leading_rate_per_G=per_g.tolist())
     return ctx.finish(model_binding(spec, model))
 
 

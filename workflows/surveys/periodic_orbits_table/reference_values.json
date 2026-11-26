@@ -4,15 +4,14 @@
     "source": "manuscript supplement.tex, Table SM6 (tab:survey-periodic-shooting), Section SM3.7 (sec:higher-period-motion)",
     "columns": ["map", "h/1e-6", "beta or beta1", "period", "error"],
     "rows": [
-      {"id": "R-29376", "map": "RMSProp", "h_1e6": "2.652604167", "parameter": "0.93031875", "period": 108, "error": "6.66e-16"},
-      {"id": "R-29375", "map": "RMSProp", "h_1e6": "2.637500000", "parameter": "0.93031875", "period": 214, "error": "6.66e-16"},
+      {"id": "R-29376", "map": "RMSProp", "h_1e6": "2.652604167", "parameter": "0.93031875", "period": 108, "error": "5.55e-16"},
       {"id": "R-29346", "map": "RMSProp", "h_1e6": "2.199479167", "parameter": "0.93031875", "period": 1814, "error": "8.88e-16"},
       {"id": "R-29523", "map": "RMSProp", "h_1e6": "1.920000000", "parameter": "0.93656250", "period": 4706, "error": "7.77e-16"},
-      {"id": "A-17042", "map": "Adam", "h_1e6": "1.343229167", "parameter": "0.43500000", "period": 6455, "error": "7.77e-16"},
+      {"id": "A-17042", "map": "Adam", "h_1e6": "1.343229167", "parameter": "0.43500000", "period": 6455, "error": "8.88e-16"},
       {"id": "A-25672", "map": "Adam", "h_1e6": "2.150520833", "parameter": "0.65500000", "period": 7077, "error": "3.89e-16"}
     ],
-    "magenta_rows": ["R-29376", "R-29375", "R-29346"],
-    "magenta_source": "manuscript supplement.tex, Section SM3.7: the first three rows are the magenta samples of Figure 10 (main.tex, caption of fig:rmsprop-h-beta-diagram)"
+    "magenta_rows": ["R-29376", "R-29346"],
+    "magenta_source": "manuscript supplement.tex, Section SM3.7: the first two rows are the magenta samples of Figure 10 (main.tex, caption of fig:rmsprop-h-beta-diagram)"
   },
   "survey_cells": {
     "source": "row index of the RMSProp (h, beta) grid (kernels.atlases.h_beta_grid, beta-major) and of the Adam (h, beta1) grid (kernels.adam.AdamAtlasOptions, legacy row order); the identifiers R-<index> and A-<index> of the private records a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/multiple_shooting_checks.json",

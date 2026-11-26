@@ -49,8 +49,8 @@ against ``other_component_defect_bound``.
 
 Inputs
 ------
-outputs/tori_h1p0514/<version>/data/{attracting,saddle}_torus.npz;
-outputs/circles_h1p0514/<version>/data/{C_NS,C0,C1,C2}.npz.
+outputs/tori_h1p0514/paper/data/{attracting,saddle}_torus.npz;
+outputs/circles_h1p0514/paper/data/{C_NS,C0,C1,C2}.npz.
 
 Outputs
 -------

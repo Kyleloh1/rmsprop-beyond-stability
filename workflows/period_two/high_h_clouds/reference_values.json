@@ -35,9 +35,5 @@
       235.44
     ],
     "page_atol_pt": 1.0
-  },
-  "submitted_data": {
-    "source": "array 'plotted' of outputs/figS04_high_h_clouds/v1/data/high_h_clouds.npz at git tag pre-release-2026-11-18 (file sha256 c659073d6aff8c82c8e2c2ceacf253e06b00832d080c72aa6de5157f7a7a7dcd), drawn by a_current_draft_paper/reports/figure_fixes_2026-11-18/sm6_sm10/make_sm6.py (content sha256)",
-    "plotted": "0de81682692569f0c203c4edfcc46ae1113afe823e83fb56546d8c1421ee4331"
   }
 }

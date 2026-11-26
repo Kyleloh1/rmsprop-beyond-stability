@@ -22,13 +22,14 @@ min tangent singular value > 1e-5 for both tori (``tori.quality``).
 * (c): the two closed section curves (257 points) in the coordinates
   ``section_coordinates`` (W1, W3).
 
-Every number of the legacy drawing code (grids, line steps and widths,
-colours, view, padding, spacing, tick counts and formats, figure size) is a
-documented Options field; the font preset is ``serif_9`` (as published).
+The grids, line steps and widths, colours, view, padding, tick counts and
+formats of the legacy drawing code are documented Options fields. The figure
+has one row of three panels, 6.2 x 1.75 in, with STIX text that prints at 9 pt
+at the design width 468 pt (``style='paper'``, plotting.paper).
 
 Inputs
 ------
-outputs/tori_h1p0514/<version>/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}.
+outputs/tori_h1p0514/paper/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}.
 
 Outputs
 -------
@@ -92,10 +93,6 @@ class Options(BaseOptions):
     tick_bins_section   MaxNLocator bins of panel (c) (4)
     section_tick_format tick format of panel (c) ('%.3f')
     legend_fontsize     legend font size (8)
-    height_ratios       grid height ratios of the two rows ((1, 0.8))
-    hspace, wspace      grid spacing (0.03, 0.12)
-    subplot_margins     (left, right, bottom, top) of subplots_adjust ((0.12, 0.97, 0.12, 0.95))
-    figsize             figure size in inches ((7.2, 5.2))
     gate_nodal, gate_offgrid, gate_tangent
                         legacy figure gate (1e-11, 1e-10, 1e-5)
     quick_gate_nodal, quick_gate_offgrid
@@ -121,11 +118,6 @@ class Options(BaseOptions):
     tick_bins_section: int = 4
     section_tick_format: str = "%.3f"
     legend_fontsize: float = 8
-    height_ratios: tuple = (1, .8)
-    hspace: float = .03
-    wspace: float = .12
-    subplot_margins: tuple = (.12, .97, .12, .95)
-    figsize: tuple = (7.2, 5.2)
     gate_nodal: float = 1e-11
     gate_offgrid: float = 1e-10
     gate_tangent: float = 1e-5
@@ -188,13 +180,8 @@ def _plot(ctx, options, surfaces, sections, lo, hi):
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FormatStrFormatter, MaxNLocator, NullFormatter
     apply_style("serif_9", options.style)
-    paper = options.version == "paper"
-    fig = plt.figure(figsize=(6.2, 1.75) if paper else options.figsize)
-    if paper:
-        gs = fig.add_gridspec(1, 3, width_ratios=(1., 1., .78), wspace=.25)
-    else:
-        gs = fig.add_gridspec(2, 2, height_ratios=list(options.height_ratios), hspace=options.hspace,
-                              wspace=options.wspace)
+    fig = plt.figure(figsize=(6.2, 1.75))
+    gs = fig.add_gridspec(1, 3, width_ratios=(1., 1., .78), wspace=.25)
     colors = dict(zip(NAMES, options.colors))
     n1, n2 = options.surface_grid
     pad = options.margin * (hi - lo)
@@ -213,26 +200,20 @@ def _plot(ctx, options, surfaces, sections, lo, hi):
             ax.plot(*s[k, :, :].T, color=colors[name], lw=options.wire_width)
         ax.set_proj_type("ortho")
         ax.view_init(*options.view)
-        ax.set_box_aspect(hi - lo, zoom=1.27 if paper else 1.)
+        ax.set_box_aspect(hi - lo, zoom=1.27)
         ax.set_xlim(lo[0] - pad[0], hi[0] + pad[0])
         ax.set_ylim(lo[1] - pad[1], hi[1] + pad[1])
         ax.set_zlim(lo[2] - pad[2], hi[2] + pad[2])
-        if paper:
-            for label, (x, y) in zip(labels, ((.38, .04), (.86, .02), (1.03, .49)), strict=True):
-                ax.text2D(x, y, label, transform=ax.transAxes, ha="center", va="center")
-        else:
-            ax.set_xlabel(labels[0])
-            ax.set_ylabel(labels[1])
-            ax.set_zlabel(labels[2])
+        for label, (x, y) in zip(labels, ((.38, .04), (.86, .02), (1.03, .49)), strict=True):
+            ax.text2D(x, y, label, transform=ax.transAxes, ha="center", va="center")
         ax.set_title(f"({chr(97 + j)}) {TORUS_LABELS[name]}", pad=options.title_pad)
         ax.grid(False)
         for axis in (ax.xaxis, ax.yaxis, ax.zaxis):
             axis.pane.fill = False
             axis.pane.set_edgecolor("none")
             axis.set_major_locator(MaxNLocator(options.tick_bins_3d))
-            if paper:
-                axis.set_major_formatter(NullFormatter())
-    ax = fig.add_subplot(gs[0, 2] if paper else gs[1, :])
+            axis.set_major_formatter(NullFormatter())
+    ax = fig.add_subplot(gs[0, 2])
     ci, cj = options.section_coordinates
     for name, line_style in zip(NAMES, options.section_styles):
         sec = np.vstack([sections[name], sections[name][:1]])
@@ -246,14 +227,9 @@ def _plot(ctx, options, surfaces, sections, lo, hi):
     ax.yaxis.set_major_locator(MaxNLocator(options.tick_bins_section))
     ax.xaxis.set_major_formatter(FormatStrFormatter(options.section_tick_format))
     ax.yaxis.set_major_formatter(FormatStrFormatter(options.section_tick_format))
-    if paper:
-        ax.spines[["top", "right"]].set_visible(False)
-        ax.set_xticks((.273, .276, .279))
-        ax.set_yticks((.281, .282, .283))
-        ax.legend(frameon=False, fontsize=options.legend_fontsize, loc="upper center", bbox_to_anchor=(.5, -.40))
-        left, right, bottom, top = .018, .982, .34, .87
-    else:
-        ax.legend(frameon=False, fontsize=options.legend_fontsize)
-        left, right, bottom, top = options.subplot_margins
-    fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top)
+    ax.spines[["top", "right"]].set_visible(False)
+    ax.set_xticks((.273, .276, .279))
+    ax.set_yticks((.281, .282, .283))
+    ax.legend(frameon=False, fontsize=options.legend_fontsize, loc="upper center", bbox_to_anchor=(.5, -.40))
+    fig.subplots_adjust(left=.018, right=.982, bottom=.34, top=.87)
     ctx.save_figure(fig, "attracting_saddle_tori.pdf")

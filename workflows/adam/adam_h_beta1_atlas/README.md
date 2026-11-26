@@ -1,7 +1,7 @@
 # Figure 17: autonomous Adam in the (h, beta1) plane (Section 9)
 
 - **Paper:** `main.tex`, Section 9, label `fig:adam-h-beta1-diagram`, asset `Adam/h_beta1_atlas.pdf`. The text prints 6,868 / 1,999 / 8,422 / 18,006 samples classified as origin, period two, torus and chaotic.
-- **Run:** `python reproduce.py run adam_h_beta1_atlas`. It requires `adam_atlas` and `adam_gallery`.
+- **Run:** `python reproduce.py run adam_h_beta1_atlas`. It requires `adam_atlas`.
 
 ## Computation
 

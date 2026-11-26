@@ -33,7 +33,7 @@ beta1 = 0.01, 0.02 circles agree with the legacy receipt values to 1%.
 
 Inputs
 ------
-outputs/adam_circles/<version>/data/adam_small_momentum.npz.
+outputs/adam_circles/paper/data/adam_small_momentum.npz.
 
 Outputs
 -------

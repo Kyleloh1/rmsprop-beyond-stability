@@ -35,7 +35,7 @@ Map G with A = A_sym, beta = 0.98 (1-beta at run time), eps = 1e-7.
 
 Inputs
 ------
-inputs/frozen/model/exact_model.json; upstream outputs/primary_circles/<version>/data/{D_0003,A_0009}.npz.
+inputs/frozen/model/exact_model.json; upstream outputs/primary_circles/paper/data/{D_0003,A_0009}.npz.
 
 Outputs
 -------

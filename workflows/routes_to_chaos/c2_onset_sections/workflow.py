@@ -9,8 +9,8 @@ Conventions
 State order (X1, X2, X3, W1, W2, W3); columns 3 and 5 of a section point are
 W1 and W3, column 0 is X1 and column 6 is the return time stored by the
 carried kernel. One update is G and the section is taken along the orbit of
-G after the measured window of 10^7 P = G o G returns of round 51 chain S4
-(3,000,000 P discarded, 10,000 P QR warm-up). Up to 1000 section points are
+G after the measured window of 10^7 P = G o G returns of chain S4 of the
+saved runs of 2026-11-24 (3,000,000 P discarded, 10,000 P QR warm-up). Up to 1000 section points are
 stored per learning rate. Learning-rate titles are 10^6 h printed with seven
 decimals and trailing zeros removed.
 

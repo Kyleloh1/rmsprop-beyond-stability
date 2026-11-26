@@ -17,7 +17,7 @@ The panels are:
 - **(a), (b):** one P-invariant component of each torus, resampled to 384 x 128 and drawn as a surface in `Options.surface_coordinates` (X1, X2, X3). Each panel has theta1 lines every 16 theta2 nodes and theta2 lines every 32 theta1 nodes. The two panels share box limits (4% padding), with orthographic view `(25, -60)`.
 - **(c):** the two closed 257-point sections `X1 = cut`, selecting `X2 > -0.5` and increasing `X1` in theta1, drawn in `Options.section_coordinates` (W1, W3).
 
-Every number of the legacy drawing code is a documented `Options` field: grids, line steps and widths, colours, view, padding, grid ratios and spacing, subplot margins, tick counts and formats, legend size and figure size. The figure has one row of three panels, 6.2 x 1.75 in, with STIX text that prints at 9 pt at the design width 468 pt (`style='paper'`).
+The grids, line steps and widths, colours, view, padding, tick counts and formats and legend size of the legacy drawing code are documented `Options` fields. The figure has one row of three panels, 6.2 x 1.75 in, with STIX text that prints at 9 pt at the design width 468 pt (`style='paper'`).
 
 ## Inputs and outputs
 

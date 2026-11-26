@@ -1,6 +1,6 @@
-# Shared: autonomous-Adam circle continuations in beta1 (A_sym)
+# Autonomous-Adam circle continuations in beta1 (Figure 15 data)
 
-- **Used by:** Figure 15 (`fig:adam-small-circle`). Figure 16 (`adam_circle_continuation`) and Figure SM10 (`adam_continued_circles`) list this workflow as a requirement, but they draw the archived pseudo-arclength paths of `inputs/frozen/adam/adam_continuation.npz`.
+- **Used by:** Figure 15 (`adam_small_momentum_circles`). Figure 16, Figure SM10 and Table SM9 draw the saved pseudo-arclength paths of `inputs/frozen/adam/adam_continuation.npz` instead.
 - **Run:** `python reproduce.py run adam_circles`. It requires `primary_circles`.
 
 ## Owner model decision

@@ -1,45 +1,38 @@
 """Figure 1: large-h radius scaling in normalized and original coordinates.
 
-The paper mode keeps 10,000 consecutive G states after 100,000 discarded
-iterates. Its entire trajectory uses the same binary64 map. The default
-workflow retains the historical protocol described below.
-
 Paper
 -----
 main.tex, label ``fig:high-h-scaling``, asset
 ``high-h/normalized_radius_scaling.pdf``. The caption defines each radius
 as the 95th percentile q_0.95 of |Y_k - mean(Y)|_2, with the conversion to
 (x, v) before centering in panel (b). Section SM3.4 ("Sampling for
-individual figures") gives the current protocol: at each learning rate,
-100,000 iterates of G are discarded and the next 10,000 states are used.
-The 2026-09-30 caption, which the default options follow, quoted 47
-learning rates from 1e-6 to 1, a 100,000-step transient, a 50,000-step
-measurement window sampled every fifth state (10,000 observations), and
-relative ranges of 1.41% (X) and 2.23% (W) for h >= 1e-4.
+individual figures") gives the protocol: at each learning rate, 100,000
+iterates of G are discarded and the next 10,000 states are used.
 
 Computation
 -----------
 For each h in logspace(-6, 0, 46) together with h = 8.7596e-6 (47 values),
-one orbit of the epsilon-outside map with A = A_sym from the canonical start
-is sampled after every P return, P returns 50,001..75,000
-(``kernels.trajectories``, 1-beta = 1.0-0.98). These "even" states are
-completed by one more G step ("odd" states, ``kernels.sweeps.odd_parity_states``
-with the literals .98/.02 of the legacy script and, by default, the FMA-free
-left-to-right sum), interleaved into 50,000 consecutive G states
-(G steps 100,002..150,001, one step after the caption's window, as in the
-legacy script) and thinned to every fifth state. For Y in {X, W}
+one orbit of the epsilon-outside map with A = A_sym from X = (0.3, 0.4, -0.3),
+W = 0 is run by the state-only kernel (``kernels.atlases.state_tail``):
+100,000 G steps are discarded and the next 10,000 consecutive G states are
+kept. Every step uses the same binary64 map, with 1-beta evaluated at run time.
+For Y in {X, W}
 
     R_Y = q_0.95( |Y_k - mean(Y)|_2 )        (kernels.sweeps.centered_radius),
 
 and in original coordinates x = h X, v = h^2 W*W before centering. The
-relative range over h >= 1e-4 is (max R - min R)/mean R.
+relative range over h >= 1e-4 is (max R - min R)/mean R. Panel (b) draws no
+reference lines but keeps the axis range of the slope-one and slope-two lines
+of the submitted figure (``reference_line_limits``).
 
-Legacy arithmetic tier (opt-in, on by default): the radii are recomputed
-with the odd parity rounded as the legacy np.einsum did
-(``matvec_order='einsum_neon'``) and compared bitwise, decisively, with the
-legacy arrays. The FMA-free radii differ from them by at most 3e-16
-relative; they are compared bitwise (non-decisive) and within a relative
-tolerance (decisive).
+Checks
+------
+Quantile, observation stride, discarded iterates and observations per h
+against Section SM3.4; the h grid bit for bit against the legacy
+A_sym_high_h_scaling.npz; growth of the physical radii and their large-h
+log-log slopes 1 and 2 (statistical); the arrays of high_h_scaling.npz bit for
+bit against the zero-memory manuscript run of 2026-11-18
+(inputs/frozen/checksums/array_hashes_zero_memory.json).
 
 Inputs
 ------
@@ -48,16 +41,14 @@ inputs/frozen/model/exact_model.json (A_sym).
 Outputs
 -------
 data/high_h_scaling.npz        h, normalized_X_radius, normalized_W_radius,
-                               physical_x_radius, physical_v_radius (FMA-free; legacy keys)
-data/high_h_scaling_legacy_einsum.npz   the same radii with the legacy einsum rounding
+                               physical_x_radius, physical_v_radius (legacy keys)
 data/relative_ranges.json
 figures/normalized_radius_scaling.pdf
 
 Legacy source
 -------------
 RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_asym_high_h_scaling.py. The legacy-arithmetic tier reproduces all five
-arrays bit for bit.
+plot_asym_high_h_scaling.py (the h grid and the array keys).
 """
 
 from dataclasses import dataclass
@@ -66,16 +57,14 @@ import numpy as np
 
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.constants import BETA, EPSILON, H_STAR_OUTSIDE, ONE_MINUS_BETA_LITERAL, START_Z0
+from rmsprop_dynamics.constants import H_STAR_OUTSIDE, START_Z0
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.atlases import STATUS_FINITE, state_tail
-from rmsprop_dynamics.kernels.sweeps import MATVEC_ORDERS, centered_radius, interleave_parities, odd_parity_states
-from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
+from rmsprop_dynamics.kernels.sweeps import centered_radius
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import (check_bitwise, check_close, check_equal, check_rounds_to, check_true,
-                                       info)
+from rmsprop_dynamics.verification import check_bitwise, check_close, check_equal, check_true
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "high_h_scaling"
@@ -100,20 +89,15 @@ class Options(BaseOptions):
     extra_h         learning rates added to the grid (8.7596e-6,)
     start           initial state (canonical start)
     one_minus_beta  1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
-    last_return     P return of the last sample (75,000: 150,000 G steps in all)
-    window          P returns sampled (every return) before last_return (25,000 = 50,000 G steps);
-                    every return is needed so that the two parities interleave into consecutive G states
-    thin            keep every thin-th consecutive G state (5)
+    last_return, window
+                    the kernel runs 2 * last_return G steps and keeps the last 2 * window
+                    (75,000 and 25,000; 55,000 and 5,000 in PAPER_OPTIONS: 100,000 discarded,
+                    10,000 kept)
+    thin            observation stride in G steps, checked against the caption (5; 1 in
+                    PAPER_OPTIONS); every kept state is used
     quantile        radius quantile (0.95)
     range_threshold relative ranges use h >= range_threshold (1e-4)
-    odd_beta, odd_one_minus_beta, odd_epsilon
-                    constants of the odd-parity step (the legacy literals .98, .02, 1e-7)
-    odd_matvec_order summation order of A X in the odd-parity step: 'left_to_right' (FMA-free
-                    reference arithmetic) or a legacy rounding of kernels.sweeps.MATVEC_ORDERS
-    legacy_einsum_check  also compute the radii with the legacy np.einsum rounding
-                    ('einsum_neon') and check them bitwise against the legacy arrays (True)
-    radius_rtol     decisive relative tolerance of the FMA-free radii and relative ranges
-                    against the legacy values (1e-13; observed differences <= 3e-16)
+    legacy_einsum_check  not used by this computation (True; False in PAPER_OPTIONS)
     quick_log10_h_range, quick_last_return, quick_window
                     quick mode: (-6, 0, 8), 13,000, 2,000
     reference_lines draw slope-one and slope-two reference lines in panel (b) (False, as published;
@@ -143,12 +127,7 @@ class Options(BaseOptions):
     thin: int = 5
     quantile: float = 0.95
     range_threshold: float = 1e-4
-    odd_beta: float = BETA
-    odd_one_minus_beta: float = ONE_MINUS_BETA_LITERAL
-    odd_epsilon: float = EPSILON
-    odd_matvec_order: str = "left_to_right"
     legacy_einsum_check: bool = True
-    radius_rtol: float = 1e-13
     quick_log10_h_range: tuple = (-6.0, 0.0, 8)
     quick_last_return: int = 13_000
     quick_window: int = 2000
@@ -166,12 +145,10 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
-        require(self.odd_matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:fig01:BadOrder",
-                f"odd_matvec_order={self.odd_matvec_order!r}")
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig01:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
-        require(0 < self.quantile < 1 and self.thin >= 1 and self.radius_rtol >= 0, "rmsprop_dynamics:fig01:BadStatistic",
-                f"quantile={self.quantile}, thin={self.thin}, radius_rtol={self.radius_rtol}")
+        require(0 < self.quantile < 1 and self.thin >= 1, "rmsprop_dynamics:fig01:BadStatistic",
+                f"quantile={self.quantile}, thin={self.thin}")
         require(self.window <= self.last_return and self.quick_window <= self.quick_last_return,
                 "rmsprop_dynamics:fig01:BadWindow", "window exceeds last_return")
         require(len(self.reference_line_offsets) == 2 and all(f > 0 for f in self.reference_line_offsets),
@@ -190,28 +167,6 @@ class Options(BaseOptions):
         """
         start, stop, count = self.quick_log10_h_range if quick else self.log10_h_range
         return np.unique(np.r_[np.logspace(start, stop, int(count)), np.asarray(self.extra_h, dtype=float)])
-
-
-def radii(even, h, a, options, matvec_order):
-    """Normalized and physical radii of the interleaved orbits (module docstring).
-
-    Inputs
-    ------
-    even         : (n, m, 6) P-return samples, one orbit per learning rate
-    h            : (n,) learning rates
-    a            : (3,3) Hessian
-    options      : Options (odd-parity constants, thinning, quantile)
-    matvec_order : summation order of the odd-parity step
-
-    Outputs
-    -------
-    dict RADIUS_KEYS -> (n,) float64
-    """
-    odd = odd_parity_states(even, h, a, beta=options.odd_beta, one_minus_beta=options.odd_one_minus_beta,
-                            epsilon=options.odd_epsilon, matvec_order=matvec_order)
-    rows = [_orbit_radii(interleave_parities(even[i], odd[i])[::options.thin], rate, options.quantile)
-            for i, rate in enumerate(h)]
-    return dict(zip(RADIUS_KEYS, np.asarray(rows).T, strict=True))
 
 
 def _orbit_radii(states, h, quantile):
@@ -240,8 +195,17 @@ def relative_ranges(h, values, threshold):
     return float(np.ptp(rx) / np.mean(rx)), float(np.ptp(rw) / np.mean(rw))
 
 
-def _run_consecutive(ctx, options, model, spec, h, burn, keep):
-    """Draw Figure 1 from one consecutive G window per learning rate."""
+def run(options=None):
+    """Compute the radii, draw Figure 1 and verify it (see module docstring)."""
+    options = options or Options()
+    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
+    model = load_exact_model(ctx.exact_model_path())
+    spec = a_sym_spec(model, options.one_minus_beta)
+    h = options.learning_rates(options.quick)
+    last_return, window = ((options.quick_last_return, options.quick_window) if options.quick
+                           else (options.last_return, options.window))
+    burn, keep = 2 * (last_return - window), 2 * window
+
     start = np.array(options.start)
     tail = np.empty((keep, start.size))
     rows = []
@@ -278,99 +242,6 @@ def _run_consecutive(ctx, options, model, spec, h, burn, keep):
                   check_close("large-h spatial and memory log-log slopes", slopes, [1.0, 2.0], cap["source"],
                               atol=0.02, mode="statistical"))
         ctx.note(large_h_physical_loglog_slopes=slopes.tolist())
-    ctx.note(X_relative_range=x_range, W_relative_range=w_range, h_count=len(h))
-    return ctx.finish(model_binding(spec, model))
-
-
-def run(options=None):
-    """Compute the radii, draw Figure 1 and verify it (see module docstring)."""
-    options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
-    model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
-    h = options.learning_rates(options.quick)
-    last_return, window = ((options.quick_last_return, options.quick_window) if options.quick
-                           else (options.last_return, options.window))
-
-    if options.version == "paper":
-        return _run_consecutive(ctx, options, model, spec, h, 2 * (last_return - window), 2 * window)
-
-    trajectory = TrajectoryWindowOptions(checkpoints=(last_return,), window=window, stride=1, beta=spec.beta,
-                                         one_minus_beta=spec.q, epsilon=spec.epsilon)
-    run_result = trajectory_windows(np.tile(np.array(options.start), (len(h), 1)), h, model.a, trajectory,
-                                    threads=options.workers)
-    even = np.array(run_result.samples[:, 0])
-    values = radii(even, h, model.a, options, options.odd_matvec_order)
-    x_range, w_range = relative_ranges(h, values, options.range_threshold)
-    observations = 2 * window // options.thin
-    ctx.save_npz("high_h_scaling.npz", h=h, **values)
-    legacy_values = None
-    if options.legacy_einsum_check:
-        legacy_values = radii(even, h, model.a, options, "einsum_neon")
-        ctx.save_npz("high_h_scaling_legacy_einsum.npz", h=h, **legacy_values)
-    ctx.save_json("relative_ranges.json", dict(
-        h_threshold=options.range_threshold, X_relative_range=x_range, W_relative_range=w_range,
-        burn_G=2 * (last_return - window), measure_G=2 * window, observations_per_h=observations,
-        odd_matvec_order=options.odd_matvec_order))
-    slopes = _plot(ctx, options, h, values)
-
-    ref = ctx.reference()
-    cap, legacy, receipt, kernel = ref["caption"], ref["legacy_arrays"], ref["legacy_receipt"], ref["legacy_kernel"]
-    published = ref["published_figure"]
-    if options.reference_lines:
-        line_checks = (
-            check_true("reference lines drawn as the caption states", options.reference_lines, cap["source"],
-                       mode="config", note="D14: the figure published before 2026-09-30 drew none"),
-            check_close("reference line slopes in panel (b) (log-log)", slopes, [1.0, 2.0], cap["source"],
-                        atol=1e-12, mode="exact", note="caption: reference lines indicate slopes one and two"))
-    else:
-        line_checks = (check_equal("reference lines drawn as in the published figure", options.reference_lines,
-                                   published["reference_lines"], published["source"],
-                                   note=("The caption says reference lines indicate "
-                                         "slopes one and two; the published figure draws none")),)
-    ctx.check(*line_checks)
-    ctx.check(check_equal("radius quantile", options.quantile, cap["quantile"], cap["source"]),
-              check_equal("thinning (every n-th G state)", options.thin, cap["observation_stride_G"], cap["source"]),
-              check_equal("relative-range threshold h", options.range_threshold, cap["range_threshold_h"],
-                          cap["source"]),
-              check_equal("trajectory 1-beta = legacy kernel choice", spec.q, kernel["one_minus_beta"],
-                          kernel["source"]),
-              check_equal("odd-parity 1-beta = legacy literal", options.odd_one_minus_beta,
-                          ref["legacy_script"]["odd_one_minus_beta"], ref["legacy_script"]["source"]),
-              info("caption statement on reference lines", cap["states_reference_lines"],
-                   note="D14: drawn only with reference_lines=True"))
-    if not options.quick:
-        ctx.check(
-            check_equal("number of learning rates", len(h), cap["h_count"], cap["source"]),
-            check_equal("smallest h", float(h.min()), cap["h_min"], cap["source"]),
-            check_equal("largest h", float(h.max()), cap["h_max"], cap["source"]),
-            check_equal("transient (G steps)", 2 * (last_return - window), cap["burn_G"], cap["source"]),
-            check_equal("measurement window (G steps)", 2 * window, cap["measure_G"], cap["source"]),
-            check_equal("observations per h", observations, cap["observations"], cap["source"]),
-            check_bitwise("h grid (content sha256)", sha256_array(h), legacy["h"], legacy["source"]),
-            *[check_bitwise(f"{name}, FMA-free (content sha256)", sha256_array(v), legacy[name], legacy["source"],
-                            decisive=False, note="decided by the tolerance check below and the legacy-arithmetic tier")
-              for name, v in values.items()],
-            *[check_close(f"{name}, FMA-free vs legacy", v, ref["legacy_values"][name], ref["legacy_values"]["source"],
-                          rtol=options.radius_rtol, mode="tolerance",
-                          note="the odd parity differs from the legacy einsum rounding by 1-2 ulp")
-              for name, v in values.items()],
-            check_rounds_to("X relative range, h >= 1e-4", x_range, cap["printed_X_range"], cap["source"]),
-            check_rounds_to("W relative range, h >= 1e-4", w_range, cap["printed_W_range"], cap["source"]),
-            check_close("X relative range vs legacy receipt", x_range, receipt["h_ge_1e-4_X_relative_range"],
-                        receipt["source"], rtol=options.radius_rtol, mode="tolerance"),
-            check_close("W relative range vs legacy receipt", w_range, receipt["h_ge_1e-4_W_relative_range"],
-                        receipt["source"], rtol=options.radius_rtol, mode="tolerance"),
-            check_true("physical radii grow with h (x and v monotone)",
-                       bool(np.all(np.diff(values["physical_x_radius"]) > 0)
-                            and np.all(np.diff(values["physical_v_radius"]) > 0)),
-                       cap["source"], mode="statistical",
-                       note="caption: physical spatial and memory radii scale as h and h^2"))
-        if legacy_values is not None:
-            ctx.check(*[check_bitwise(f"{name}, legacy einsum rounding (content sha256)", sha256_array(v),
-                                      legacy[name], legacy["source"],
-                                      note="opt-in legacy-arithmetic tier (decisive)")
-                        for name, v in legacy_values.items()])
     ctx.note(X_relative_range=x_range, W_relative_range=w_range, h_count=len(h))
     return ctx.finish(model_binding(spec, model))
 

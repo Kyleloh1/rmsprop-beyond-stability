@@ -381,8 +381,8 @@
  {
   "file": "checksums/manuscript_sha256.json",
   "source": "a_current_draft_paper/SIADS-version/journal",
-  "sha256": "ba6b4871092daa58af1af35896827672747e15792d9044d65fe69e81b9a2fd02",
-  "bytes": 618,
+  "sha256": "09cb0bc941568326bc38a1206ff7e820c2b4b3d8a27d76027d3bcbf461cc2052",
+  "bytes": 498,
   "model": "manuscript fingerprints",
   "role": "main.tex, supplement.tex and PDFs of the 2026-11-25 manuscript reproduced here"
  },

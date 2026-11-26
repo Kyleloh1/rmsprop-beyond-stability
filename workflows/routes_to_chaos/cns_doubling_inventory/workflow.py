@@ -20,9 +20,9 @@ Arithmetic
 ----------
 Replay only: the saved binary64 estimates are read and compared. The secant
 zero of the first sign change is recomputed from the saved bracket in the
-operation order of the original script. In the paper version a fresh
-10,000,000-iteration zero-memory trajectory at h = 1.001845e-6 is projected
-onto the saved circle C0 (binary64, FMA-free kernel).
+operation order of the original script. A full run also projects a fresh
+zero-memory trajectory at h = 1.001845e-6 (4096 P returns after the first
+10,000,000) onto the saved circle C0 (binary64, FMA-free kernel).
 
 Not claimed
 -----------
@@ -32,7 +32,6 @@ doubling, not a validated bifurcation.
 """
 
 import json
-from dataclasses import dataclass
 
 import numpy as np
 
@@ -53,7 +52,7 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Replay the saved sign brackets and, in the paper version, the zero-start check.
+    """Replay the saved sign brackets and, in a full run, the zero-start check.
 
     Inputs
     ------
@@ -63,14 +62,14 @@ def run(options=None):
     -------
     WorkflowResult. data/normal_sign_brackets.json holds the endpoint records;
     data/first_sign_change.json holds the first C_NS
-    sign change; the paper version adds data/c0_zero_start.npz.
+    sign change; a full run adds data/c0_zero_start.npz.
     """
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options())
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
     _long_window_brackets(ctx, ref["long_window"])
     _long_window_first_sign_change(ctx, ref["long_window"])
-    if ctx.options.version == "paper" and not ctx.options.quick:
+    if not ctx.options.quick:
         h = 1.001845e-6
         window = TrajectoryWindowOptions(checkpoints=(10_000_000 + 4096,), window=4096, stride=1)
         samples = trajectory_windows(np.array([PAPER_START_Z0]), np.array([h]), model.a, window,

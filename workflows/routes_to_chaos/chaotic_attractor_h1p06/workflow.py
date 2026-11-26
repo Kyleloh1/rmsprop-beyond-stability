@@ -3,29 +3,34 @@
 Paper
 -----
 main.tex, label ``fig:chaotic-attractor-1.06``, asset
-``Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf``. The current caption
-shows iterates 250,000-300,000 of P from the canonical initial state
-(Section 7.2), and Tables SM3 and SM7 give a leading FTLE of 3.66e-3 per G
-step (``individual_lyapunov_table``). The 2026-09-30 text (Section 6.4 and
-the summary table), which the default options follow, quoted a leading
-full-state exponent of about 4.39e-3 per G step.
+``Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf``. The caption shows
+iterates 250,000-300,000 of P from X = (0.3, 0.4, -0.3), W = 0 (Section 7.2).
+Tables SM3 and SM7 give a leading FTLE of 3.66e-3 per G step from the longer
+computation of ``individual_lyapunov_table``.
 
 Computation
 -----------
 One P-orbit (P = G o G) of the epsilon-outside map with A = A_sym,
 beta = 0.98, 1-beta = 1.0-0.98 (run time, the legacy kernel's choice),
-eps = 1e-7, h = 1.06e-6, from the canonical start X = (0.3, 0.4, -0.3),
-W = (0.2, 0.2, 0.2):
+eps = 1e-7, h = 1.06e-6, from X = (0.3, 0.4, -0.3), W = 0:
 
     g = A X,  W' = sqrt(beta W*W + (1-beta) g*g),  X' = X - g/(W' + eps/h).
 
 The kernel ``kernels.trajectories`` samples P returns
-last_return - window + stride, ..., last_return (every ``stride``-th); with
-the defaults these are the returns 250,000..300,000, drawn in the X1-X2-X3
-and W1-W2-W3 projections (orthographic 3-D views). The leading Lyapunov rate
-is the kernel's QR estimate: after a 2,048-return warm-up the final 10,000 P
-returns are split into 5 blocks of 2,000; lambda-hat per G is the mean of the
-5 block rates divided by 2.
+last_return - window + stride, ..., last_return (every ``stride``-th); these
+are the returns 250,000..300,000, drawn in the X1-X2-X3 and W1-W2-W3
+projections (orthographic 3-D views). The kernel also returns a QR estimate
+of the leading rate: after a 2,048-return warm-up the final 10,000 P returns
+are split into 5 blocks of 2,000; lambda-hat per G is the mean of the 5 block
+rates divided by 2. This value is saved in data/h106_summary.json.
+
+Checks
+------
+The plotted states must be finite. The full run compares the arrays of
+data/h106_orbit.npz bit for bit with the content hashes of the zero-memory
+manuscript run of 2026-11-18 (``diagnostics.zero_memory_checks``).
+Evidence: REPRODUCIBLE_FLOATING_POINT; a positive finite-time exponent is not
+a proof of chaos.
 
 Inputs
 ------
@@ -41,30 +46,27 @@ figures/chaotic_attractor_x_w_h106.pdf
 Legacy source
 -------------
 RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h106_chaos.py (orbit from the native kernel via AF.trajectories). The
-orbit, block rates and end state are reproduced bit for bit.
+plot_h106_chaos.py (orbit from the native kernel via AF.trajectories).
 """
 
 from dataclasses import dataclass
 
 import numpy as np
 
+from rmsprop_dynamics.constants import PAPER_START_Z0, START_Z0
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
-from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.constants import START_Z0
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_band, check_bitwise, check_equal, check_rounds_to, check_true
+from rmsprop_dynamics.verification import check_true
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "chaotic_attractor_h1p06"
 TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
 REQUIRES = ()
 PAPER_FIGURES = {"chaotic_attractor_x_w_h106.pdf": "Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``).
+# Options of the manuscript figure (``reproduce.py run``).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_OPTIONS = dict(style="paper", design_width_pt=444.6, w3_label_xy=(1.16, 0.58))
 PAPER_OPTIONS["start"] = PAPER_START_Z0
@@ -72,12 +74,12 @@ PAPER_OPTIONS["start"] = PAPER_START_Z0
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 7 workflow (defaults = plot_h106_chaos.py).
+    """Options of the Figure 7 workflow.
 
     Fields
     ------
     h              learning rate (1.06e-6)
-    start          initial state (X1,X2,X3,W1,W2,W3) (canonical start)
+    start          initial state (X1,X2,X3,W1,W2,W3); PAPER_OPTIONS sets PAPER_START_Z0 (W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the
                    legacy kernel.cpp choice) or 'literal' (0.02)
     last_return    P return of the last plotted state (300,000)
@@ -87,7 +89,6 @@ class Options(BaseOptions):
     qr_warm, qr_measure, qr_blocks
                    QR warm-up / measured returns / blocks of the legacy kernel (2048, 10,000, 5)
     quick_last_return, quick_window   the same two quantities in quick mode (30,000, 10,001)
-    rate_band      relative band of the per-G rate against the legacy receipt (0.3)
     figsize        figure size in inches (10.6, 4.75)
     rc_overrides   rcParams added to the 'sans_10p5' preset
                    (('axes.labelsize', 11), ('axes.titlesize', 11.5))
@@ -96,9 +97,10 @@ class Options(BaseOptions):
     span_floor     smallest data span used for limits and box aspect (1e-14)
     view           (elevation, azimuth) of both 3-D panels (23, -54)
     title_pad      title padding in points (8)
-    label_pad, tick_pad, tick_labelsize   axis label / tick layout (7, 1.5, 9)
+    label_pad, tick_pad, tick_labelsize   axis label / tick layout (7, 1.5, 9); the X1 label of
+                   panel (a) has 5 pt more padding and the z tick labels 2.5 pt more
     max_ticks      MaxNLocator bins of the thinned axes (4)
-    w3_label_xy    axes-fraction position of the W3 label (1.09, 0.58)
+    w3_label_xy    axes-fraction position of the W3 label (1.09, 0.58; PAPER_OPTIONS (1.16, 0.58))
     w3_fontsize    font size of the W3 label (11)
     pane_edge      RGBA edge colour of the 3-D panes ((1, 1, 1, 0): invisible)
     subplots_adjust (left, right, top, bottom, wspace) = (.03, .95, .93, .08, .08)
@@ -116,7 +118,6 @@ class Options(BaseOptions):
     qr_blocks: int = 5
     quick_last_return: int = 30_000
     quick_window: int = 10_001
-    rate_band: float = 0.3
     figsize: tuple = (10.6, 4.75)
     rc_overrides: tuple = (("axes.labelsize", 11), ("axes.titlesize", 11.5))
     colour: str = "#1261A0"
@@ -193,45 +194,9 @@ def run(options=None):
         leading_mean_per_G=leading_per_g, qr_measured_P_returns=options.qr_measure,
         time_unit="rates per P return unless labelled per G"))
     _plot(ctx, options, states)
-    if options.version == "paper":
-        check_paper_arrays(ctx, "h106_orbit.npz")
-        ctx.check(check_true("Plotted states finite", np.isfinite(states).all(), "Figure 7"))
-        ctx.note(start=list(options.start), first_P_return=first_return, last_P_return=last_return)
-        return ctx.finish(model_binding(spec, model))
-
-    ref = ctx.reference()
-    text, caption, legacy, kernel = ref["text"], ref["caption"], ref["legacy_arrays"], ref["legacy_kernel"]
-    ctx.check(check_equal("h", options.h, text["h"], text["source"]),
-              check_equal("start (X, W)", list(options.start), text["start"], text["source"]),
-              check_equal("trajectory 1-beta = legacy kernel choice", spec.q, kernel["one_minus_beta"],
-                          kernel["source"]),
-              check_equal("QR warm-up, measured returns, blocks = legacy kernel",
-                          [options.qr_warm, options.qr_measure, options.qr_blocks],
-                          [kernel["qr_warm"], kernel["qr_measure"], kernel["qr_blocks"]], kernel["source"]),
-              check_equal("exponent window stated in the text (P returns) = qr_measure", options.qr_measure,
-                          text["stated_measurement_window_P"], text["source"],
-                          note=("Resolved in the manuscript on 2026-09-30: the text "
-                                "now states the final 10,000 P returns; before, it said 50,000, the plotted window")))
-    if not options.quick:
-        ctx.check(
-            check_equal("first plotted P return", first_return, caption["first_P_return"], caption["source"]),
-            check_equal("last plotted P return", last_return, caption["last_P_return"], caption["source"]),
-            check_bitwise("orbit states (content sha256)", sha256_array(states), legacy["states"], legacy["source"]),
-            check_bitwise("block rates per P (content sha256)", sha256_array(rates_per_p), legacy["rates_per_P"],
-                          legacy["source"]),
-            check_bitwise("terminal state (content sha256)", sha256_array(terminal), legacy["terminal_state"],
-                          legacy["source"]),
-            check_bitwise("P_return (content sha256)", sha256_array(returns), legacy["P_return"], legacy["source"]),
-            check_rounds_to("leading exponent per G", leading_per_g, text["printed_leading_exponent_per_G"],
-                            text["source"]),
-            check_band("leading exponent per G vs legacy receipt", leading_per_g,
-                       ref["legacy_receipt"]["leading_mean_per_G"], ref["legacy_receipt"]["source"],
-                       rel_band=options.rate_band,
-                       note="statistical plausibility band for a finite-time chaotic exponent"),
-            check_true("all block rates positive", bool(np.all(rates_per_p > 0)), ref["legacy_receipt"]["source"],
-                       mode="statistical", note="the legacy script asserted this"))
-    ctx.note(leading_mean_per_G=leading_per_g, leading_block_rates_per_P=rates_per_p.tolist(),
-             first_P_return=first_return, last_P_return=last_return)
+    check_paper_arrays(ctx, "h106_orbit.npz")
+    ctx.check(check_true("Plotted states finite", np.isfinite(states).all(), "Figure 7"))
+    ctx.note(start=list(options.start), first_P_return=first_return, last_P_return=last_return)
     return ctx.finish(model_binding(spec, model))
 
 
@@ -258,7 +223,7 @@ def _plot(ctx, options, states):
         _limits(ax, points, options.pad_fraction, options.span_floor)
         prefix = "X" if j == 0 else "W"
         ax.set_title(f"({chr(97 + j)}) ${prefix}_1$-${prefix}_2$-${prefix}_3$", pad=options.title_pad)
-        x_label_pad = options.label_pad + 5.0 if options.version == "paper" and j == 0 else options.label_pad
+        x_label_pad = options.label_pad + 5.0 if j == 0 else options.label_pad
         ax.set_xlabel(f"${prefix}_1$", labelpad=x_label_pad)
         ax.set_ylabel(f"${prefix}_2$", labelpad=options.label_pad)
         if j == 0:
@@ -274,8 +239,7 @@ def _plot(ctx, options, states):
             axis.pane.fill = False
             axis.pane.set_edgecolor(options.pane_edge)
         ax.tick_params(pad=options.tick_pad, labelsize=options.tick_labelsize)
-        if options.version == "paper":
-            ax.zaxis.set_tick_params(pad=options.tick_pad + 2.5)
+        ax.zaxis.set_tick_params(pad=options.tick_pad + 2.5)
     axes[0].yaxis.set_major_locator(MaxNLocator(nbins=options.max_ticks))
     axes[1].xaxis.set_major_locator(MaxNLocator(nbins=options.max_ticks))
     axes[1].yaxis.set_major_locator(MaxNLocator(nbins=options.max_ticks))

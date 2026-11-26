@@ -22,28 +22,21 @@ Computation
    the legacy gate (max defect < 1e-10, tail < 1e-8, tangent > 1e-8,
    memory > 0). The C0 and C_NS seed files store h one ulp lower
    (0x1.1a3ba86837a38p-20); that value is recorded, never used.
-3. Normal rates (``circles.cocycle.normal_rate_trials``) for all four
-   circles: phases 0 and 0.713, horizons 65536 and 131072 P returns, frame
-   seed 2, spline grid 16384, pull 8192; a rate counts as a sign beyond
-   1e-7 per P return (stored in every trial). The Table 1 leading rate is the
-   first weighted rate of the (131072, phase 0) trial.
+3. Normal rates for all four circles (``PAPER_RATES``): phases 0 and 0.713,
+   100,000 P returns discarded and 10^6 and 10^7 measured, frame seed 2,
+   spline grid 16384; a rate counts as a sign beyond 1e-7 per P return
+   (stored in every trial). The cocycle is formed and reduced in chunks of
+   2^17 returns (``rate_chunk``, ``diagnostics.streamed_normal_rates``). The
+   Table 1 leading rate is the first weighted rate of the (10^7, phase 0)
+   trial. The full run checks the circle pairs and every weighted and ordinary
+   rate vector bit for bit against the saved 10^7-iteration runs
+   (``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
+   phase2.circles() with PULL = 100000).
 4. Basin screen: for C0, C1, C2 and nodes 20 and 100 of K1, a start
    K1[node] + 1e-6 u (u a unit normal vector from default_rng(10514), drawn in
    that order) is iterated for 5e6 P returns (kernels.trajectories); the 64
    samples of the final 4096 returns before 1e6 and 5e6 are projected onto
    each circle pair (circles.project).
-
-Manuscript version (``paper``)
-------------------------------
-The SIADS revision of 2026-11-24 (Table 1, Tables SM4 and SM5) discards
-100,000 P returns and measures 10^6 and 10^7 returns at phases 0 and 0.713
-(``PAPER_RATES``); the Table 1 rate is the first weighted rate of the
-(10^7, phase 0) trial. The cocycle is formed and reduced in chunks of 2^17
-returns (``rate_chunk``, ``diagnostics.streamed_normal_rates``), as in the
-computation of the manuscript values. The full manuscript run checks the
-circle pairs and every weighted and ordinary rate vector bit for bit against
-the saved 10^7-iteration runs (``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
-phase2.circles() with PULL = 100000).
 
 Inputs
 ------
@@ -59,11 +52,12 @@ data/basin_screen_orbits.npz           the sampled basin-screen orbits
 
 Legacy source
 -------------
+The circle and basin-screen checks compare with the legacy A_sym checkpoints
+and basin receipt of
 RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-port_h10514_three_circles.py, plot_h10514_four_circles.py (C_NS correction),
-classify_h10514_three_circle_normals.py, screen_h10514_three_basins.py, and the
-unsaved heredoc AF.normal_rates(K1,K2,omega,h,horizons=(65536,131072)) that
-produced the C_NS rate (now saved code here).
+port_h10514_three_circles.py, plot_h10514_four_circles.py (C_NS correction)
+and screen_h10514_three_basins.py (reference_values.json ``legacy_circles``,
+``legacy_basin_screen``).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (Newton residuals, sampled defects and
 finite-horizon normal rates; no interval enclosure).
@@ -139,7 +133,8 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared circle workflow (defaults = legacy values).
+    """Options of the shared circle workflow (defaults = legacy values; PAPER_OPTIONS sets
+    rates = PAPER_RATES, table_horizon = 10^7 and rate_chunk = 2^17).
 
     Fields
     ------
@@ -174,7 +169,6 @@ class Options(BaseOptions):
     projection          ProjectionOptions (grid 32768, 8 Newton steps)
     legacy_omega_atol   omega vs legacy checkpoint (1e-14)
     legacy_node_atol    node values vs legacy checkpoint (1e-12, the stated target)
-    legacy_rate_atol, legacy_rate_rtol   weighted rates vs legacy receipt (1e-10, 1e-8)
     legacy_start_atol   basin starts vs legacy (1e-13)
     legacy_c0_distance_rtol   C0 basin distances vs legacy (1e-9; C0 is bitwise legacy)
     legacy_distance_band      C1/C2 basin distances vs legacy (5e-11, projection accuracy)
@@ -204,8 +198,6 @@ class Options(BaseOptions):
     projection: ProjectionOptions = field(default_factory=ProjectionOptions)
     legacy_omega_atol: float = 1e-14
     legacy_node_atol: float = 1e-12
-    legacy_rate_atol: float = 1e-10
-    legacy_rate_rtol: float = 1e-8
     legacy_start_atol: float = 1e-13
     legacy_c0_distance_rtol: float = 1e-9
     legacy_distance_band: float = 5e-11
@@ -333,7 +325,6 @@ def _check_circle(ctx, options, name, row, verified, legacy, paper):
 
 
 def _normal_rates(ctx, options, spec, h, pairs, reference):
-    legacy = reference["legacy_normal_rates"]
     paper = reference["paper"]
     expected_counts = paper["expected_sign_counts"]
     rows, values = [], {}
@@ -367,13 +358,6 @@ def _normal_rates(ctx, options, spec, h, pairs, reference):
         ctx.check(check_rounds_to(f"{name}: leading normal rate (h {options.table_horizon}, phase {options.table_phase})",
                                   table["weighted"][0], printed, paper["leading_normal_rate"]["source"]),
                   info(f"{name}: leading-rate spread over trials", trials.leading_spread))
-        if name in legacy["trials"] and ctx.options.version != "paper":
-            reference_trials = {(t["horizon"], t["phase"]): t for t in legacy["trials"][name]}
-            ours = np.array([t["weighted"] for t in trials.trials])
-            theirs = np.array([reference_trials[(t["horizon"], t["phase"])]["weighted"] for t in trials.trials])
-            ctx.check(check_close(f"{name}: weighted normal rates vs legacy ({len(trials.trials)} trials x 5)", ours,
-                                  theirs, legacy["source"], atol=options.legacy_rate_atol,
-                                  rtol=options.legacy_rate_rtol))
     check_long_window_values(ctx, "normal rates", values)
     ctx.save_json("normal_rates.json", dict(
         evidence="REPRODUCIBLE_FLOATING_POINT", time_unit="per P return", h_hex=h.hex(),

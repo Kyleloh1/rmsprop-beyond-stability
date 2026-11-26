@@ -41,7 +41,7 @@
   },
   "paper_printed": {
     "source": "SIADS-version/journal/main.tex Section 8.2 (sec:beta-survey) and the Figure 10 caption; eq:survey-classification (Section 6.3.2); supplement Section SM3.4 and Table SM2",
-    "note": "Values of the current manuscript. reproduce.py run checks the counts in diagnostics.paper_survey (EXPECTED['R']). The 'printed' block holds the 2026-09-30 values that the non-paper (v1) run checks.",
+    "note": "Values of the current manuscript. reproduce.py run checks the counts in diagnostics.paper_survey (EXPECTED['R']). The 'printed' block holds the 2026-09-30 values; no check reads it.",
     "counts": {
       "origin": 805,
       "period two": 28157,

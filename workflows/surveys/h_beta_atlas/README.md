@@ -38,4 +38,4 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (finite-window classes). The classes do not establish attractors, basins or long-time behaviour.
 
-**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp` and `plot_asym_h_beta_atlas.py`. The legacy receipt is `data/A_sym_h_beta_atlas_figure.json`.
+**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp` and `plot_asym_h_beta_atlas.py`.

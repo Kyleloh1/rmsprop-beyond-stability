@@ -25,6 +25,9 @@ literal 0.02 as the legacy script) and interleaved.
 A supplementary check quantifies the caption's "approximately saturated
 spatial scale": the centered 95% radius of the plotted X states
 (``kernels.sweeps.centered_radius``) is compared across h in {1e-4, 1e-2, 1}.
+The full run checks the arrays of high_h_clouds.npz bit for bit against the
+zero-memory manuscript run of 2026-11-18
+(inputs/frozen/checksums/array_hashes_zero_memory.json).
 
 Inputs
 ------
@@ -57,7 +60,7 @@ from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, traje
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_rmsprop import pdf_page_pt, pin_page
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_bitwise, check_bound, check_close, check_equal, check_true, info
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_true, info
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "high_h_clouds"
@@ -240,12 +243,7 @@ def run(options=None):
             info("even-parity samples (content sha256)", sha256_array(even),
                  note="no legacy arrays were saved for this figure"),
         )
-        if options.version == "paper":
-            check_paper_arrays(ctx, "high_h_clouds.npz")
-        else:
-            ctx.check(check_bitwise("plotted states (content sha256) of the historical figure",
-                                   sha256_array(plotted), ref["submitted_data"]["plotted"],
-                                   ref["submitted_data"]["source"]))
+        check_paper_arrays(ctx, "high_h_clouds.npz")
     ctx.note(plotted_radius=radius.tolist())
     return ctx.finish(model_binding(spec, model))
 

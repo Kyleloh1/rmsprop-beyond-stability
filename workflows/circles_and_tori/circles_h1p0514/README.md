@@ -1,4 +1,4 @@
-# Shared: the four A_sym circle pairs at h = 1.0514e-6
+# the four A_sym circle pairs at h = 1.0514e-6
 
 - **Used by:** Table 1 (`tab:asym-common-circles`), Figure 5 (`fig:four-panel-circles`), Figure SM4 (`fig:same-plot-circles`), the Section 7.2 C0 bracket, and the torus and six-set figures.
 - **Run:** `python reproduce.py run circles_h1p0514`.

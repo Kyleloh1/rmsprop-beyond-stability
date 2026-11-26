@@ -38,11 +38,6 @@
       ]
     },
     "omega_source": "main.tex line 1557 (Section 6.3: torus rotations Omega/(2 pi), cycles per P return)",
-    "leading_rate": {
-      "attracting": "-2.289e-6",
-      "saddle": "+1.178e-6"
-    },
-    "rates_source": "main.tex line 1559 (Section 6.3: leading normal rates per P return)",
     "offgrid_source": "main.tex line 1358 (Section 5.1)",
     "section_cut": "0.18905212",
     "section_source": "main.tex line 1574 (caption fig:c0-candidate-torus) and main.tex line 1584 (caption fig:saddle-torus-c0)"

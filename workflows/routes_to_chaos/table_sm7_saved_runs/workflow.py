@@ -28,7 +28,6 @@ invariant torus or chaotic attractor is validated.
 """
 
 import json
-from dataclasses import dataclass
 from itertools import combinations
 
 import numpy as np

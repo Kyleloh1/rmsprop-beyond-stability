@@ -17,7 +17,7 @@ g = A X,   W' = sqrt(b2 W*W + (1-b2) g*g),   X' = X - g/sqrt(W'*W' + eps/h^2)
 - **Figure.** The figure is drawn from the legacy-arithmetic sweep described below (`figure_sweep='legacy_clang'`).
 - **Threshold.** `h_{*,I} = 2 sqrt(1e-7)/1.18` and `rho_I = h/h_{*,I}`.
 
-**Legacy-arithmetic tier (`legacy_contract_check`, on by default).** The legacy binary was compiled by clang with its default `-ffp-contract=on`, which fuses four multiply-adds, choosing the left product when both addends are products:
+**Legacy-arithmetic sweep.** The legacy binary was compiled by clang with its default `-ffp-contract=on`, which fuses four multiply-adds, choosing the left product when both addends are products:
 
 ```
 X_j += amp sin(...)                     -> fma(amp, sin(...), X_j)

@@ -1,4 +1,4 @@
-# Shared: autonomous-Adam (h, beta1) atlas
+# autonomous-Adam (h, beta1) atlas
 
 - **Used by:** Figure 17 (`fig:adam-h-beta1-diagram`, asset `Adam/h_beta1_atlas.pdf`).
 - **Run:** `python reproduce.py run adam_atlas`.

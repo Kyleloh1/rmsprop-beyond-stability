@@ -51,7 +51,7 @@ class BaseOptions:
 
     Fields
     ------
-    version  : output version label; outputs go to outputs/<id>/<version>[-quick]
+    version  : output folder label ('paper'); outputs go to outputs/<id>/<version>[-quick]
     quick    : reduced-size run for smoke testing; checks are relaxed and marked
     workers  : threads for parallel numba kernels (0 = numba default)
     style    : 'as_published' reproduces the figure as published on 2026-09-30;
@@ -62,7 +62,7 @@ class BaseOptions:
                style='paper' (0 = not a paper figure)
     """
 
-    version: str = "v1"
+    version: str = "paper"
     quick: bool = False
     workers: int = 0
     style: str = "as_published"
@@ -97,7 +97,7 @@ class WorkflowResult:
     passed: bool
 
 
-def output_folder(paths, workflow_id, version="v1", quick=False):
+def output_folder(paths, workflow_id, version="paper", quick=False):
     """Folder holding the outputs of a workflow.
 
     Inputs

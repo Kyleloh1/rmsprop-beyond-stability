@@ -19,22 +19,22 @@ G = normalized RMSProp map with A = A_sym, h = H_COMMON, P = G o G.
   X1 = cut (``tori.section.circle_section``: sign changes on 2049 bracket
   nodes, Brent refinement, filter X2 > -0.5).
 
-Published inset versus caption. The published inset of panel (b) draws only
-the filtered section point nearest the mean of the saddle-torus section
-(``circle_section_points='nearest'``, default), although the caption says the
-circle gives two section points. ``circle_section_points='all_filtered'``
-draws every filtered point (the inset limits then include all of them).
-The number of filtered points is checked against the caption's two.
+Section points of C0. The caption says the circle gives two section points.
+The number of filtered points is checked against these two, and the inset of
+panel (b) draws all of them (``circle_section_points='all_filtered'``). Each
+inset takes its limits from its own points, the torus section in panel (a)
+and the C0 points in panel (b). The legacy figure drew only the filtered point
+nearest the mean of the saddle-torus section (``'nearest'``).
 
 Figure gate (legacy): torus off-grid defect < 1e-10 and C0 off-grid defect
 < 1e-10 (``circles.quality.circle_quality``). Every number of the legacy
-drawing code is a documented Options field; the font preset is ``serif_9``
-with 10 pt titles (as published).
+drawing code is a documented Options field. The text is STIX and prints at
+9 pt at the design width 468 pt (``style='paper'``, plotting.paper).
 
 Inputs
 ------
-outputs/tori_h1p0514/<version>/data/{saddle_torus.npz, sections.npz};
-outputs/circles_h1p0514/<version>/data/C0.npz.
+outputs/tori_h1p0514/paper/data/{saddle_torus.npz, sections.npz};
+outputs/circles_h1p0514/paper/data/C0.npz.
 
 Outputs
 -------
@@ -81,9 +81,9 @@ class Options(BaseOptions):
     Fields
     ------
     one_minus_beta         1 - beta of the gate maps: 'runtime' (1.0 - 0.98, legacy) or 'literal'
-    circle_section_points  'nearest' (published: the filtered C0 point nearest the
+    circle_section_points  'nearest' (legacy figure: the filtered C0 point nearest the
                            saddle-section mean) or 'all_filtered' (every filtered point,
-                           as the caption describes)
+                           as the caption describes; PAPER_OPTIONS)
     circle_section         CircleSectionOptions (2049 bracket nodes, either direction,
                            X2 > -0.5, xtol 1e-14)
     circle_component       'K1' (legacy) or 'K2'
@@ -200,9 +200,8 @@ def run(options=None):
                           upper=options.plane_error_bound),
               info("drawn C0 section point indices", drawn),
               info("C0 section points (all filtered)", points.tolist()))
-    if options.version == "paper":
-        ctx.check(check_equal("Both C0 section points are plotted", len(drawn),
-                              reference["circle_section_points"], "Figure SM6 caption"))
+    ctx.check(check_equal("Both C0 section points are plotted", len(drawn),
+                          reference["circle_section_points"], "Figure SM6 caption"))
     if not options.quick:
         ctx.check(check_rounds_to("section cut X1", cut, reference["section_cut"], reference["caption_source"]),
                   check_close("nearest C0 section point vs legacy", points[nearest],
@@ -263,10 +262,7 @@ def _plot(ctx, options, surface, curve, saddle_section, circle_points):
         else:
             inset.plot(circle_points[:, ci], circle_points[:, cj], "o", color=options.circle_color,
                        ms=options.marker_size)
-        if options.version == "paper":
-            bounds = (saddle_section if i == 0 else circle_points)[:, [ci, cj]]
-        else:
-            bounds = np.vstack([saddle_section, circle_points])[:, [ci, cj]]
+        bounds = (saddle_section if i == 0 else circle_points)[:, [ci, cj]]
         low, high = bounds.min(axis=0), bounds.max(axis=0)
         m = options.inset_margin
         inset.set_xlim(low[0] - m * (high[0] - low[0]), high[0] + m * (high[0] - low[0]))

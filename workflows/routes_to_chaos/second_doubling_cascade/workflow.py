@@ -2,23 +2,31 @@
 
 Paper
 -----
-main.tex, Section 7.3, label ``fig:second-locking-cascade`` (supplementary
-Figure S3, ``fig:supp-second-locking-cascade``, in the 2026-09-30
-manuscript), asset ``Second-crossing/q3_doubling_cascade.pdf``. Panels at
+main.tex, Section 7.3, label ``fig:second-locking-cascade``, asset
+``Second-crossing/q3_doubling_cascade.pdf``. Panels at
 h = 1.950, 1.953, 1.960, 1.96150 times 1e-6 in reading order (Table SM7);
-insets enlarge the boxed regions. Section SM3.4 gives the canonical start,
+insets enlarge the boxed regions. Section SM3.4 gives the start,
 500,000 discarded P returns and 262,144 plotted returns.
 
 Computation
 -----------
 For each h, one P-orbit (P = G o G) of the epsilon-outside map with
 A = A_sym, beta = 0.98, 1-beta = 1.0-0.98 (run time, the legacy kernel's
-choice; Options.one_minus_beta), eps = 1e-7 from the
-canonical start X = (0.3, 0.4, -0.3), W = (0.2, 0.2, 0.2)
-(``kernels.trajectories``). The states after P returns 500,001..762,144 are
-drawn in the X1-X2 projection; each panel has an inset on the box
+choice; Options.one_minus_beta), eps = 1e-7 from X = (0.3, 0.4, -0.3),
+W = 0 (``kernels.trajectories``). The P returns 500,001..762,144 are sampled,
+and the figure draws, in the X1-X2 projection, the state one G step after
+each sampled return (``kernels.sweeps.odd_parity_states`` with the constants
+of the trajectory). Each panel has an inset on the box
 [1.0, 1.11] x [-0.72, -0.54]. The labels q = 3, 6, 12, 24 are the visible
 layer counts reported by the paper; they are not computed here.
+
+Checks
+------
+The full run compares h, z0, odd and returns of data/q3_odd_orbits.npz bit
+for bit with the content hashes of the zero-memory manuscript run of
+2026-11-18 (``diagnostics.zero_memory_checks``). Evidence:
+REPRODUCIBLE_FLOATING_POINT; these finite trajectories do not establish a
+bifurcation.
 
 Inputs
 ------
@@ -27,36 +35,34 @@ inputs/frozen/model/exact_model.json (A_sym).
 Outputs
 -------
 data/q3_doubling_orbits.npz   h, q, starts, points (4, 262144, 6), terminal_states (4, 6)
+data/q3_odd_orbits.npz        h, z0, odd (4, 262144, 6), returns
 figures/second_doubling_cascade.pdf
 
 Legacy source
 -------------
 RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_q3_doubling_A_sym.py. The orbits are reproduced bit for bit.
+plot_q3_doubling_A_sym.py.
 """
 
 from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.kernels.sweeps import odd_parity_states
+from rmsprop_dynamics.constants import PAPER_START_Z0, START_Z0
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
-from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.constants import START_Z0
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.io.manifest import sha256_array
+from rmsprop_dynamics.kernels.sweeps import odd_parity_states
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.plotting.paper_rmsprop import pdf_page_pt, pin_page
+from rmsprop_dynamics.plotting.paper_rmsprop import pin_page
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_bitwise, check_close, check_equal
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "second_doubling_cascade"
 TITLE = "Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6"
 REQUIRES = ()
 PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cascade.pdf"}
-# Options of the submitted manuscript's version (``reproduce.py run``): the layout of
+# Options of the manuscript figure (``reproduce.py run``): the layout of
 # reports/figure_fixes_2026-11-18/fig8/replot_fig8.py, drawn at its printed size
 # 0.95 x 6.151 in = 420.7284 pt with 9 pt text and saved uncropped (fixed_page).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
@@ -73,13 +79,13 @@ PAPER_OPTIONS["start"] = PAPER_START_Z0
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 8 workflow (defaults = plot_q3_doubling_A_sym.py).
+    """Options of the Figure 8 workflow (PAPER_OPTIONS sets the manuscript start and layout).
 
     Fields
     ------
     h             learning rates, reading order (1.950, 1.953, 1.960, 1.96150) x 1e-6
     q             layer-count labels shown in the titles (3, 6, 12, 24)
-    start         initial state (canonical start)
+    start         initial state; PAPER_OPTIONS sets PAPER_START_Z0 (W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
     last_return   P return of the last plotted state (762,144 = 500,000 + 262,144)
     window        P returns covered by the plotted window, ending at last_return (262,144)
@@ -148,7 +154,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the four orbits, draw Figure 8 and verify them."""
+    """Compute the four orbits and their odd-parity states, draw Figure 8 and verify them."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options)
     model = load_exact_model(ctx.exact_model_path())
@@ -165,35 +171,11 @@ def run(options=None):
     terminal = np.array(result.ends[:, 0])
     ctx.save_npz("q3_doubling_orbits.npz", h=h, q=np.array(options.q), starts=starts, points=points,
                  terminal_states=terminal)
-    if options.version == "paper":
-        odd = odd_parity_states(points, h, model.a, spec.beta, spec.q, spec.epsilon)
-        returns = last_return - window + options.stride * np.arange(1, odd.shape[1] + 1)
-        ctx.save_npz("q3_odd_orbits.npz", h=h, z0=options.start, odd=odd, returns=returns)
-        check_paper_arrays(ctx, "q3_odd_orbits.npz")
-        _plot(ctx, options, odd)
-        return ctx.finish(model_binding(spec, model))
-    figure = _plot(ctx, options, points)
-
-    ref = ctx.reference()
-    if options.style == "paper":
-        page = ref["submitted_figure"]
-        ctx.check(check_close("page size (pt) of the paper figure", list(pdf_page_pt(figure)), page["page_pt"],
-                              page["source"], atol=page["page_atol_pt"],
-                              note="fixed_page: equal to the canvas unless an artist lies outside it"))
-    cap, legacy, kernel = ref["caption"], ref["legacy_arrays"], ref["legacy_kernel"]
-    ctx.check(check_equal("learning rates h", list(options.h), cap["h"], cap["source"]),
-              check_equal("trajectory 1-beta = legacy kernel choice", spec.q, kernel["one_minus_beta"],
-                          kernel["source"]),
-              check_equal("layer labels q", list(options.q), cap["q"], cap["source"]),
-              check_equal("h bit patterns", [float(v).hex() for v in h], ref["legacy_receipt"]["h_hex"],
-                          ref["legacy_receipt"]["source"]))
-    if not options.quick:
-        ctx.check(check_equal("discarded P returns", last_return - window, cap["burn_P"], cap["source"]),
-                  check_equal("plotted P returns", window // options.stride, cap["plotted_P"], cap["source"]),
-                  check_bitwise("orbits (content sha256)", sha256_array(points), legacy["points"], legacy["source"]),
-                  check_bitwise("terminal states (content sha256)", sha256_array(terminal),
-                                legacy["terminal_states"], legacy["source"]))
-    ctx.note(last_P_return=last_return, plotted_P_returns=window // options.stride)
+    odd = odd_parity_states(points, h, model.a, spec.beta, spec.q, spec.epsilon)
+    returns = last_return - window + options.stride * np.arange(1, odd.shape[1] + 1)
+    ctx.save_npz("q3_odd_orbits.npz", h=h, z0=options.start, odd=odd, returns=returns)
+    check_paper_arrays(ctx, "q3_odd_orbits.npz")
+    _plot(ctx, options, odd)
     return ctx.finish(model_binding(spec, model))
 
 
@@ -241,4 +223,4 @@ def _plot(ctx, options, points):
     left, right, bottom, top, wspace, hspace = options.subplots_adjust
     fig.subplots_adjust(left=left, right=right, bottom=bottom, top=top, wspace=wspace, hspace=hspace)
     typography = pin_page(fig, dpi=options.dpi) if options.fixed_page else None
-    return ctx.save_figure(fig, "second_doubling_cascade.pdf", paper_typography=typography, dpi=options.dpi)
+    ctx.save_figure(fig, "second_doubling_cascade.pdf", paper_typography=typography, dpi=options.dpi)

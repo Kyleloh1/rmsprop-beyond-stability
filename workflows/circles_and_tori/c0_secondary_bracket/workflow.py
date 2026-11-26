@@ -30,17 +30,15 @@ anchors, be negative at 1.05147230e-6 and positive at 1.05147240e-6. Sign
 counts use a zero threshold (the rates are of order 1e-9 per P return), so
 they agree with the sign of each rate.
 
-Manuscript version (``paper``, SIADS revision of 2026-11-24, Table SM7 and
-Section 7.2): each anchor is also measured with the uniform normal-rate
+Uniform window (Table SM7 and Section 7.2): each anchor is also measured with the uniform normal-rate
 window, 100,000 P returns discarded and 10^6 and 10^7 returns measured, with
 the phase and spline grid of its trial (``window_pull``, ``window_horizons``;
 chunks of 2^17 returns, ``diagnostics.streamed_normal_rates``). The bracket
 signs are then read from those windows. The full manuscript run checks the
 centers and every weighted and ordinary rate vector of the windows bit for
 bit against the saved 10^7-iteration runs (``diagnostics.long_window_checks``;
-lyapunov_uniform_10m_2026-11-24 phase2.c0() with PULL = 100000). The
-published-window trials and the continuation cross-check are kept as they
-are.
+lyapunov_uniform_10m_2026-11-24 phase2.c0() with PULL = 100000). The trials
+with each anchor's original window and the continuation cross-check also run.
 
 Independent checks: two-anchor rotation difference and k-d-tree set distance;
 an explicit-map replay of each center at 64 random phases (default_rng(105472
@@ -52,7 +50,7 @@ which the five A_old C0 records at h = 1.05144, 1.05146, 1.05147, 1.05148,
 
 Inputs
 ------
-Upstream outputs/circles_h1p0514/v1/data/C0.npz;
+Upstream outputs/circles_h1p0514/paper/data/C0.npz;
 inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz and C0_1.0514*.npz.
 
 Outputs

@@ -20,7 +20,6 @@
     "C1": "-2.698e-5",
     "C2": "-4.071e-4"
   },
-  "leading_rate_definition": "table_leading_rate of workflows/circles_and_tori/circles_h1p0514 normal_rates.json: the first weighted-Birkhoff QR rate at horizon 131072 P returns, phase 0, frame seed 2, spline grid 16384 (the trial of the legacy heredoc for C_NS and of classify_h10514_three_circle_normals.py for C0-C2)",
   "paper_trial": {
     "pull": 100000,
     "horizon": 10000000,

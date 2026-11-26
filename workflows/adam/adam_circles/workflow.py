@@ -1,23 +1,13 @@
-"""Shared: autonomous-Adam circle continuations in beta1, recomputed under A_sym (Section 9).
+"""Autonomous-Adam circle continuations in beta1 from the RMSProp circle pairs (Section 9).
 
 Paper
 -----
 Data of Figure 15 (``fig:adam-small-circle``: the circle at beta1 = 0 and its
-continuations at beta1 = 0.01, 0.02, h = 7.80889203e-7), Figure 16
-(``fig:adam-continued-circles-visible``: the circle "shrinking toward a
-period-two orbit near beta1 ~ 0.21550"), supplement Figure SM10
-(``fig:adam-extra-continuation``) and supplement Table SM9
-(``tab:adam-last-circles``). In the 2026-09-30 manuscript these were Figures
-15, 17 and S11.
-
-Two continuations are computed from the same lifted seeds:
-
-* the secant continuation of the 2026-09-30 version (``circles.adam_circle``;
-  data of Fig. 15 and of the v1 figures), which stops at the legacy amplitude
-  threshold 1e-6 near beta1 = 0.21509 and 0.09148;
-* the tangent-predictor pseudo-arclength continuation of the submitted version
-  (``circles.adam_palc``; data of Figs. 16 and SM10 and Table SM9), which stops
-  near the period-two orbit at beta1 = 0.21550406 and 0.08591319.
+continuations at beta1 = 0.01, 0.02, h = 7.80889203e-7). Figure 16, Figure SM10
+and Table SM9 draw the pseudo-arclength paths saved in
+``inputs/frozen/adam/adam_continuation.npz`` and do not use this workflow. The
+caption learning rates of Figures 15, 16 and SM10 are checked here against the
+RMSProp circle pairs.
 
 Owner model decision
 --------------------
@@ -25,10 +15,8 @@ The legacy nodes and the beta1 = 0 panel of the 2026-09-30 Figure 15 were
 computed from an A_old seed whose momentum was lifted with the A_old matrix
 (legacy read_seed) and continued under A_old. Here every node is solved under
 A_sym, starting from the A_sym RMSProp pairs A-0011 and A-0055 corrected by the
-upstream workflow ``primary_circles`` and lifted with A_sym. The source run of the
-submitted figures (investigations/full_palc_reproduction_2026-10-07) started
-its A_sym continuation from the legacy beta1 = 0 nodes; this workflow starts it
-from its own A_sym node 0 and reproduces that run (checked).
+upstream workflow ``primary_circles`` and lifted with A_sym. The legacy branches
+remain the reference for the node-by-node checks below.
 
 Computation
 -----------
@@ -42,37 +30,24 @@ Computation
    below 1e-6.
 4. On the A-0055 branch, ``correct_at_beta1`` at beta1 = 0.01 and 0.02
    (linear interpolation between neighbouring nodes, Newton with node 0 as the
-   phase reference).
-5. Tangent-predictor continuation (``circles.adam_palc.continue_adam_palc``,
-   ``palc_branches``): node 0 of each secant branch is resampled to the PALC
-   grid (49 nodes for A-0011, 97 for A-0055), corrected at beta1 = 0 and
-   continued with the quality and continuity gates of the module docstring
-   until the spatial amplitude falls below 2e-6. Where the path crosses the
-   beta1 of a secant-branch node, the circle is solved at that beta1 (the
-   "matched" circles drawn in Figs. 16 and SM10).
+   phase reference). These are the circles of Figure 15.
 
 Checks
 ------
-Secant branches: exact: the node counts 15 (A-0055) and 8 (A-0011) of the
-legacy branches, the branch ended by a stop rule (``converged``: not a
-Newton/PALC failure) and that stop rule is the amplitude collapse; rounds_to:
-endpoint beta1 0.21509 (2026-09-30 manuscript, not printed in the submitted
-one) and the caption learning rates; tolerance: endpoints, per-node beta1,
-delta and spatial rms amplitude versus the legacy A_old-computed branches
-(1e-8; A_sym and A_old differ by about 1e-16 relative) and nearest normal
-cocycle exponents (1e-6); bound: every node residual < 2e-11, every off-grid P
-defect < 1e-8, lift consistency < 1e-8.
-PALC branches, against the source run of the submitted figures: exact: the
-stop rule is the near-period-two amplitude stop, the numbers of accepted points
-(76, 120) and of rejected trials (21, 21), the crossed node indices; tolerance:
-last beta1 (1e-9), last spatial amplitude (relative 1e-3), phase-invariant
-geometry and delta of the start, last and plotted matched circles (1e-8);
-bound: finite-difference check of the Jacobian (< 1e-6) and initial tangent
-solve (< 1e-7), matched circles converged with off-grid P defect < 1e-10.
+exact: the node counts 15 (A-0055) and 8 (A-0011) of the legacy branches, the
+branch ended by a stop rule (``converged``: not a Newton failure) and that stop
+rule is the amplitude collapse, the Newton steps per node and of the two
+Figure 15 corrections; rounds_to: endpoint beta1 0.21509 (2026-09-30
+manuscript, not printed in the submitted one) and the caption learning rates of
+Figures 15, 16 and SM10; tolerance: endpoints, per-node beta1, delta and spatial
+rms amplitude versus the legacy A_old-computed branches (1e-8; A_sym and A_old
+differ by about 1e-16 relative), nearest normal cocycle exponents (1e-6) and
+the geometry and delta of the Figure 15 circles (1e-8); bound: every node
+residual < 2e-11, every off-grid P defect < 1e-8, lift consistency < 1e-8.
 
 Inputs
 ------
-inputs/frozen/model/exact_model.json; outputs/primary_circles/<version>/data/A_0011.npz, A_0055.npz.
+inputs/frozen/model/exact_model.json; outputs/primary_circles/paper/data/A_0011.npz, A_0055.npz.
 
 Outputs
 -------
@@ -80,17 +55,13 @@ data/adam_branch_A_0055.npz, data/adam_branch_A_0011.npz
     h, K (n, 49, 9), delta (n,), beta1 (n,), seed_K (49, 9), seed_delta
 data/adam_small_momentum.npz
     h, K0, delta0 (node 0), K001, delta001, K002, delta002 (legacy key names)
-data/adam_palc_A_0011.npz, data/adam_palc_A_0055.npz
-    h, K (n, M, 9), delta (n,), beta1 (n,), matched_index, matched_beta1,
-    matched_K (m, M, 9), matched_delta (``AdamPalcBranch.to_arrays``)
-data/adam_circles.json   per-node diagnostics, stop records, lift, small-momentum and PALC records
+data/adam_circles.json   per-node diagnostics, stop records, lift and small-momentum records
 
 Legacy source
 -------------
 RMSProp-Dynamics/remaining-experiments/adam/numerical/scripts/continue_adam_circles.py
 (outputs adam_circle_continuation*.npz/csv/summary.json),
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py and
-investigations/full_palc_reproduction_2026-10-07/code/adam_full.py (PALC source run).
+investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (collocation Newton, sampled defects and
 finite cocycle exponents; the stops near the period-two orbit are numerical
@@ -112,7 +83,7 @@ from rmsprop_dynamics.verification import check_bound, check_close, check_equal,
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = "adam_circles"
-TITLE = "Autonomous-Adam circle continuations in beta1 (Figs. 15, 16, SM10 data)"
+TITLE = "Autonomous-Adam circle continuations in beta1 (Figure 15 data)"
 REQUIRES = ("primary_circles",)
 PAPER_FIGURES = {}
 # Options of the submitted manuscript's version (``reproduce.py run``).
