@@ -5,9 +5,9 @@
 
 ## Computation
 
-The figure shows an enlarged window of the section `X1 = 0.18905212` (`X1` increasing) of the attractor carried along the `C2` branch, in the `(W1, W3)` plane, at `h = 1.05306`, `1.053092` (below the onset near `1.05309`) and `1.053105`, `1.05316` (above it), times `1e-6`. The section points come from round 51 chain S4, recorded after the measured window: 3,000,000 returns of `P = G o G` are discarded, the QR frame is propagated for 10,000 more, 10^7 returns are measured, and then up to 1000 section crossings of the orbit of `G` are stored. Only the points strictly inside `W1 in (0.28095, 0.28170)`, `W3 in (0.288845, 0.289255)` are drawn (111 per panel).
+The figure shows an enlarged window of the section `X1 = 0.18905212` (`X1` increasing) of the attractor carried along the `C2` branch, in the `(W1, W3)` plane, at `h = 1.05306`, `1.053092` (below the onset near `1.05309`) and `1.053105`, `1.05316` (above it), times `1e-6`. The section points come from chain S4 of the saved runs of 2026-11-24, recorded after the measured window: 3,000,000 returns of `P = G o G` are discarded, the QR frame is propagated for 10,000 more, 10^7 returns are measured, and then up to 1000 section crossings of the orbit of `G` are stored. Only the points strictly inside `W1 in (0.28095, 0.28170)`, `W3 in (0.288845, 0.289255)` are drawn (111 per panel).
 
-The workflow does not iterate the map. It reads the four stored sections and draws them as `round51_draw_c2.py` did: a 2 x 2 grid of 5.4 x 3.9 in with shared axes, black `.` markers of size 2.2 without edges, ticks `0.2810, 0.2813, 0.2816` and `0.2889, 0.2891`. With `PAPER_OPTIONS` (`style='paper'`, `design_width_pt = 0.85 x 6.151 in = 376.44 pt`), the text is STIX and prints at 9 pt at the `\includegraphics` width.
+The workflow does not iterate the map. It reads the four stored sections and draws them as `round51_draw_c2.py` did: a 2 x 2 grid of 5.4 x 3.9 in with shared axes, black `.` markers of size 2.2 without edges, ticks `0.2810, 0.2813, 0.2816` and `0.2889, 0.2891`. The text is STIX and prints at 9 pt at the `\includegraphics` width (`style='paper'`, `design_width_pt = 0.85 x 6.151 in = 376.44 pt`).
 
 ## Inputs and outputs
 
@@ -23,7 +23,7 @@ The workflow does not iterate the map. It reads the four stored sections and dra
 - The extract holds rows 0, 64, 90 and 200, its section content hash equals the extraction record, and every stored point lies on `X1 = 0.18905212` (float32).
 - The panel titles equal those of the journal figure, and two panels lie below and two above `1.05309e-6`.
 - 111 points are drawn in each panel.
-- With the paper style, the PDF SHA-256 is compared with the journal asset (non-decisive, because PDF bytes depend on the Matplotlib and font versions; `reproduce.py figures-compare` compares the rendering).
+- The PDF SHA-256 is compared with the journal asset (non-decisive, because PDF bytes depend on the Matplotlib and font versions; `reproduce.py figures-compare` compares the rendering).
 
 ## Evidence
 

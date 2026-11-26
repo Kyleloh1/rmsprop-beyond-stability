@@ -17,19 +17,20 @@ In the legacy figure the `beta1 = 0` panel was an A_old node. Here every plotted
 
 | | |
 |---|---|
-| Input | `outputs/adam_circles/v1/data/adam_small_momentum.npz` |
+| Input | `outputs/adam_circles/paper/data/adam_small_momentum.npz` |
 | Output | `figures/small_momentum_circles.pdf` |
-| Runtime | 0.3 s, quick 0.3 s (latest receipts; wall time depends on machine load) |
 
-## Verification (full run)
+## Checks
 
-| Check | Mode | Reference | Result |
-|---|---|---|---|
-| `h` rounds to `7.80889203e-7` | rounds_to | caption | pass |
-| panels `beta1 = 0, 0.01, 0.02` | config | caption | pass |
-| on-grid invariance defect < 2e-11, off-grid P defect < 1e-8 (recomputed with `circles.adam_circle.node_quality`) | bound | legacy TOL and assertion | pass (defects 6.3e-10, 3.5e-10, 2.1e-10) |
-| off-grid P defects of the beta1 = 0.01, 0.02 circles within 1% of the legacy receipt | tolerance | legacy `A_sym_adam_circle_figure.json` | pass |
-| phase-invariant geometry (`geometry_summary`: zero mode and rms per coordinate) and `delta` vs legacy | tolerance 1e-8 | legacy `A_sym_adam_small_momentum_circles.npz` | pass |
+| Check | Mode | Reference |
+|---|---|---|
+| `h` rounds to `7.80889203e-7` | rounds_to | caption |
+| panels `beta1 = 0, 0.01, 0.02` | config | caption |
+| on-grid invariance defect < 2e-11, off-grid P defect < 1e-8 (recomputed with `circles.adam_circle.node_quality`) | bound | legacy TOL and assertion |
+| off-grid P defects of the beta1 = 0.01, 0.02 circles within 1% of the legacy receipt | tolerance | legacy `A_sym_adam_circle_figure.json` |
+| phase-invariant geometry (`geometry_summary`: zero mode and rms per coordinate) and `delta` vs legacy | tolerance 1e-8 | legacy `A_sym_adam_small_momentum_circles.npz` |
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. These are numerical collocation solutions. Persistence of the circle is observed, not proved.
 

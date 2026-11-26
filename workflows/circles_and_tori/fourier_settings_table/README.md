@@ -2,4 +2,4 @@
 
 Assembles grid sizes and fresh one-step invariance checks from the shared circle and torus solvers. The residuals are compared at the order and scale of the published values because the fresh Newton centers and floating-point rounding can change the maximum at the last digits.
 
-Run `python reproduce.py run fourier_settings_table` for the manuscript settings. The receipt records input hashes and verification results.
+Run `python reproduce.py run fourier_settings_table`. The receipt records input hashes and verification results. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).

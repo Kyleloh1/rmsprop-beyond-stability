@@ -12,7 +12,7 @@ The map is `G` with `A = A_sym`, `beta = 0.98` (`1-beta` evaluated at run time) 
    - Convergence is never assumed. `crossing.converged` is true only when every hybr solve succeeded and every multiplier set was finite, at the bracket ends, the brentq iterates and `h_c` itself.
 3. **Circles.** The circle pairs D-0003 (`h = 5.579260172307548e-7`) and A-0009 (`h = 6.043069398690025e-7`) are solved under A_sym by `workflows/circles_and_tori/primary_circles` on 64 nodes. They are drawn by trigonometric interpolation on 2048 phases, `K1` in blue and `K2` in orange.
    - Their off-grid exchange defect is `max |G(K1(t)) - K2(t+omega)|, |G(K2(t)) - K1(t+omega)|` at `t = 2 pi (j + 0.213)/512` (`circles.quality.exchange_defect_at_phases`).
-4. **Plot.** The plot code is the legacy `plot_asym_primary_birth.py`: DejaVu Serif 8 pt and a 6.9 x 2.5 in figure.
+4. **Plot.** The plot code is the legacy `plot_asym_primary_birth.py`, with a 6.9 x 2.5 in figure. The text is STIX and prints at 9 pt at the design width 468 pt (`style='paper'`).
 
 **1-beta.** `Options.one_minus_beta = 'runtime'` (1.0-0.98, legacy `model.py`); `'literal'` uses 0.02.
 
@@ -21,7 +21,7 @@ The map is `G` with `A = A_sym`, `beta = 0.98` (`1-beta` evaluated at run time) 
 | | |
 |---|---|
 | Input | `inputs/frozen/model/exact_model.json` |
-| Input | upstream `outputs/primary_circles/<version>/data/D_0003.npz` and `A_0009.npz` |
+| Input | upstream `outputs/primary_circles/paper/data/D_0003.npz` and `A_0009.npz` |
 | Output | `data/primary_orbits.npz`: `h`, `X`, nodes, multipliers and leading modulus at the three panel values |
 | Output | `data/primary_crossing.json`: `h_c`, bracket moduli, critical pair and brentq history |
 | Output | `data/circle_checks.json`: `h`, `omega` and exchange defect of both circles |
@@ -30,7 +30,7 @@ The map is `G` with `A = A_sym`, `beta = 0.98` (`1-beta` evaluated at run time) 
 
 ## Verification
 
-All reference values and check tolerances are in `reference_values.json`, rebuilt by `build_reference_values_period_two.py` (a maintainer script, not distributed) (which needs `RMSPROP_LEGACY_ROOT`).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference_values.json`, rebuilt by `build_reference_values_period_two.py` (a maintainer script, not distributed) (which needs `RMSPROP_LEGACY_ROOT`).
 
 | Check | Mode | Reference |
 |---|---|---|

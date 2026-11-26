@@ -24,6 +24,8 @@ The library function is `rmsprop_dynamics.ensemble.adaptive.loss_triggered_sched
 
 ## Verification
 
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+
 | Check | Mode | Reference |
 |---|---|---|
 | reductions at `k = 5474, 6764, 8048, 9326` | exact | Section 8.4 text |

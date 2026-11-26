@@ -10,7 +10,7 @@ This workflow does no new numerics. It reads the circle pairs and `normal_rates.
 | Column | Definition |
 |---|---|
 | `rho_P = omega/pi` | from the corrected pair, 8 decimals |
-| leading normal rate per P return | the upstream `table_leading_rate`: the first weighted QR rate of the (131072 P returns, phase 0) trial, frame seed 2, spline grid 16384, 4 significant digits with explicit sign |
+| leading normal rate per P return | the upstream `table_leading_rate`: the first weighted QR rate of the trial that discards 100,000 P returns and measures 10^7 P returns from phase 0, frame seed 2, spline grid 16384, 4 significant digits with explicit sign |
 
 The tabulated trial is defined once, by the upstream options `table_horizon` and `table_phase`.
 
@@ -23,22 +23,25 @@ The tabulated trial is defined once, by the upstream options `table_horizon` and
 
 The generated rows equal the printed rows character for character:
 
-| Circle | rho_P | leading rate (full precision) | printed |
-|---|---|---|---|
-| C_NS | 0.03369893684335309 | +0.06085504184998261 | +6.086e-2 |
-| C0 | -0.012267175493732182 | -1.2240355416590822e-06 | -1.224e-6 |
-| C1 | 0.002449577318683519 | -2.697981779979979e-05 | -2.698e-5 |
-| C2 | 0.002756429158431143 | -4.070735658588674e-04 | -4.071e-4 |
+| Circle | rho_P | printed leading rate |
+|---|---|---|
+| C_NS | 0.03369893684335309 | +6.086e-2 |
+| C0 | -0.012267175493732182 | -1.224e-6 |
+| C1 | 0.002449577318683519 | -2.698e-5 |
+| C2 | 0.002756429158431143 | -4.071e-4 |
 
-For C0 and C1 the two leading rates form a conjugate normal pair. Their rank-two means (-1.2244e-6 and -2.6977e-5) round to the same printed values.
+For C0 and C1 the two leading rates form a conjugate normal pair.
 
 **Runtime:** under 1 s. The quick run checks only rho_P and records the short-horizon rates as info.
 
-## Verification (latest receipts: full 17 pass, 5 info; quick 9 pass, 5 info)
+## Verification
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
 | `h` of each circle file equals H_COMMON | config | Table 1 caption |
+| tabulated trial: 100,000 discarded and 10^7 measured P returns, phase 0 | config | Table 1 and Table SM4 |
 | rho_P rounds to the printed 8 decimals | rounds_to | Table 1 |
 | leading rate rounds to the printed value | rounds_to | Table 1 |
 | generated LaTeX row equals the printed row | exact | `main.tex` lines 1745-1748 |

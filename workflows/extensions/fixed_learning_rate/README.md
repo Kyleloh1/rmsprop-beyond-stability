@@ -33,6 +33,8 @@ Every number used is an `Options` field, with defaults set to the caption and le
 
 ## Verification
 
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
+
 | Check | Mode | Reference |
 |---|---|---|
 | `h = 0.1`, `x0 = (400,-300,200)` | config | caption |

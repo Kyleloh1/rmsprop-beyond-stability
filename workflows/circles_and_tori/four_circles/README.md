@@ -8,7 +8,7 @@
 This workflow does no new numerics. It uses the A_sym circle pairs C_NS, C0, C1 and C2 from `workflows/circles_and_tori/circles_h1p0514`.
 - **Drawing.** Each exchanged component is FFT-resampled to `max(8192, 8M)` points and drawn in the X1-X2 projection, one panel per circle.
 - **Axes.** Limits are X1 in [-1.25, 1.30] and X2 in [-0.90, 0.92], with ticks (-1, 0, 1) and (-0.8, 0, 0.8).
-- **Style.** Serif 9 pt, Okabe-Ito colours, and panel labels from `Options.labels`, checked against `reference_values.json` (C_NS, never "Primary saddle").
+- **Style.** STIX text that prints at 9 pt at the design width 444.6 pt (`style='paper'`), Okabe-Ito colours, and panel labels from `Options.labels`, checked against `reference_values.json` (C_NS, never "Primary saddle").
 
 ## Inputs and outputs
 
@@ -18,7 +18,9 @@ This workflow does no new numerics. It uses the A_sym circle pairs C_NS, C0, C1 
 | Output | `figures/four_circles_h10514.pdf` |
 | Runtime | under 1 s (full and quick) |
 
-## Verification (latest receipts: full and quick 10 pass, 2 info)
+## Verification
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -29,8 +31,6 @@ This workflow does no new numerics. It uses the A_sym circle pairs C_NS, C0, C1 
 | every plotted component inside the fixed limits | exact | layout |
 
 The expected sign counts are stored in `reference_values.json`, and the upstream sign threshold (1e-7 per P) is quoted in each check note.
-
-**Visual comparison.** `reproduce.py figures-compare` gives a normalized pixel RMSE of 0 against the paper asset at 110 dpi. The paper asset is the unedited legacy output (its SHA-256 equals the legacy receipt's `figure_sha256`).
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT.
 

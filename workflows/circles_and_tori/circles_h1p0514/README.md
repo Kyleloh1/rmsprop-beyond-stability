@@ -3,10 +3,6 @@
 - **Used by:** Table 1 (`tab:asym-common-circles`), Figure 5 (`fig:four-panel-circles`), Figure SM4 (`fig:same-plot-circles`), the Section 7.2 C0 bracket, and the torus and six-set figures.
 - **Run:** `python reproduce.py run circles_h1p0514`.
 
-## Manuscript protocol (`reproduce.py run`)
-
-The circle pairs are corrected as below. The normal Lyapunov exponents (`PAPER_RATES`) discard 100,000 iterates of `P` and measure 10^6 and 10^7 iterates of `P` at phases 0 and 0.713, with the spline grid 16,384 and the sign threshold `1e-7` per iterate of `P` (Tables 1, SM4 and SM5). The Table 1 rate is the first weighted rate of the (10^7, phase 0) trial. The cocycle is formed and reduced in chunks of 2^17 returns (`diagnostics.streamed_normal_rates`). The full manuscript run compares the circle pairs and every weighted and ordinary rate vector bit for bit with the saved 10^7-iteration arrays. The sections below describe the non-paper (v1) defaults, with horizons 65,536 and 131,072 and pull 8,192.
-
 ## Computation
 
 1. **Seeds.** The four seeds are A_old solutions, used only as Newton initial guesses. C_NS and C0 keep their native 384 nodes. C1 and C2 are resampled from 1024 to 2048 nodes, because the 1024-node grids are aliased (FFT off-grid defect about 1.8e-9).
@@ -17,7 +13,7 @@ The circle pairs are corrected as below. The normal Lyapunov exponents (`PAPER_R
    - the legacy gate: `max(offgrid, FFT exchange, FFT return) < 1e-10`, tail `< 1e-8`, tangent `> 1e-8`, memory `> 0`.
 
    The C_NS and C0 seed files store `h` one ulp lower (`0x1.1a3ba86837a38p-20`). That value is recorded in `invariance.json` and never used.
-3. **Normal rates.** `circles.cocycle.normal_rate_trials` runs at phases 0 and 0.713 and horizons 65536 and 131072 P returns, with frame seed 2, spline grid 16384 and pull 8192. A rate counts as a sign beyond `1e-7` per P return; this threshold is stored in every trial row. The Table 1 leading rate (`table_leading_rate`) is the first weighted rate of the (131072, phase 0) trial. The C_NS rate was produced in the legacy project by an unsaved heredoc; it is computed here by the same saved code as the other circles.
+3. **Normal rates.** The normal Lyapunov exponents (`PAPER_RATES`) discard 100,000 iterates of `P` and measure 10^6 and 10^7 iterates of `P` at phases 0 and 0.713, with frame seed 2 and spline grid 16384 (Tables 1, SM4 and SM5). The cocycle is formed and reduced in chunks of 2^17 returns (`diagnostics.streamed_normal_rates`). A rate counts as a sign beyond `1e-7` per P return; this threshold is stored in every trial row. The Table 1 leading rate (`table_leading_rate`) is the first weighted rate of the (10^7, phase 0) trial. The C_NS rate was produced in the legacy project by an unsaved heredoc; it is computed here by the same saved code as the other circles.
 4. **Basin screen.** For each of C0, C1, C2 and each of nodes 20 and 100 of K1, a start `K1[node] + 1e-6 u` is formed, where `u` is a unit normal vector from `default_rng(10514)` (drawn in that order). Each start runs for 5e6 P returns (`kernels.trajectories`, same map constants). The 64 samples of the last 4096 returns before 1e6 and before 5e6 are projected onto every circle pair (`circles.project`, grid 32768). The per-circle distance bounds (`Options.basin_bounds`) are:
 
    | Circle | at 1e6 | at 5e6 |
@@ -40,15 +36,17 @@ Nodes: C_NS 384, C0 384, C1 2048, C2 2048 (quick run: C1 and C2 on 1024).
 
 ## Runtime and memory
 
-- **Full run:** 110 to 150 s. Peak memory is about 5.9 GB, from the dense `(12M+1)^2` Jacobian of the 2048-node C1 and C2 corrections. These are solved one after the other, never at the same time.
-- **Quick run:** about 2.5 s (`Options.quick_settings`). It uses:
+- **Full run:** peak memory is about 5.9 GB, from the dense `(12M+1)^2` Jacobian of the 2048-node C1 and C2 corrections. These are solved one after the other, never at the same time.
+- **Quick run** (`Options.quick_settings`). It uses:
   - native seed grids;
   - an off-grid gate relaxed to 1e-8;
   - horizons 8192/16384 with pull 1024 and grid 4096;
   - basin checkpoints 2e4/5e4 with distance bounds 1e-4;
   - a projection grid of 8192.
 
-## Verification (latest receipts: full 77 pass, 4 warn with RMSPROP_LEGACY_ROOT set, or 73 pass, 4 warn without it (the four all-node comparisons are then info); quick 23 pass)
+## Verification
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -63,7 +61,7 @@ Nodes: C_NS 384, C0 384, C1 2048, C2 2048 (quick run: C1 and C2 on 1024).
 | K1, K2 content SHA-256 | bitwise, non-decisive (warn for C1, C2) | decided by the fingerprint and all-node checks; the legacy code used BLAS for `A X` |
 | sign counts: C_NS (1+, 4-), C0/C1/C2 (0+, 5-) in every trial | exact | `main.tex` line 1543 (Figure 5 caption); audit line 23 |
 | leading rate rounds to Table 1 | rounds_to | Table 1 |
-| weighted rates vs legacy receipt (C0, C1, C2) | tolerance (1e-10 + 1e-8 rel) | `A_sym_h10514_three_circle_normal_rates.json` |
+| circle pairs and every weighted and ordinary rate vector | bitwise | saved 10^7-iteration runs (`diagnostics.long_window_checks`) |
 | every start nearest its source circle at every checkpoint | exact | `main.tex` line 1517 ("five million P returns") |
 | distance to own circle per start and checkpoint | statistical bound | `Options.basin_bounds` |
 | final checkpoint = 5e6 | config | `main.tex` line 1517 |
@@ -77,7 +75,7 @@ Nodes: C_NS 384, C0 384, C1 2048, C2 2048 (quick run: C1 and C2 on 1024).
 - **Newton steps:** 0 for C0 and C_NS, which are bitwise equal to the legacy A_sym checkpoints; 1 each for C1 and C2.
 - **Maximum node difference from the legacy checkpoints:** C1 1.8e-14, C2 5.7e-13.
 - **Independent off-grid defects:** exchange at most 1.3e-14, P defect at most 1.2e-14.
-- **Leading rates:** C_NS +0.06085504, C0 -1.2240e-6, C1 -2.6980e-5, C2 -4.0707e-4 per P.
+- **Leading rates:** C_NS +6.086e-2, C0 -1.224e-6, C1 -2.698e-5, C2 -4.071e-4 per P, as printed in Table 1.
 
 **Reference values:** `reference_values.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`.
 

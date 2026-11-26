@@ -2,11 +2,12 @@
 
 Replays the local linear fits of the parent and daughter second Lyapunov estimates from the carried C2 sweeps, the onset of positive leading FTLEs and the 40-start census. The late events use the recorded fine-grid estimates.
 
-Run `python reproduce.py run c2_doubling_route` for the manuscript settings. The receipt records input hashes and verification results.
+Run `python reproduce.py run c2_doubling_route`. The receipt records input hashes and verification results.
 
 ## Saved runs
 
 The runs of 2026-11-24 use the original starts, grids and jitter. The carried chains S1-S4 discard 3,000,000 P and S7 5,000,000 P; each rate then propagates the QR frame for 10,000 P and measures 10^7 P. The census discards 2,000,000 P, propagates 10,000 P and measures 10^7 P. Inputs in `inputs/frozen/routes_to_chaos/`: `c2_carried_chains_10m.npz` (h, rates per P, leading quarter-window rates, section counts of each chain), `c2_doublings_10m.json`, `c2_carried_receipt.json`, `c2_first_crossing_10m.json`, `c2_census_10m.npz` (h, labels, two leading full-window rates, leading quarter-window rates, classes) and `c2_census_10m.json`.
+
 ## Checks
 
 - Protocol: 10^7 measured P, 10,000 P warm-up, discards of 3 or 5 million P; all rows valid.

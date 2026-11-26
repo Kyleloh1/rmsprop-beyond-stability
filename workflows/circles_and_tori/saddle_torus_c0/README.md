@@ -18,31 +18,24 @@ All objects are A_sym solutions at `h = H_COMMON`, with `P = G o G` (`1 - beta` 
 
 **Figure gate (legacy).** The torus off-grid defect and the C0 off-grid defect (`circles.quality.circle_quality`) must both be below 1e-10 (quick: 1e-4).
 
-Every number of the legacy drawing code is a documented `Options` field. This includes the 3-D and inset rectangles, `box_zoom` (0.93, the zoom of `set_box_aspect`) and `inset_margin` (0.12, the relative padding of the inset limits). The font preset is `serif_9` with 10 pt titles.
+Every number of the legacy drawing code is a documented `Options` field. This includes the 3-D and inset rectangles, `box_zoom` (0.93, the zoom of `set_box_aspect`) and `inset_margin` (0.12, the relative padding of the inset limits). The text is STIX and prints at 9 pt at the design width 468 pt (`style='paper'`).
 
-### Published inset versus caption
+### Section points of C0
 
-The caption says "the circle gives two section points". `K1` indeed has two filtered crossings (checked, mode `exact`). The published inset, however, draws only the filtered point nearest the mean of the torus section.
-
-| Option | Behaviour |
-|---|---|
-| `circle_section_points='nearest'` (default) | reproduces the published figure |
-| `circle_section_points='all_filtered'` | draws both filtered points, as the caption describes |
-
-With `'all_filtered'`, the inset limits include the second point, near `(W1, W3) = (0.3348, 0.2431)`, and the torus section shrinks accordingly. Neither the caption nor the figure was changed here.
+The caption says "the circle gives two section points". `K1` has two filtered crossings (checked, mode `exact`), and the inset of panel (b) draws both of them (`circle_section_points='all_filtered'`). The second point lies near `(W1, W3) = (0.3348, 0.2431)`. Each inset takes its limits from its own points, the torus section in panel (a) and the two C0 points in panel (b). The legacy figure drew only the filtered point nearest the mean of the torus section (`circle_section_points='nearest'`).
 
 ## Inputs and outputs
 
 | | |
 |---|---|
-| Inputs | `outputs/tori_h1p0514/v1/data/{saddle_torus.npz, sections.npz}`, `outputs/circles_h1p0514/v1/data/C0.npz` |
+| Inputs | `outputs/tori_h1p0514/paper/data/{saddle_torus.npz, sections.npz}`, `outputs/circles_h1p0514/paper/data/C0.npz` |
 | Output | `figures/saddle_torus_c0.pdf` |
 | Output | `data/figure_data.npz` (saddle section, all filtered circle section points, drawn indices, cut) |
 | Runtime | about 0.7 s (quick: about 0.5 s) |
 
 ## Verification
 
-The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -50,13 +43,10 @@ The reference values are written by `build_reference_values_tori.py` (a maintain
 | `h` hex of torus, sections and C0 | config | caption |
 | drawn inset coordinates = W1-W3 | config | caption, `main.tex` line 1584 |
 | number of filtered C0 section points = 2 | exact | caption, `main.tex` line 1585 |
+| both C0 section points are plotted | config | Figure SM6 caption |
 | C0 section plane error < 1e-12 | bound | brentq tolerance |
 | section cut rounds to 0.18905212 (full only) | rounds_to | caption |
 | nearest C0 section point within 1e-8 of the legacy point (full only) | tolerance | `A_sym_h10514_saddle_torus_c0_figure.json` |
-
-The last run gives 8 pass and 2 info (quick: 6 pass).
-
-**Visual comparison.** `reproduce.py figures-compare` gives a normalized pixel RMSE of 0 against the published PDF.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 

@@ -3,9 +3,9 @@
 - **Paper:** `main.tex`, Section 7.2 (`sec:c0-secondary-response`, line 1768). The text reads: "Our computations indicate a secondary Neimark--Sacker bifurcation of C0 near h_NS = 1.05147235e-6. The mean of the leading pair of normal Lyapunov exponents changes sign between h = 1.05147230e-6 and h = 1.05147240e-6." There is no figure.
 - **Run:** `python reproduce.py run c0_secondary_bracket`.
 
-## Manuscript protocol (`reproduce.py run`)
+## Normal-rate windows
 
-In addition to the v1 trials below, each bracket anchor is measured with the uniform normal-rate window of Table SM7 (`window_pull`, `window_horizons`): 100,000 iterates of `P` are discarded and the normal Lyapunov exponents are measured over 10^6 and 10^7 iterates of `P`, with the phase and spline grid of the anchor's trial and chunks of 2^17 returns (`diagnostics.streamed_normal_rates`). The bracket signs are read from those windows: the mean of the two leading estimates must be negative at `1.05147230e-6` and positive at `1.05147240e-6`.
+In addition to the trials described under Computation, each bracket anchor is measured with the uniform normal-rate window of Table SM7 (`window_pull`, `window_horizons`): 100,000 iterates of `P` are discarded and the normal Lyapunov exponents are measured over 10^6 and 10^7 iterates of `P`, with the phase and spline grid of the anchor's trial and chunks of 2^17 returns (`diagnostics.streamed_normal_rates`). The bracket signs are read from those windows: the mean of the two leading estimates must be negative at `1.05147230e-6` and positive at `1.05147240e-6`. The full run compares the six centers and every weighted and ordinary rate vector of these windows bit for bit with the saved 10^7-iteration runs (`diagnostics.long_window_checks`).
 
 ## Computation
 
@@ -30,7 +30,7 @@ Sign counts use a zero threshold (`Options.sign_threshold`), because the rates a
 - an explicit-map replay of each center at 64 random phases (`default_rng(105472 + i)`), using `circles.quality.direct_point_defects` for the exchange and return defects;
 - a continuation cross-check. The five A_old C0 records at `h = 1.05144, 1.05146, 1.05147, 1.05148, 1.05150` (x 1e-6, stored `h`) are corrected under A_sym. Their rank-two means (lower-anchor trial) must be negative below the bracket and positive above it.
 
-## Results (latest full run)
+## Results of the trials
 
 | h | lower-anchor rank-two mean | upper-anchor (changed trial) | legacy (lower, upper) |
 |---|---|---|---|
@@ -49,9 +49,11 @@ Sign counts use a zero threshold (`Options.sign_threshold`), because the rates a
 | `data/c0_bracket.json` | anchors, gates, rates (with `sign_threshold`), replay and continuation cross-check |
 | `data/c0_bracket_centers.npz` | six corrected centers, with keys `{i}_{lower,upper}_{K1,K2,omega}` as in the legacy center file |
 
-**Runtime:** 12 to 31 s in full mode, depending on machine load. Quick mode takes about 7 s (`Options.quick_settings`); it uses short horizons, reports the rates as info, and skips the continuation cross-check.
+**Quick mode** (`Options.quick_settings`) uses short horizons, reports the rates as info, and skips the continuation cross-check.
 
-## Verification (latest receipts: full 39 pass, 6 info; quick 11 pass, 9 info)
+## Verification
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|

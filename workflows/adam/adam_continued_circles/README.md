@@ -1,30 +1,26 @@
 # Figure SM10: X and M projections of two Adam circle continuations
 
-- **Paper:** supplement Figure SM10 (Figure S11 of the 2026-09-30 manuscript), label `fig:adam-extra-continuation`, asset `Adam/adam_continued_circles_xm.pdf`, with learning rates `h = 6.3026e-7` and `7.8089e-7`.
+- **Paper:** supplement Figure SM10, label `fig:adam-extra-continuation`, asset `Adam/adam_continued_circles_xm.pdf`, with learning rates `h = 6.3026e-7` and `7.8089e-7`. The caption says that black diamonds mark the last period-two circle on each branch, near `beta1 = 0.08591` and `0.21550`.
 - **Run:** `python reproduce.py run adam_continued_circles`. It requires `adam_circles`, which requires `primary_circles`.
 
 ## Computation
 
-- **Columns.** The A_sym branches A-0011 and A-0055 of `workflows/adam/adam_circles`.
+- **Columns.** The A_sym pseudo-arclength paths at the lower (branch 0) and higher (branch 1) learning rate, read from `inputs/frozen/adam/adam_continuation.npz`, the archived run of October 7 (`circles.paper_adam.paper_adam_branch`).
 - **Rows.** X1-X3 and M1-M3 projections.
-- **Nodes.** Four per branch, `np.unique(np.linspace(0, n-2, 4, dtype=int))`; the collapsed last node is omitted, as in the legacy plot. Each node is drawn as `K` and `G_beta1(K)` at 1,000 phases, coloured by `beta1`.
+- **Circles.** Source indices 0, 2, 4, 6 on branch 0 and 0, 4, 8, 11, 13 on branch 1, as in Figure 16. Each circle is drawn as `K` and `G_beta1(K)` at 1,000 phases. Black diamonds mark phase 0 of the last circle on each path. The colour of a circle is a function of `beta1` with the Figure 16 circles as knots (`plotting.paper_adam_circles.beta1_colour`).
 
-The legacy branches were A_old continuations. Here both branches are solved under A_sym.
+The figure is drawn at the printed size by `plotting.paper_adam_circles.continued_circles_figure_paper`.
 
-## Verification (full run)
-
-| Check | Mode | Result |
-|---|---|---|
-| `h` rounds to `6.3026e-7` and `7.8089e-7` | rounds_to | pass |
-| node counts 8 and 15 | exact | pass |
-| plotted node `beta1` vs legacy | tolerance 1e-8 | pass |
-| plotted nodes: on-grid invariance defect < 2e-11, off-grid P defect < 1e-8 (`node_quality`) | bound | pass |
+## Inputs and outputs
 
 | | |
 |---|---|
-| Inputs | `outputs/adam_circles/v1/data/adam_branch_A_0011.npz`, `adam_branch_A_0055.npz` |
+| Input | `inputs/frozen/adam/adam_continuation.npz` |
 | Output | `figures/adam_continued_circles_xm.pdf` |
-| Runtime | 0.1 s, quick 0.1 s (latest receipts; wall time depends on machine load) |
+
+## Checks
+
+For each drawn circle and for the last circle on each path, the return defect under `P = G_beta1²` on a shifted grid (`offsets=(0.371,)` of `circles.adam_palc.offgrid_defect`) must be below `1e-10`. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 

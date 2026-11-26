@@ -47,20 +47,15 @@ Here the curvature shrink stops at `PalcOptions.curvature_ds_floor = 1e-3`.
 
 ### Plot
 
-The published PDF was a MATLAB plot followed by five PDF edits. This workflow reproduces the final appearance in one matplotlib render, placing every element at the published position in PDF points:
+The published PDF was a MATLAB plot followed by five PDF edits. This workflow draws it in one matplotlib render, with `style='paper'` (STIX text that prints at 9 pt at the design width 444.6 pt, tight bounding box). The figure has
 - 2x3 panels of `X_j` and `W_j` against `rho` on a log axis `[1, 1e4]`;
 - solid attracting, dashed unstable and dotted undefined runs, drawn with the MATLAB run overlap;
-- markers for folds (circle), corners (diamond), the origin threshold (square) and numerical endpoints (x);
+- markers for folds (circle), corners (diamond), the origin threshold (square) and numerical endpoints (x), with the fold symbol at the refined fold (`fold_marker='refined'`);
 - one colour per corner;
-- STIX fonts and the title "Continuation from asymptotic corners";
 - the framed inset of `s1` `X2` near its fold, with the `s_1` label and a black arrow 15% short of the freshly refined `s1` fold;
 - no hidden text.
 
-**Fold markers.**
-- `fold_marker='as_published'` (default) puts the fold symbol at the continuation node nearest the refined fold, as in the paper.
-- `fold_marker='refined'` puts it at the refined fold.
-
-**Submitted manuscript (`python reproduce.py run corner_continuation`).** `PAPER_OPTIONS` sets `style='paper'` (STIX text that prints at 9 pt at the design width 444.6 pt, tight bounding box), `fold_marker='refined'` and the presentation changes made on 2026-09-30 by `a_current_draft_paper/reports/figure_repairs_2026-09-30/replot.py` and `figure_followup_2026-09-30/prepare.py`:
+The presentation follows `a_current_draft_paper/reports/figure_repairs_2026-09-30/replot.py` and `figure_followup_2026-09-30/prepare.py`:
 - `marker_contrast=True`: fold, threshold and inset dots filled, 5.5 pt, edge width 1 (`contrast_filled`); unresolved crosses black, 3.5 pt, edge width 0.7 (`contrast_cross`);
 - `unicode_minus=True`: true minus signs in the y tick labels;
 - `legend_layout='figure_legend'`: one figure legend in four columns, 1.7 pt lines, centred 25 pt below the top of the page (`figure_legend_style`);
@@ -83,7 +78,7 @@ The regenerated PDF has the page size of the submitted asset (495.4 x 367.2 pt) 
 
 ## Verification
 
-All reference values and check tolerances are in `reference_values.json`. They are rebuilt from the legacy project by `build_reference_values_period_two.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`. The workflow never reads the legacy project, except for the optional requalification described below.
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference_values.json`. They are rebuilt from the legacy project by `build_reference_values_period_two.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`. The workflow never reads the legacy project, except for the optional requalification described below.
 
 | Check | Mode | Reference |
 |---|---|---|

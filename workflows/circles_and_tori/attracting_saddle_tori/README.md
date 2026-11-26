@@ -17,20 +17,20 @@ The panels are:
 - **(a), (b):** one P-invariant component of each torus, resampled to 384 x 128 and drawn as a surface in `Options.surface_coordinates` (X1, X2, X3). Each panel has theta1 lines every 16 theta2 nodes and theta2 lines every 32 theta1 nodes. The two panels share box limits (4% padding), with orthographic view `(25, -60)`.
 - **(c):** the two closed 257-point sections `X1 = cut`, selecting `X2 > -0.5` and increasing `X1` in theta1, drawn in `Options.section_coordinates` (W1, W3).
 
-Every number of the legacy drawing code is a documented `Options` field: grids, line steps and widths, colours, view, padding, grid ratios and spacing, subplot margins, tick counts and formats, legend size and figure size. The font preset is `serif_9` (`style='as_published'`).
+Every number of the legacy drawing code is a documented `Options` field: grids, line steps and widths, colours, view, padding, grid ratios and spacing, subplot margins, tick counts and formats, legend size and figure size. The figure has one row of three panels, 6.2 x 1.75 in, with STIX text that prints at 9 pt at the design width 468 pt (`style='paper'`).
 
 ## Inputs and outputs
 
 | | |
 |---|---|
-| Inputs | `outputs/tori_h1p0514/v1/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}` |
+| Inputs | `outputs/tori_h1p0514/paper/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}` |
 | Output | `figures/attracting_saddle_tori.pdf` |
 | Output | `data/figure_data.npz` (the drawn section curves, cut and surface bounding box) |
 | Runtime | about 1 s (quick mode: about 0.6 s, on the quick tori) |
 
 ## Verification
 
-The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -40,9 +40,7 @@ The reference values are written by `build_reference_values_tori.py` (a maintain
 | drawn coordinates of panel (c) = W1-W3 | config | legacy script (the caption does not name them) |
 | section cut rounds to 0.18905212 (full only) | rounds_to | caption |
 
-The last run gives 12 pass and 1 info (quick: 11 pass).
-
-**Visual comparison.** `reproduce.py figures-compare` gives a normalized pixel RMSE of 0 against the published PDF at 110 dpi. The A_sym correction moves the tori by about 1e-11.
+The A_sym correction moves the tori by about 1e-11.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 

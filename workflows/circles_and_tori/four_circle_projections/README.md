@@ -12,8 +12,8 @@ This workflow does no new numerics. It uses the A_sym circle pairs from `workflo
 | upper | X1-X2, X1-X3, X2-X3 |
 | lower | W1-W2, W1-W3, W2-W3 |
 
-- **Labels.** Panel letters and axis labels come from `plotting.projections.label_projection_axes`, shared with Figure SM5. The figure has one shared legend.
-- **Style.** DejaVu Serif 8 pt with 9 pt axis labels (preset `serif_dejavu_8`; `style='stix_uniform'` switches to STIX).
+- **Labels.** Axis labels come from `plotting.projections.label_projection_axes`, shared with Figure SM5. The figure has one shared legend and no panel letters.
+- **Layout.** The submitted asset was drawn by `a_current_draft_paper/reports/figure_fixes_2026-11-18/sm3_sm4/replot_sm3_sm4.py`. This workflow draws the same figure with `style='paper'`: the 8.0 x 4.25 in geometry of `plotting.paper_projections.SixProjectionPaperLayout`, the circles drawn in the order C2 (alpha 0.65), C1, C0, C_NS, fixed ticks with mathtext labels, the legend lowered by 38 pt and the fixed 573.817 x 280.425 pt page box. The text prints at 9 pt at 0.95 of the SIAM supplement text width (420.73 pt).
 
 ## Inputs and outputs
 
@@ -23,7 +23,9 @@ This workflow does no new numerics. It uses the A_sym circle pairs from `workflo
 | Output | `figures/four_circles_projections.pdf` |
 | Runtime | under 1 s (full and quick) |
 
-## Verification (latest receipts: full and quick 10 pass, 2 info)
+## Verification
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -32,8 +34,7 @@ This workflow does no new numerics. It uses the A_sym circle pairs from `workflo
 | legend labels | config | `reference_values.json` `caption.legend_labels` |
 | C0, C1, C2: sign counts (0+, 5-) in every trial and basin starts tracked | exact | caption (`supplement.tex` line 75) |
 | C_NS: sign counts (1+, 4-) in every trial (a saddle) | exact | caption |
-
-**Visual comparison.** `reproduce.py figures-compare` gives a normalized pixel RMSE of 0 against the paper asset, which is the unedited legacy output.
+| autoscaled axis limits | tolerance | limits of the submitted asset |
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT.
 

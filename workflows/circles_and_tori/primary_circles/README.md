@@ -56,7 +56,9 @@ Result:
 
 About 4 s in full mode. Quick mode takes about 1 s and uses horizons 8192/16384, pull 1024 and grid 4096 (`Options.quick_settings`).
 
-## Verification (latest receipts: full 25 pass, 28 info; quick 25 pass, 28 info)
+## Verification
+
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../../docs/VERIFICATION_REPORT.md).
 
 | Check | Mode | Reference |
 |---|---|---|
