@@ -192,12 +192,9 @@ modules that implement them.
 
 ## Acknowledgments
 
-The methods and organization of this code follow the MATLAB codes of
-J. D. Mireles-James for the parameterization method, invariant circles and
-their bundles, and numerical continuation. The Python implementation here was
-written separately. J. D. Mireles-James was partially supported by NSF grant
-DMS-2307987. M. Tao was partially supported by NSF grant DMS-2513699 and DOE
-grants DE-SC0026274 and DE-NA0004261.
+J. D. Mireles-James was partially supported by NSF grant DMS-2307987. M. Tao
+was partially supported by NSF grant DMS-2513699 and DOE grants DE-SC0026274
+and DE-NA0004261.
 
 ## License
 
