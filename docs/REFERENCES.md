@@ -61,4 +61,4 @@ The QR (Gram–Schmidt) reorthonormalization of tangent vectors is used for ever
 
 ## Code conventions
 
-The methods and the organization of this library follow the unpublished MATLAB codes of J. D. Mireles-James for the parameterization method, invariant circles and their bundles, and numerical continuation, which the authors used in their earlier computations. The library is a separate Python implementation of those methods and does not contain code copied from the MATLAB codes. It keeps their conventions: explicit path setup (`paths.setup_project_paths`), result records with a schema (`results.ResultBase`), namespaced error identifiers (`errors.require`) and the centered Fourier coefficient layout described in [CONVENTIONS.md](CONVENTIONS.md). For the method, see also the Blessing and Mireles James paper above.
+The library uses explicit path setup (`paths.setup_project_paths`), result records with a schema (`results.ResultBase`), namespaced error identifiers (`errors.require`) and the centered Fourier coefficient layout described in [CONVENTIONS.md](CONVENTIONS.md).

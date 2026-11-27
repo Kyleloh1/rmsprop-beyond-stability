@@ -1,6 +1,6 @@
 # Developer guide
 
-This guide explains how the code is organized, so that each piece can be read on its own and extended in the same style. The style follows the MATLAB codes of J. D. Mireles-James for the parameterization method and continuation (see [REFERENCES.md](REFERENCES.md)):
+This guide explains how the code is organized, so that each piece can be read on its own and extended in the same style. In this code:
 
 - functions state their inputs and outputs openly;
 - inputs are validated, with defaults;
