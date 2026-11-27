@@ -126,42 +126,79 @@ def main(argv=None):
         z0 = np.r_[X, W]
 
     names = coordinate_labels(d)
-    plot = (args.plot or ("X1,W1" if d == 1 else "X1,X2")).split(",")
-    if len(plot) not in (2, 3) or any(c not in names for c in plot):
-        raise SystemExit(f"--plot takes 2 or 3 of {', '.join(names)}")
+    plot = plot_coordinates(args.plot, names, "X1,W1" if d == 1 else "X1,X2")
 
-    lam_max = float(np.linalg.eigvalsh(a).max())
-    print(f"d = {d}, {label}, lambda_max = {lam_max:.6g}, h = {h:.6g} (h/h_* = {h * lam_max / (2 * args.epsilon):.4g}), "
+    print(f"d = {d}, {label}, {describe_rates(a, h, args.epsilon)}, "
           f"beta = {args.beta}, 1-beta = {'1.0 - beta' if q is None else q}, epsilon = {args.epsilon}")
     print(f"initial state {names} = {np.array2string(z0, precision=6)}")
     print(f"discard {args.start:,} iterates, measure {args.end - args.start:,}")
     r = lyapunov_spectrum(z0, a, h, args.start, args.end, beta=args.beta, one_minus_beta=q,
                           epsilon=args.epsilon, blocks=args.blocks, keep=args.keep)
+    report(r, "G")
+    name = args.name or f"d{d}_h{h:.6g}_{args.start}-{args.end}"
+    save_and_plot(r, names, plot, name, f"d = {d}, h = {h:.6g}", "G", not args.no_show,
+                  a=a, h=h, beta=args.beta, epsilon=args.epsilon, z0=z0)
+    return 0
 
+
+def describe_rates(a, h, epsilon):
+    """lambda_max of ``a`` and h relative to the threshold h_* = 2 eps / lambda_max, as text."""
+    lam_max = float(np.linalg.eigvalsh(a).max())
+    return f"lambda_max = {lam_max:.6g}, h = {h:.6g} (h/h_* = {h * lam_max / (2 * epsilon):.4g})"
+
+
+def report(r, step):
+    """Print the exponents with their block spread, the sum check, D_KY and warnings.
+
+    Inputs
+    ------
+    r     output of ``lyapunov_spectrum`` or ``adam_lyapunov_spectrum``
+    step  name of the map whose steps the exponents are counted in ("G" or "G_beta1")
+    """
     if r["first_bad"] >= 0:
         print(f"warning: non-finite value at iterate {r['first_bad']:,} (the orbit probably reached the origin, "
-              f"where W underflows and DG is singular); the estimates below stop there")
+              f"where W underflows and the Jacobian is singular); the estimates below stop there")
     lo, hi = r["block_exponents"].min(axis=0), r["block_exponents"].max(axis=0)
-    print("\nLyapunov exponents per G step (mean over the window; min and max over the blocks):")
+    print(f"\nLyapunov exponents per {step} step (mean over the window; min and max over the blocks):")
     for j, (m, l, u) in enumerate(zip(r["exponents"], lo, hi), 1):
         print(f"  lambda_{j:<2d} = {m: .6e}   [{l: .3e}, {u: .3e}]")
     total, logdet = r["sum_check"]
-    print(f"sum of the exponents {total: .6e}; mean log|det DG| {logdet: .6e} (should agree)")
+    print(f"sum of the exponents {total: .6e}; mean log|det D{step}| {logdet: .6e} (should agree)")
     print(f"Kaplan-Yorke dimension D_KY = {r['kaplan_yorke']:.4f}")
     if r["first_bad"] < 0 and (hi[0] > 0) != (lo[0] > 0):
         print("note: the sign of the leading exponent changes between blocks; use a longer window")
 
+
+def plot_coordinates(text, names, default):
+    """The two or three coordinates named in ``text`` (or ``default``), checked against ``names``."""
+    plot = (text or default).split(",")
+    if len(plot) not in (2, 3) or any(c not in names for c in plot):
+        raise SystemExit(f"--plot takes 2 or 3 of {', '.join(names)}")
+    return plot
+
+
+def save_and_plot(r, names, plot, name, title, step, show, **saved):
+    """Write ``name``.npz, .png and .pdf to outputs/explore/: the orbit projection and the spectrum.
+
+    Inputs
+    ------
+    r       output of ``lyapunov_spectrum`` or ``adam_lyapunov_spectrum``
+    names   coordinate labels of the state; plot  the 2 or 3 of them to draw
+    name    file name without suffix; title  start of the orbit panel title
+    step    "G" or "G_beta1", for the axis label
+    show    open a window
+    saved   further arrays and values stored in the .npz (matrix, h, start state, ...)
+    """
     out = ROOT / "outputs" / "explore"
     out.mkdir(parents=True, exist_ok=True)
-    name = args.name or f"d{d}_h{h:.6g}_{args.start}-{args.end}"
-    np.savez(out / f"{name}.npz", a=a, h=h, beta=args.beta, epsilon=args.epsilon, z0=z0, start=args.start,
-             end=args.end, stride=r["stride"], orbit=r["orbit"], exponents=r["exponents"],
-             block_exponents=r["block_exponents"], kaplan_yorke=r["kaplan_yorke"])
-
+    np.savez(out / f"{name}.npz", start=r["start"], end=r["end"], stride=r["stride"], orbit=r["orbit"],
+             exponents=r["exponents"], block_exponents=r["block_exponents"], kaplan_yorke=r["kaplan_yorke"],
+             **saved)
     import matplotlib
-    if args.no_show:
+    if not show:
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    lo, hi = r["block_exponents"].min(axis=0), r["block_exponents"].max(axis=0)
     fig = plt.figure(figsize=(10, 4.2))
     idx = [names.index(c) for c in plot]
     orbit = r["orbit"]
@@ -174,24 +211,26 @@ def main(argv=None):
         ax.scatter(orbit[:, idx[0]], orbit[:, idx[1]], s=0.3, alpha=0.5, lw=0)
     ax.set_xlabel(plot[0])
     ax.set_ylabel(plot[1])
-    ax.set_title(f"d = {d}, h = {h:.6g}, iterates {args.start:,} to {args.end:,}"
+    ax.set_title(f"{title}\niterates {r['start']:,} to {r['end']:,}"
                  + (f" (every {r['stride']})" if r["stride"] > 1 else ""), fontsize=9)
     bx = fig.add_subplot(1, 2, 2)
-    k = np.arange(1, 2 * d + 1)
+    k = np.arange(1, r["exponents"].size + 1)
     bx.axhline(0, color="0.6", lw=0.8)
     bx.errorbar(k, r["exponents"], yerr=[r["exponents"] - lo, hi - r["exponents"]], fmt="o", capsize=3)
     bx.set_xticks(k)
     bx.set_xlabel("j")
-    bx.set_ylabel(r"$\lambda_j$ per G step")
+    bx.set_ylabel(rf"$\lambda_j$ per ${step.replace('beta1', '{\\beta_1}')}$ step")
     bx.set_yscale("symlog", linthresh=1e-4)
+    finite = np.isfinite(lo) & np.isfinite(hi)
+    if finite.any():
+        bx.set_ylim(min(2.0 * lo[finite].min(), -1e-3), max(2.0 * hi[finite].max(), 1e-3))
     bx.set_title(f"Lyapunov spectrum; D_KY = {r['kaplan_yorke']:.3f}", fontsize=9)
     fig.tight_layout()
     fig.savefig(out / f"{name}.png", dpi=200)
     fig.savefig(out / f"{name}.pdf")
     print(f"\nwrote {out / name}.png, .pdf and .npz")
-    if not args.no_show:
+    if show:
         plt.show()
-    return 0
 
 
 if __name__ == "__main__":

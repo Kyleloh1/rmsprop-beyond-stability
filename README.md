@@ -96,10 +96,12 @@ restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
 dimension 1 to 5 for a Hessian, learning rate, initial state and window of
 iterates that you choose, and computes its full Lyapunov spectrum and
 Kaplan-Yorke dimension over the window. Without options it uses the paper's
-setting for each dimension.
+setting for each dimension. `explore/explore_adam_orbit.py` does the same for the
+autonomous Adam map, with the momentum beta1 as a further option.
 
 ```bash
 .venv/bin/python explore/explore_orbit.py --d 3 --h 1.06e-6 --start 100000 --end 1100000
+.venv/bin/python explore/explore_adam_orbit.py --d 3 --h 1.92e-6 --beta1 0.01
 ```
 
 ## Where each figure comes from
@@ -149,7 +151,7 @@ scripts/               one script per figure, table or shared computation;
   surveys/             the (h, beta) and Hessian-orientation surveys
   extensions/          dimensions two, four and five; learning-rate schedules
   adam/                circles continued into Adam and the Adam survey
-explore/               the orbit explorer (any d, h, start and window)
+explore/               the orbit explorers for RMSProp and Adam (any d, h, start, window)
 inputs/frozen/         saved inputs: initial guesses, grids, long runs, hashes
 reference/             the figures and numbers as printed in the paper
 docs/                  conventions, references, verification report

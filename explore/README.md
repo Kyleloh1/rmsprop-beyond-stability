@@ -2,10 +2,12 @@
 
 `explore_orbit.py` iterates the normalized RMSProp map from an initial state you
 choose, plots the orbit over a window of iterates, and computes the full Lyapunov
-spectrum and the Kaplan-Yorke dimension over that window. It works in dimension
-d = 1, 2, 3, 4 or 5. It is not part of the reproduction of the paper
-(`reproduce.py` does not run it), and nothing it computes is checked against the
-paper beyond the tests listed below.
+spectrum and the Kaplan-Yorke dimension over that window.
+`explore_adam_orbit.py` does the same for the autonomous Adam map of Section 9
+(see [Adam](#adam) below). Both work in dimension d = 1, 2, 3, 4 or 5. They are
+not part of the reproduction of the paper (`reproduce.py` does not run them),
+and nothing they compute is checked against the paper beyond the tests listed
+below.
 
 ```bash
 .venv/bin/python explore/explore_orbit.py                                  # d = 3, h = 1.06e-6 (Figure 7)
@@ -53,12 +55,54 @@ The figure (PNG and PDF) and the orbit and exponents (`.npz`) are written to
 positive leading exponent over a finite window is numerical evidence, not a proof
 of chaos, and D_KY from one window depends on its length.
 
+## Adam
+
+`explore_adam_orbit.py` iterates the autonomous Adam map G_beta1 on the state
+(X, M, W), with X = x/h, M = m/h and W = sqrt(v)/h:
+
+    M_{k+1} = beta1 M_k + (1 - beta1) A X_k
+    W_{k+1} = sqrt(beta2 W_k^2 + (1 - beta2) (A X_k)^2)          (componentwise)
+    X_{k+1} = X_k - M_{k+1} / (W_{k+1} + eps/h)
+
+It reports 3d exponents per G_beta1 step and takes the options of
+`explore_orbit.py`, with `--beta1`, `--beta2` and `--one-minus-beta2` in place of
+`--beta` and `--one-minus-beta`, and `--M0` (normalized) and `--m0` (physical)
+for the initial momentum.
+
+```bash
+.venv/bin/python explore/explore_adam_orbit.py                         # d = 3, h = 1.92e-6, beta1 = 0.01 (Table SM3)
+.venv/bin/python explore/explore_adam_orbit.py --beta1 0.02 --plot X1,M1
+.venv/bin/python explore/explore_adam_orbit.py --h 1.05e-6 --beta1 0.3 --start 200000 --end 1200000
+.venv/bin/python explore/explore_adam_orbit.py --d 5 --h 1.06e-6 --plot X1,X4
+```
+
+| d | Hessian | h | beta1 | initial state |
+|---|---|---|---|---|
+| 3 | A_sym | 1.92e-6 | 0.01 | X = (0.3, 0.4, -0.3), M = W = 0 (the Adam rows of Table SM3) |
+| 1, 2, 4, 5 | as for RMSProp above | as for RMSProp | 0.01 | X and W as for RMSProp, M = 0 |
+
+The paper has no Adam computation in dimensions other than 3, so the defaults
+there are only a starting point. The momentum must satisfy 0 < beta1 < 1. At
+beta1 = 0 the map is RMSProp with beta = beta2, and its Jacobian is zero in the
+M directions, so d of the exponents are minus infinity; use `explore_orbit.py`
+there.
+
+With the defaults, the leading exponent over 10^6 iterates is 5.73e-3 per
+G_beta1 step, against 5.84e-3 printed in Table SM3 over 10^7 iterates. The
+explorer uses the FMA-free arithmetic. The table was computed with the fused
+multiply-adds of the legacy clang build, so the two orbits separate after some
+iterations and only the statistics agree.
+
 ## How it computes
 
 `spectrum_kernels.py` holds one QR kernel per dimension, `spectrum_d1` to
 `spectrum_d5`, chosen by `spectrum_kernel(d)`. Each checks the shapes of its
 dimension and calls the shared core `spectrum_core`, so the Jacobian, the QR step
-and the bookkeeping are written once. At every G step of the window the frame of
+and the bookkeeping are written once. `adam_spectrum_kernels.py` has the same
+layout for Adam (`adam_spectrum_d1` to `adam_spectrum_d5`, chosen by
+`adam_spectrum_kernel(d)`) and uses the QR step `measure_step` of
+`spectrum_kernels.py`. The printing and the figure are shared as well
+(`report` and `save_and_plot` in `explore_orbit.py`). At every G step of the window the frame of
 2d columns is multiplied by DG and orthonormalized by two-pass modified
 Gram-Schmidt (`kernels.trajectories.mgs_qr` of the library). The equations are in
 the module docstring.
@@ -73,6 +117,12 @@ right as in the paper's kernels. `tests/test_explore_spectrum.py` checks that
   paper's QR routine `qr_exponents` to 1e-10 relative;
 - the sum of the exponents equals the mean log|det DG| for every d;
 - the command line runs for every d.
+
+`tests/test_explore_adam_spectrum.py` checks the same for Adam: the five kernels
+against a pure-Python version, the d = 3 orbit bit for bit against the paper's
+FMA-free Adam kernel (`kernels.adam.adam_step9`), the leading exponent against
+`kernels.lyapunov_adam.adam_warmed_ftle` to 1e-10 relative, and, at beta1 = 0,
+the X and W components of a step against the RMSProp step.
 
 The explorer lives outside `src/` on purpose. The receipts of the paper's scripts
 record a hash of every file in `src/`, so tools that the paper does not depend on

@@ -174,6 +174,48 @@ def log_abs_det(jac, lu):
 
 
 @jit
+def measure_step(jac, lu, work, v, logs, b, block_sums, logdet_sums):
+    """One QR step of the frame: v <- QR(jac v), with the logs added to block ``b``.
+
+    Inputs
+    ------
+    jac          (m,m) float64 Jacobian at the current iterate
+    lu, work     (m,m) float64 work arrays
+    v            (m,m) float64 orthonormal frame, overwritten by the next one
+    logs         (m,) float64 output, log r_jj of this step
+    b            block index (values past the last block go to the last block)
+    block_sums   (nblocks, m) float64, log r_jj added to row b
+    logdet_sums  (nblocks,) float64, log|det jac| added to entry b
+
+    Outputs
+    -------
+    True if log|det jac| or some log r_jj is not finite.
+    """
+    m = jac.shape[0]
+    nblocks = block_sums.shape[0]
+    ld = log_abs_det(jac, lu)
+    for i in range(m):
+        for j in range(m):
+            acc = 0.0
+            for l in range(m):
+                acc += jac[i, l] * v[l, j]
+            work[i, j] = acc
+    for i in range(m):
+        for j in range(m):
+            v[i, j] = work[i, j]
+    mgs_qr(v, logs)
+    if b >= nblocks:
+        b = nblocks - 1
+    bad = not np.isfinite(ld)
+    for j in range(m):
+        block_sums[b, j] += logs[j]
+        if not np.isfinite(logs[j]):
+            bad = True
+    logdet_sums[b] += ld
+    return bad
+
+
+@jit
 def spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
     """Advance ``z`` to iterate ``stop``, measuring the spectrum over iterates start..stop-1.
 
@@ -196,8 +238,7 @@ def spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_su
     whose step gave a non-finite state or log r_jj (-1 if none).
     """
     m = z.shape[0]
-    nblocks = block_sums.shape[0]
-    block = (stop - start) // nblocks
+    block = (stop - start) // block_sums.shape[0]
     jac = np.empty((m, m))
     lu = np.empty((m, m))
     work = np.empty((m, m))
@@ -215,26 +256,7 @@ def spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_su
                 orbit[kept, i] = z[i]
             kept += 1
         g_jacobian(z, a, beta, q, c, floor, jac, znew)
-        ld = log_abs_det(jac, lu)
-        for i in range(m):
-            for j in range(m):
-                acc = 0.0
-                for l in range(m):
-                    acc += jac[i, l] * v[l, j]
-                work[i, j] = acc
-        for i in range(m):
-            for j in range(m):
-                v[i, j] = work[i, j]
-        mgs_qr(v, logs)
-        b = s // block
-        if b >= nblocks:
-            b = nblocks - 1
-        bad = not np.isfinite(ld)
-        for j in range(m):
-            block_sums[b, j] += logs[j]
-            if not np.isfinite(logs[j]):
-                bad = True
-        logdet_sums[b] += ld
+        bad = measure_step(jac, lu, work, v, logs, s // block, block_sums, logdet_sums)
         for i in range(m):
             z[i] = znew[i]
             if not np.isfinite(z[i]):
@@ -362,18 +384,37 @@ def lyapunov_spectrum(z0, a, h, start, end, beta=0.98, one_minus_beta=None, epsi
     z = np.array(z0, dtype=np.float64)
     if a.shape != (d, d) or z.shape != (2 * d,):
         raise ValueError(f"a must be d x d and z0 of length 2d (got {a.shape}, {z.shape})")
-    if not (h > 0 and 0 <= start < end and 1 <= blocks <= end - start and keep >= 1):
-        raise ValueError("need h > 0, 0 <= start < end, 1 <= blocks <= end - start, keep >= 1")
+    check_window(h, start, end, blocks, keep)
     q = 1.0 - beta if one_minus_beta is None else float(one_minus_beta)
     c = epsilon / h
-    m = 2 * d
-    stride = max(1, -(-(end - start) // keep))
-    v = np.eye(m)
-    block_sums = np.zeros((blocks, m))
-    logdet_sums = np.zeros(blocks)
-    orbit = np.empty((min(keep, -(-(end - start) // stride)), m))
+    v, block_sums, logdet_sums, orbit, stride = window_arrays(2 * d, start, end, blocks, keep)
     kept, first_bad = spectrum_kernel(d)(z, a, float(beta), q, c, float(floor), int(start), int(end), v,
                                          block_sums, logdet_sums, orbit, int(stride))
+    return spectrum_result(d, h, start, end, block_sums, logdet_sums, orbit[:kept], stride, z, first_bad)
+
+
+def check_window(h, start, end, blocks, keep):
+    """Raise ValueError unless h > 0, 0 <= start < end, 1 <= blocks <= end - start and keep >= 1."""
+    if not (h > 0 and 0 <= start < end and 1 <= blocks <= end - start and keep >= 1):
+        raise ValueError("need h > 0, 0 <= start < end, 1 <= blocks <= end - start, keep >= 1")
+
+
+def window_arrays(m, start, end, blocks, keep):
+    """Frame, block sums and orbit buffer for a window of iterates start..end-1 and m exponents.
+
+    Outputs
+    -------
+    (v, block_sums, logdet_sums, orbit, stride): the identity frame, zero sums,
+    an orbit buffer of at most ``keep`` rows and the stride of the stored iterates.
+    """
+    stride = max(1, -(-(end - start) // keep))
+    orbit = np.empty((min(keep, -(-(end - start) // stride)), m))
+    return np.eye(m), np.zeros((blocks, m)), np.zeros(blocks), orbit, stride
+
+
+def spectrum_result(d, h, start, end, block_sums, logdet_sums, orbit, stride, final_state, first_bad):
+    """Exponents, block exponents, sum check and D_KY from the sums of a kernel (``lyapunov_spectrum`` output)."""
+    blocks = block_sums.shape[0]
     length = (end - start) // blocks
     sizes = np.full(blocks, float(length))
     sizes[-1] = (end - start) - length * (blocks - 1)
@@ -382,4 +423,4 @@ def lyapunov_spectrum(z0, a, h, start, end, beta=0.98, one_minus_beta=None, epsi
     return dict(d=d, h=h, start=start, end=end, exponents=exponents, block_exponents=block_exponents,
                 sum_check=(float(exponents.sum()), float(logdet_sums.sum() / (end - start))),
                 kaplan_yorke=kaplan_yorke(exponents) if first_bad < 0 else float("nan"),
-                orbit=orbit[:kept], stride=stride, final_state=z, first_bad=int(first_bad))
+                orbit=orbit, stride=stride, final_state=final_state, first_bad=int(first_bad))
