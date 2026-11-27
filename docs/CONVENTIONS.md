@@ -12,7 +12,7 @@ W'  = sqrt( beta W*W + (1-beta) g*g )         (componentwise)
 X'  = X - g / (W' + eps/h)
 ```
 
-- **Names.** The legacy code calls this one-step map `F`; the paper calls it `G`. The return map is `P = G o G`. Circles of `G` come in pairs `(K1, K2)` exchanged by `G`; each component is invariant under `P`.
+- **Names.** The code calls this one-step map `F`; the paper calls it `G`. The return map is `P = G o G`. Circles of `G` come in pairs `(K1, K2)` exchanged by `G`; each component is invariant under `P`.
 - **Units.** Every exponent, rotation number and iteration count states whether it is per `G` step or per `P` return.
 - **Variants.**
   - Epsilon inside (Fig. SM8): `X' = X - g / sqrt(W'*W' + eps/h^2)`.
@@ -40,7 +40,7 @@ X'  = X - g / (W' + eps/h)
 - **Grids.** Circle components are sampled on the endpoint-free grid `theta_j = 2 pi j / M`, `j = 0..M-1`, as `(M, 6)` arrays. Tori are sampled on `(n1, n2, 6)` product grids.
 - **Coefficient order.**
   - Grid coefficients use NumPy FFT order (`np.fft.fftfreq`).
-  - Centered coefficient arrays (the legacy MATLAB `Gamma` layout) run over modes `-N..N` with the zero mode in row `N`. Columns `0:6` are `K1` and `6:12` are `K2`.
+  - Centered coefficient arrays run over modes `-N..N` with the zero mode in row `N`. Columns `0:6` are `K1` and `6:12` are `K2`.
 - **Circle pair equations.**
   - `G(K1(theta)) = K2(theta + omega)` and `G(K2(theta)) = K1(theta + omega)`.
   - The return rotation number is `rho_P = omega/pi`.
@@ -50,7 +50,7 @@ X'  = X - g / (W' + eps/h)
 - **Precision.** IEEE binary64 with round-to-nearest.
 - **Summation.** Kernels sum `A X` left to right, `(a_i0 x_0 + a_i1 x_1) + a_i2 x_2`, without BLAS.
 - **No FMA.** numba kernels use `fastmath=False`, and a test checks their assembly for fused multiply-add instructions.
-- **Constants by bit pattern.** Constants whose binary64 value matters are pinned by bit pattern in `src/rmsprop_dynamics/constants.py`. For example, `1-0.98` and the literal `0.02` differ by 5 ulp, and different legacy programs used different ones. Each kernel states which it uses.
+- **Constants by bit pattern.** Constants whose binary64 value matters are pinned by bit pattern in `src/rmsprop_dynamics/constants.py`. For example, `1-0.98` and the literal `0.02` differ by 5 ulp, and different computations of the paper used different ones. Each kernel states which it uses.
 
 ## Evidence
 
@@ -65,11 +65,11 @@ Each workflow records checks in its `receipt.json`:
 |---|---|
 | `config` | an option equals the value stated in the caption or text |
 | `exact` | a deterministic, non-chaotic quantity (equality or a tight tolerance) |
-| `bitwise` | the content hash equals that of the frozen legacy A_sym array |
+| `bitwise` | the content hash equals that of the frozen A_sym array |
 | `tolerance` | `abs(value - reference) <= atol + rtol*abs(reference)` |
 | `rounds_to` | the value, rounded to the printed digits, equals the number printed in the paper |
 | `bound` | the value lies in a stated interval |
-| `statistical` | a chaotic quantity, or one that depends on the legacy compiler flags, lies in an explicit band; the band comes from an independent source, never from the same run |
+| `statistical` | a chaotic quantity, or one that depends on the compiler flags of the legacy clang build, lies in an explicit band; the band comes from an independent source, never from the same run |
 | `info` | recorded for the report, not judged |
 
 Each check ends with one of four statuses:

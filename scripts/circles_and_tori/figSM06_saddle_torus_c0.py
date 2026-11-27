@@ -25,11 +25,11 @@ insets use the window of the torus section curve (its limits padded by
 ``inset_margin``), and only the point nearest the mean of the torus section
 falls in that window. The workflow checks that exactly one point lies in the
 window, that this point lies inside the torus section curve, and that it is
-the point the legacy figure drew.
+the point the published figure drew.
 
-Figure gate (legacy): torus off-grid defect < 1e-10 and C0 off-grid defect
-< 1e-10 (``circles.quality.circle_quality``). Every number of the legacy
-drawing code is a documented Options field. The text is STIX and prints at
+Figure gate (as for the published figure): torus off-grid defect < 1e-10 and
+C0 off-grid defect < 1e-10 (``circles.quality.circle_quality``). Every number
+of the published drawing is a documented Options field. The text is STIX and prints at
 9 pt at the design width 468 pt (``style='paper'``, plotting.paper).
 
 Inputs
@@ -41,12 +41,6 @@ Outputs
 -------
 figures/saddle_torus_c0.pdf; data/figure_data.npz (saddle section, all
 filtered circle section points, the drawn point index).
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h10514_saddle_torus_c0.py (which plotted the A_old saddle field checked
-under A_sym and the A_sym circle C0).
 """
 
 from dataclasses import dataclass
@@ -85,15 +79,15 @@ PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 @dataclass(frozen=True)
 class Options(BaseOptions):
     """Options of the Figure SM6 workflow (defaults = the paper's settings: style='paper' at the
-    design width 468 pt; the drawing fields keep the values of legacy
-    plot_h10514_saddle_torus_c0.py).
+    design width 468 pt; the drawing fields keep the values of the
+    published figure).
 
     Fields
     ------
-    one_minus_beta         1 - beta of the gate maps: 'runtime' (1.0 - 0.98, legacy) or 'literal'
+    one_minus_beta         1 - beta of the gate maps: 'runtime' (1.0 - 0.98, default) or 'literal'
     circle_section         CircleSectionOptions (2049 bracket nodes, either direction,
                            X2 > -0.5, xtol 1e-14)
-    circle_component       'K1' (legacy) or 'K2'
+    circle_component       'K1' (default) or 'K2'
     surface_grid           torus resampling grid ((512, 192))
     curve_nodes            circle resampling nodes (4096)
     line_step              theta1 line every this many theta2 nodes (32)
@@ -118,9 +112,9 @@ class Options(BaseOptions):
     tick_bins              MaxNLocator bins of 3-D axes and insets (2)
     tick_format_3d, tick_format_inset  ('%.2f', '%.3f')
     figsize                ((6.5, 4.4))
-    gate_offgrid           legacy figure gate (1e-10); quick_gate_offgrid for quick tori (1e-4)
+    gate_offgrid           gate of the published figure (1e-10); quick_gate_offgrid for quick tori (1e-4)
     plane_error_bound      bound on |X1 - cut| of the circle section points (1e-12)
-    legacy_point_atol      tolerance of the nearest C0 section point vs legacy (1e-8)
+    legacy_point_atol      tolerance of the nearest C0 section point vs the saved point (1e-8)
     """
     style: str = "paper"
     design_width_pt: float = 468.0

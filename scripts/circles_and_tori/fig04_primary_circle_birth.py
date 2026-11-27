@@ -4,9 +4,9 @@ Paper
 -----
 main.tex, label ``fig:primary-crossing-composite``, asset
 ``Bif-Analysis-Images/primary_circle_birth.pdf``. Section 7.1 states
-h_c = 5.5222246e-7 and Table SM7 gives h_c = 0.55222246 (units 1e-6). The
-2026-09-30 text (Section 6.1 and the caption), which this workflow also
-checks, stated the leading multiplier moduli 0.9991767 at h = 5.4946135e-7
+h_c = 5.5222246e-7 and Table SM7 gives h_c = 0.55222246 (units 1e-6). An
+earlier version of the text and caption, which this workflow also checks,
+stated the leading multiplier moduli 0.9991767 at h = 5.4946135e-7
 and 1.0016684 at h = 5.5792602e-7, the panel h values 5.4946, 5.5793,
 6.0431 (x 1e-7) and off-grid exchange defects below 5e-14.
 
@@ -21,11 +21,10 @@ Map G with A = A_sym, beta = 0.98 (1-beta at run time), eps = 1e-7.
    max|eig(DG(p) DG(z))| per P = G o G return
    (``rmsprop_dynamics.period_two.crossing.primary_orbits``).
 2. h_c: brentq(z -> mu_max(z 1e-7) - 1, 5.494, 5.58, xtol 1e-13), with every
-   orbit solve restarted from X0 (``primary_crossing``; the saved form of the
-   unsaved legacy heredoc). Every solve must converge (``crossing.converged``).
-   The reference h_c = 5.52222459685552e-7 is the value PRINTED in the legacy
-   audit MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 21, independent of this
-   code (the heredoc's own printed output is not in the transcript).
+   orbit solve restarted from X0 (``primary_crossing``). Every solve must
+   converge (``crossing.converged``). The reference h_c = 5.52222459685552e-7
+   is the printed result of an earlier, separate solve, independent of this
+   code.
 3. The circle pairs D-0003 (h = 5.579260172307548e-7) and A-0009
    (h = 6.043069398690025e-7) solved under A_sym by scripts/circles_and_tori/compute_primary_circles are
    drawn from their 64-node grids by trigonometric interpolation on 2048
@@ -43,14 +42,6 @@ data/primary_orbits.npz     h, X, z, p, multipliers, leading modulus (three pane
 data/primary_crossing.json  h_c, bracket moduli, critical pair, evaluations
 data/circle_checks.json     exchange defects and omega of the two circles
 figures/primary_circle_birth.pdf
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_primary_birth.py
-(receipt data/A_sym_primary_birth_figure.json) and the h_c heredoc in
-.specstory/history/2026-09-28_02-27-26Z-can-you-conduct-a.md (about line 6480).
-The legacy figure evaluated A_old PALC records under A_sym; here the circles
-are the A_sym-corrected pairs of scripts/circles_and_tori/compute_primary_circles.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The crossing is a numerical
 complex-multiplier crossing, not a validated Neimark-Sacker bifurcation.
@@ -95,12 +86,12 @@ CAPTION = "caption fig:primary-crossing-composite"
 @dataclass(frozen=True)
 class Options(BaseOptions):
     """Options of the Figure 4 workflow (defaults = the paper's settings: style='paper' at the
-    design width 468 pt; the fields below keep the legacy values).
+    design width 468 pt; the fields below keep the values of the published figure).
 
     Fields
     ------
-    one_minus_beta   1-beta convention of the map spec: 'runtime' (1.0-0.98, legacy
-                     model.py and kernel.cpp; default) or 'literal' (0.02)
+    one_minus_beta   1-beta convention of the map spec: 'runtime' (1.0-0.98,
+                     default) or 'literal' (0.02)
     panel_h          (5.4946134739e-7, 5.579260172307548e-7, 6.043069398690025e-7)
     circles          upstream compute_primary_circles files of panels (b) and (c): ('D_0003', 'A_0009')
     orbit            PrimaryOrbitOptions (x0 (0.2756,-0.3633,-0.2570), tol 1e-12, sequential)

@@ -10,10 +10,10 @@
    - Newton correction (`correct_circle_pair`: tolerance 2e-11, 18 iterations, damped line search, in-place LU of `J^T`);
    - the on-grid-offset quality check (`max(2048, 4M)` points);
    - the FFT check on `max(4096, 4M)` points;
-   - the legacy gate: `max(offgrid, FFT exchange, FFT return) < 1e-10`, tail `< 1e-8`, tangent `> 1e-8`, memory `> 0`.
+   - the invariance gate: `max(offgrid, FFT exchange, FFT return) < 1e-10`, tail `< 1e-8`, tangent `> 1e-8`, memory `> 0`.
 
    The C_NS and C0 seed files store `h` one ulp lower (`0x1.1a3ba86837a38p-20`). That value is recorded in `invariance.json` and never used.
-3. **Normal rates.** The normal Lyapunov exponents (`PAPER_RATES`) discard 100,000 iterates of `P` and measure 10^6 and 10^7 iterates of `P` at phases 0 and 0.713, with frame seed 2 and spline grid 16384 (Tables 1, SM4 and SM5). The cocycle is formed and reduced in chunks of 2^17 returns (`diagnostics.streamed_normal_rates`). A rate counts as a sign beyond `1e-7` per P return; this threshold is stored in every trial row. The Table 1 leading rate (`table_leading_rate`) is the first weighted rate of the (10^7, phase 0) trial. The C_NS rate was produced in the legacy project by an unsaved heredoc; it is computed here by the same saved code as the other circles.
+3. **Normal rates.** The normal Lyapunov exponents (`PAPER_RATES`) discard 100,000 iterates of `P` and measure 10^6 and 10^7 iterates of `P` at phases 0 and 0.713, with frame seed 2 and spline grid 16384 (Tables 1, SM4 and SM5). The cocycle is formed and reduced in chunks of 2^17 returns (`diagnostics.streamed_normal_rates`). A rate counts as a sign beyond `1e-7` per P return; this threshold is stored in every trial row. The Table 1 leading rate (`table_leading_rate`) is the first weighted rate of the (10^7, phase 0) trial. The C_NS rate is computed by the same code as the other circles.
 4. **Basin screen.** For each of C0, C1, C2 and each of nodes 20 and 100 of K1, a start `K1[node] + 1e-6 u` is formed, where `u` is a unit normal vector from `default_rng(10514)` (drawn in that order). Each start runs for 5e6 P returns (`kernels.trajectories`, same map constants). The 64 samples of the last 4096 returns before 1e6 and before 5e6 are projected onto every circle pair (`circles.project`, grid 32768). The per-circle distance bounds (`Options.basin_bounds`) are:
 
    | Circle | at 1e6 | at 5e6 |
@@ -21,15 +21,15 @@
    | C0 (contracts at only about -1.2e-6 per P) | 1e-5 | 1e-7 |
    | C1, C2 | 1e-10 | 1e-10 |
 
-Every former magic number is a documented field of `Options`: tolerances of the legacy comparisons, basin bounds and quick settings.
+Every former magic number is a documented field of `Options`: tolerances of the comparisons with saved values, basin bounds and quick settings.
 
 ## Data contract (read by other workflows)
 
 | File | Contents |
 |---|---|
 | `data/C_NS.npz`, `data/C0.npz`, `data/C1.npz`, `data/C2.npz` | circle pairs: `K1`, `K2` (M,6) on `theta_j = 2 pi j/M`, `omega` (radians), `h` = H_COMMON; `G(K1(t)) = K2(t+omega)`, `G(K2(t)) = K1(t+omega)` |
-| `data/invariance.json` | per circle: seed file, seed h, nodes, Newton summary, quality, FFT verification, gate (with thresholds), distance to the A_old seed and, when available, to the legacy checkpoint |
-| `data/normal_rates.json` | per circle: the four trials (legacy keys plus `sign_threshold`), sign counts, classification, `table_leading_rate` |
+| `data/invariance.json` | per circle: seed file, seed h, nodes, Newton summary, quality, FFT verification, gate (with thresholds), distance to the A_old seed and, when available, to the saved A_sym checkpoint |
+| `data/normal_rates.json` | per circle: the four trials (the key names of the saved trials plus `sign_threshold`), sign counts, classification, `table_leading_rate` |
 | `data/basin_screen.json`, `data/basin_screen_orbits.npz` | basin-screen distances, bounds and orbit samples |
 
 Nodes: C_NS 384, C0 384, C1 2048, C2 2048 (quick run: C1 and C2 on 1024).
@@ -51,46 +51,32 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | Check | Mode | Reference |
 |---|---|---|
 | `h` hex and `h == 1.0514e-6` | config | Table 1 caption (`main.tex` line 1524) |
-| invariance gate | exact | legacy gate |
+| invariance gate | exact | `Options.gate` |
 | Newton convergence, iterations, residuals, seed h, distance to seed | info | recorded only; the corrector raises on failure |
 | independent off-grid exchange defect `< 3e-14` | bound | `main.tex` line 1358 |
 | independent off-grid P defect `< 3e-14` | bound | `main.tex` line 1514 |
-| nodes | config | legacy checkpoint |
-| omega, 16 fingerprint nodes of K1 and K2 | tolerance (1e-14, 1e-12) | legacy `A_sym_{name}_h10514.npz` |
-| all nodes vs legacy checkpoint (optional, when `RMSPROP_LEGACY_ROOT` is set) | bound 1e-12 | legacy checkpoint |
-| K1, K2 content SHA-256 | bitwise, non-decisive (warn for C1, C2) | decided by the fingerprint and all-node checks; the legacy code used BLAS for `A X` |
-| sign counts: C_NS (1+, 4-), C0/C1/C2 (0+, 5-) in every trial | exact | `main.tex` line 1543 (Figure 5 caption); audit line 23 |
+| nodes | config | saved checkpoint |
+| omega, 16 fingerprint nodes of K1 and K2 | tolerance (1e-14, 1e-12) | saved checkpoint values (`legacy_circles`) |
+| all nodes vs the saved checkpoint (optional, when `RMSPROP_LEGACY_ROOT` is set) | bound 1e-12 | saved checkpoint (not distributed) |
+| K1, K2 content SHA-256 | bitwise, non-decisive (warn for C1, C2) | decided by the fingerprint and all-node checks; the saved arrays were computed with BLAS for `A X` |
+| sign counts: C_NS (1+, 4-), C0/C1/C2 (0+, 5-) in every trial | exact | `main.tex` line 1543 (Figure 5 caption) |
 | leading rate rounds to Table 1 | rounds_to | Table 1 |
 | circle pairs and every weighted and ordinary rate vector | bitwise | saved 10^7-iteration runs (`diagnostics.long_window_checks`) |
 | every start nearest its source circle at every checkpoint | exact | `main.tex` line 1517 ("five million P returns") |
 | distance to own circle per start and checkpoint | statistical bound | `Options.basin_bounds` |
 | final checkpoint = 5e6 | config | `main.tex` line 1517 |
-| number of starts and checkpoints equals the legacy screen | exact | legacy basin receipt |
-| starts vs legacy | tolerance 1e-13 | legacy basin receipt |
-| C0 distances vs legacy | tolerance, rel 1e-9 | legacy basin receipt; C0 is bitwise equal to legacy |
-| C1/C2 distances vs legacy | statistical band 5e-11 | legacy basin receipt; projection-accuracy level |
+| number of starts and checkpoints equals the saved screen | exact | saved basin screen (`legacy_basin_screen`) |
+| starts vs the saved screen | tolerance 1e-13 | saved basin screen |
+| C0 distances vs the saved screen | tolerance, rel 1e-9 | saved basin screen; C0 is bitwise equal to its saved checkpoint |
+| C1/C2 distances vs the saved screen | statistical band 5e-11 | saved basin screen; projection-accuracy level |
 
 ### Results
 
-- **Newton steps:** 0 for C0 and C_NS, which are bitwise equal to the legacy A_sym checkpoints; 1 each for C1 and C2.
-- **Maximum node difference from the legacy checkpoints:** C1 1.8e-14, C2 5.7e-13.
+- **Newton steps:** 0 for C0 and C_NS, which are bitwise equal to the saved A_sym checkpoints; 1 each for C1 and C2.
+- **Maximum node difference from the saved checkpoints:** C1 1.8e-14, C2 5.7e-13.
 - **Independent off-grid defects:** exchange at most 1.3e-14, P defect at most 1.2e-14.
 - **Leading rates:** C_NS +6.086e-2, C0 -1.224e-6, C1 -2.698e-5, C2 -4.071e-4 per P, as printed in Table 1.
 
-**Reference values:** `reference/printed_values/compute_circles_h1p0514.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed), which needs `RMSPROP_LEGACY_ROOT`.
+**Reference values:** `reference/printed_values/compute_circles_h1p0514.json` holds the saved checkpoint and basin-screen values.
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT. These are Newton residuals, sampled defects and finite-horizon normal rates. There is no interval enclosure, no validated normal hyperbolicity, and no basin theorem.
-
-## Legacy sources
-
-`RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/`:
-- `port_h10514_three_circles.py`
-- `plot_h10514_four_circles.py` (the C_NS correction)
-- `classify_h10514_three_circle_normals.py`
-- `screen_h10514_three_basins.py`
-
-Library ports:
-- `empirical_stages_A_F_2026-09-05/code/common.py`: `quality`, `correct`, `spline`, `normal_mats`, `normal_rates`, `project`;
-- `high_h_src/circle.py`;
-- `dbl_common.correct` (in-place LU);
-- `fft_offgrid.verify_pair`.

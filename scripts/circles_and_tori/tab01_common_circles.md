@@ -48,12 +48,6 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | only C_NS has a positive leading rate | exact | Section 7.2 |
 | tabulated trial, rank-two means | info | upstream `table_leading_rate` |
 
-**Options:** `one_minus_beta` ('runtime'), `rho_decimals` (8), `rate_digits` (3). `reference/printed_values/tab01_common_circles.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
+**Options:** `one_minus_beta` ('runtime'), `rho_decimals` (8), `rate_digits` (3). The printed values are in `reference/printed_values/tab01_common_circles.json`.
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT.
-
-**Legacy source:** the values were typed into `main.tex` from these files:
-- `A_sym_h10514_three_circle_invariance.json`;
-- `A_sym_h10514_three_circle_normal_rates.json`;
-- `A_sym_h10514_four_circle_figure.json`;
-- an unsaved heredoc that produced the C_NS rate. That computation is now saved in `scripts/circles_and_tori/compute_circles_h1p0514`.

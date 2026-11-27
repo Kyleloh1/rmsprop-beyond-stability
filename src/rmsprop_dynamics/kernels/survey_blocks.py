@@ -34,7 +34,7 @@ from rmsprop_dynamics.kernels.survey_adam import survey_kind
 
 @jit
 def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, out, measured_ends, sums):
-    """One (h, beta) cell of asym_h_beta_atlas.cpp:run.
+    """One (h, beta) cell of the atlas.
 
     Inputs
     ------
@@ -44,14 +44,14 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
     floor        : lower bound of W' in the tangent division (MEMORY_FLOOR)
     burn, measure: discarded and measured G steps
     m            : stored final states (128)
-    first_index  : first k of the lag-1 differences (2 = legacy quirk)
+    first_index  : first k of the lag-1 differences (2 = quirk of the published atlas)
     tau, delta   : classification thresholds (1e-3, 1e-6)
     out          : (5,) float64, overwritten
 
     Outputs
     -------
     ``out`` = (ftle, e1, e2, kind, status); stopped cells (status 1 or 2) have
-    ftle = e1 = e2 = 0 and kind 4, exactly as the legacy output.
+    ftle = e1 = e2 = 0 and kind 4, exactly as the published output.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -168,7 +168,7 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
 @jit
 def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta, spread_min,
                  out, measured_ends, sums):
-    """Run one Euler-sweep sample (euler_sweep.cpp:run) and fill ``out``.
+    """Run one Euler-sweep sample and fill ``out``.
 
     Inputs
     ------
@@ -177,8 +177,8 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
     beta, q, c, floor    : map constants (see ``tangent_step``)
     burn, measure        : discarded and measured G steps
     m                    : number of final states used for recurrence
-    recurrence_scale_max : True = max-norm scale (2026-09-11), False = median scale (2026-09-05)
-    tau, delta, spread_min : thresholds of the legacy kernel class codes
+    recurrence_scale_max : True = max-norm scale, False = median scale (earlier version)
+    tau, delta, spread_min : thresholds of the kernel class codes
     out                  : (10,) float64, overwritten
 
     Outputs

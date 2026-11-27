@@ -138,7 +138,7 @@ def test_corner_classes_and_seed_asymptotics(problem):
     assert seeds.converged
     ratios = np.asarray(seeds.asymptotic_error)[:-1] / np.asarray(seeds.asymptotic_error)[1:]
     assert np.all(np.abs(ratios - 4.0) < 0.05)
-    # legacy corner_admissibility.csv (A_old): asymptotic error at kappa = 4e-4
+    # saved corner admissibility table (A_old): asymptotic error at kappa = 4e-4
     assert abs(seeds.asymptotic_error[0] - 9.05967493042493e-09) < 1e-15
 
 
@@ -205,7 +205,7 @@ def test_s2_fold_matches_printed_value(problem):
 
 
 def test_legacy_step_control_stalls_after_s1_fold(problem):
-    """The legacy curvature rule reproduces the stalled legacy corner arc A-B01."""
+    """The default curvature rule reproduces the stalled corner arc A-B01 of the saved computations."""
     seeds = corner_seeds(problem, corner_classes(problem.a)[0])
     stalled = continue_seed(problem, np.array(seeds.x[-1]), 1e-4, PalcOptions())
     assert stalled.size == 5002 and stalled.reasons == ("kappa_min", "max_steps")
@@ -326,7 +326,7 @@ def test_near_unit_fallback_is_recorded_and_narrow(problem, monkeypatch):
 def test_seed_acceptance_rule():
     assert SeedOptions(max_cost=1e-18).accepts(1e-18)
     assert not SeedOptions(max_cost=1e-18, accept_equal=False).accepts(1e-18)
-    assert not PalcOptions().landing.accept_equal          # legacy landing uses cost < 1e-18
+    assert not PalcOptions().landing.accept_equal          # the default landing uses cost < 1e-18
 
 
 def test_options_validation():

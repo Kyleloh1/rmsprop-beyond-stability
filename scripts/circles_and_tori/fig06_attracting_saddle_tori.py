@@ -11,8 +11,8 @@ Computation
 -----------
 Reads the A_sym Newton-Krylov tori and their sections from the shared
 workflow ``compute_tori_h1p0514`` (G = normalized RMSProp map, A = A_sym,
-h = H_COMMON, P = G o G). Before drawing, the figure gate of the legacy
-script is re-evaluated: nodal residual < 1e-11, off-grid defect < 1e-10 and
+h = H_COMMON, P = G o G). Before drawing, the gate of the published figure
+is re-evaluated: nodal residual < 1e-11, off-grid defect < 1e-10 and
 min tangent singular value > 1e-5 for both tori (``tori.quality``).
 
 * (a), (b): each torus Fourier-resampled to 384 x 128 and drawn as a
@@ -23,7 +23,7 @@ min tangent singular value > 1e-5 for both tori (``tori.quality``).
   ``section_coordinates`` (W1, W3).
 
 The grids, line steps and widths, colours, view, padding, tick counts and
-formats of the legacy drawing code are documented Options fields. The figure
+formats of the published figure are documented Options fields. The figure
 has one row of three panels, 6.2 x 1.75 in, with STIX text that prints at 9 pt
 at the design width 468 pt (``style='paper'``, plotting.paper).
 
@@ -35,11 +35,6 @@ Outputs
 -------
 figures/attracting_saddle_tori.pdf; data/figure_data.npz (the section curves
 and the surface bounding box actually drawn).
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h10514_torus_pair.py (which plotted the A_old fields checked under A_sym).
 """
 
 from dataclasses import dataclass
@@ -78,11 +73,11 @@ TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant to
 @dataclass(frozen=True)
 class Options(BaseOptions):
     """Options of the Figure 6 workflow (defaults = the paper's settings: style='paper' at the
-    design width 468 pt; the drawing fields keep the values of legacy plot_h10514_torus_pair.py).
+    design width 468 pt; the drawing fields keep the values of the published figure).
 
     Fields
     ------
-    one_minus_beta      1 - beta of the gate map: 'runtime' (1.0 - 0.98, legacy) or 'literal' (0.02)
+    one_minus_beta      1 - beta of the gate map: 'runtime' (1.0 - 0.98, default) or 'literal' (0.02)
     surface_coordinates state coordinates of panels (a,b) ((0, 1, 2) = X1, X2, X3)
     section_coordinates state coordinates of panel (c) ((3, 5) = W1, W3)
     surface_grid        resampling grid of the drawn surfaces ((384, 128))
@@ -102,7 +97,7 @@ class Options(BaseOptions):
     section_tick_format tick format of panel (c) ('%.3f')
     legend_fontsize     legend font size (8)
     gate_nodal, gate_offgrid, gate_tangent
-                        legacy figure gate (1e-11, 1e-10, 1e-5)
+                        gate of the published figure (1e-11, 1e-10, 1e-5)
     quick_gate_nodal, quick_gate_offgrid
                         relaxed gate for the quick tori (1e-10, 1e-4)
     """

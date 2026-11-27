@@ -5,7 +5,7 @@
 
 ## Computation
 
-The library function is `kernels.sweeps.inside_sweep`, a numba port of `asym_inside_sweep.cpp`. `A`, `b2 = .98` and `eps = 1e-7` come from `asym_adam_atlas.cpp`.
+The library function is `kernels.sweeps.inside_sweep`, with `A = A_sym`, `b2 = .98` and `eps = 1e-7`.
 - **Grid.** `h_i = (0.006 i)/9998` for `i = 0..9998`.
 - **Carried state.** One state starts at `X = 1e-8` in every coordinate and `W = 0`, and is carried through the rows. Before row `i`, `X_j += 1e-8 sin((i+1)(j+1))`. Then 50,150 steps are taken:
 
@@ -17,7 +17,7 @@ g = A X,   W' = sqrt(b2 W*W + (1-b2) g*g),   X' = X - g/sqrt(W'*W' + eps/h^2)
 - **Figure.** The figure is drawn from the legacy-arithmetic sweep described below (`figure_sweep='legacy_clang'`).
 - **Threshold.** `h_{*,I} = 2 sqrt(1e-7)/1.18` and `rho_I = h/h_{*,I}`.
 
-**Legacy-arithmetic sweep.** The legacy binary was compiled by clang with its default `-ffp-contract=on`, which fuses four multiply-adds, choosing the left product when both addends are products:
+**Legacy-arithmetic sweep.** The published sweep was computed by a clang build with its default `-ffp-contract=on`, which fuses four multiply-adds, choosing the left product when both addends are products:
 
 ```
 X_j += amp sin(...)                     -> fma(amp, sin(...), X_j)
@@ -32,7 +32,7 @@ The sweep is repeated with `fp_contract='legacy_clang'`, which emulates these wi
 - **Circle onset.** The first `rho_I > 1.2` where the sweep's period-two defect `max_k |X_1(k+2) - X_1(k)|` exceeds `1e-6`.
 - **FTLE classes.** `ensemble.batch_ftle` runs inside lanes from `X = (0.3, 0.4, -0.3)`, `W = 0` on `rho_I = 1.5, 1.6, ..., 5.1` (50,000 + 20,000 steps, `1-beta = 1.0-0.98`) and records the first near-neutral lane and the first positive-block-robust lane.
 
-**Figure layout.** The layout follows `a_current_draft_paper/reports/supplement_tone_typography_2026-10-08/replot.py`, which restyled the submitted figure. It uses `figsize = (8.2, 6.2)` in, math-text tick labels (`math_text_ticks=True`) and `style='paper'` (STIX text that prints at 9 pt at the design width 468 pt, tight bounding box). The y-limits are the limits Matplotlib autoscaled for the published figure from the legacy (contracted) data (`Options.ylims`; `None` autoscales). The published PDF was written by Matplotlib 3.11.0; this workflow uses 3.9.2. The regenerated PDF has the page size of the submitted asset (592.8 x 448.2 pt) and is pixel-identical to it at 110 dpi.
+**Figure layout.** The layout is that of the published figure. It uses `figsize = (8.2, 6.2)` in, math-text tick labels (`math_text_ticks=True`) and `style='paper'` (STIX text that prints at 9 pt at the design width 468 pt, tight bounding box). The y-limits are the limits Matplotlib autoscaled for the published figure from the FMA-contracted sweep (`Options.ylims`; `None` autoscales). The published PDF was written by Matplotlib 3.11.0; this workflow uses 3.9.2. The regenerated PDF has the page size of the submitted asset (592.8 x 448.2 pt) and is pixel-identical to it at 110 dpi.
 
 ## Inputs and outputs
 
@@ -40,7 +40,7 @@ The sweep is repeated with `fp_contract='legacy_clang'`, which emulates these wi
 |---|---|
 | Input | `inputs/frozen/model/exact_model.json` |
 | Output | `data/inside_sweep.npz`: `h`, `x1` (9999,150), `final_state` |
-| Output | `data/A_sym_inside_sweep.bin`: FMA-free sweep in the legacy (`h`, `X_1`) layout |
+| Output | `data/A_sym_inside_sweep.bin`: FMA-free sweep in the binary (`h`, `X_1`) layout of the published sweep |
 | Output | `data/inside_sweep_legacy_clang.npz`: legacy-arithmetic sweep |
 | Output | `data/inside_ftle.npz` |
 | Output | `data/inside_summary.json` |
@@ -52,8 +52,8 @@ The sweep is repeated with `fp_contract='legacy_clang'`, which emulates these wi
 | Check | Mode | Reference |
 |---|---|---|
 | 9,999 rates, amplitude `1e-8`, 50,000 + 150 steps, axis from `h = 0` | config | caption |
-| `h_{*,I}` equals the legacy `HSTAR_I`; sweep and FTLE 1-beta `1.0-0.98` | config | legacy plot script, C++ and `run_comparison.py` source text |
-| sweep finite | exact | The C++ sweep has no finiteness gate. |
+| `h_{*,I}` equals `HSTAR_I` of the published sweep; sweep and FTLE 1-beta `1.0-0.98` | config | `reference/printed_values/figSM08_epsilon_inside_atlas.json` |
+| sweep finite | exact | The published sweep had no finiteness gate. |
 | arrays of `inside_sweep_legacy_clang.npz` and `inside_ftle.npz` (full run) | bitwise | content hashes of the independent zero-memory manuscript run of 2026-11-18 |
 
 The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
@@ -61,5 +61,3 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 Reference values come from `reference/printed_values/figSM08_epsilon_inside_atlas.json`, built by `build_reference_values_sweeps.py` (a maintainer script, not distributed).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. Positive finite-time exponents are not a proof of chaos.
-
-**Legacy sources:** `asym_inside_sweep.cpp`, `asym_adam_atlas.cpp` and `plot_asym_supplement_nonadam.py` (function `inside`), in `investigations/symmetric_routes_to_chaos_2026-09-27/code/`.

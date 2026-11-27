@@ -49,13 +49,6 @@ Floating-point only, no interval enclosure: a small residual and large divisor
 separations are numerical evidence of a periodic orbit of the stated period,
 not a proof of its existence, period or stability.
 
-Legacy source
--------------
-a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/check_multiple_shooting.py
-(the producing script of Table SM6; its seeds were decimal cycles from
-investigations that are no longer in the project tree, so seeds are recomputed
-here by forward iteration from the survey start).
-
 References
 ----------
 J. Stoer and R. Bulirsch (2002), Introduction to Numerical Analysis, 3rd ed.,

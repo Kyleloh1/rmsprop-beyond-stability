@@ -1,6 +1,6 @@
 """Numerical constants, pinned by their exact binary64 bit patterns.
 
-Several legacy programs used *different* binary64 values for the same
+The paper's computations used *different* binary64 values for the same
 mathematical quantity. The difference matters for bitwise reproduction, so
 each constant below is written as a hex float and each kernel states which
 one it uses.
@@ -9,19 +9,18 @@ Constants
 ---------
 BETA                    0.98                      memory decay of the second moment
 ONE_MINUS_BETA_RUNTIME  1.0 - 0.98 (= 0.020000000000000018)
-                        used by kernel.cpp, model.py, run_comparison.py,
+                        used by the trajectory kernels, the batch FTLE ensemble,
                         the Adam kernels and the Euler / low-dimensional kernels
 ONE_MINUS_BETA_LITERAL  the literal 0.02 (5 ulp below the runtime value)
-                        used by asym_master_sweep.cpp, plot_asym_d4_d5.py,
-                        plot_asym_adaptive.py and the odd-parity reconstruction
-                        in plot_asym_high_h_scaling.py / plot_asym_supplement_nonadam.py
+                        used by the master sweep, the d = 4, 5 block extension,
+                        the adaptive schedule and the odd-parity reconstruction
 EPSILON                 1e-7
 H_COMMON                1.0514e-6 exactly as 0x1.1a3ba86837a39p-20; the common
                         learning rate of Sections 7.1-7.2 (seed files store h one ulp
                         lower, 0x1.1a3ba86837a38p-20; all solves use H_COMMON)
-C_PERIOD2               1/37.5, epsilon/h used by period2.cpp (Fig. 11)
+C_PERIOD2               1/37.5, epsilon/h of the period-two computation (Fig. 11)
 C_D2_PORTRAIT           1e-7/3.75e-6, epsilon/h used by the d=2 portrait (Fig. 11)
-H_STAR_OUTSIDE          2e-7/1.18, the legacy threshold 2 eps/lambda_max written
+H_STAR_OUTSIDE          2e-7/1.18, the threshold 2 eps/lambda_max written
                         with the rounded eigenvalue 1.18 (A_sym has the same
                         eigenvalues to about 1e-16)
 H_STAR_INSIDE           2 sqrt(1e-7)/1.18, the epsilon-inside threshold
@@ -44,8 +43,8 @@ PAPER_START_Z0 = START_Z0[:3] + (0.0,) * 3
 PAPER_ADAM_START = PAPER_START_Z0[:3] + (0.0,) * 6
 EXACT_MODEL_SHA256 = "1246b259d022ae164b3c01e2fc77b8f01bbdc90b6e38adb0dbde89f77774aa50"
 
-# Self-checks: the hex patterns must equal the decimal expressions used by the
-# legacy code. They run at import time, are cheap, and use ``require`` so that
+# Self-checks: the hex patterns must equal the decimal expressions they stand
+# for. They run at import time, are cheap, and use ``require`` so that
 # they survive ``python -O``.
 from .errors import require  # noqa: E402
 

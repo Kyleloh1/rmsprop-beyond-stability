@@ -1,7 +1,7 @@
 """Tests of the torus library (tori.fourier2, quality, section, normal, correct).
 
 Regression values of the A_old guesses evaluated under A_sym come from the
-legacy receipts named in reference/printed_values/compute_tori_h1p0514.json.
+saved receipts in reference/printed_values/compute_tori_h1p0514.json.
 """
 
 import json
@@ -114,7 +114,7 @@ def test_quality_wrong_shape_rejected(spec):
 
 # ----------------------------------------------------------------- section
 def test_sections_of_a_old_guesses_reproduce_legacy_file(guesses):
-    """Cut and sections of the A_old fields equal the legacy A_sym_h10514_torus_sections.npz bitwise."""
+    """Cut and sections of the A_old fields equal the saved A_sym sections bitwise."""
     A = guesses["attracting"][0]
     cut = float(np.mean(fourier2.resize(A, 384, 128)[:, :, 0]))
     assert cut.hex() == LEGACY["section_cut_hex"]
@@ -180,7 +180,7 @@ def test_normal_cocycle_shape_and_threshold(spec, guesses):
 
 
 def test_normal_rates_reproduce_legacy_saddle(spec, guesses):
-    """Base trial of the A_old saddle field under A_sym reproduces the legacy A_sym check."""
+    """Base trial of the A_old saddle field under A_sym reproduces the saved A_sym check."""
     K, omega, _ = guesses["saddle"]
     result = torus_normal_rates(K, omega, H_COMMON, spec)
     assert result.schema == "rmsprop-torus-normal-rates-v1" and result.grid == (2048, 256)
@@ -231,7 +231,7 @@ def test_jacobian_action_matches_central_differences(spec, guesses):
 
 
 def test_real_preconditioner_matches_complex(spec, guesses):
-    """Legacy fast_krylov real-FFT test: same action as the complex preconditioner."""
+    """Real-FFT preconditioner: same action as the complex preconditioner."""
     K, omega, _ = guesses["saddle"]
     K = fourier2.resize(K, 17, 9)
     gauge = torus_gauge(K)
@@ -262,7 +262,7 @@ def test_newton_krylov_recovers_a_perturbed_torus(spec, guesses):
 
 
 def test_forced_step_and_legacy_stop(spec, guesses):
-    """Legacy rule accepts a guess below tolerance unchanged; min_steps forces one A_sym step."""
+    """The default rule accepts a guess below tolerance unchanged; min_steps forces one A_sym step."""
     K, omega, _ = guesses["saddle"]
     K = fourier2.resize(K, 65, 17)
     solved = correct_torus(K, omega, H_COMMON, spec, TorusCorrectionOptions(tolerance=1e-12))

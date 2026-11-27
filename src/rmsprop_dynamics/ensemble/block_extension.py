@@ -1,7 +1,5 @@
 """Bifurcation sweeps of the coupled d = 4, 5 extensions A_d(eta) (Figure 12).
 
-Port of ``compute`` in
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_d4_d5.py.
 All learning rates are advanced together as rows of NumPy arrays.
 
 Equations (one G step with one tangent vector, all rows at once)
@@ -21,16 +19,16 @@ c = eps/h per row and floor = MEMORY_FLOOR = 1e-300:
 The state update (X', W') is ``model.maps.rmsprop_step`` with an
 ``RMSPropMapSpec`` of A_d, beta = 0.98, one_minus_beta = 0.02 (explicit
 mode; tests/test_survey.py checks one step bit for bit). It is repeated here
-in vectorized form because the tangent (the directional derivative of G, as
-the legacy script wrote it) is advanced together with the state and the
-state/tangent pair must use the same A X.
+in vectorized form because the tangent (the directional derivative of G) is
+advanced together with the state and the state/tangent pair must use the
+same A X.
 
 FTLE per G step = (sum of log n over steps burn..burn+measure-1)/measure.
 The plotted cloud is X_1 after each of the final ``cloud`` steps.
 
 Matrix-vector product: two arithmetics
 --------------------------------------
-The legacy script formed g and dg with ``np.einsum('ij,kj->ki', A, x)``.
+The saved arrays formed g and dg with ``np.einsum('ij,kj->ki', A, x)``.
 NumPy 2.1's einsum on arm64 accumulates with two-lane NEON fused
 multiply-adds and then adds the lanes:
 
@@ -42,11 +40,11 @@ multiply-adds and then adds the lanes:
 d = 4 and d = 5). The default ``matvec='explicit'`` is the repository's
 left-to-right sum ((A_i0 x_0 + A_i1 x_1) + A_i2 x_2) + ... without FMA
 (``model.maps.matvec``); in the chaotic range its trajectories differ from
-the legacy arrays macroscopically and Figure 12 is checked statistically.
+the saved arrays macroscopically and Figure 12 is checked statistically.
 ``matvec='einsum_legacy'`` evaluates the lane formula above with explicit
 fused multiply-adds (``einsum_lane_matvec``, independent of the installed
-NumPy); it reproduces the legacy arrays bit for bit and serves only to
-confirm the port and the printed values.
+NumPy); it reproduces the saved arrays bit for bit and serves only to
+confirm the code and the printed values.
 
 Conventions
 -----------
@@ -62,10 +60,6 @@ Opt-in 'einsum_legacy': the matrix-vector products use ``kernels._jit.llvm_fma``
 Not claimed
 -----------
 Floating-point orbits and finite-time exponents only (REPRODUCIBLE_FLOATING_POINT).
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_d4_d5.py:compute.
 """
 
 from dataclasses import dataclass
@@ -113,7 +107,7 @@ def einsum_lane_matvec(a, x, out):
 
 @dataclass(frozen=True)
 class BlockSweepOptions:
-    """Options of ``block_extension_sweep`` (defaults = plot_asym_d4_d5.py:compute).
+    """Options of ``block_extension_sweep`` (defaults = Figure 12).
 
     Fields
     ------
@@ -123,7 +117,7 @@ class BlockSweepOptions:
     measure         measured G steps for the FTLE (20,000)
     cloud           final X_1 values kept per learning rate (150)
     beta            0.98
-    one_minus_beta  the literal 0.02 used by the legacy script (ONE_MINUS_BETA_LITERAL)
+    one_minus_beta  the literal 0.02 (ONE_MINUS_BETA_LITERAL)
     epsilon         1e-7
     x_head, w_head  initial (X_1..X_3) = (0.3, 0.4, -0.3), (W_1..W_3) = 0.2
     x_tail_d4       initial X_4 for d = 4 (1e-5)
@@ -173,8 +167,8 @@ class BlockSweepResult(ResultBase):
     ------
     a           (d,d) the Hessian A_d(eta)
     h           (n,) learning rates
-    cloud       (n, cloud) final X_1 values (legacy key 'X1')
-    ftle        (n,) leading FTLE per G step (legacy key 'leading_ftle_per_G')
+    cloud       (n, cloud) final X_1 values (key 'X1' of the saved files)
+    ftle        (n,) leading FTLE per G step (key 'leading_ftle_per_G' of the saved files)
     matvec      'explicit' or 'einsum_legacy'
     time_unit   'G step'
     (state_order is X1..Xd, W1..Wd)
@@ -207,17 +201,13 @@ def block_extension_sweep(a, options=BlockSweepOptions(), h=None, x0=None):
               (used for start ensembles at one learning rate)
     x0      : optional (n,d) initial X replacing the rows built from
               ``x_head`` and ``x_tail_d4``/``x_tail_d5`` (W and the tangent
-              are always the legacy values)
+              always take the Figure 12 values)
 
     Outputs
     -------
     BlockSweepResult (schema 'rmsprop-block-extension-sweep-v1', state_order
     X1..Xd, W1..Wd); raises rmsprop_dynamics:block:NonFinite if a cloud value or
     FTLE is not finite.
-
-    Legacy source
-    -------------
-    plot_asym_d4_d5.py:compute (A x rounding per ``options.matvec``).
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]

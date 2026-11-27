@@ -36,8 +36,6 @@ The reference values are built by `build_reference_values_adam.py` (a maintainer
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The panels are post-transient floating-point orbit clouds, not validated attractors.
 
-**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_atlas_gallery.py` (`gallery`) and `asym_adam_gallery.cpp`.
-
 ## Colouring
 
 The orbit points of both parity classes are drawn in one colour, `#145a87`. `Options(coloring='parity')` draws even G steps in blue and odd G steps in orange instead.

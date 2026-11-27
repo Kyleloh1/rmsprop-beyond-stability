@@ -83,7 +83,7 @@ class Options(BaseOptions):
     Fields
     ------
     style, design_width_pt 'paper' at 421.2 pt, the figure as printed ('as_published' draws the
-                           2026-09-30 figure)
+                           figure's own font setup)
     portraits              ((label, h, beta1), ...) of panels A-F
     sample_offsets         point offsets of the letters A-F from their samples
     threshold_two_epsilon  2 eps of the dashed curve (2e-7)

@@ -10,7 +10,7 @@ circle persists in autonomous Adam."
 
 Owner model decision
 --------------------
-The legacy beta1 = 0 panel was the A_old node 0 of the legacy continuation.
+In the saved reference circles the beta1 = 0 panel was node 0 of an A_old continuation.
 Here all three panels are A_sym solutions from ``compute_adam_circles``: node 0 of
 the A-0055 branch (the lifted A_sym RMSProp pair corrected at beta1 = 0) and
 the corrections at beta1 = 0.01, 0.02.
@@ -27,9 +27,9 @@ config: h rounds to the caption value; beta1 panels (0, 0.01, 0.02).
 bound: for each circle, the invariance residual < 2e-11 and the off-grid P
 defect < 1e-8 (recomputed here).
 tolerance: phase-invariant geometry (``circles.adam_circle.geometry_summary``)
-and delta agree with the legacy circles to 1e-8 (legacy K0 is the A_old node;
+and delta agree with the saved circles to 1e-8 (the saved K0 is the A_old node;
 A_sym and A_old differ by about 1e-16 relative); the off-grid defects of the
-beta1 = 0.01, 0.02 circles agree with the legacy receipt values to 1%.
+beta1 = 0.01, 0.02 circles agree with the saved receipt values to 1%.
 
 Inputs
 ------
@@ -38,10 +38,6 @@ outputs/compute_adam_circles/data/adam_small_momentum.npz.
 Outputs
 -------
 figures/small_momentum_circles.pdf
-
-Legacy source
--------------
-plot_asym_adam_circles.py ``plot_small``.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (numerical collocation solutions; persistence is not proved).
 """
@@ -80,16 +76,16 @@ class Options(BaseOptions):
     Fields
     ------
     style, design_width_pt  'paper' at 468.0 pt, the figure as printed ('as_published' draws the
-                    2026-09-30 figure)
+                    figure's own font setup)
     panels          ((npz key of K, npz key of delta, beta1), ...) in panel order
                     ((K0, delta0, 0), (K001, delta001, 0.01), (K002, delta002, 0.02))
     samples         phases per drawn curve (1000)
     width, height   figure size in inches (6.8, 2.0)
     dpi             savefig resolution (300)
     residual_bound  on-grid invariance defect bound (2e-11, the Newton tolerance)
-    defect_bound    off-grid P defect bound (1e-8, the legacy plot assertion)
-    legacy_atol     tolerance of the geometry summaries and delta vs legacy (1e-8)
-    defect_rtol     relative tolerance of the off-grid defects vs the legacy receipt (0.01)
+    defect_bound    off-grid P defect bound (1e-8, the assertion of the saved figure)
+    legacy_atol     tolerance of the geometry summaries and delta vs the saved circles (1e-8)
+    defect_rtol     relative tolerance of the off-grid defects vs the saved receipt (0.01)
     """
     style: str = "paper"
     design_width_pt: float = 468.0

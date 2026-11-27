@@ -22,12 +22,11 @@ The full run also repeats a 24-start ensemble at h = 1.06e-6 (X_4 multiplied by
 
 Checks
 ------
-Configuration against Section SM7 and the legacy receipt; matrix entries and
-h_* against the legacy arrays; positive leading FTLE at h = 1.06e-6 rounding to
+Configuration against Section SM7 and the saved receipt; matrix entries and
+h_* against the saved arrays; positive leading FTLE at h = 1.06e-6 rounding to
 the Table SM3 values; every ensemble start positive. The full run checks the
 sweep and ensemble arrays bit for bit against the saved 10^7-iteration arrays
-(``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
-phase1.d45(d, burn=100000)).
+(``diagnostics.long_window_checks``).
 
 Inputs
 ------
@@ -36,22 +35,16 @@ inputs/frozen/model/exact_model.json (A_sym block).
 Outputs
 -------
 data/A_sym_d4_bifurcation.npz, data/A_sym_d5_bifurcation.npz
-    h, X1 (cloud), leading_ftle_per_G, A (legacy key names)
+    h, X1 (cloud), leading_ftle_per_G, A (key names of the saved files)
 data/ftle_ensemble_h106_d4.npz, data/ftle_ensemble_h106_d5.npz   ensemble starts and FTLEs
-data/A_sym_d4_d5_figure.json                              legacy receipt fields
+data/A_sym_d4_d5_figure.json                              fields of the saved receipt
 figures/d4_d5_bifurcations.pdf
 
 Figure
 ------
-The geometry is that of ``a_current_draft_paper/reports/figure_repairs_2026-09-30/replot.py``
-(figure 12: cloud alpha 0.50 and marker size 0.12, subplots_adjust left 0.11,
+The geometry is that of the published figure (cloud alpha 0.50 and marker size 0.12, subplots_adjust left 0.11,
 right 0.98, bottom 0.14, top 0.93, tick label pad 3 pt; ``PAPER_LAYOUT``). The
 text is STIX and prints at 9 pt at the design width 468 pt (``style='paper'``).
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_d4_d5.py
-(matrices, learning-rate grid, starts and receipt fields).
 """
 
 from dataclasses import dataclass, replace
@@ -100,7 +93,7 @@ class PlotLayout:
     ftle_color         '#0072B2' (width 0.75);  zero_line '#777777' (width 0.55)
     adjust             subplots_adjust (left, right, top, bottom) = (0.09, 0.985, 0.91, 0.13)
     dpi                320 (rasterized clouds)
-    tick_pad           tick label pad in pt (None: matplotlib default; 3 in the submitted SM9)
+    tick_pad           tick label pad in pt (None: matplotlib default; 3 in the published figure)
     """
 
     figsize: tuple = (6.8, 4.1)
@@ -121,7 +114,7 @@ class PlotLayout:
     tick_pad: float = None
 
 
-# Geometry of the submitted SM9 (figure_repairs_2026-09-30/replot.py, figure 12).
+# Geometry of the published figure.
 PAPER_LAYOUT = PlotLayout(cloud_marker_size=0.12, cloud_alpha=0.50, adjust=(0.11, 0.98, 0.93, 0.14), tick_pad=3.0)
 # Manuscript protocol (Section SM7): W_0 = 0, 100,000 discarded and 10^7 measured G steps.
 PAPER_SWEEP = BlockSweepOptions(burn=paper_discard(BlockSweepOptions().burn), measure=PAPER_MEASURE,
@@ -137,17 +130,17 @@ class Options(BaseOptions):
     eta                 coupling strength (0.1)
     dimensions          (4, 5)
     sweep               PAPER_SWEEP (621 learning rates, 100,000 + 10^7 steps, 150 cloud
-                        values, W_0 = 0, literal 0.02, explicit sums; the legacy sweep
+                        values, W_0 = 0, literal 0.02, explicit sums; the library default
                         BlockSweepOptions() runs 55,000 + 20,000 steps); run() always starts
                         from W = 0
     h_ftle              learning rate of the printed FTLEs (1.06e-6)
     ensemble_size       starts of the FTLE ensemble at h_ftle (24)
     ensemble_step       relative perturbation of X_4 per start (1e-9)
-    hstar_rtol          relative tolerance of h_* vs the legacy receipt (1e-14; both from LAPACK eigvalsh)
+    hstar_rtol          relative tolerance of h_* vs the saved receipt (1e-14; both from LAPACK eigvalsh)
     quick_h_count, quick_burn, quick_measure
                         quick mode: 41 (+1) learning rates, 5,000 + 2,000 steps
-    layout              PAPER_LAYOUT (geometry of the submitted figure; PlotLayout() is the
-                        legacy geometry)
+    layout              PAPER_LAYOUT (geometry of the published figure; PlotLayout() is the
+                        default geometry)
     """
     style: str = "paper"
     design_width_pt: float = 468.0

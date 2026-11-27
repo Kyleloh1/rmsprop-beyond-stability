@@ -3,7 +3,7 @@
 A lifted RMSProp circle pair (Section 9.1, "Continuation of invariant circles
 into Adam") is corrected at beta1 = 0, bootstrapped to beta1 = 0.005 and then
 followed by pseudo-arclength continuation in beta1 at fixed h until the
-circle's spatial amplitude collapses (the stop rule of the legacy script).
+circle's spatial amplitude collapses.
 
 Equations
 ---------
@@ -32,8 +32,8 @@ The invariance defect of a grid K is max_j |P(K_j) - (S(delta) K)_j| (the
 invariance rows of the residual); the off-grid P defect is the same quantity
 at 151 shifted phases through the trigonometric interpolant.
 
-Lift at beta1 = 0 (main.tex Section 9.1)
-----------------------------------------
+Lift at beta1 = 0 (Section 9.1)
+-------------------------------
 For an RMSProp pair G(K1(t)) = K2(t + omega), G(K2(t)) = K1(t + omega) with
 K_j = (X_j, W_j), the momentum of K1(theta) is the gradient at its
 predecessor K2(theta - omega):
@@ -53,9 +53,10 @@ Conventions
 Arithmetic
 ----------
 binary64. Map evaluation uses ``model.adam`` (explicit left-to-right A X).
-Fourier operations use ``circles.fourier``; they agree with the legacy
-dense-exponential construction of continue_adam_circles.py to about 1e-13,
-and the recomputed branches agree with the legacy branches to 1e-8 (checked
+Fourier operations use ``circles.fourier``; they agree with a
+dense-exponential construction of the shift to about 1e-13, and the
+recomputed branches agree with the saved branches
+(reference/printed_values/compute_adam_circles.json) to 1e-8 (checked
 by scripts/adam/compute_adam_circles). Complex products are wrapped in
 ``numerics.fp_flags_silenced`` and checked with ``numerics.require_finite``.
 Linear algebra (dense LU, QR) uses LAPACK/BLAS and is not bitwise
@@ -68,16 +69,6 @@ solution of the discretized invariance equation with a small off-grid defect;
 no existence, normal hyperbolicity or bifurcation is proved. A continuation
 stop (amplitude collapse, step-size failure) is not evidence that the
 mathematical family terminates.
-
-Legacy source
--------------
-remaining-experiments/adam/numerical/scripts/continue_adam_circles.py
-(read_seed, shift_matrices, spectral_tangent, base_system,
-damped_newton_fixed, weighted_norm, damped_newton_palc, fourier_diagnostics,
-cocycle_exponents, diagnostics, continue_branch) and
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py
-(check, pair, plot_small). The legacy read_seed built the momentum with the
-A_old matrix; ``lift_rmsprop_pair`` uses the matrix of the given spec (A_sym).
 """
 
 from dataclasses import dataclass, field
@@ -102,7 +93,7 @@ ADAM_CIRCLE_CONVENTION = ("P_beta1(K(theta)) = K(theta + delta), P = G_beta1 o G
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class AdamNewtonOptions:
-    """Newton options (defaults = continue_adam_circles.py).
+    """Newton options (defaults = the saved branches).
 
     Fields
     ------
@@ -126,7 +117,7 @@ class AdamNewtonOptions:
 
 @dataclass(frozen=True)
 class AdamContinuationOptions:
-    """Continuation options (defaults = continue_adam_circles.py continue_branch).
+    """Continuation options (defaults = the saved branches).
 
     Fields
     ------
@@ -365,8 +356,8 @@ class AdamCircleNewtonResult(ResultBase):
     ------
     k (M,9), delta, beta1
     iterations  Newton steps accepted by the line search (on success, the steps
-                taken before the residual fell below the tolerance, the legacy
-                'iterations'; residual evaluations are in ``history``)
+                taken before the residual fell below the tolerance, as in the
+                saved branches; residual evaluations are in ``history``)
     method      'fixed-beta1' or 'pseudo-arclength'
     ``converged`` is True when the max-norm residual fell below ``tol``;
     ``residual`` is the last residual evaluated and ``history`` holds one
@@ -403,10 +394,6 @@ def newton_fixed_beta1(k0, delta0, beta1, h, spec, phase_ref, options=AdamNewton
     -------
     AdamCircleNewtonResult (method 'fixed-beta1'). Not converged when the loop
     ends or no trial step decreases the residual.
-
-    Legacy source
-    -------------
-    continue_adam_circles.py damped_newton_fixed.
     """
     k, delta = np.array(k0, dtype=float, copy=True), float(delta0)
     phase_ref = np.asarray(phase_ref, dtype=float)
@@ -462,10 +449,6 @@ def newton_palc(predictor, tangent, h, spec, phase_ref, options=AdamNewtonOption
     -------
     AdamCircleNewtonResult (method 'pseudo-arclength'). Trial beta1 outside
     ``options.beta1_bounds`` are skipped by the line search.
-
-    Legacy source
-    -------------
-    continue_adam_circles.py damped_newton_palc.
     """
     kp, dp, bp = predictor
     tk, td, tb = tangent
@@ -511,7 +494,7 @@ def newton_palc(predictor, tangent, h, spec, phase_ref, options=AdamNewtonOption
 # diagnostics and geometry
 # ---------------------------------------------------------------------------
 def fourier_diagnostics(k):
-    """Fourier tail measures over the three outermost |modes| (legacy definition).
+    """Fourier tail measures over the three outermost |modes|.
 
     Inputs
     ------
@@ -609,10 +592,6 @@ def offgrid_return_defect(k, delta, beta1, h, spec, nodes=151, offset=0.314):
     Outputs
     -------
     float max |P(K(theta)) - K(theta + delta)| over theta = 2 pi (j + offset)/nodes.
-
-    Legacy source
-    -------------
-    plot_asym_adam_circles.py ``check``.
     """
     theta = 2.0 * np.pi * (np.arange(nodes) + offset) / nodes
     u = interpolate(k, theta)
@@ -639,7 +618,7 @@ def node_quality(k, delta, beta1, h, spec, options=AdamContinuationOptions()):
 
 
 def node_diagnostics(k, delta, beta1, h, spec, iterations, method, options=AdamContinuationOptions()):
-    """Legacy per-node record plus the off-grid defect.
+    """Per-node record of the saved branches plus the off-grid defect.
 
     Inputs
     ------
@@ -737,7 +716,7 @@ class AdamCircleBranch(ResultBase):
 
 
 def continue_adam_circle(seed, spec, options=AdamContinuationOptions()):
-    """Correct a lifted seed at beta1 = 0 and continue it in beta1 (legacy continue_branch).
+    """Correct a lifted seed at beta1 = 0 and continue it in beta1.
 
     Inputs
     ------
@@ -833,7 +812,7 @@ def continue_adam_circle(seed, spec, options=AdamContinuationOptions()):
 
 
 def correct_at_beta1(branch, target, spec, options=AdamContinuationOptions()):
-    """Solve the circle at a prescribed beta1 by interpolating the branch (legacy plot_small).
+    """Solve the circle at a prescribed beta1 by interpolating the branch.
 
     Inputs
     ------
@@ -876,20 +855,14 @@ def circle_pair_curves(k, beta1, h, spec, samples=1000, closed=False):
     ------
     k, beta1, h, spec : circle grid (M, 9) and parameters
     samples : number of phase intervals (1000)
-    closed  : False (default) samples theta = 2 pi j/samples, j = 0..samples-1
-              (plot_asym_adam_circles.py); True also includes j = samples, so
-              the drawn curve is closed (the 1,001-point grid of the
-              2026-10-08 and 2026-11-18 figure scripts)
+    closed  : False (default) samples theta = 2 pi j/samples, j = 0..samples-1;
+              True also includes j = samples, so the drawn curve is closed
+              (1,001 points for samples = 1000)
 
     Outputs
     -------
     (u, v): u = K at the phases, v = G_{beta1}(u), each (samples, 9), or
     (samples + 1, 9) when ``closed``.
-
-    Legacy source
-    -------------
-    plot_asym_adam_circles.py ``pair``; reports/overleaf_refresh_2026-10-08_0133_EDT/plot_adam.py
-    ``curve`` (closed).
     """
     count = samples + 1 if closed else samples
     u = interpolate(np.asarray(k, dtype=float), 2.0 * np.pi * np.arange(count) / samples)

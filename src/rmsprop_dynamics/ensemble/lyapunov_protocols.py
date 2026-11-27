@@ -22,7 +22,7 @@ Kernel formulas: ``kernels.lyapunov_qr``. With per-P block rates r_b
 
     lambda = (((r_0/2 + r_1/2) + ...) + r_{B-1}/2) / B
 
-(blocks summed in order, then divided by B; the order of the legacy NumPy
+(blocks summed in order, then divided by B; the order of the NumPy
 reduction ``(blocks/2).mean(axis=0)``). At the origin, for h < h_*, the
 tangent cocycle has exponents log rho(h) on the X block,
 rho(h) = max_i |1 - lambda_i(A) h/eps|, and (1/2) log beta on the W block,
@@ -48,14 +48,6 @@ Not claimed
 Finite-time Lyapunov estimates of floating-point orbits; floating-point
 only, no interval enclosure; the classes are labels of finite-time numbers,
 not statements about attractors.
-
-Legacy source
--------------
-investigations/section7_lyapunov_2026-11-18/scripts/fig3b_corrected.py
-(lanes, classify, the window-c rule and the origin check) and
-scripts/expB_spectra.py (four starts, 250,000 + 10,000 + 10^7 P returns);
-investigations/r5_h106_persistence_2026-11-18/code/persistence.py
-(2e8 P returns in 20 blocks from the Figure 7 terminal state).
 
 References
 ----------

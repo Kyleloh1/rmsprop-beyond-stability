@@ -5,7 +5,7 @@ floats (``math.sqrt``, ``math.log``) and no NumPy vector operations. They
 are slow and exist only so the tests can confirm, on short runs, that the
 compiled kernels compute exactly what their source says (bit for bit).
 
-Equations and legacy sources: see the twinned modules.
+Equations: see the twinned modules.
 
 Conventions
 -----------

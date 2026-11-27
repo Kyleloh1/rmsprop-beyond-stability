@@ -19,7 +19,7 @@ Six projections (X1,X2), (X1,X3), (X2,X3), (W1,W2), (W1,W3), (W2,W3) of
   translucent points plus the theta1 lines at every 8th theta2 node.
 
 Panel letters and axis labels come from ``plotting.projections``
-(shared with Figure SM4). Every number of the legacy drawing code is a
+(shared with Figure SM4). Every number of the published drawing is a
 documented Options field; the font preset is ``serif_9`` at 8 pt with 9 pt
 axis labels (as published).
 
@@ -32,17 +32,15 @@ describes.
 
 Submitted version (``style='paper'``, the default)
 --------------------------------------------------
-The submitted asset was drawn by
-``a_current_draft_paper/reports/figure_fixes_2026-11-18/sm3_sm4/replot_sm3_sm4_v2.py``
-(private project). With ``style='paper'`` and ``torus_components='both'``
-(both defaults) this workflow draws the same figure: the geometry of
+With ``style='paper'`` and ``torus_components='both'`` (both defaults) this
+workflow draws the submitted figure: the geometry of
 ``plotting.paper_projections.SixProjectionPaperLayout`` shared with SM3, the
 circles in the SM3 order (C2 at alpha 0.65, then C1, C0, C_NS), both torus
 components drawn between C1 and C0 (attracting #56B4E9, saddle #D55E00 above
 it, points at alpha 0.20 and theta1 lines at alpha 0.25), no panel letters,
 and legend swatches of the tori in the median colour of each torus band as
-drawn (measured from a 200 dpi render of that torus alone, as the producing
-script did).
+drawn (measured from a 200 dpi render of that torus alone, as for the
+submitted figure).
 
 Quick mode. The quick tori are coarse, so the nodal P-invariance defect of
 G(K) is recorded without being judged (``info``); the full run checks it
@@ -57,12 +55,6 @@ Outputs
 -------
 figures/six_sets_projections.pdf; data/figure_data.npz (axis limits of the
 six panels).
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h10514_six_sets.py (which plotted the A_old torus fields and the A_sym
-circles).
 """
 
 from dataclasses import dataclass
@@ -108,7 +100,7 @@ TORI = ("attracting", "saddle")
 class Options(BaseOptions):
     """Options of the Figure SM5 workflow (defaults = the paper's settings: style='paper' at the
     design width 420.73 pt and torus_components='both'; the other drawing fields keep the
-    values of legacy plot_h10514_six_sets.py).
+    values of the published figure).
 
     Fields
     ------

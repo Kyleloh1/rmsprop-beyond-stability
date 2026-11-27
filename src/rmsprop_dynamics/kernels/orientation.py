@@ -1,17 +1,16 @@
 """Hessian-orientation survey kernels (Figure 9): one-vector FTLE, tail recurrence, long-window check.
 
-numba ports of
+numba kernels for
 
-* ``euler_sweep.cpp`` in RMSProp-Dynamics/a_current_draft_paper/reports/euler_norm_2026-09-11
-  (the max-norm version; built there with ``clang++ -O3 -std=c++17
-  -ffp-contract=off``; its binary contains no fused multiply-add), and
-* ``atlas_long.cpp`` in RMSProp-Dynamics/investigations/atlas_transients_2026-09-26/code
-  (the long-window transient check of Figure 9; built with ``-O3
-  -fno-fast-math -ffp-contract=off``).
+* the Euler-angle sweep (the max-norm version). The C++ program behind the
+  published sweep was built with ``clang++ -O3 -std=c++17 -ffp-contract=off``;
+  its binary contains no fused multiply-add;
+* the long-window transient check of Figure 9. The C++ program behind the
+  published check was built with ``-O3 -fno-fast-math -ffp-contract=off``.
 
-Both legacy builds are FMA-free, so the ports below are expected to agree
-with the legacy outputs bit for bit; the Figure 9 workflow verifies this
-against content hashes of the legacy CSV and JSON arrays.
+Both builds are FMA-free, so the kernels below are expected to agree with
+the published outputs bit for bit; the Figure 9 workflow verifies this
+against content hashes of the published CSV and JSON arrays.
 
 Equations (``tangent_step``: one G step with one normalized tangent vector)
 --------------------------------------------------------------------------
@@ -29,42 +28,42 @@ floor = MEMORY_FLOOR):
     t  <- (tX', tW') / n,  return log(n)
 
 The state part is ``model.maps.rmsprop_step`` (same operation order; a test
-checks equality). The kernel keeps the legacy scalar form because its
+checks equality). The kernel keeps a scalar form because its
 tangent formula and guard differ from ``model.maps.rmsprop_jacobian``.
 
-Recurrence errors (main.tex label eq:recurrence-error, max-norm version)
------------------------------------------------------------------------
+Recurrence errors (the paper's recurrence error, max-norm version)
+-------------------------------------------------------------------
 Over the final m states Z_k of the whole run (m = 1024):
 
     e_p = median_k |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2),   p = 1, 2
 
-(p = 1 uses m-1 differences, p = 2 uses m-2). The legacy ``tail_spread``
+(p = 1 uses m-1 differences, p = 2 uses m-2). The ``tail_spread``
 (sample standard deviation of the tail, scaled by max(1, median |Z_k|)) is
 kept for comparison only.
 
-Kernel classification codes (legacy, kept only for comparison)
--------------------------------------------------------------
+Kernel classification codes (kept only for comparison)
+------------------------------------------------------
 2 fixed (e1 < delta), 3 period-2 (e2 < delta), 4 chaos (FTLE > tau),
 5 invariant-circle (|FTLE| <= tau and spread > spread_min), 6 other-convergent
-(FTLE < -tau), 7 not-classified; legacy thresholds tau = 2e-4, delta = 1e-7,
-spread_min = 1e-5 (``EulerSweepOptions``). The v1 figure uses the 2026-09-30
-rule eq:euler-classification instead (``diagnostics.survey.classify_euler``).
+(FTLE < -tau), 7 not-classified; thresholds tau = 2e-4, delta = 1e-7,
+spread_min = 1e-5 (``EulerSweepOptions``). The published figure uses the
+paper's Euler classification rule instead (``diagnostics.survey.classify_euler``).
 
 Status codes (``STATUS_LABELS``)
 --------------------------------
 0 finite; 1 tangent underflow (tangent norm exactly 0; used by the atlas
 kernel); 2 non-finite state, tangent norm or FTLE.
 
-Difference from the 2026-09-05 kernel
--------------------------------------
-reports/advisor_revision_2026-09-05/euler_sweep.cpp divided e1, e2 *and*
-the spread by max(1, median_k |Z_k|_2). The 2026-09-11 version (ported
-here) divides e1 and e2 by max(1, max_k |Z_k|_2), as eq:recurrence-error
-states, and keeps the median scale only for the spread. Orbit, tangent and
-FTLE are identical in both; 48,745 denominators changed and no class of
-the 2026-09-30 rule eq:euler-classification changed (legacy audit.json). Option
-``recurrence_scale`` selects 'max' (default) or 'median' (the 2026-09-05
-errors; reproduced bit for bit, see tests/test_survey.py).
+Median-scale variant
+--------------------
+An earlier version of the sweep divided e1, e2 *and* the spread by
+max(1, median_k |Z_k|_2). The version used here divides e1 and e2 by
+max(1, max_k |Z_k|_2), as the paper's recurrence error states, and keeps
+the median scale only for the spread. Orbit, tangent and FTLE are identical
+in both; 48,745 denominators changed and no class of the paper's Euler
+classification rule changed. Option ``recurrence_scale`` selects 'max'
+(default) or 'median' (the earlier errors; reproduced bit for bit, see
+tests/test_survey.py).
 
 Conventions
 -----------
@@ -73,7 +72,7 @@ One-step map G (code name F); rates are per G step. State order X1..Xd, W1..Wd.
 Arithmetic
 ----------
 binary64, no FMA (numba fastmath=False); libm sqrt/log. ``pow(x,2)`` in the
-C++ is evaluated as x*x (LLVM rewrites it; the legacy binaries import no pow).
+C++ programs is evaluated as x*x (LLVM rewrites it; their binaries import no pow).
 Medians sort the values and average the two central ones for even counts,
 ``(a + b)/2``. ``std::max(w, floor)`` is ``floor if w < floor else w``.
 
@@ -82,11 +81,6 @@ Not claimed
 Finite-time Lyapunov estimates and recurrence errors from floating-point
 orbits (REPRODUCIBLE_FLOATING_POINT); the classes are finite-window labels,
 not proofs of periodicity, invariant circles or chaos.
-
-Legacy source
--------------
-euler_norm_2026-09-11/euler_sweep.cpp:step, run, matrix;
-atlas_transients_2026-09-26/code/atlas_long.cpp:step_rms, run.
 """
 
 import math
@@ -129,10 +123,6 @@ def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
     Outputs
     -------
     float, the log of the tangent growth n (see module docstring).
-
-    Legacy source
-    -------------
-    euler_sweep.cpp:step and low_dimensional_xw.cpp:step<N>.
     """
     n = a.shape[0]
     nt = 0.0
@@ -161,7 +151,7 @@ def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
 
 @jit
 def median_of(values):
-    """Median as in the legacy C++.
+    """Median, with the rounding of the published arrays.
 
     Inputs
     ------
@@ -182,7 +172,7 @@ def median_of(values):
 @jit
 def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta, spread_min,
                  out):
-    """Run one Euler-sweep sample (euler_sweep.cpp:run) and fill ``out``.
+    """Run one Euler-sweep sample and fill ``out``.
 
     Inputs
     ------
@@ -191,8 +181,8 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
     beta, q, c, floor    : map constants (see ``tangent_step``)
     burn, measure        : discarded and measured G steps
     m                    : number of final states used for recurrence
-    recurrence_scale_max : True = max-norm scale (2026-09-11), False = median scale (2026-09-05)
-    tau, delta, spread_min : thresholds of the legacy kernel class codes
+    recurrence_scale_max : True = max-norm scale, False = median scale (earlier version)
+    tau, delta, spread_min : thresholds of the kernel class codes
     out                  : (10,) float64, overwritten
 
     Outputs
@@ -297,23 +287,23 @@ def _euler_all(matrices, z0, t0, beta, q, c, floor, burn, measure, m, recurrence
 
 @dataclass(frozen=True)
 class EulerSweepOptions:
-    """Options of ``euler_sweep`` (defaults = euler_norm_2026-09-11/euler_sweep.cpp).
+    """Options of ``euler_sweep`` (defaults = the published Euler sweep).
 
     Fields
     ------
     h                 learning rate (3e-6)
     beta              memory decay (0.98)
-    one_minus_beta    1-beta as evaluated at run time by the C++ (1-.98 = ONE_MINUS_BETA_RUNTIME)
+    one_minus_beta    1-beta as evaluated at run time (1-.98 = ONE_MINUS_BETA_RUNTIME)
     epsilon           regularizer (1e-7); the kernel uses c = epsilon/h
     burn              discarded G steps (50,000)
     measure           G steps averaged for the FTLE (50,000)
     tail              final states used for recurrence, m (1,024)
     z0                start (X, W) = START_Z0 = (0.3, 0.4, -0.3, 0.2, 0.2, 0.2)
     tangent0          initial tangent entries (1/sqrt(6) each)
-    recurrence_scale  'max' (eq:recurrence-error, 2026-09-11) or 'median' (the 2026-09-05 kernel)
+    recurrence_scale  'max' (the paper's recurrence error) or 'median' (the earlier version)
     memory_floor      lower bound of W' in the tangent division (MEMORY_FLOOR = 1e-300)
     kernel_tau, kernel_delta, kernel_spread
-                      thresholds of the legacy kernel class codes (2e-4, 1e-7, 1e-5);
+                      thresholds of the kernel class codes (2e-4, 1e-7, 1e-5);
                       they do not affect lle, e1, e2 or the figure classes
     """
 
@@ -355,11 +345,11 @@ class EulerSweepResult(ResultBase):
     ------
     lle           (n,) leading FTLE per G step over the measured window
     e1, e2        (n,) recurrence errors (scale per ``recurrence_scale``)
-    spread        (n,) legacy tail spread (median scale)
+    spread        (n,) tail spread (median scale)
     scale_max     (n,) max(1, max_k |Z_k|_2)
     scale_median  (n,) max(1, median_k |Z_k|_2)
     median_d1, median_d2  (n,) raw median lag distances
-    kernel_code   (n,) int64 legacy kernel class (KERNEL_CLASS_NAMES)
+    kernel_code   (n,) int64 kernel class (KERNEL_CLASS_NAMES)
     status        (n,) int64: 0 finite, 2 non-finite (STATUS_LABELS)
     time_unit     'G step'
     """
@@ -390,10 +380,6 @@ def euler_sweep(matrices, options=EulerSweepOptions(), threads=0):
     -------
     EulerSweepResult (schema 'rmsprop-euler-sweep-v1'). Samples whose orbit or
     FTLE is not finite have status 2 (callers check the count).
-
-    Legacy source
-    -------------
-    a_current_draft_paper/reports/euler_norm_2026-09-11/euler_sweep.cpp:run.
     """
     matrices = np.ascontiguousarray(matrices, dtype=np.float64)
     require(matrices.ndim == 3 and matrices.shape[1:] == (3, 3), "rmsprop_dynamics:orientation:WrongShape",
@@ -414,18 +400,18 @@ def euler_sweep(matrices, options=EulerSweepOptions(), threads=0):
 
 
 # ---------------------------------------------------------------------------
-# Long-window check (atlas_long.cpp; the '15 of 231' transient statement of Figure 9)
+# Long-window check (the '15 of 231' transient statement of Figure 9)
 # ---------------------------------------------------------------------------
 
 @jit
 def guarded_jacobian_step(z, h, beta, q, eps, a, guard, jac, want_jacobian):
-    """One G step (d = 3) in place, with the analytic Jacobian (atlas_long.cpp:step_rms).
+    """One G step (d = 3) in place, with the analytic Jacobian.
 
     Inputs
     ------
     z             : (6,) float64 state, overwritten by G(z)
     h, beta, eps  : learning rate, memory decay, regularizer
-    q             : binary64 value of 1-beta (the C++ evaluated ``1. - beta``)
+    q             : binary64 value of 1-beta (``1. - beta`` evaluated at run time)
     a             : (3,3) float64 Hessian
     guard         : lower bound of W' in the Jacobian divisions (DBL_MIN)
     jac           : (6,6) float64, overwritten with DG at the input state when asked
@@ -491,7 +477,7 @@ def _propagate(jac, t, tn, guard):
 
 @jit
 def long_window_sample(a, z0, t0, h, beta, q, eps, guard, burn, measure, m, nb, tangent_through_burn, out):
-    """One job of atlas_long.cpp:run (RMSProp, d = 3); fills ``out``.
+    """One job of the long-window check (RMSProp, d = 3); fills ``out``.
 
     Inputs
     ------
@@ -601,20 +587,20 @@ def _long_all(matrices, z0, t0, h, beta, q, eps, guard, burn, measure, m, nb, ta
 
 @dataclass(frozen=True)
 class LongWindowOptions:
-    """Options of ``long_window_check`` (defaults = the Figure 9 transient check of atlas_check.py).
+    """Options of ``long_window_check`` (defaults = the Figure 9 transient check).
 
     Fields
     ------
     h, beta, epsilon      map parameters (3e-6, 0.98, 1e-7)
-    one_minus_beta        binary64 1-beta (ONE_MINUS_BETA_RUNTIME, the C++ ``1. - beta``)
+    one_minus_beta        binary64 1-beta (ONE_MINUS_BETA_RUNTIME, ``1. - beta`` at run time)
     burn                  discarded G steps (100 x 50,000 = 5,000,000)
     measure               measured G steps (2^20)
     tail                  recurrence length m (1,024)
     blocks                number of equal FTLE blocks of the measured window (8; must divide measure)
     tangent_through_burn  propagate the tangent through the burn-in (True, as the Euler kernel)
     z0, tangent0          start state (START_Z0) and tangent direction (1/sqrt(6) each;
-                          normalized again by the kernel, as atlas_long.cpp)
-    guard                 DBL_MIN guard of atlas_long.cpp
+                          normalized again by the kernel)
+    guard                 DBL_MIN guard of the Jacobian and tangent norm
     """
 
     h: float = 3e-6
@@ -665,7 +651,7 @@ class LongWindowResult(ResultBase):
 
 
 def long_window_check(matrices, options=LongWindowOptions(), threads=0):
-    """Rerun Euler-sweep samples with a long burn-in and window (atlas_long.cpp:run, tburn=1).
+    """Rerun Euler-sweep samples with a long burn-in and window (tangent propagated through the burn-in).
 
     Inputs
     ------
@@ -676,11 +662,6 @@ def long_window_check(matrices, options=LongWindowOptions(), threads=0):
     Outputs
     -------
     LongWindowResult (schema 'rmsprop-long-window-v1').
-
-    Legacy source
-    -------------
-    investigations/atlas_transients_2026-09-26/code/atlas_long.cpp:run and
-    atlas_check.py (the branch for Figure 9, called 'fig12' there).
     """
     matrices = np.ascontiguousarray(matrices, dtype=np.float64)
     require(matrices.ndim == 3 and matrices.shape[1:] == (3, 3), "rmsprop_dynamics:orientation:WrongShape",

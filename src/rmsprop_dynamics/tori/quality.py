@@ -17,8 +17,8 @@ For a torus component K on the (n1, n2) grid with rotation vector Omega
 * spectral tails   largest coefficient modulus near the Nyquist edge of each
                    axis (``fourier2.tail_amplitudes``).
 
-Legacy grid rules and offsets (torus.quality)
----------------------------------------------
+Grid rules and offsets
+----------------------
 test grids   (2 n1 + 1, 2 n2 + 1) and (3 n1, 3 n2)
 offsets      (0.371, 0.237) and (0.1414, 0.618) radians, applied as the
              spectral shift K(theta + offset) of the resampled field
@@ -32,17 +32,12 @@ Arithmetic
 ----------
 binary64; the map is ``model.maps.rmsprop_return`` through
 ``tori.invariance`` (explicit left-to-right sums A X, no BLAS), so values can
-differ from the legacy BLAS evaluation in the last bits.
+differ in the last bits from the saved values, which were computed with BLAS.
 
 Not claimed
 -----------
 Sampled floating-point defects; no enclosure of the defect between samples,
 no existence or normal-hyperbolicity statement.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/torus_downward_2026-09-05/code/torus.py:
-quality (P and DP now live in ``tori.invariance``).
 """
 
 from dataclasses import dataclass
@@ -57,7 +52,7 @@ from .invariance import invariance_defect, torus_return, validate_torus
 
 @dataclass(frozen=True)
 class TorusQualityOptions:
-    """Options of ``torus_quality`` (defaults = legacy torus.quality).
+    """Options of ``torus_quality``.
 
     Fields
     ------
@@ -93,7 +88,7 @@ class TorusQualityResult(ResultBase):
     nodal_residual        max |E| on the computational nodes
     offgrid               max over all test grids and offsets
     offgrid_each          tuple, one value per (grid, offset) in loop order
-                          (grids outer, offsets inner, as the legacy code)
+                          (grids outer, offsets inner)
     test_grids            tuple of (n1', n2')
     offsets               tuple of offsets (radians)
     min_tangent_singular  smallest singular value of [D_1 K, D_2 K]
@@ -114,7 +109,7 @@ class TorusQualityResult(ResultBase):
     tail2: float = 0.0
 
     def as_dict(self):
-        """JSON-friendly dict with the legacy key names plus the nodal residual."""
+        """JSON-friendly dict with the key names of the saved files plus the nodal residual."""
         return dict(shape=list(self.shape), h_hex=float(self.h).hex(), nodal_residual=self.nodal_residual,
                     offgrid=self.offgrid, offgrid_each=list(self.offgrid_each),
                     test_grids=[list(g) for g in self.test_grids], offsets=[list(o) for o in self.offsets],
@@ -136,12 +131,10 @@ def torus_quality(K, omega, h, spec, options=TorusQualityOptions()):
     Outputs
     -------
     TorusQualityResult (see class docstring). The quantities are defined in
-    the module docstring; ``offgrid`` is the legacy acceptance quantity
+    the module docstring; ``offgrid`` is the acceptance quantity
     (paper: "the two-tori shown nearby have defects below 3e-12").
 
     Conventions / arithmetic / not claimed: see module docstring.
-    Legacy source: torus.py:quality (plus the nodal residual of
-    plot_h10514_torus_pair.py).
     """
     K, omega = validate_torus(K, omega, h, spec)
     n1, n2 = K.shape[:2]

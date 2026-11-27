@@ -5,12 +5,12 @@ inputs/frozen/routes_to_chaos/fig3b_corrected.npz, from X = (0.3, 0.4, -0.3), W 
 iteration counts in the long protocol and estimates are per G. The long curve is also drawn in the middle panel of
 Figure 3 (fig03_master_bifurcation).
 
-Manuscript protocol (SIADS revision of 2026-11-23): the long curve discards 1.6e7 P returns,
+Manuscript protocol: the long curve discards 1.6e7 P returns,
 warms the QR frame up for 10^4 P returns and measures 10^7 P returns in ten blocks (``PAPER_LONG``; the legend
 counts 3.2e7 discarded and 2e7 measured G steps). The short curve keeps 50,000 discarded and 20,000 measured G
 steps. A full run checks that below h_* the long curve agrees with the linear contraction rate at the origin
 (``origin_exponent``) within 1e-6, and compares protocols.npz and long_blocks.npz bit for bit with the saved
-10^7-iteration runs (diagnostics.long_window_checks; lyapunov_10m_2026-11-23 phase1.master() and draw_master()).
+10^7-iteration runs (diagnostics.long_window_checks).
 Evidence: REPRODUCIBLE_FLOATING_POINT; the class reading at +-2e-4 is a numerical diagnostic.
 """
 

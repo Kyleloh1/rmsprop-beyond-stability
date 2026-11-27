@@ -27,7 +27,7 @@ Conventions
   real part of i m c_m, which drops the Nyquist term; this is exact on the
   grid (the derivative of cos(M theta/2) vanishes at every theta_j) but not
   between nodes.
-* "Centered" coefficient arrays (legacy MATLAB ``Gamma`` layout) have modes
+* "Centered" coefficient arrays (the layout of the saved ``*_Gamma`` arrays) have modes
   -N..N along axis 0, the zero mode in row N, and 12 columns K1 | K2.
 
 Arithmetic
@@ -40,13 +40,6 @@ Not claimed
 -----------
 Spectral interpolation of floating-point data; no enclosure of the
 interpolation error.
-
-Legacy source
--------------
-learning_rate_bifurcation_timeline_2026-08-14/code/common/high_h_src/circle.py
-(shift, dtheta, tail_ratio, shift_matrix, fourier, gamma_to_grid) and
-empirical_stages_A_F_2026-09-05/code/common.py (evaluate);
-symmetric_routes_to_chaos_2026-09-27/code/plot_asym_primary_birth.py (evaluate).
 """
 
 from dataclasses import dataclass
@@ -214,9 +207,8 @@ def evaluate_centered(gamma, theta):
 
     Outputs
     -------
-    (n, c) real values Re( sum_{k=-N}^{N} gamma_k exp(i k theta) ); the
-    summation order of the legacy plot_asym_primary_birth.evaluate
-    (``einsum('tk,kj->tj', optimize=False)``).
+    (n, c) real values Re( sum_{k=-N}^{N} gamma_k exp(i k theta) ), summed
+    in the order of ``einsum('tk,kj->tj', optimize=False)``.
     """
     gamma = np.asarray(gamma)
     require((gamma.shape[0] - 1) % 2 == 0, "rmsprop_dynamics:circles:BadCoefficients",

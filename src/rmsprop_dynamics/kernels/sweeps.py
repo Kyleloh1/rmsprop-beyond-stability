@@ -1,28 +1,28 @@
 """Sequential learning-rate sweeps and the parity completion of sampled P-orbits.
 
-numba ports of two legacy C++ programs in
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/:
+numba kernels for two sweeps whose published arrays were computed by C++
+programs:
 
-* ``asym_master_sweep.cpp``  epsilon-outside sweep of Figure 3 (upper cloud);
-* ``asym_inside_sweep.cpp``  epsilon-inside sweep of supplementary Figure SM8
-  (it ``#include``s ``asym_adam_atlas.cpp`` for A, b2 = .98 and eps = 1e-7).
+* the master sweep, the epsilon-outside sweep of Figure 3 (upper cloud);
+* the inside sweep, the epsilon-inside sweep of supplementary Figure SM8
+  (with the Adam atlas constants A, b2 = .98 and eps = 1e-7).
 
 Both carry ONE state through an increasing sequence of learning rates: the
 final state at h_i (plus a small perturbation) is the initial state at
 h_{i+1}. The kernels below repeat the C++ statements in the same order, with
 the same constants, so that each binary64 operation is the same. They are
 compiled without FMA contraction (``kernels._jit``); the master sweep then
-reproduces the legacy A_sym_master_sweep_x1.bin bit for bit. The legacy
-``asym_inside_sweep`` binary was compiled WITH clang's default contraction,
-so the FMA-free port differs from A_sym_inside_sweep.bin (the Figure SM8
-workflow decides statistically); a separate kernel with the four fused
-multiply-adds clang emitted (``fp_contract='legacy_clang'``) reproduces that
-file bit for bit and serves only as a diagnostic tier.
+reproduces the published X_1 array bit for bit. The inside-sweep program was
+compiled WITH clang's default contraction, so the FMA-free kernel differs
+from the published inside-sweep array (the Figure SM8 workflow decides
+statistically); a separate kernel with the four fused multiply-adds clang
+emitted (``fp_contract='legacy_clang'``) reproduces that array bit for bit
+and serves only as a diagnostic tier.
 
 The module also holds the "odd parity" completion used by Figures 1, SM7 and
 SM9: the P-orbit samples of ``kernels.trajectories`` are states after an even
 number of G steps; applying G once more gives the odd-parity states. The
-legacy scripts evaluated A X there with NumPy ``einsum`` (Figure 1) or the
+published figures evaluated A X there with NumPy ``einsum`` (Figure 1) or the
 BLAS product ``x @ A.T`` (Figures SM7, SM9), whose roundings differ from a
 left-to-right sum; ``MATVEC_ORDERS`` names each rounding explicitly.
 
@@ -71,7 +71,7 @@ legacy rounding, and are used only when an option selects them
 (``fp_contract='legacy_clang'``, ``matvec_order`` / ``odd_matvec_order`` in
 {'einsum_neon', 'blas_fma_chain'}). The rounding identifications were made
 on the pinned environment (NumPy 2.1.2 linked to Accelerate, arm64); the
-interpreter that drew Figures SM7 to SM9 (/opt/anaconda3, NumPy 2.5.1) also
+interpreter that drew Figures SM7 to SM9 (NumPy 2.5.1) also
 links Accelerate and rounds ``x @ A.T`` the same way.
 
 Contents
@@ -87,14 +87,6 @@ Not claimed
 -----------
 Floating-point orbit samples only; no interval enclosure, no statement about
 attractors, bifurcations or chaos.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/:
-asym_master_sweep.cpp (main), asym_inside_sweep.cpp (main, with A, b2, eps
-from asym_adam_atlas.cpp), plot_asym_high_h_scaling.py (odd parity with
-np.einsum; ``radius``) and plot_asym_supplement_nonadam.py (high_h and
-chaos_gallery: odd parity with x @ A.T).
 """
 
 from dataclasses import dataclass
@@ -167,13 +159,6 @@ def matvec_rows(a, x, order="left_to_right"):
     Outputs
     -------
     (m,3) float64, row r = A x[r] rounded as stated by ``order``.
-
-    Legacy source
-    -------------
-    'einsum_neon' = plot_asym_high_h_scaling.py (np.einsum); 'blas_fma_chain' =
-    plot_asym_supplement_nonadam.py and run_comparison.run_batch (x @ A.T).
-    Both identifications were made on the pinned environment (NumPy 2.1.2,
-    Accelerate, arm64) and are tested against exact rational FMA.
     """
     require(order in MATVEC_ORDERS, "rmsprop_dynamics:sweeps:BadMatvecOrder", f"order={order!r}")
     a = np.ascontiguousarray(a, dtype=np.float64)
@@ -189,17 +174,17 @@ def matvec_rows(a, x, order="left_to_right"):
 
 
 # ---------------------------------------------------------------------------
-# Master sweep (asym_master_sweep.cpp)
+# Master sweep
 # ---------------------------------------------------------------------------
 
 
 @jit
 def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
-    """Kernel of ``master_sweep``; statement order of asym_master_sweep.cpp main().
+    """Kernel of ``master_sweep``; statement order of the published sweep.
 
     ``x``, ``w`` (length 3) are carried and modified in place; ``out[i, k]`` is
     X_1 after step burn+k at row i. Returns -1, or the first row after which
-    the state is not finite (the C++ program exits with status 6 there).
+    the state is not finite (the published sweep stopped there with exit status 6).
     """
     n = table.shape[0]
     for i in range(n):
@@ -227,7 +212,7 @@ def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
 
 @dataclass(frozen=True)
 class MasterSweepOptions:
-    """Options of ``master_sweep`` (defaults = asym_master_sweep.cpp).
+    """Options of ``master_sweep`` (defaults = the published master sweep).
 
     Fields
     ------
@@ -236,7 +221,7 @@ class MasterSweepOptions:
     start_x, start_w initial state before row 0 (1e-8 in every coordinate)
     w_floor         W_j <- fmax(W_j, w_floor) before each row (1e-8)
     beta            0.98
-    one_minus_beta  the literal 0.02 (``ONE_MINUS_BETA_LITERAL``), as in the C++ source
+    one_minus_beta  the literal 0.02 (``ONE_MINUS_BETA_LITERAL``), as in the published sweep
     epsilon         1e-7; the step uses e = epsilon / h
     """
 
@@ -278,11 +263,11 @@ class SweepResult(ResultBase):
     placement: str = "outside"
 
     def legacy_bytes(self):
-        """Bytes in the legacy output layout.
+        """Bytes in the layout of the published output files.
 
         outside: X_1 values, row-major (h index, step), little-endian float64
-                 (layout of A_sym_master_sweep_x1.bin);
-        inside : pairs (h, X_1) per recorded step (layout of A_sym_inside_sweep.bin).
+                 (layout of the published master-sweep file);
+        inside : pairs (h, X_1) per recorded step (layout of the published inside-sweep file).
         """
         if self.placement == "outside":
             return np.ascontiguousarray(self.x1, dtype="<f8").tobytes()
@@ -293,7 +278,7 @@ class SweepResult(ResultBase):
 
 
 def master_sweep_input_table(h, seed=20260928, amplitude=1e-8):
-    """Rebuild the legacy master-sweep input table (h, jitter_1, jitter_2, jitter_3).
+    """Rebuild the master-sweep input table (h, jitter_1, jitter_2, jitter_3).
 
     Equations
     ---------
@@ -307,13 +292,8 @@ def master_sweep_input_table(h, seed=20260928, amplitude=1e-8):
 
     Outputs
     -------
-    (n, 4) float64 table; ``table.astype('<f8').tobytes()`` is the legacy
-    A_sym_master_sweep_input.bin (verified by SHA-256 in the Figure 3 workflow).
-
-    Legacy source
-    -------------
-    The generator of A_sym_master_sweep_input.bin was not saved; this
-    reconstruction reproduces its bytes exactly.
+    (n, 4) float64 table; ``table.astype('<f8').tobytes()`` is the published
+    input file (verified by SHA-256 in the Figure 3 workflow).
     """
     h = np.asarray(h, dtype=np.float64)
     require(h.ndim == 1 and h.size >= 1, "rmsprop_dynamics:sweeps:WrongShape", "h must be a non-empty vector")
@@ -338,7 +318,7 @@ def master_sweep(table, a, options=MasterSweepOptions()):
     Outputs
     -------
     SweepResult (schema 'rmsprop-master-sweep-v1', placement 'outside');
-    raises rmsprop_dynamics:sweeps:NonFiniteSweep where the C++ program exits 6.
+    raises rmsprop_dynamics:sweeps:NonFiniteSweep where the published sweep stopped with exit status 6.
 
     Conventions
     -----------
@@ -347,17 +327,12 @@ def master_sweep(table, a, options=MasterSweepOptions()):
 
     Arithmetic
     ----------
-    binary64, no FMA, same statement order as the C++ loop (W updated for all
+    binary64, no FMA, same statement order as the published sweep (W updated for all
     three coordinates before X).
 
     Not claimed
     -----------
     Floating-point orbit samples only.
-
-    Legacy source
-    -------------
-    investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_master_sweep.cpp
-    (progress messages on stderr are omitted).
     """
     table = np.ascontiguousarray(table, dtype=np.float64)
     a = np.ascontiguousarray(a, dtype=np.float64)
@@ -377,14 +352,14 @@ def master_sweep(table, a, options=MasterSweepOptions()):
 
 
 # ---------------------------------------------------------------------------
-# Epsilon-inside sweep (asym_inside_sweep.cpp)
+# Epsilon-inside sweep
 # ---------------------------------------------------------------------------
 
 
 @jit
 def _inside_sweep(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, record, beta, q, eps,
                   out_h, out_x):
-    """Kernel of ``inside_sweep``; statement order of asym_inside_sweep.cpp main().
+    """Kernel of ``inside_sweep``; statement order of the published sweep.
 
     Rows ``start..stop-1`` of the grid h_i = (h_max i)/(count-1) are computed;
     ``out_h[i-start]`` = h_i and ``out_x[i-start, k]`` = X_1 after step burn+k.
@@ -423,14 +398,14 @@ def _inside_sweep_clang_contract(a, start, stop, count, h_max, x, w, jitter_ampl
     Apple clang with its default ``-ffp-contract=on`` fuses ``a*b + c`` within
     one C++ expression, choosing the LEFT multiplication operand when both
     operands of ``+`` are products (clang ``tryEmitFMulAdd``). Applied to the
-    statements of asym_inside_sweep.cpp this gives
+    statements of the inside sweep this gives
 
         X_j += amp sin(...)                  ->  fma(amp, sin(...), X_j)
         g_j = A_j0 X_0 + A_j1 X_1 + A_j2 X_2 ->  fma(A_j2, X_2, fma(A_j0, X_0, A_j1 X_1))
         b2 W W + (1-b2) g g                  ->  fma(b2 W, W, ((1-b2) g) g)
         W' W' + eps/(h h)                    ->  fma(W', W', eps/(h h))
 
-    Used only to reproduce the legacy A_sym_inside_sweep.bin bit for bit (a
+    Used only to reproduce the published inside-sweep array bit for bit (a
     diagnostic tier of the Figure SM8 workflow); the figure uses the FMA-free
     ``_inside_sweep``. (The jitter fusion does not change any stored value of
     the default sweep; it is kept because clang emits it.)
@@ -466,7 +441,7 @@ FP_CONTRACT_MODES = ("off", "legacy_clang")
 
 @dataclass(frozen=True)
 class InsideSweepOptions:
-    """Options of ``inside_sweep`` (defaults = asym_inside_sweep.cpp).
+    """Options of ``inside_sweep`` (defaults = the published inside sweep).
 
     Fields
     ------
@@ -477,7 +452,7 @@ class InsideSweepOptions:
     jitter_amplitude perturbation X_j += amp sin((i+1)(j+1)) before row i (1e-8)
     start_x, start_w initial state (1e-8 in every coordinate)
     beta             b2 = 0.98
-    one_minus_beta   (1-b2) = 1.0-0.98 (``ONE_MINUS_BETA_RUNTIME``), as in the C++ source
+    one_minus_beta   (1-b2) = 1.0-0.98 (``ONE_MINUS_BETA_RUNTIME``), as in the published sweep
     epsilon          1e-7 (den = sqrt(W'^2 + eps/h^2))
     fp_contract      'off' (default; no FMA, the repository convention) or
                      'legacy_clang' (the fused multiply-adds of the legacy clang
@@ -526,26 +501,18 @@ def inside_sweep(a, options=InsideSweepOptions()):
     Outputs
     -------
     SweepResult (schema 'rmsprop-inside-sweep-v1', placement 'inside').
-    No finiteness gate (the C++ program has none); the workflow checks.
+    No finiteness gate (the published sweep had none); the workflow checks.
 
     Arithmetic
     ----------
     fp_contract='off': binary64, no FMA, libm sqrt and sin; statement order of
-    the C++ loop (g for all j, then W' and X' per j, then the copy).
+    the published sweep (g for all j, then W' and X' per j, then the copy).
     fp_contract='legacy_clang': the same with the four fused multiply-adds
     listed in ``_inside_sweep_clang_contract``.
 
     Not claimed
     -----------
     Floating-point orbit samples only.
-
-    Legacy source
-    -------------
-    investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_inside_sweep.cpp
-    with A, b2, eps from asym_adam_atlas.cpp. The legacy binary was compiled
-    with clang's default FMA contraction; 'legacy_clang' reproduces its output
-    A_sym_inside_sweep.bin bit for bit on arm64 (checked by the Figure SM8
-    workflow), 'off' does not.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.shape == (3, 3), "rmsprop_dynamics:sweeps:WrongShape", "a must be 3x3")
@@ -615,9 +582,9 @@ def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITER
     even  : (m,6) or (n,m,6) float64 states (X1,X2,X3,W1,W2,W3)
     h     : float for (m,6) input, or (n,) float64 (one learning rate per orbit)
     a     : (3,3) float64 Hessian
-    beta, one_minus_beta, epsilon : map constants; the legacy odd-parity
+    beta, one_minus_beta, epsilon : map constants; the published odd-parity
             reconstructions used the literals .98 and .02 (defaults)
-    matvec_order : one of MATVEC_ORDERS; the legacy choices are 'einsum_neon'
+    matvec_order : one of MATVEC_ORDERS; the published choices are 'einsum_neon'
             (Figure 1) and 'blas_fma_chain' (Figures SM7, SM9)
 
     Outputs
@@ -630,7 +597,7 @@ def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITER
     steps); interleaving ``even`` and the returned states
     (``interleave_parities``) gives consecutive G states.
 
-    Mixed 1-beta (as in the legacy scripts): the even states come from the
+    Mixed 1-beta (as in the published figures): the even states come from the
     trajectory kernel, which uses 1-beta = 1.0-0.98 evaluated at run time
     (``ONE_MINUS_BETA_RUNTIME``), while this odd step uses the literal 0.02
     by default (``ONE_MINUS_BETA_LITERAL``, 5 ulp smaller). The interleaved
@@ -641,17 +608,11 @@ def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITER
     ----------
     binary64. matvec_order='left_to_right' (default) is FMA-free; the fused
     orders are opt-in legacy arithmetic (one ``llvm_fma`` rounding per fused
-    term). Everything after g follows the legacy NumPy expression order.
+    term). Everything after g follows a fixed NumPy expression order.
 
     Not claimed
     -----------
     Floating-point evaluation only.
-
-    Legacy source
-    -------------
-    plot_asym_high_h_scaling.py (einsum) and plot_asym_supplement_nonadam.py
-    functions high_h and chaos_gallery (x @ A.T), in
-    investigations/symmetric_routes_to_chaos_2026-09-27/code/.
     """
     require(matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:sweeps:BadMatvecOrder", f"order={matvec_order!r}")
     even = np.asarray(even, dtype=np.float64)
@@ -681,7 +642,7 @@ def interleave_parities(even, odd):
 
     Outputs
     -------
-    (2m, c) array with rows 0,2,4,... = even and 1,3,5,... = odd (the legacy
+    (2m, c) array with rows 0,2,4,... = even and 1,3,5,... = odd (as
     ``pair[0::2] = even; pair[1::2] = odd``).
     """
     even = np.asarray(even)
@@ -724,7 +685,7 @@ def binned_quantiles(h, x1, edges, quantiles=(0.01, 0.5, 0.99)):
     Pooling ~150 rows x 150 samples per bin makes the envelope insensitive to
     which individual chaotic samples a sweep produced, unlike per-row min/max
     (150 samples of a chaotic orbit). Used to compare sweeps whose last-bit
-    rounding differs (legacy compiler flags) or whose rows were perturbed.
+    rounding differs (compiler flags) or whose rows were perturbed.
 
     Not claimed
     -----------
@@ -802,7 +763,7 @@ def compare_envelopes(new, reference, tolerance):
 
 
 def centered_radius(y, quantile=0.95):
-    """Quantile of the distance of orbit samples from their mean (legacy ``radius``).
+    """Quantile of the distance of orbit samples from their mean (the ``radius`` of the published figures).
 
     Inputs
     ------
@@ -815,12 +776,8 @@ def centered_radius(y, quantile=0.95):
 
     Arithmetic
     ----------
-    The legacy NumPy expression: ``y - y.mean(axis=0)``, ``np.linalg.norm``
+    A fixed NumPy expression: ``y - y.mean(axis=0)``, ``np.linalg.norm``
     along rows, ``np.quantile``.
-
-    Legacy source
-    -------------
-    plot_asym_high_h_scaling.py: radius.
     """
     y = np.asarray(y, dtype=np.float64)
     require(y.ndim == 2 and y.shape[0] >= 1, "rmsprop_dynamics:sweeps:WrongShape", f"y must be (m, c), got {y.shape}")

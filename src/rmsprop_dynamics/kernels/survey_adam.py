@@ -1,14 +1,14 @@
 """Autonomous-Adam (h, beta1) survey under the protocol of the submitted manuscript.
 
-The submitted manuscript (main.tex Section 6.3.2, eq:survey-classification,
-and supplement Table SM2) classifies the Adam grid of ``kernels.adam.adam_atlas``
-with a different measurement protocol and rule than the 2026-09-30 atlas:
+The submitted manuscript (its survey rule and supplement Table SM2)
+classifies the Adam grid of ``kernels.adam.adam_atlas`` with a different
+measurement protocol and rule than the published atlas arrays:
 
 * the tangent vector starts at e_1 = (1, 0, ..., 0) at the initial state and is
   propagated and renormalized at every step, including the discarded ones
-  (the 2026-09-30 atlas started it after the burn-in);
+  (the published atlas started it after the burn-in);
 * 50,000 discarded and 50,000 measured G steps (was 12,000 and 8,000);
-* the recurrence-first rule eq:survey-classification with tau = 2e-4 and
+* the recurrence-first survey rule with tau = 2e-4 and
   delta = 1e-6 (``diagnostics.survey.classify_survey``; tested equal to the
   compiled ``survey_kind`` below).
 
@@ -27,26 +27,20 @@ Class (``survey_kind``): status != 0 -> 4; e1 <= delta -> 0; e2 <= delta -> 1;
 Conventions
 -----------
 State order (X1, X2, X3, M1, M2, M3, W1, W2, W3); time and exponents per G step
-(per Adam step); grid rows in the legacy order of ``AdamAtlasOptions``
+(per Adam step); grid rows in the order of ``AdamAtlasOptions``
 (row = i_beta1 n_h + i_h).
 
 Arithmetic
 ----------
 binary64. ``fp_contract='off'`` uses the FMA-free kernels (reference
 arithmetic); ``fp_contract='legacy_clang'`` uses ``adam_step9_clang`` and the
-fused sums of squares, the arithmetic of the private computation that produced
-the printed counts (survey_rule_optimization_2026-10-07/optimize.py:adam_warmed,
-built on the same rmsprop_dynamics kernels). See ``kernels.adam`` for both modes.
+fused sums of squares, the arithmetic of the computation that produced
+the printed counts (built on the same rmsprop_dynamics kernels). See ``kernels.adam`` for both modes.
 
 Not claimed
 -----------
 Finite-window classification of floating-point orbits; floating-point only, no
 interval enclosure; no statement about attractors, basins or chaos.
-
-Legacy source
--------------
-a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/optimize.py:adam_warmed,
-standardize.py:standard_cell and full_grids.py (A_standard_grid.npz).
 
 References
 ----------
@@ -224,13 +218,8 @@ def survey_adam_atlas(a, options=AdamAtlasOptions(burn=50_000, measure=50_000), 
     Outputs
     -------
     AdamAtlasResult (schema 'rmsprop-adam-survey-v1') with ``kind`` the class of
-    eq:survey-classification and ``status`` the status bits; rows in legacy order.
+    the survey rule and ``status`` the status bits; rows in the order of ``AdamAtlasOptions``.
     Raises rmsprop_dynamics:survey_adam:NonFinite when an exponent is not finite.
-
-    Legacy source
-    -------------
-    survey_rule_optimization_2026-10-07/optimize.py:adam_warmed (legacy_clang arithmetic)
-    and full_grids.py.
     """
     a = _hessian(a, "survey_adam")
     require(isinstance(options, AdamAtlasOptions) and isinstance(rule, AdamSurveyRule),

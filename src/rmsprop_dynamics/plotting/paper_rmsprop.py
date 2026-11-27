@@ -1,10 +1,10 @@
 """Layout helpers for the RMSProp figures of the submitted manuscript.
 
 Most submitted figures were saved with a tight bounding box (see
-``plotting.paper``). The supplementary figures restyled on 2026-10-08
-also typeset their linear tick labels as math text (``use_math_text``). Figure 8 and Figure SM7 were instead drawn at their
-printed size, 0.95 x 6.151 in wide with 9 pt text, and saved on the full
-canvas without cropping. ``pin_page`` gives the same page through
+``plotting.paper``). The restyled supplementary figures also typeset
+their linear tick labels as math text (``use_math_text``). Figure 8 and
+Figure SM7 were instead drawn at their printed size, 0.95 x 6.151 in wide
+with 9 pt text, and saved on the full canvas without cropping. ``pin_page`` gives the same page through
 ``WorkflowContext.save_figure``: it adds an invisible artist that covers the
 canvas, so the tight bounding box is the canvas, and returns the
 ``paper_typography`` arguments that turn off the padding. With
@@ -72,7 +72,7 @@ def use_math_text(fig):
     Outputs
     -------
     int, the number of axes (x or y) changed. The tick labels are then drawn
-    as ``$\\mathdefault{...}$``, as in the 2026-10-08 supplementary restyle.
+    as ``$\\mathdefault{...}$``, as in the restyled supplementary figures.
     """
     from matplotlib.ticker import ScalarFormatter
     changed = 0

@@ -18,7 +18,7 @@ binary64 learning rates h = 1.05147225e-6 (probe), 1.05147230e-6 and
   upper anchor  the A_sym C0 center at h = 1.0537e-6 (frozen input)
 
 Each anchor goes through ``circles.quality.solve_and_verify`` at each h
-(legacy corrector, tol 2e-11; 384 nodes; FFT check on 4096 points; legacy
+(Newton tolerance 2e-11; 384 nodes; FFT check on 4096 points; invariance
 gate). Normal rates (``circles.cocycle.normal_rate_trials``):
 
   lower-anchor trial   phase 0,     spline grid 16384, horizon 131072
@@ -36,8 +36,8 @@ the phase and spline grid of its trial (``window_pull``, ``window_horizons``;
 chunks of 2^17 returns, ``diagnostics.streamed_normal_rates``). The bracket
 signs are then read from those windows. The full manuscript run checks the
 centers and every weighted and ordinary rate vector of the windows bit for
-bit against the saved 10^7-iteration runs (``diagnostics.long_window_checks``;
-lyapunov_uniform_10m_2026-11-24 phase2.c0() with PULL = 100000). The trials
+bit against the saved 10^7-iteration runs (``diagnostics.long_window_checks``,
+pull 100,000). The trials
 with each anchor's original window and the continuation cross-check also run.
 
 Independent checks: two-anchor rotation difference and k-d-tree set distance;
@@ -56,14 +56,7 @@ inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz and C0_1.0514*.npz.
 Outputs
 -------
 data/c0_bracket.json            anchors, gates, rates, replay and cross-check
-data/c0_bracket_centers.npz     the six corrected centers (legacy key layout)
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-bracket_asym_c0_secondary_normal_crossing.py and
-verify_asym_c0_secondary_normal_crossing.py; report
-A_SYM_C0_SECONDARY_NORMAL_CROSSING.md.
+data/c0_bracket_centers.npz     the six corrected centers
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (finite-horizon rates); the sign change
 is numerical evidence consistent with a Neimark--Sacker-type normal crossing,
@@ -135,18 +128,18 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the C0 bracket workflow (defaults = the paper's settings: the legacy
-    values, with the uniform normal-rate windows of Table SM7 on).
+    """Options of the C0 bracket workflow (defaults = the paper's settings, with
+    the uniform normal-rate windows of Table SM7 on).
 
     Fields
     ------
-    one_minus_beta      'runtime' (1.0-0.98, the legacy model.py convention) or 'literal'
+    one_minus_beta      'runtime' (1.0-0.98, default) or 'literal'
     h_hex               probe, lower and upper bracket learning rates (hex)
     upper_anchor        frozen A_sym C0 center at h = 1.0537e-6
-    correction          CircleCorrectionOptions (legacy tol 2e-11, 18 iterations)
+    correction          CircleCorrectionOptions (tol 2e-11, 18 iterations)
     quality             QualityOptions (m = max(2048, 4M))
-    verification        FFTVerificationOptions (m = 4096 for 384 nodes, as the legacy script)
-    gate                InvarianceGateOptions (legacy)
+    verification        FFTVerificationOptions (m = 4096 for 384 nodes)
+    gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
     lower_trial         (phase, grid, horizon) of the lower-anchor rates (0, 16384, 131072)
     upper_trial         (phase, grid, horizon) of the upper-anchor rates (0.713, 32768, 262144)
     rate_pull, rate_frame_seed   (8192, 2)
@@ -157,12 +150,12 @@ class Options(BaseOptions):
     window_chunk        returns per chunk of those windows (2^17; part of the summation order)
     replay_phases       direct replay phases per center (64)
     replay_seed         base seed of the replay phases (105472; + h index)
-    replay_bound        bound on the replay defects (1e-10, legacy assertion)
-    legacy_rate_atol    rank-two means vs the legacy receipt (1e-13)
-    legacy_rho_atol     rho_P vs the legacy receipt (1e-14)
+    replay_bound        bound on the replay defects (1e-10)
+    legacy_rate_atol    rank-two means vs the saved values (1e-13)
+    legacy_rho_atol     rho_P vs the saved values (1e-14)
     rotation_difference_bound   two-anchor rho_P difference bound (1e-12)
-    set_distance_rtol   two-anchor set distance vs the legacy receipt (1e-6)
-    return_defect_bound independent return defects of both anchors (1e-14; report: below 3.89e-15)
+    set_distance_rtol   two-anchor set distance vs the saved values (1e-6)
+    return_defect_bound independent return defects of both anchors (1e-14; saved values below 3.89e-15)
     continuation_seeds  A_old C0 records near the crossing (stored h)
     quick_settings      QuickSettings used when quick = True
     """

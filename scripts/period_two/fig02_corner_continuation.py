@@ -17,7 +17,7 @@ A = A_sym, beta = 0.98 (1-beta evaluated at run time), eps = 1e-7:
 For each corner class s1=(+++), s2=(++-), s3=(+-+), s4=(+--) the analytic
 seed s/2 - c s/|A s| is corrected at kappa = 1/rho = 4e-4, 2e-4, 1e-4 and the
 kappa = 1e-4 seed (rho = 1e4) is continued toward smaller h by
-pseudo-arclength continuation with the legacy step control
+pseudo-arclength continuation with the step control of the published arcs
 (``rmsprop_dynamics.period_two.corners.continue_from_corners``). Floquet
 multipliers are eig(DG(z_odd) DG(z_even)) per P = G o G return; a node is
 attracting when no |mu| > 1 + 1e-6, undefined when the Jacobian is undefined
@@ -25,42 +25,31 @@ or the strict (1e-6) and loose (1e-4) unstable counts differ. Folds are
 refined by Levenberg-Marquardt on [r ; det D_X r] = 0; the unit-circle
 crossing on s4 is refined by brentq on max|mu| - 1.
 
-One documented departure from the legacy step control: after the s1 fold the
-legacy curvature rule (shrink ds by 0.65 whenever |dt|/ds > 10) drives ds to
-ds_min = 2e-6 and the corner traversal stalls (legacy arc A-B01: 5002 nodes,
-'max_steps'); the published s1 arc came from another legacy seed. Here the
+The step control departs from that of the published arcs in one place. After
+the s1 fold the curvature rule (shrink ds by 0.65 whenever |dt|/ds > 10) drives
+ds to ds_min = 2e-6 and the corner traversal stalls (saved A_old arc A-B01:
+5002 nodes, 'max_steps'); the published s1 arc came from another seed. Here the
 curvature shrink stops at ``curvature_ds_floor = 1e-3``. This changes no
 node of s2, s3, s4 (their steps never fall below 4e-3) and no node of s1
 through the first node past its fold; the full run also reruns s1 with the
-floor disabled and checks that it reproduces the legacy stall.
+floor disabled and checks that it reproduces the stall of A-B01.
 
 Inputs
 ------
 inputs/frozen/model/exact_model.json (A_sym). No A_old input. Reference values
-and check tolerances: reference/printed_values/fig02_corner_continuation.json, built by
-build_reference_values_period_two.py (a maintainer script, not distributed).
+and check tolerances: reference/printed_values/fig02_corner_continuation.json.
 
 Outputs
 -------
 data/corner_paths.npz        per corner: rho, kappa, h, X (canonical), X_plot,
                              W, multipliers, counts, status, sheet, residuals
-data/corner_path_points.csv  one row per node (legacy corner_path_points layout)
-data/corner_summary.json     seeds, folds, crossings, endpoints, gates, legacy comparison
-data/requalification.json    legacy receipt numbers of the A_sym requalification of the
-                             legacy table, or the recomputed values when the environment
-                             variable RMSPROP_LEGACY_ROOT is set (the only legacy read)
+data/corner_path_points.csv  one row per node
+data/corner_summary.json     seeds, folds, crossings, endpoints, gates, A_old comparison
+data/requalification.json    saved numbers of the A_sym requalification of the A_old
+                             branch table, or the recomputed values when the environment
+                             variable RMSPROP_LEGACY_ROOT is set (the only read outside
+                             the repository)
 figures/corner_seeded_continuation.pdf
-
-Legacy source
--------------
-paper_empirical_bifurcation/scripts/experiments/period_two/{period_two_core.py,
-period_two_synthesis.py, focused_revision.py}; MATLAB plot
-scripts/plotting/period_two/plot_focused_period_two_revision.m and the PDF
-edits compose.py (inset), uniform-fonts/normalize.py (STIX),
-corners_circle_notation_2026-09-12/figure_labels.py (title),
-figure2_uniform_branch_colors_2026-09-12/recolor.py (colours),
-upper_fold_legend_2026-09-11 period2-methods/generate.py (black arrow, 15%
-shorter) and pdf_comments_2026-09-15/remove_hidden_label.py (no hidden text).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 """
@@ -109,20 +98,20 @@ MARKER_STYLE = MappingProxyType({"full_corner": "d", "fold": "o", "threshold": "
 class Options(BaseOptions):
     """Options of the Figure 2 workflow.
 
-    Computation (defaults = legacy values unless stated)
+    Computation (defaults = the settings of the published arcs unless stated)
     -----------
-    one_minus_beta      'runtime' (1.0-0.98, legacy period_two_core.map_step)
+    one_minus_beta      'runtime' (1.0-0.98, as for the published arcs)
     continuation        CornerContinuationOptions; seeds at kappa 4e-4, 2e-4, 1e-4;
                         PALC ds0 0.012, ds_max 0.035, ds_min 2e-6, max_steps 5000,
-                        kappa_min 1e-4, all legacy step-control constants, and the
-                        non-legacy curvature_ds_floor = 1e-3 (see module docstring;
-                        0 restores the legacy rule)
+                        kappa_min 1e-4, the step-control constants of the published arcs,
+                        and the added curvature_ds_floor = 1e-3 (see module docstring;
+                        0 restores the original rule)
     legacy_stall_check  full mode: rerun s1 with curvature_ds_floor = 0 and compare
-                        with the legacy corner traversal A-B01
-    legacy_branch_table_relpath  path of the legacy all_branch_points.csv relative to
-                        RMSPROP_LEGACY_ROOT. When that environment variable is set the
-                        A_sym requalification is recomputed and compared with the legacy
-                        receipt; otherwise the receipt numbers are reported as info
+                        with the saved A_old corner traversal A-B01
+    legacy_branch_table_relpath  path of the A_old branch table (not distributed) relative
+                        to RMSPROP_LEGACY_ROOT. When that environment variable is set the
+                        A_sym requalification is recomputed and compared with the saved
+                        values; otherwise the saved numbers are reported as info
 
     Figure (defaults = the submitted figure; positions in PDF points, measured on the published PDF)
     ------
@@ -135,12 +124,11 @@ class Options(BaseOptions):
     rho_limits      (1, 1e4) log axis;  x_limits (-0.52, 0.52)
     w_upper         W axes top = max(w_upper[0], w_upper[1] max W) = max(0.05, 1.04 max W)
     w_tick_step     (0.1, 0.2, 0.1) y-tick spacing of the W1, W2, W3 panels
-    colors          one colour per corner (MATLAB style rows 1-4 after recolor.py)
+    colors          one colour per corner (MATLAB style rows 1-4, as recoloured in the published PDF)
     line_width      1.25;  marker_size 5.0;  marker_edge_width 0.9
     dash_pt, dot_pt on/off lengths (pt) of unstable (9.9, 6.0) and undefined (1.25, 3.0)
                     runs, measured from the MATLAB vector output
-    title           'Continuation from large learning rates' (the SIADS title;
-                    figure_labels.py had 'Continuation from asymptotic corners')
+    title           'Continuation from large learning rates' (the SIADS title)
     inset_frame_pt  (251, 236, 61.2, 45.36) inset frame (x, y, w, h)
     inset_margin    0.04 axes margin inside the frame (subplots_adjust .04/.96)
     inset_rho_max   2.5 (nodes of s1 with rho < 2.5 are drawn in the inset)
@@ -149,14 +137,14 @@ class Options(BaseOptions):
     arrow_tail_pt   (249, 257);  arrow_shorten 0.15 (tip 15% short of the target)
     arrow_head      (5.2, 28.0) head line length (pt) and half-angle (deg)
     font_sizes      (ticks 8.5, panel labels 10, rho label 9, legend 8, title 9) pt;
-                    MATLAB 8.5 pt axes font and the normalize.py mathlabel sizes
+                    MATLAB 8.5 pt axes font and the label sizes of the published PDF
     column_centre_pt  x centres of the panel titles and rho labels (96, 258, 421)
     ylabel_x_pt     x centres of the rotated y labels (12, 175, 337)
     title_row_y_pt  y centres (from the top) of the X_j and W_j panel titles (46, 201.5)
     ylabel_y_pt     y centres of the X_j and W_j y labels (114, 269);  xlabel_y_pt 353
     legend_line_pt  (first x 94, spacing 84, length 30, y 25.4 from the top, width 1.7)
     legend_label_pt label centres (149, 232, 316, 401) and y 25 (from the top)
-    title_baseline_pt 12 (from the top; figure_labels.py)
+    title_baseline_pt 12 (from the top)
     tick_length_pt  (major 2.2, minor 1.2);  grid_alpha (major 0.16, minor 0.10)
     inset_style     (line width 1.0, dot size 3.6, frame width 0.65, arrow width 0.75)
     axes_style      (axes and tick line width 0.7 = MATLAB formatAxes LineWidth, tick label
@@ -165,7 +153,7 @@ class Options(BaseOptions):
     x_ticks         y ticks of the X panels (-0.5, 0, 0.5) and their minor-grid spacing 0.1
 
     Submitted-manuscript layout (all on by default, together with the 3.0 pt tick label pad
-    axes_style[1]; figure_repairs and figure_followup of 2026-09-30)
+    axes_style[1])
     marker_contrast   draw the fold, threshold and inset dots filled at contrast_filled and the
                       unresolved crosses at contrast_cross (True); full-corner diamonds and
                       support-boundary triangles keep marker_size
@@ -271,7 +259,7 @@ def run(options=None):
     """
     options = options or Options()
     if options.quick:
-        # Quick mode: identical continuation (about a second); skip the legacy
+        # Quick mode: identical continuation (about a second); skip the
         # stall rerun and the crossing refinement.
         options = replace(options, legacy_stall_check=False,
                           continuation=replace(options.continuation, refine_crossings=False))
@@ -388,7 +376,7 @@ def run(options=None):
         ctx.check(check_true("s4 unit-circle crossing refined", False, CAPTION,
                              note="; ".join(c["reason"] for c in summary["s4"]["stability_changes"])))
 
-    # ----- legacy comparison (A_old published arcs) ------------------------------
+    # ----- comparison with the published A_old arcs ------------------------------
     for label, path in result.paths.items():
         pub = legacy["published_paths"][label]
         types = {k: path.analysis.unstable_type.count(k) for k in sorted(set(path.analysis.unstable_type))}
@@ -412,7 +400,7 @@ def run(options=None):
         ctx.check(*_legacy_stall_check(problem, result, options, legacy["corner_traversal_s1"],
                                        tol["legacy_stall_rho_rtol"]))
 
-    # ----- requalification of the legacy A_old table --------------------------------
+    # ----- requalification of the A_old branch table --------------------------------
     ctx.check(*_requalification(ctx, spec, options, reference["requalification"], tol["requalification_rtol"]))
 
     ctx.note(folds={k: v["fold"] for k, v in summary.items() if k.startswith("s")},
@@ -424,11 +412,11 @@ def run(options=None):
 
 # ---------------------------------------------------------------------------
 def _requalification(ctx, spec, options, stored, rtol):
-    """Checks of the A_sym requalification of the legacy A_old branch table.
+    """Checks of the A_sym requalification of the A_old branch table.
 
     Recomputed only when RMSPROP_LEGACY_ROOT is set (``ctx.paths.legacy_root``);
-    otherwise the legacy receipt numbers are recorded as info. The sign-flip
-    counts are this port's own output (not independent) and are info only.
+    otherwise the saved numbers are recorded as info. The sign-flip
+    counts are this workflow's own output (not independent) and are info only.
     """
     legacy_root = ctx.paths.legacy_root
     if legacy_root is None:
@@ -463,7 +451,7 @@ def _requalification(ctx, spec, options, stored, rtol):
 
 
 def _legacy_stall_check(problem, result, options, traversal, rtol):
-    """Rerun s1 with the legacy curvature rule and compare with legacy arc A-B01."""
+    """Rerun s1 with the original curvature rule and compare with the saved A_old arc A-B01."""
     legacy_palc = replace(options.continuation.palc, curvature_ds_floor=0.0)
     s1 = result.paths["s1"]
     stalled = continue_seed(problem, np.array(s1.seeds.x[-1]), float(options.continuation.seed_kappas[-1]),
@@ -626,7 +614,7 @@ def _plot(ctx, options, problem, result):
                         mfc="none" if marker == "x" else color, zorder=z, clip_on=False)
         _format_axes(ax, options, row, col, w_max, FixedLocator, FuncFormatter, LogLocator, NullFormatter)
 
-    # Labels drawn at the published positions (normalize.py mathlabel centres, PDF points from the top).
+    # Labels drawn at the published positions (label centres in PDF points from the top).
     for col, (cx, ycx) in enumerate(zip(options.column_centre_pt, options.ylabel_x_pt)):
         for cy, name in zip(options.title_row_y_pt, ("X", "W")):
             fig.text(*frac(cx, cy), rf"${name}_{col + 1}$", ha="center", va="center", fontsize=label_font)

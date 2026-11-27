@@ -23,12 +23,6 @@ Outputs
 -------
 figures/four_circles_h10514.pdf
 
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h10514_four_circles.py (plotting part). The paper asset is that script's
-unedited output.
-
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 """
 
@@ -68,7 +62,7 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 @dataclass(frozen=True)
 class Options(BaseOptions):
     """Options of the Figure 5 workflow (defaults = the paper's settings: style='paper' at the
-    design width 444.6 pt; the drawing fields keep the legacy plot values).
+    design width 444.6 pt; the drawing fields keep the values of the published figure).
 
     Fields
     ------

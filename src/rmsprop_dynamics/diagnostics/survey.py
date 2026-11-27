@@ -1,9 +1,9 @@
 """Classification rules and recurrence errors of the parameter surveys (Sections 6.3.2 and 8).
 
-Two rule sets are stated in the 2026-09-30 manuscript, Section 5.3
-("Criteria used in the parameter surveys"). The submitted manuscript
-replaces both by one recurrence-first rule (main.tex label
-eq:survey-classification, Section 6.3.2), ``classify_survey`` below.
+The submitted manuscript classifies the survey cells by one recurrence-first
+rule (label eq:survey-classification, Section 6.3.2), ``classify_survey``
+below. The module also keeps two earlier rule sets, one for the
+two-parameter atlases and one for the Euler-angle atlas.
 
 Equations
 ---------
@@ -20,22 +20,22 @@ A cell whose tangent computation stopped (the RMSProp atlas kernel's
 tangent underflow) has no exponent; its recurrence errors come from a
 completed state-only replay and only rows 0 and 1 can apply.
 
-Two-parameter atlases, 2026-09-30 label eq:two-parameter-classification, tau = 1e-3, delta = 1e-6:
+Two-parameter atlases, earlier rule, tau = 1e-3, delta = 1e-6:
     0 origin             FTLE < -tau,  e1 <= delta
     1 period two         FTLE < -tau,  e1 > delta, e2 <= delta
     2 circle / torus     |FTLE| <= tau, e1 > delta, e2 > delta
     3 chaotic            FTLE > tau,   e1 > delta, e2 > delta
     4 other samples      none of the above (or a non-finite input)
 
-Euler-angle atlas, 2026-09-30 label eq:euler-classification, tau = 2e-4, delta = 1e-7:
+Euler-angle atlas, earlier rule, tau = 2e-4, delta = 1e-7:
     'fixed point'        FTLE < -tau,  e1 < delta
     'period two'         FTLE < -tau,  e1 >= delta, e2 < delta
     'near-zero FTLE'     |FTLE| <= tau, e1 >= delta, e2 >= delta
     'positive FTLE'      FTLE > tau,   e1 >= delta, e2 >= delta
     'unresolved'         none of the above (or a non-finite input)
 
-The strict/non-strict inequalities differ between the two rule sets,
-exactly as in the 2026-09-30 paper and the legacy code.
+The strict/non-strict inequalities differ between the two rule sets, as in
+the saved runs.
 
 Recurrence error, label eq:recurrence-error:
     e_p = median_{k} |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2)
@@ -60,15 +60,6 @@ Not claimed
 -----------
 Finite-window labels of REPRODUCIBLE_FLOATING_POINT orbits; no class is a
 proof of periodicity, an invariant circle, a torus or chaos.
-
-Legacy source
--------------
-asym_h_beta_atlas.cpp:run and plot_asym_h_beta_atlas.py:main (two-parameter
-rule and relabelling); euler_norm_2026-09-11/audit.py and
-atlas_transients_2026-09-26/code/atlas_common.py, atlas_check.py (Euler rule, strata);
-a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/full_grids.py:selected_labels
-(the submitted rule, frozen in final_selected_rule.json: recurrence first,
-delta = 1e-6, tau = 2e-4).
 
 References
 ----------
@@ -123,10 +114,6 @@ def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, d
         1: valid & e1 > delta & e2 <= delta
         n = valid & e1 > delta & e2 > delta & ftle_ok & finite(ftle)
         2: n & |ftle| <= tau;   3: n & ftle > tau;   4 otherwise
-
-    Legacy source
-    -------------
-    a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/full_grids.py:selected_labels.
     """
     ftle, e1, e2 = (np.asarray(v, dtype=float) for v in (ftle, e1, e2))
     require(ftle.shape == e1.shape == e2.shape, "rmsprop_dynamics:survey:WrongShape",
@@ -147,7 +134,7 @@ def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, d
 
 
 def classify_two_parameter(ftle, e1, e2, tau=1e-3, delta=1e-6):
-    """Kind codes 0..4 of the 2026-09-30 rule eq:two-parameter-classification (vectorized).
+    """Kind codes 0..4 of the earlier two-parameter rule (vectorized).
 
     Inputs
     ------
@@ -158,10 +145,6 @@ def classify_two_parameter(ftle, e1, e2, tau=1e-3, delta=1e-6):
     -------
     int64 array of kind codes (index into TWO_PARAMETER_LABELS); non-finite
     inputs -> 4.
-
-    Legacy source
-    -------------
-    symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp:run.
     """
     ftle, e1, e2 = (np.asarray(v, dtype=float) for v in (ftle, e1, e2))
     kind = np.full(ftle.shape, 4, dtype=np.int64)
@@ -174,7 +157,7 @@ def classify_two_parameter(ftle, e1, e2, tau=1e-3, delta=1e-6):
 
 
 def legacy_relabel_other(kind, e2, status, delta=1e-6):
-    """Relabel 'other' cells as plot_asym_h_beta_atlas.py did before printing the Figure 10 counts.
+    """Relabel 'other' cells as the saved runs did before printing the Figure 10 counts.
 
     Inputs
     ------
@@ -196,12 +179,6 @@ def legacy_relabel_other(kind, e2, status, delta=1e-6):
     Non-finite cells (status 2) and the remaining finished kind-4 cells stay
     4 ('other'): a contracting spectrum without period-one or period-two
     recurrence on the saved window.
-
-    Legacy source
-    -------------
-    symmetric_routes_to_chaos_2026-09-27/code/plot_asym_h_beta_atlas.py:main,
-    which tested ``ftle == 0`` instead of the status; on the legacy data the
-    two tests select the same cells (every ftle == 0 cell stopped by underflow).
     """
     kind = np.array(kind, dtype=np.int64, copy=True)
     e2 = np.asarray(e2, dtype=float)
@@ -215,7 +192,7 @@ def legacy_relabel_other(kind, e2, status, delta=1e-6):
 
 
 def classify_euler(lle, e1, e2, tau=2e-4, delta=1e-7):
-    """Labels of the 2026-09-30 rule eq:euler-classification as an object array of EULER_LABELS strings.
+    """Labels of the earlier Euler-angle rule as an object array of EULER_LABELS strings.
 
     Inputs
     ------
@@ -225,19 +202,13 @@ def classify_euler(lle, e1, e2, tau=2e-4, delta=1e-7):
     Outputs
     -------
     numpy array of str (dtype object).
-
-    Legacy source
-    -------------
-    a_current_draft_paper/reports/euler_norm_2026-09-11/audit.py and
-    investigations/atlas_transients_2026-09-26/code/atlas_common.py:classify_euler
-    (whose names 'quasiperiodic'/'chaotic' are 'near-zero FTLE'/'positive FTLE' here).
     """
     codes = euler_codes(lle, e1, e2, tau, delta)
     return np.array([EULER_LABELS[c] for c in codes.ravel()], dtype=object).reshape(codes.shape)
 
 
 def euler_codes(lle, e1, e2, tau=2e-4, delta=1e-7):
-    """Integer codes of the 2026-09-30 rule eq:euler-classification.
+    """Integer codes of the earlier Euler-angle rule.
 
     Inputs
     ------
@@ -267,7 +238,7 @@ def recurrence_errors(tail, lags=(1, 2), first_index=None):
     lags : iterable of int p
     first_index : None (default: differences for k = p..m-1, as eq:recurrence-error)
                   or an int k0 used for every lag (k = k0..m-1). The Figure 10
-                  kernel uses k0 = 2 for both lags (a legacy quirk).
+                  kernel uses k0 = 2 for both lags, as the saved runs did.
 
     Outputs
     -------
@@ -285,7 +256,7 @@ def recurrence_errors(tail, lags=(1, 2), first_index=None):
 
 
 def stratified_draw(labels, seed_sequence, fraction=0.10, minimum=100):
-    """Seeded stratified sample of indices, as atlas_check.py:strata.
+    """Seeded stratified sample of indices.
 
     Inputs
     ------
@@ -307,7 +278,7 @@ def stratified_draw(labels, seed_sequence, fraction=0.10, minimum=100):
     Conventions
     -----------
     The draws are consumed in sorted class order, so the selection of a class
-    depends on the sizes of all classes sorted before it. The legacy check
+    depends on the sizes of all classes sorted before it. The saved check
     used the names 'chaotic' < 'period two' < 'quasiperiodic'
     (EULER_LEGACY_STRATUM_NAMES).
     """

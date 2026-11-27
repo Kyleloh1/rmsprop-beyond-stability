@@ -16,15 +16,15 @@ All objects are A_sym solutions at `h = H_COMMON`, with `P = G o G` (`1 - beta` 
 - The torus inset shows the torus section curve, taken from `compute_tori_h1p0514` `data/sections.npz`.
 - The circle inset shows the section of `K1`, computed by `tori.section.circle_section` with `circles.fourier.evaluate_grid`. Sign changes are bracketed on 2049 nodes in either direction, refined by Brent's method, and filtered to `X2 > -0.5`.
 
-**Figure gate (legacy).** The torus off-grid defect and the C0 off-grid defect (`circles.quality.circle_quality`) must both be below 1e-10 (quick: 1e-4).
+**Figure gate.** As for the published figure, the torus off-grid defect and the C0 off-grid defect (`circles.quality.circle_quality`) must both be below 1e-10 (quick: 1e-4).
 
-Every number of the legacy drawing code is a documented `Options` field. This includes the 3-D and inset rectangles and `box_zoom` (0.93, the zoom of `set_box_aspect`). The text is STIX and prints at 9 pt at the design width 468 pt (`style='paper'`).
+Every number of the published drawing is a documented `Options` field. This includes the 3-D and inset rectangles and `box_zoom` (0.93, the zoom of `set_box_aspect`). The text is STIX and prints at 9 pt at the design width 468 pt (`style='paper'`).
 
 ### Section points of C0
 
-`K1` crosses the section at two filtered points. The caption says that C0 crosses the section at one point inside the window, and inside the torus section curve. The workflow checks that exactly one of the two points lies in the window, that it lies inside the torus section curve, and that it is the point of the legacy figure. The other point lies near `(W1, W3) = (0.3348, 0.2431)`, outside the window.
+`K1` crosses the section at two filtered points. The caption says that C0 crosses the section at one point inside the window, and inside the torus section curve. The workflow checks that exactly one of the two points lies in the window, that it lies inside the torus section curve, and that it is the point of the published figure. The other point lies near `(W1, W3) = (0.3348, 0.2431)`, outside the window.
 
-The printed figure was drawn in MATLAB with STIX text (2026-11-23). This workflow draws the same data with Matplotlib, so its fonts, 3-D view and tick positions differ slightly from the printed figure.
+The printed figure was drawn in MATLAB with STIX text. This workflow draws the same data with Matplotlib, so its fonts, 3-D view and tick positions differ slightly from the printed figure.
 
 ## Inputs and outputs
 
@@ -37,19 +37,17 @@ The printed figure was drawn in MATLAB with STIX text (2026-11-23). This workflo
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). The reference values are written by `build_reference_values_tori.py` (a maintainer script, not distributed).
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). The reference values are in `reference/printed_values/figSM06_saddle_torus_c0.json`.
 
 | Check | Mode | Reference |
 |---|---|---|
-| torus and C0 off-grid defects < 1e-10 | bound | legacy figure gate |
+| torus and C0 off-grid defects < 1e-10 | bound | gate of the published figure |
 | `h` hex of torus, sections and C0 | config | caption |
 | drawn inset coordinates = W1-W3 | config | Figure SM6 caption |
 | exactly one C0 section point in the common window | exact | Figure SM6 caption |
 | that point lies inside the torus section curve | exact | Figure SM6 caption |
 | C0 section plane error < 1e-12 | bound | brentq tolerance |
 | section cut rounds to 0.18905212 (full only) | rounds_to | caption |
-| nearest C0 section point within 1e-8 of the legacy point (full only) | tolerance | `A_sym_h10514_saddle_torus_c0_figure.json` |
+| nearest C0 section point within 1e-8 of the published point (full only) | tolerance | `legacy_circle_section_point` |
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
-
-**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_h10514_saddle_torus_c0.py`.

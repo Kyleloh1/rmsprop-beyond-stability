@@ -1,18 +1,19 @@
 """Requalify a stored period-two branch table under another matrix (diagnostic).
 
-The legacy period-two synthesis (Case A) was computed with the A_old Euler
-matrix. Its 28 MB point table ``all_branch_points.csv`` was later re-evaluated
+The earlier period-two branches (Case A) were computed with the A_old Euler
+matrix. Their 28 MB point table (not distributed) was later re-evaluated
 under A_sym: every stored orbit X at its stored h is inserted into the A_sym
 reduced equation and its Floquet spectral radius is recomputed with the A_sym
-Jacobian. This module is the saved form of that unsaved requalification.
+Jacobian. This module carries out that requalification.
 
 Equations
 ---------
     g        = A X                             (numpy.einsum('ij,kj->ki', optimize=False))
     residual = max_i | g_i - (2 eps / h) X_i / (1 - 2|X_i|) |     (gradient form, c = eps/h;
-               the legacy receipt called its maximum 'max_reduced_residual')
+               the saved values in reference/printed_values/fig02_corner_continuation.json
+               call its maximum 'max_reduced_residual')
     M        = DG(-X,|g|) DG(X,|g|),  radius = max |eig M|   (``symmetric.period_two_multipliers``
-               with W = |g|, the memory coordinates of the heredoc)
+               with memory coordinates W = |g|)
     change   = | radius_new - radius_stored |
     flips(t) = #{ rows with |radius_new - 1| > t and |radius_stored - 1| > t
                   whose sides of 1 differ },  t in (1e-3, 1e-5, 1e-7)
@@ -20,7 +21,7 @@ Equations
 Inputs
 ------
 A CSV file with columns case_id, X1, X2, X3, h and spectral_radius (rows with an
-empty spectral_radius are skipped, as in the legacy heredoc).
+empty spectral_radius are skipped).
 
 Conventions
 -----------
@@ -29,10 +30,10 @@ Multipliers per P = G o G. The stored table's own map (A_old) is not used.
 Arithmetic
 ----------
 binary64; the product A X uses einsum with optimize=False, the operation of the
-legacy heredoc, for the residual and for the memory coordinates W = |g| passed
+saved requalification, for the residual and for the memory coordinates W = |g| passed
 to ``symmetric.period_two_multipliers`` (whose Jacobians form A X with
 ``model.maps.matvec``). With W = |A X| from matvec instead, the p99
-spectral-radius change becomes 6.82e-13 instead of the legacy 7.89e-13: the
+spectral-radius change becomes 6.82e-13 instead of the saved 7.89e-13; the
 einsum product (which may fuse multiply-adds on arm64) and matvec differ in
 the last bit and near-singular rows amplify that.
 
@@ -40,13 +41,6 @@ Not claimed
 -----------
 A residual/spectrum re-evaluation of stored floating-point points; it does not
 re-solve the branches under A_sym and certifies nothing.
-
-Legacy source
--------------
-An unsaved shell command run on 2026-09-28, which wrote
-investigations/symmetric_routes_to_chaos_2026-09-27/data/
-A_sym_period_two_figure_requalification.json. This module is its first saved
-form.
 """
 
 import csv
@@ -70,9 +64,9 @@ class Requalification(ResultBase):
     ------
     rows                        number of rows used
     max_gradient_residual       max over rows of the gradient-form residual
-                                (legacy receipt key 'max_reduced_residual')
+                                (saved-value key 'max_reduced_residual')
     p99_gradient_residual       its 99th percentile (numpy.quantile, linear)
-                                (legacy receipt key 'p99_reduced_residual')
+                                (saved-value key 'p99_reduced_residual')
     max_spectral_radius_change, p99_spectral_radius_change
     undefined_rows              rows whose multipliers are undefined (zero memory)
     sign_flips                  read-only mapping tolerance -> (flips, rows compared)
@@ -90,7 +84,7 @@ class Requalification(ResultBase):
 
 
 def read_branch_table(path, case_id="A"):
-    """Read the stored orbits of one case from a legacy branch CSV.
+    """Read the stored orbits of one case from a branch CSV.
 
     Inputs
     ------
@@ -156,12 +150,12 @@ def requalify_arrays(x, h, stored_radius, spec, tolerances=(1e-3, 1e-5, 1e-7)):
 
 
 def requalify_branch_table(path, spec, case_id="A", tolerances=(1e-3, 1e-5, 1e-7)):
-    """Read a legacy branch CSV and requalify its ``case_id`` rows under ``spec``.
+    """Read a branch CSV and requalify its ``case_id`` rows under ``spec``.
 
     Inputs
     ------
-    path : legacy all_branch_points.csv;  spec : RMSPropMapSpec of the new matrix
-    case_id : legacy case ('A');  tolerances : sign-flip thresholds
+    path : the A_old branch-point CSV;  spec : RMSPropMapSpec of the new matrix
+    case_id : case label ('A');  tolerances : sign-flip thresholds
 
     Outputs
     -------

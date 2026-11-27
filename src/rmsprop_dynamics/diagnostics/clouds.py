@@ -1,9 +1,8 @@
 """Statistics of orbit clouds and the gallery checks built on them (autonomous-Adam galleries).
 
-The Adam gallery figures (Figs. SM11-SM16, the v1 panels of Fig. 17 and the
-extras workflows of the 2026-09-30 Figs. 16 and S15) plot
+The Adam gallery figures (Figs. SM11-SM16 and the v1 panels of Fig. 17) plot
 50,000-state X1-X2 orbit clouds. Chaotic clouds cannot be compared bit for
-bit with the legacy FMA-contracted orbits, so they are compared through
+bit with the saved FMA-contracted orbits, so they are compared through
 statistics that are stable under rounding changes but distinguish different
 attractors.
 
@@ -17,7 +16,7 @@ Deviation from reference statistics s_ref:
     D = max_{s in (mean_1, mean_2, std_1, std_2)} |s - s_ref| / max(scale_ref, floor)
 
 Occupancy: number of distinct cells of a bins x bins grid over a box
-(lo, hi) (normally the legacy cloud's bounding box),
+(lo, hi) (normally the bounding box of the saved cloud),
 
     cell(x) = clip(floor((x - lo)/(hi - lo) bins), 0, bins - 1) per axis
 
@@ -26,8 +25,8 @@ reference occupancy distinguishes a thin invariant curve from a band or a
 cloud in the same region.
 
 Calibration (development time, recorded in scripts/adam/compute_adam_gallery.md):
-between the legacy FMA-contracted orbits and an FMA-free rebuild of the
-legacy program, D <= 3.4e-3 for all 46 orbits; occupancy ratios lie in
+between the saved FMA-contracted orbits and an FMA-free recomputation,
+D <= 3.4e-3 for all 46 orbits; occupancy ratios lie in
 [0.83, 1.19] when both runs settle on the same attractor and are 1.75 and
 1.79 at h = 1.05e-6, beta1 = 0 and 0.272, where they settle on different
 coexisting attractors (``ROUNDING_SENSITIVE_PANELS``).
@@ -46,11 +45,6 @@ Not claimed
 -----------
 Statistical comparisons of floating-point orbit samples; no statement about
 attractors, their basins or invariant measures.
-
-Legacy source
--------------
-None (new diagnostics for the supplement repository); reference values come
-from A_sym_adam_gallery.bin of investigations/symmetric_routes_to_chaos_2026-09-27/data.
 """
 
 from dataclasses import replace
@@ -88,7 +82,7 @@ def cloud_deviation(xy, reference, floor=1e-12):
     Inputs
     ------
     xy        : (n, 2) orbit cloud
-    reference : dict with mean_x1, mean_x2, std_x1, std_x2 (e.g. of the legacy orbit)
+    reference : dict with mean_x1, mean_x2, std_x1, std_x2 (e.g. of the saved orbit)
     floor     : lower bound of the scale (clouds at the origin have scale ~ 1e-322)
 
     Outputs
@@ -148,7 +142,7 @@ def panel_comparison(xy, reference, bins=200, floor=1e-12, scale_floor=1e-6):
 
 def gallery_panel_checks(gallery, panels, source, fp_contract="off", cloud_band=0.02, occupancy_band=1.33,
                          rounding_sensitive=ROUNDING_SENSITIVE_PANELS, label=""):
-    """Verification checks of gallery orbits against legacy panel references.
+    """Verification checks of gallery orbits against saved panel references.
 
     Inputs
     ------
@@ -158,7 +152,7 @@ def gallery_panel_checks(gallery, panels, source, fp_contract="off", cloud_band=
     fp_contract  : arithmetic of ``gallery`` ('off' or 'legacy_clang')
     cloud_band, occupancy_band : statistical bands ('off' only)
     rounding_sensitive : (h, beta1) pairs where the FMA-free orbit selects a different
-                   coexisting attractor than the legacy build; their occupancy check is
+                   coexisting attractor than the legacy clang build; their occupancy check is
                    non-decisive ('warn' instead of 'fail'; decided by the legacy_clang
                    bitwise check of the same orbit)
     label        : prefix of the check keys
@@ -166,7 +160,7 @@ def gallery_panel_checks(gallery, panels, source, fp_contract="off", cloud_band=
     Outputs
     -------
     (checks, records). 'legacy_clang': one decisive bitwise check per panel
-    (content SHA-256 of the (kept, 2) array equals the legacy orbit's).
+    (content SHA-256 of the (kept, 2) array equals the saved orbit's).
     'off': a statistical deviation check (D <= cloud_band) and, for clouds not
     at a point, an occupancy-ratio check in [1/occupancy_band, occupancy_band].
     """

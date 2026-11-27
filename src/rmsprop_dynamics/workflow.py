@@ -63,7 +63,7 @@ class BaseOptions:
     quick    : reduced-size run for smoke testing; checks are relaxed and marked;
                outputs go to outputs/quick/<id>
     workers  : threads for parallel numba kernels (0 = numba default)
-    style    : 'as_published' reproduces the figure as published on 2026-09-30;
+    style    : 'as_published' draws the figure with its own font preset;
                'stix_uniform' applies STIX fonts everywhere; 'paper' draws the
                figure as printed in the submitted manuscript (STIX text that
                prints at 9 pt at ``design_width_pt``; see plotting.paper).
@@ -298,7 +298,7 @@ class WorkflowContext:
         return path
 
     def save_bytes(self, name, payload):
-        """Write raw bytes (e.g. a legacy .bin layout) to data/<name> (a declared output) and record it."""
+        """Write raw bytes (e.g. a .bin array layout) to data/<name> (a declared output) and record it."""
         path = self._output_path(self.data_dir, name)
         path.write_bytes(payload)
         self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="bytes",

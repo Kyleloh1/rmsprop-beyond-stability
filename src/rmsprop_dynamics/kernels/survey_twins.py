@@ -26,10 +26,6 @@ once (``reference_sweeps.fma_exact``, through ``reference_adam``).
 Not claimed
 -----------
 Test oracles only; floating-point evaluation, no interval enclosure.
-
-Legacy source
--------------
-Those of the mirrored kernels.
 """
 
 import math

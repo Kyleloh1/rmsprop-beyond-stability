@@ -11,7 +11,7 @@ computation of ``tabSM03_individual_lyapunov``.
 Computation
 -----------
 One P-orbit (P = G o G) of the epsilon-outside map with A = A_sym,
-beta = 0.98, 1-beta = 1.0-0.98 (run time, the legacy kernel's choice),
+beta = 0.98, 1-beta = 1.0-0.98 (evaluated at run time),
 eps = 1e-7, h = 1.06e-6, from X = (0.3, 0.4, -0.3), W = 0:
 
     g = A X,  W' = sqrt(beta W*W + (1-beta) g*g),  X' = X - g/(W' + eps/h).
@@ -42,11 +42,6 @@ data/h106_orbit.npz   h, start, P_return (50001,), states (50001,6),
                       rates_per_P (5,), terminal_state (6,)
 data/h106_summary.json  leading exponent per G and per P
 figures/chaotic_attractor_x_w_h106.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h106_chaos.py (orbit from the native kernel via AF.trajectories).
 """
 
 from dataclasses import dataclass
@@ -87,13 +82,13 @@ class Options(BaseOptions):
     h              learning rate (1.06e-6)
     start          initial state (X1,X2,X3,W1,W2,W3) (PAPER_START_Z0, W = 0)
     one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the
-                   legacy kernel.cpp choice) or 'literal' (0.02)
+                   default) or 'literal' (0.02)
     last_return    P return of the last plotted state (300,000)
     window         P returns covered by the plotted window, ending at last_return
                    (50,001: returns 250,000..300,000)
     stride         keep every stride-th return of the window (1)
     qr_warm, qr_measure, qr_blocks
-                   QR warm-up / measured returns / blocks of the legacy kernel (2048, 10,000, 5)
+                   QR warm-up / measured returns / blocks (2048, 10,000, 5)
     quick_last_return, quick_window   the same two quantities in quick mode (30,000, 10,001)
     figsize        figure size in inches (10.6, 4.75)
     rc_overrides   rcParams added to the 'sans_10p5' preset

@@ -1,4 +1,4 @@
-"""Project path discovery (the Python analog of setupProjectPaths.m).
+"""Project path discovery.
 
 Every workflow builds its file locations from the ``ProjectPaths`` returned by
 ``setup_project_paths``; no path is relative to the current working directory
@@ -29,7 +29,7 @@ class ProjectPaths:
     outputs     outputs/ (generated; git-ignored)
     docs        docs/
     tests       tests/
-    legacy_root optional path to the original RMSProp-Dynamics project; used
+    legacy_root optional path to a tree of earlier saved results; used
                 only by optional comparisons, never required. Taken from the
                 environment variable RMSPROP_LEGACY_ROOT when set.
     """

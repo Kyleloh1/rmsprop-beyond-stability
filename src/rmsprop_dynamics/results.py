@@ -1,10 +1,9 @@
 """Structured result objects shared by all solvers and kernels.
 
 Every public solver returns a frozen dataclass that derives from
-``ResultBase``. This mirrors the MATLAB result structs in the codes of J. D. Mireles-James, which
-carry ``schema``, ``arithmetic``, ``mapConvention`` and ``stateOrder`` fields
-plus a separate ``history`` struct. Arrays stored in results are made
-read-only with ``freeze`` so a caller cannot silently mutate a result.
+``ResultBase``. Each result carries ``schema``, ``arithmetic``,
+``map_convention`` and ``state_order`` fields plus a separate ``history``.
+Arrays stored in results are made read-only with ``freeze`` so a caller cannot silently mutate a result.
 """
 
 from dataclasses import dataclass, field

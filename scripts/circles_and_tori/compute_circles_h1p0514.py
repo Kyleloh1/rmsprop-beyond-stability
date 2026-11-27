@@ -7,19 +7,19 @@ Used by Table 1 (``tab:asym-common-circles``), Figure 5
 Section 7.2 C0 bracket and the torus / six-set figures. Numbers checked here:
 Section 7.2 (C0, C1, C2 attracting, C_NS a saddle; nearby starts track each
 attracting circle for five million P returns), the Table 1 entries (checked
-again in common_circles_table), and two bounds of the 2026-09-30 text,
-Section 6 ("independent off-grid defects below 3e-14") and Section 6.2
-("off-grid P defects below 3e-14").
+again in common_circles_table), and two bounds printed in an earlier version
+of the text ("independent off-grid defects below 3e-14" and "off-grid P
+defects below 3e-14").
 
 Computation
 -----------
 1. Seeds (A_old solutions used only as Newton initial guesses):
    C_NS and C0 at their native 384 nodes; C1 and C2 resampled from 1024 to
-   2048 nodes (scipy.signal.resample), as in the legacy port.
+   2048 nodes (scipy.signal.resample).
 2. ``circles.quality.solve_and_verify`` under A_sym at exactly h = H_COMMON =
    0x1.1a3ba86837a39p-20: Newton correction (tol 2e-11, 18 iterations,
    in-place LU), on-grid-offset quality, FFT check on max(4096, 4M) points and
-   the legacy gate (max defect < 1e-10, tail < 1e-8, tangent > 1e-8,
+   the invariance gate (max defect < 1e-10, tail < 1e-8, tangent > 1e-8,
    memory > 0). The C0 and C_NS seed files store h one ulp lower
    (0x1.1a3ba86837a38p-20); that value is recorded, never used.
 3. Normal rates for all four circles (``PAPER_RATES``): phases 0 and 0.713,
@@ -30,8 +30,7 @@ Computation
    Table 1 leading rate is the first weighted rate of the (10^7, phase 0)
    trial. The full run checks the circle pairs and every weighted and ordinary
    rate vector bit for bit against the saved 10^7-iteration runs
-   (``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
-   phase2.circles() with PULL = 100000).
+   (``diagnostics.long_window_checks``, runs with pull 100,000).
 4. Basin screen: for C0, C1, C2 and nodes 20 and 100 of K1, a start
    K1[node] + 1e-6 u (u a unit normal vector from default_rng(10514), drawn in
    that order) is iterated for 5e6 P returns (kernels.trajectories); the 64
@@ -49,15 +48,6 @@ data/invariance.json                   Newton, quality and gate records
 data/normal_rates.json                 normal-rate trials, sign counts, Table 1 rate
 data/basin_screen.json                 basin screen distances
 data/basin_screen_orbits.npz           the sampled basin-screen orbits
-
-Legacy source
--------------
-The circle and basin-screen checks compare with the legacy A_sym checkpoints
-and basin receipt of
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-port_h10514_three_circles.py, plot_h10514_four_circles.py (C_NS correction)
-and screen_h10514_three_basins.py (reference/printed_values/compute_circles_h1p0514.json ``legacy_circles``,
-``legacy_basin_screen``).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (Newton residuals, sampled defects and
 finite-horizon normal rates; no interval enclosure).
@@ -148,23 +138,22 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared circle workflow (defaults = the paper's settings: the legacy
-    values, with the manuscript's normal-rate protocol PAPER_RATES, table_horizon = 10^7
+    """Options of the shared circle workflow (defaults = the paper's settings, with
+    the manuscript's normal-rate protocol PAPER_RATES, table_horizon = 10^7
     and rate_chunk = 2^17).
 
     Fields
     ------
     h_hex               learning rate as a hex float (H_COMMON = 1.0514e-6)
-    one_minus_beta      'runtime' (1.0-0.98, the legacy model.py and kernel.cpp
-                        convention) or 'literal' (0.02)
+    one_minus_beta      'runtime' (1.0-0.98, default) or 'literal' (0.02)
     seeds               (name, frozen path, nodes or None) per circle; C1, C2
                         are resampled to 2048 nodes
     correction          CircleCorrectionOptions (tol 2e-11, 18 iterations)
     quality             QualityOptions (m = max(2048, 4M), three offsets)
-    verification        FFTVerificationOptions (m = max(4096, 4M), as the legacy scripts)
+    verification        FFTVerificationOptions (m = max(4096, 4M))
     gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
     rates               NormalRateOptions PAPER_RATES (grid 16384, pull 100,000, horizons
-                        (10^6, 10^7), frame seed 2, sign threshold 1e-7 per P; the legacy
+                        (10^6, 10^7), frame seed 2, sign threshold 1e-7 per P; earlier
                         trials used pull 8192 and horizons (65536, 131072))
     rate_phases         normal-rate start phases (0, 0.713)
     table_horizon, table_phase   trial whose first weighted rate is the Table 1
@@ -184,11 +173,11 @@ class Options(BaseOptions):
                         contracts only at about -1.2e-6 per P), C1 and C2
                         (1e-10, 1e-10)
     projection          ProjectionOptions (grid 32768, 8 Newton steps)
-    legacy_omega_atol   omega vs legacy checkpoint (1e-14)
-    legacy_node_atol    node values vs legacy checkpoint (1e-12, the stated target)
-    legacy_start_atol   basin starts vs legacy (1e-13)
-    legacy_c0_distance_rtol   C0 basin distances vs legacy (1e-9; C0 is bitwise legacy)
-    legacy_distance_band      C1/C2 basin distances vs legacy (5e-11, projection accuracy)
+    legacy_omega_atol   omega vs the saved checkpoint (1e-14)
+    legacy_node_atol    node values vs the saved checkpoint (1e-12, the stated target)
+    legacy_start_atol   basin starts vs the saved screen (1e-13)
+    legacy_c0_distance_rtol   C0 basin distances vs the saved screen (1e-9; C0 is bitwise equal to its checkpoint)
+    legacy_distance_band      C1/C2 basin distances vs the saved screen (5e-11, projection accuracy)
     quick_settings      QuickSettings used when quick = True
     """
 
@@ -326,8 +315,8 @@ def _check_circle(ctx, options, name, row, verified, legacy, paper):
                             note="legacy A X used BLAS; the fingerprint and full-node tolerance checks decide"))
     legacy_root = ctx.paths.legacy_root  # RMSPROP_LEGACY_ROOT, optional; never required
     if legacy_root is not None:
-        # Reference sources are recorded as 'RMSProp-Dynamics/<path>'; drop the leading
-        # project-folder name to resolve the file under RMSPROP_LEGACY_ROOT.
+        # Reference sources are recorded with a leading project-folder name; drop it
+        # to resolve the file under RMSPROP_LEGACY_ROOT.
         path = Path(legacy_root) / Path(*Path(source).parts[1:])
         if path.is_file():
             with np.load(path) as z:
@@ -460,7 +449,7 @@ def _basin_screen(ctx, options, spec, h, pairs, reference):
             key = (f"basin start {row['start_index']} ({row['source_circle']}, node {row['phase_node']}) "
                    f"at {check['returns_per_P']}: max distance vs legacy")
             if row["source_circle"] == "C0":
-                # C0 is bitwise equal to the legacy checkpoint, so the start and orbit are too.
+                # C0 is bitwise equal to the saved checkpoint, so the start and orbit are too.
                 ctx.check(check_close(key, own, old_check["own_distance_maximum"], legacy["source"],
                                       rtol=options.legacy_c0_distance_rtol))
             else:

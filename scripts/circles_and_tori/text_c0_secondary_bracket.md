@@ -9,7 +9,7 @@ In addition to the trials described under Computation, each bracket anchor is me
 
 ## Computation
 
-**Two anchors.** Two independent C0 centers go through `circles.quality.solve_and_verify` (legacy corrector, tolerance 2e-11, 384 nodes, FFT check on 4096 points, legacy gate) at each of three exact binary64 learning rates:
+**Two anchors.** Two independent C0 centers go through `circles.quality.solve_and_verify` (Newton tolerance 2e-11, 384 nodes, FFT check on 4096 points, invariance gate) at each of three exact binary64 learning rates:
 - `0x1.1a409f714a58cp-20` (1.05147225e-6, probe);
 - `0x1.1a40a052786c0p-20` (1.05147230e-6);
 - `0x1.1a40a214d4929p-20` (1.05147240e-6).
@@ -32,13 +32,13 @@ Sign counts use a zero threshold (`Options.sign_threshold`), because the rates a
 
 ## Results of the trials
 
-| h | lower-anchor rank-two mean | upper-anchor (changed trial) | legacy (lower, upper) |
+| h | lower-anchor rank-two mean | upper-anchor (changed trial) | saved values (lower, upper) |
 |---|---|---|---|
 | 1.05147225e-6 | -1.7349e-9 | -1.7348e-9 | -1.73485e-9, -1.73480e-9 |
 | 1.05147230e-6 | -8.8911e-10 | -8.8915e-10 | -8.89126e-10, -8.89147e-10 |
 | 1.05147240e-6 | +8.0223e-10 | +8.0213e-10 | +8.02234e-10, +8.02127e-10 |
 
-- **Two-anchor agreement.** Rotation differences are at most 4.6e-17 in `rho_P`. Set distances are 1.3262e-6, 1.3262e-6 and 1.3261e-6, equal to legacy to 7 digits.
+- **Two-anchor agreement.** Rotation differences are at most 4.6e-17 in `rho_P`. Set distances are 1.3262e-6, 1.3262e-6 and 1.3261e-6, equal to the saved values to 7 digits.
 - **Defects.** Independent return defects are at most 4.2e-15. The direct replay defect is at most 8.4e-15.
 - **Continuation cross-check.** The rank-two means are -5.47e-7, -2.09e-7, -3.98e-8, +1.29e-7 and +4.68e-7 per P return at the five records.
 
@@ -47,7 +47,7 @@ Sign counts use a zero threshold (`Options.sign_threshold`), because the rates a
 | File | Contents |
 |---|---|
 | `data/c0_bracket.json` | anchors, gates, rates (with `sign_threshold`), replay and continuation cross-check |
-| `data/c0_bracket_centers.npz` | six corrected centers, with keys `{i}_{lower,upper}_{K1,K2,omega}` as in the legacy center file |
+| `data/c0_bracket_centers.npz` | six corrected centers, with keys `{i}_{lower,upper}_{K1,K2,omega}` |
 
 **Quick mode** (`Options.quick_settings`) uses short horizons, reports the rates as info, and skips the continuation cross-check.
 
@@ -58,19 +58,13 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | Check | Mode | Reference |
 |---|---|---|
 | bracket `h` values equal 1.0514723e-6 and 1.0514724e-6 | config | Section 7.2 text |
-| gates, replay defect `< 1e-10` | exact / bound | legacy gate and verifier |
-| rank-two sign agreement at each `h`; negative at the lower and positive at the upper endpoint | exact | Section 7.2 text; audit line 25 |
+| gates, replay defect `< 1e-10` | exact / bound | `Options.gate`, `Options.replay_bound` |
+| rank-two sign agreement at each `h`; negative at the lower and positive at the upper endpoint | exact | Section 7.2 text |
 | midpoint rounds to 1.05147235e-6 | rounds_to | Section 7.2 text |
-| rank-two means vs legacy (atol 1e-13), rho_P (atol 1e-14), set distance (rel 1e-6) | tolerance | `A_sym_C0_secondary_normal_crossing_bracket.json` |
-| rotation difference `< 1e-12`, return defects `< 1e-14` | bound | legacy report |
+| rank-two means vs the saved values (atol 1e-13), rho_P (atol 1e-14), set distance (rel 1e-6) | tolerance | `legacy_bracket` |
+| rotation difference `< 1e-12`, return defects `< 1e-14` | bound | `report_values` |
 | continuation cross-check signs | exact | A_old C0 records corrected under A_sym |
 
-All tolerances and bounds are documented `Options` fields. `reference/printed_values/text_c0_secondary_bracket.json` is written by `build_reference_values_circles.py` (a maintainer script, not distributed).
+All tolerances and bounds are documented `Options` fields. The saved values are in `reference/printed_values/text_c0_secondary_bracket.json`.
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT. The sign change of finite-horizon rates is numerical evidence consistent with a Neimark--Sacker-type normal crossing. It is not a validated bifurcation, a torus, or a claim of branch uniqueness.
-
-## Legacy sources
-
-- `symmetric_routes_to_chaos_2026-09-27/code/bracket_asym_c0_secondary_normal_crossing.py`
-- `verify_asym_c0_secondary_normal_crossing.py`
-- report `A_SYM_C0_SECONDARY_NORMAL_CROSSING.md`

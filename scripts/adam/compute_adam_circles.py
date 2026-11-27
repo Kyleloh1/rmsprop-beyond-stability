@@ -11,11 +11,10 @@ RMSProp circle pairs.
 
 Owner model decision
 --------------------
-The legacy nodes and the beta1 = 0 panel of the 2026-09-30 Figure 15 were
-computed from an A_old seed whose momentum was lifted with the A_old matrix
-(legacy read_seed) and continued under A_old. Here every node is solved under
+The saved reference branches were computed from an A_old seed whose momentum
+was lifted with the A_old matrix and continued under A_old. Here every node is solved under
 A_sym, starting from the A_sym RMSProp pairs A-0011 and A-0055 corrected by the
-upstream workflow ``compute_primary_circles`` and lifted with A_sym. The legacy branches
+upstream workflow ``compute_primary_circles`` and lifted with A_sym. The saved branches
 remain the reference for the node-by-node checks below.
 
 Computation
@@ -24,7 +23,7 @@ Computation
    contract: K1, K2, omega, h).
 2. Lift (``circles.adam_circle.lift_rmsprop_pair``, M = 49):
    Ktilde_1(theta) = (X_1(theta), A_sym X_2(theta - omega), W_1(theta)), delta = 2 omega.
-3. Secant continuation (``continue_adam_circle``) with the legacy controls:
+3. Secant continuation (``continue_adam_circle``) with the controls of the saved branches:
    Newton at beta1 = 0, bootstrap at 0.005, pseudo-arclength steps (initial
    0.01, growth 1.2, halving on failure) until the X amplitude of a node falls
    below 1e-6.
@@ -34,13 +33,13 @@ Computation
 
 Checks
 ------
-exact: the node counts 15 (A-0055) and 8 (A-0011) of the legacy branches, the
+exact: the node counts 15 (A-0055) and 8 (A-0011) of the saved branches, the
 branch ended by a stop rule (``converged``: not a Newton failure) and that stop
 rule is the amplitude collapse, the Newton steps per node and of the two
-Figure 15 corrections; rounds_to: endpoint beta1 0.21509 (2026-09-30
-manuscript, not printed in the submitted one) and the caption learning rates of
+Figure 15 corrections; rounds_to: endpoint beta1 0.21509 (not printed
+in the submitted manuscript) and the caption learning rates of
 Figures 15, 16 and SM10; tolerance: endpoints, per-node beta1, delta and spatial
-rms amplitude versus the legacy A_old-computed branches (1e-8; A_sym and A_old
+rms amplitude versus the saved A_old-computed branches (1e-8; A_sym and A_old
 differ by about 1e-16 relative), nearest normal cocycle exponents (1e-6) and
 the geometry and delta of the Figure 15 circles (1e-8); bound: every node
 residual < 2e-11, every off-grid P defect < 1e-8, lift consistency < 1e-8.
@@ -54,14 +53,8 @@ Outputs
 data/adam_branch_A_0055.npz, data/adam_branch_A_0011.npz
     h, K (n, 49, 9), delta (n,), beta1 (n,), seed_K (49, 9), seed_delta
 data/adam_small_momentum.npz
-    h, K0, delta0 (node 0), K001, delta001, K002, delta002 (legacy key names)
+    h, K0, delta0 (node 0), K001, delta001, K002, delta002 (key names of the saved files)
 data/adam_circles.json   per-node diagnostics, stop records, lift and small-momentum records
-
-Legacy source
--------------
-RMSProp-Dynamics/remaining-experiments/adam/numerical/scripts/continue_adam_circles.py
-(outputs adam_circle_continuation*.npz/csv/summary.json),
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (collocation Newton, sampled defects and
 finite cocycle exponents; the stops near the period-two orbit are numerical
@@ -106,17 +99,17 @@ class Options(BaseOptions):
     Fields
     ------
     branches          upstream circle-pair stems to lift and continue (("A_0055", "A_0011"))
-    continuation      AdamContinuationOptions (legacy defaults)
+    continuation      AdamContinuationOptions (library defaults)
     one_minus_beta2   binary64 1-beta2 of the Adam map: 'runtime' (1.0-0.98, the value of
-                      continue_adam_circles.py; default) or 'literal' (0.02)
+                      the saved runs; default) or 'literal' (0.02)
     small_branch      branch used for the Figure 15 circles ("A_0055")
     small_beta1       momenta of the Figure 15 corrections ((0.01, 0.02))
     residual_bound    per-node invariance residual bound (2e-11, the Newton tolerance)
-    defect_bound      per-node off-grid P defect bound (1e-8, the legacy plot assertion)
+    defect_bound      per-node off-grid P defect bound (1e-8, the assertion of the saved figure)
     lift_bound        bound of the lifted-seed residual and of the lift identity (1e-8)
-    legacy_atol       tolerance of beta1, delta, rms amplitude and endpoints vs legacy (1e-8)
-    exponent_atol     tolerance of the nearest normal cocycle exponent vs legacy (1e-6)
-    defect_rtol       relative tolerance of off-grid defects vs the legacy receipt (0.01)
+    legacy_atol       tolerance of beta1, delta, rms amplitude and endpoints vs the saved branches (1e-8)
+    exponent_atol     tolerance of the nearest normal cocycle exponent vs the saved branches (1e-6)
+    defect_rtol       relative tolerance of off-grid defects vs the saved receipt (0.01)
     quick_cocycle_steps  cocycle steps in quick mode (0 = no cocycle diagnostic)
     """
 

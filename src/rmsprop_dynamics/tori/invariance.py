@@ -21,7 +21,7 @@ Arithmetic
 ----------
 binary64. The map is ``model.maps.rmsprop_return`` (explicit left-to-right
 sums A X, no BLAS). DP is ``model.maps.rmsprop_return_jacobian``, whose 6x6
-product uses ``np.matmul`` (library BLAS); the legacy torus.DP used
+product uses ``np.matmul`` (library BLAS); the saved tori were computed with
 ``einsum('nij,njk->nik')``. The two differ by at most about 1e-15 per
 entry, and the torus normal rates change by at most 4.4e-16 (checked on the
 h = 1.0514e-6 tori).
@@ -30,11 +30,6 @@ Not claimed
 -----------
 Floating-point evaluation only; no interval enclosure of the map, its
 Jacobian or the defect between grid nodes.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/torus_downward_2026-09-05/code/torus.py:
-P, DP (and the residual's first block).
 """
 
 import numpy as np
@@ -81,7 +76,7 @@ def torus_return(K, h, spec):
 
     Outputs
     -------
-    Array of the shape of K holding P(K). Legacy ``torus.P``.
+    Array of the shape of K holding P(K).
     """
     K = np.asarray(K, dtype=np.float64)
     return rmsprop_return(K.reshape(-1, 6), h, spec).reshape(K.shape)
@@ -99,7 +94,7 @@ def torus_return_jacobians(z, h, spec):
     Outputs
     -------
     (n, 6, 6) array from ``model.maps.rmsprop_return_jacobian`` (see the
-    module docstring for the difference from the legacy einsum product).
+    module docstring for the difference from the einsum product).
     """
     return rmsprop_return_jacobian(np.asarray(z, dtype=np.float64).reshape(-1, 6), h, spec)
 

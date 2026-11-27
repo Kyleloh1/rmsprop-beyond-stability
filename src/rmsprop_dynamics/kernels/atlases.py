@@ -1,12 +1,10 @@
 """(h, beta) atlas kernel of Figure 10: one-vector FTLE and final-128 recurrence per grid cell.
 
-numba port of ``asym_h_beta_atlas.cpp`` in
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code.
-The legacy compiler flags were not recorded and no binary was kept. On this
-platform the FMA-free port reproduces the legacy output array bit for bit
-(checked by the Figure 10 workflow), which indicates an FMA-free legacy build;
-because the flags are unknown the bitwise check is recorded as non-decisive
-and the class counts decide.
+The compiler flags of the C++ program behind the published atlas were not
+recorded and no binary was kept. On this platform the FMA-free kernel
+reproduces the published output array bit for bit (checked by the Figure 10
+workflow), which indicates an FMA-free build; because the flags are unknown
+the bitwise check is recorded as non-decisive and the class counts decide.
 
 Equations (one G step with tangent, i = 0,1,2; q = 1-beta evaluated per cell)
 -----------------------------------------------------------------------------
@@ -20,16 +18,16 @@ Equations (one G step with tangent, i = 0,1,2; q = 1-beta evaluated per cell)
     n    = sqrt( sum_i ((tX'_i tX'_i) + (dW_i dW_i)) )
 
 The state update is ``model.maps.rmsprop_step``; the tangent is its
-directional derivative written in the legacy operation order.
+directional derivative written in the operation order of the published atlas.
 
 FTLE = sum of log n over steps burn..burn+measure-1, divided by ``measure``.
 
 Stopped cells (status)
 ----------------------
-The legacy kernel stopped a cell ('bad') when n was not finite or n <= 0
+The published atlas stopped a cell ('bad') when n was not finite or n <= 0
 (before the state update), or when X' was not finite, and wrote
-FTLE = e1 = e2 = 0 and kind 4. The port writes the same values (so the
-legacy output file is reproduced) and records why the cell stopped:
+FTLE = e1 = e2 = 0 and kind 4. This kernel writes the same values (so the
+published output file is reproduced) and records why the cell stopped:
 
     status 0  finished normally
     status 1  tangent underflow: n == 0 exactly (every tangent component
@@ -40,22 +38,21 @@ legacy output file is reproduced) and records why the cell stopped:
 Only status-1 cells are relabelled as origin by
 ``diagnostics.survey.legacy_relabel_other``.
 
-Recurrence (legacy quirk kept)
-------------------------------
+Recurrence (quirk of the published atlas kept)
+----------------------------------------------
 The final m = 128 states Z_0..Z_127 are stored. The scale is
 max(1, max_k |Z_k|_2). Both lag-1 and lag-2 distances are formed for
 k = 2..127 only (126 values each), so lag 1 omits the pair (Z_1, Z_0) that
-main.tex label eq:recurrence-error would include:
+the paper's recurrence error would include:
 
     e_p = median_{2 <= k <= 127} |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2)
 
 Option ``recurrence_first_index`` (default 2) reproduces this; 1 gives the
-eq:recurrence-error set for lag 1 (lag 2 always starts at k = 2).
+paper's set for lag 1 (lag 2 always starts at k = 2).
 
-Classification: the 2026-09-30 rule eq:two-parameter-classification (the
-current manuscript uses eq:survey-classification, see ``diagnostics.paper_survey``),
-kinds 0..4, identical to ``diagnostics.survey.classify_two_parameter``
-(tested).
+Classification: the two-parameter rule of the published atlas (the paper's
+survey classification is in ``diagnostics.paper_survey``), kinds 0..4,
+identical to ``diagnostics.survey.classify_two_parameter`` (tested).
 
 State-only replay (submitted survey protocol)
 ---------------------------------------------
@@ -78,13 +75,6 @@ Not claimed
 -----------
 REPRODUCIBLE_FLOATING_POINT finite-window classification of each cell; no
 statement about attractors, their basins or long-time behaviour.
-
-Legacy source
--------------
-symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp:run, main;
-plot_asym_h_beta_atlas.py:orbit (panels);
-a_current_draft_paper/reports/unified_survey_criteria_2026-10-07/compare.py:orbit_tail
-and survey_rule_optimization_2026-10-07/full_grids.py (state-only replay).
 """
 
 import math
@@ -104,7 +94,7 @@ from .orientation import MEMORY_FLOOR, STATUS_FINITE, STATUS_NONFINITE, STATUS_U
 
 @jit
 def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, out):
-    """One (h, beta) cell of asym_h_beta_atlas.cpp:run.
+    """One (h, beta) cell of the atlas.
 
     Inputs
     ------
@@ -114,14 +104,14 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
     floor        : lower bound of W' in the tangent division (MEMORY_FLOOR)
     burn, measure: discarded and measured G steps
     m            : stored final states (128)
-    first_index  : first k of the lag-1 differences (2 = legacy quirk)
+    first_index  : first k of the lag-1 differences (2 = quirk of the published atlas)
     tau, delta   : classification thresholds (1e-3, 1e-6)
     out          : (5,) float64, overwritten
 
     Outputs
     -------
     ``out`` = (ftle, e1, e2, kind, status); stopped cells (status 1 or 2) have
-    ftle = e1 = e2 = 0 and kind 4, exactly as the legacy output.
+    ftle = e1 = e2 = 0 and kind 4, exactly as the published output.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -235,7 +225,7 @@ def _atlas_all(a, hs, betas, eps, z0, t0, floor, burn, measure, m, first_index, 
 
 @dataclass(frozen=True)
 class HBetaAtlasOptions:
-    """Options of ``h_beta_atlas`` (defaults = asym_h_beta_atlas.cpp).
+    """Options of ``h_beta_atlas`` (defaults = the published atlas of Figure 10).
 
     Fields
     ------
@@ -243,14 +233,14 @@ class HBetaAtlasOptions:
     burn                    discarded G steps (12,000)
     measure                 measured G steps (8,000)
     tail                    stored final states m (128)
-    recurrence_first_index  first k of the lag-1 differences (2 = legacy quirk)
-    tau, delta              thresholds of the 2026-09-30 eq:two-parameter-classification (1e-3, 1e-6)
+    recurrence_first_index  first k of the lag-1 differences (2 = quirk of the published atlas)
+    tau, delta              thresholds of the two-parameter classification (1e-3, 1e-6)
     z0                      start START_Z0 = (0.3, 0.4, -0.3, 0.2, 0.2, 0.2)
     tangent0                initial tangent, each entry 1/sqrt(6)
     memory_floor            lower bound of W' in the tangent division (MEMORY_FLOOR = 1e-300)
 
-    1-beta is evaluated per cell at run time, ``1.0 - beta`` (the legacy
-    choice); beta varies continuously over the grid, so no literal value exists.
+    1-beta is evaluated per cell at run time, ``1.0 - beta`` (as in the
+    published atlas); beta varies continuously over the grid, so no literal value exists.
     """
 
     epsilon: float = EPSILON
@@ -301,7 +291,7 @@ class HBetaAtlasResult(ResultBase):
 
 
 def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6), beta_linspace=(0.0, 0.999, 161)):
-    """The Figure 10 grid, beta-major, exactly as the legacy (unsaved) input builder.
+    """The Figure 10 grid, beta-major, exactly as the input of the published atlas.
 
     Inputs
     ------
@@ -312,8 +302,8 @@ def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6)
     Outputs
     -------
     (h (nh,), beta (nb,), cells (nb*nh, 2) with columns (h, beta)); cell
-    k = i_beta nh + i_h. The bytes of ``cells`` equal the legacy
-    A_sym_h_beta_atlas_input.bin (checked by the workflow).
+    k = i_beta nh + i_h. The bytes of ``cells`` equal the input file
+    of the published atlas (checked by the workflow).
 
     Equations
     ---------
@@ -340,10 +330,6 @@ def h_beta_atlas(a, hs, betas, options=HBetaAtlasOptions(), threads=0):
     Outputs
     -------
     HBetaAtlasResult (schema 'rmsprop-h-beta-atlas-v1').
-
-    Legacy source
-    -------------
-    investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_h_beta_atlas.cpp.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     hs = np.ascontiguousarray(hs, dtype=np.float64)
@@ -365,7 +351,7 @@ def h_beta_atlas(a, hs, betas, options=HBetaAtlasOptions(), threads=0):
 
 
 def legacy_output_bytes(result):
-    """Serialize an ``HBetaAtlasResult`` in the legacy binary layout.
+    """Serialize an ``HBetaAtlasResult`` in the binary layout of the published output file.
 
     Inputs
     ------
@@ -375,12 +361,8 @@ def legacy_output_bytes(result):
     -------
     bytes: one 48-byte record per cell, the C struct
     ``{double h, beta, ftle, e1, e2; int kind;}`` with its 4 trailing padding
-    bytes written as zeros (the legacy file also has zero padding), little
-    endian. The status column is not part of the legacy layout.
-
-    Legacy source
-    -------------
-    asym_h_beta_atlas.cpp:main (fwrite of std::vector<Output>).
+    bytes written as zeros (the published file also has zero padding), little
+    endian. The status column is not part of that layout.
     """
     dtype = np.dtype([("h", "<f8"), ("beta", "<f8"), ("ftle", "<f8"), ("e1", "<f8"), ("e2", "<f8"),
                       ("kind", "<i4"), ("_pad", "V4")])
@@ -408,13 +390,9 @@ def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=2
 
     Arithmetic
     ----------
-    ``model.maps.rmsprop_step`` (explicit left-to-right A X). The legacy script
+    ``model.maps.rmsprop_step`` (explicit left-to-right A X). The published panels
     used NumPy ``A @ x`` (BLAS); on the pinned platform both give the same
-    bits (checked against the legacy panels by the Figure 10 workflow).
-
-    Legacy source
-    -------------
-    plot_asym_h_beta_atlas.py:orbit.
+    bits (checked against the published panels by the Figure 10 workflow).
     """
     spec = RMSPropMapSpec(a=a, beta=beta, one_minus_beta=None, epsilon=epsilon, label="A_sym (atlas panel)")
     z = np.array(z0, dtype=np.float64)
@@ -532,11 +510,6 @@ def replay_recurrence(a, hs, betas, options=HBetaAtlasOptions()):
     (e1 (n,), e2 (n,), status (n,) int64, tail_maxnorm (n,)): recurrence errors of the
     final m states of a burn + measure step state-only run; status 0 when every stored
     state is finite, 2 otherwise (then e1 = e2 = nan).
-
-    Legacy source
-    -------------
-    survey_rule_optimization_2026-10-07/full_grids.py (fallback for cells whose
-    tangent computation stopped) with unified_survey_criteria_2026-10-07/compare.py:orbit_tail.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     hs = np.atleast_1d(np.asarray(hs, dtype=np.float64))

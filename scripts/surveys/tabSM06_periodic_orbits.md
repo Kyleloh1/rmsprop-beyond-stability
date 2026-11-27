@@ -36,11 +36,9 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | `||R_p||_inf <= 2e-15` after refinement | tolerance | Table SM6 (printed errors 3.89e-16 to 8.88e-16) |
 | `S_d >= 1e-6` for every proper divisor `d` of `p` | tolerance | recurrence threshold of `eq:survey-classification` |
 | total Newton correction from the seed `<= 1e-8` | tolerance | seed closure |
-| cycle means of `W` and maxima of `|X_i|` agree with the private refined cycles within `1e-10` | tolerance | private multiple-shooting records |
+| cycle means of `W` and maxima of `|X_i|` agree with the saved refined cycles within `1e-10` | tolerance | saved multiple-shooting records |
 | `R-29375` has no return lag up to 12,000 after 10^7 iterates (full run) | exact | zero-memory follow-up |
 
-The statistics compared with the private cycles do not change under a phase shift or under the symmetry `(X, M, W) -> (-X, -M, W)` of both maps.
+The statistics compared with the saved cycles do not change under a phase shift or under the symmetry `(X, M, W) -> (-X, -M, W)` of both maps.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The refined cycles are floating-point solutions with small residuals. They are not validated periodic orbits.
-
-**Legacy source:** `a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/check_multiple_shooting.py`. Its seeds were decimal cycles that are no longer in the project tree; the seeds are recomputed here.

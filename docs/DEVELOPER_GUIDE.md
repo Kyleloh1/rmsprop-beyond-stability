@@ -30,7 +30,6 @@ Equations      the formulas implemented (plain text)
 Conventions    state order, F (code) = G (paper), P = G o G, Fourier ordering, grid, units (per G / per P)
 Arithmetic     binary64 statement; operation order when it matters; any FMA emulation
 Not claimed    "floating-point only; no interval enclosure"
-Legacy source  RMSProp-Dynamics file:function(s) the module replaces
 ```
 
 **Public function docstring.** Every public function has a docstring with these sections:
@@ -43,7 +42,7 @@ Outputs        what is returned (result dataclass and its fields, or array shape
 Equations      when the function implements a formula not already in the module docstring
 ```
 
-A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section when it differs from the module docstring. Pure-Python twins in `kernels/reference*.py` may instead start with `Twin of <kernel>`.
+A function adds its own `Conventions` or `Arithmetic` section when it differs from the module docstring. Pure-Python twins in `kernels/reference*.py` may instead start with `Twin of <kernel>`.
 
 **Public class docstring.** Public dataclasses (options and results) list their fields under a `Fields` section, giving each option's default and meaning.
 
@@ -51,7 +50,7 @@ A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section w
 
 *Validation and parameters*
 - Inputs are validated with `rmsprop_dynamics.errors.require(cond, 'rmsprop_dynamics:<area>:<Id>', msg)`, never a bare `assert` (which disappears under `python -O`).
-- Options are frozen dataclasses validated in `__post_init__`. In a script, their defaults are the settings of the paper; in the library, the legacy values unless stated.
+- Options are frozen dataclasses validated in `__post_init__`. In a script, their defaults are the settings of the paper; in the library, the values of the saved computations unless stated.
 - Map parameters are passed explicitly (through `RMSPropMapSpec` or as explicit kernel arguments), never read from module globals. Module-level constants are immutable (tuples, `MappingProxyType`). No module monkey-patches another.
 
 *Results*
@@ -61,7 +60,7 @@ A function adds its own `Conventions`, `Arithmetic` or `Legacy source` section w
 
 *Kernels*
 - Kernels live in `kernels/` and use `kernels._jit.jit` or `jit_parallel` (`fastmath=False`, `error_model='numpy'`, `cache=True`).
-- Arithmetic is scalar and written out explicitly, in the legacy operation order.
+- Arithmetic is scalar and written out explicitly, in the operation order of the saved computations.
 - Thread counts are set with `kernels._jit.numba_threads`.
 - The FMA intrinsic `kernels._jit.llvm_fma` may be used only in opt-in legacy-arithmetic kernels.
 
@@ -112,10 +111,10 @@ def run(options=None) -> WorkflowResult:
 - **Declared files only.** Every file is opened with `ctx.input("<path as in INPUTS>")` (or `ctx.frozen("<path under inputs/frozen>")`) and written with `ctx.save_*`. Opening or writing a file that is not declared is an error. In a full run, `finish` records a failed check if a declared file was not read or not written. `reproduce.py` runs first the scripts whose outputs appear in INPUTS.
 - **Validate early.** Validate every option in `Options.__post_init__`. `WorkflowContext` deletes the previous outputs of the script when it starts, so an invalid option discovered later would destroy the last good outputs.
 - **Checks must be able to fail.** A condition that the code already enforces with `require` is recorded as `info`, not as a passing check. A statistical band must come from the printed values or another independent source, never from the same run.
-- **Numbers belong in options or printed values.** Caption values, legacy values and pass/fail bounds live in `reference/printed_values/<name>.json` (with a `source` for each group) or in documented `Options` fields, never as literals in the body of the script.
+- **Numbers belong in options or printed values.** Caption values, values of the saved computations and pass/fail bounds live in `reference/printed_values/<name>.json` (with a `source` for each group) or in documented `Options` fields, never as literals in the body of the script.
 - **The 1-beta choice is explicit.** Scripts that evaluate the RMSProp map expose the binary64 choice of 1-beta (`'runtime'` or `'literal'`) as a documented option.
 - **Quick mode** (`options.quick`) must finish in seconds to about a minute. It verifies only configuration values and non-chaotic checks.
-- **Printed values** (numbers printed in the paper, values from legacy receipts, content hashes of legacy arrays) go in `reference/printed_values/<name>.json`, each with its source. The repository never reads the legacy project at run time.
+- **Printed values** (numbers printed in the paper, values recorded with the saved computations, content hashes of the frozen arrays) go in `reference/printed_values/<name>.json`, each with its source. The repository never reads files outside itself at run time.
 - **Plotting** reproduces the published figure, including any label, font, colour, inset or title that was previously added by editing the PDF file. Use `plotting.style.apply_style(preset, options.style)`.
 - **Index.** After changing INPUTS or OUTPUTS, run `python reproduce.py index` to rewrite `scripts/README.md`; a test checks that it is current.
 
@@ -124,8 +123,7 @@ def run(options=None) -> WorkflowResult:
 - the computation (equations and parameters);
 - approximate runtime (full and quick);
 - the reference values and their verification modes;
-- the evidence level;
-- the legacy source files.
+- the evidence level.
 
 ## Data passed between scripts
 

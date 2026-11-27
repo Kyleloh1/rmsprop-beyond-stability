@@ -27,16 +27,11 @@ figures/fixed_learning_rate_trajectory.pdf
 
 Verification
 ------------
-The trajectory x reproduces the legacy array bit for bit (decisive). The loss
-is computed with explicit sums by default; its legacy hash is then a
-non-decisive comparison (the legacy loss went through NumPy/BLAS). With
-``loss_rounding='numpy_matmul'`` the legacy expression is used and the loss
+The trajectory x reproduces the saved array bit for bit (decisive). The loss
+is computed with explicit sums by default; its saved hash is then a
+non-decisive comparison (the saved loss went through NumPy/BLAS). With
+``loss_rounding='numpy_matmul'`` the NumPy expression is used and the loss
 hash check is decisive.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_asym_adaptive.py, function fixed().
 """
 
 from dataclasses import dataclass, replace
@@ -68,15 +63,15 @@ PAPER_FIGURES = {"fixed_learning_rate_trajectory.pdf": "Adaptive-Learning-Rates/
 class Options(BaseOptions):
     """Options of the Figure 13 workflow.
 
-    Fields (defaults = values stated in the caption / legacy script)
+    Fields (defaults = values stated in the caption / of the saved trajectory)
     ------
     h                  learning rate (0.1)
     steps              number of updates (50,000)
     quick_steps        updates in quick mode (10,000)
     quick_last_states  states in panel (b) in quick mode (5,000)
     x0, v0             initial parameters and second moment
-    one_minus_beta     'literal' (0.02, as the legacy script) or 'runtime' (1.0-0.98)
-    loss_rounding      'explicit' (default, portable) or 'numpy_matmul' (legacy
+    one_minus_beta     'literal' (0.02, the default) or 'runtime' (1.0-0.98)
+    loss_rounding      'explicit' (default, portable) or 'numpy_matmul' (NumPy
                        expression; decisive bitwise loss check)
     first_states       states drawn in panel (a) (6,000)
     last_states        states drawn in panel (b) (20,000)

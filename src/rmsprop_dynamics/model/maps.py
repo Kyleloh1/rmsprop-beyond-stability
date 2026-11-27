@@ -17,8 +17,8 @@ Epsilon inside (supplementary Fig. SM8)
 --------------------------------------
     den = sqrt( W' W' + eps/(h h) )             (den = +inf when h = 0)
 
-Jacobian (epsilon outside; same operation order as kernel.cpp)
---------------------------------------------------------------
+Jacobian (epsilon outside; same operation order as ``kernels.trajectories``)
+---------------------------------------------------------------------------
     b_i = (q g_i)/W'_i,     c_i = (beta W_i)/W'_i
     dX'_i/dX_j = delta_ij - (1/den_i - (g_i b_i)/(den_i den_i)) A_ij
     dW'_i/dX_j = b_i A_ij
@@ -28,7 +28,7 @@ Jacobian (epsilon outside; same operation order as kernel.cpp)
 Conventions
 -----------
 * State z = (X_1..X_d, W_1..W_d); for d = 3 the order is X1,X2,X3,W1,W2,W3.
-* The code name F (legacy) equals the paper's G; P = G o G.
+* The code name F equals the paper's G; P = G o G.
 * Inputs may be a single state (2d,) or a batch (m, 2d); outputs match.
 
 Arithmetic
@@ -39,12 +39,6 @@ never through BLAS (BLAS results are not reproducible across machines).
 Not claimed
 -----------
 Floating-point evaluation only; no interval enclosure.
-
-Legacy source
--------------
-learning_rate_bifurcation_timeline_2026-08-14/code/common/high_h_src/model.py
-(F, F_many, jacobian, jac_many) and kernel.cpp step(); those used BLAS for
-A X or hard-coded beta; here every parameter comes from the spec.
 """
 
 import numpy as np
@@ -167,7 +161,7 @@ def rmsprop_jacobian(z, h, spec):
     Outputs
     -------
     (2d, 2d) or (m, 2d, 2d) float64, rows = outputs (X', W'), columns = inputs.
-    Entries follow the kernel.cpp operation order (module docstring).
+    Entries follow the operation order of ``kernels.trajectories`` (module docstring).
     """
     h = _check_rate(h, spec)
     require(spec.placement == "outside", "rmsprop_dynamics:model:InsideJacobian",
@@ -258,8 +252,7 @@ def rmsprop_step_original(x, v, h, a, beta=0.98, one_minus_beta=0.02, epsilon=1e
 
     Conventions
     -----------
-    The defaults (0.98, 0.02, 1e-7) are the literals of plot_asym_adaptive.py
-    (Figs. 13-14). Relation to normalized coordinates: x = h X, v = h^2 W^2.
+    The defaults (0.98, 0.02, 1e-7) are the literals of Figs. 13-14. Relation to normalized coordinates: x = h X, v = h^2 W^2.
     """
     g = matvec(np.asarray(a, dtype=np.float64), x)
     v_new = beta * v + one_minus_beta * g * g

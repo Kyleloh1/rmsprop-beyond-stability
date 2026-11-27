@@ -24,7 +24,7 @@ On `h >= 1e-4`, the log-log slopes of the original-coordinate radii are 1.0003 a
 | | |
 |---|---|
 | Input | `inputs/frozen/model/exact_model.json` |
-| Output | `data/high_h_scaling.npz`: `h` and the four radii (legacy keys) |
+| Output | `data/high_h_scaling.npz`: `h` and the four radii |
 | Output | `data/relative_ranges.json` |
 | Output | `figures/normalized_radius_scaling.pdf` |
 
@@ -36,13 +36,11 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 |---|---|---|
 | `q_0.95`, observation stride 1, 100,000 discarded iterates, 10,000 observations per `h` | config | Section SM3.4 |
 | the same 1-beta for every G iterate | config | state-tail kernel |
-| `h` grid | bitwise | legacy `A_sym_high_h_scaling.npz` |
+| `h` grid | bitwise | saved content SHA-256 (`reference/printed_values/fig01_high_h_scaling.json`) |
 | physical radii increase with `h` | statistical | caption |
 | large-`h` log-log slopes of the physical radii equal 1 and 2 (`atol` 0.02) | statistical | caption |
 | arrays of `high_h_scaling.npz` | bitwise | content SHA-256 of the zero-memory manuscript run of 2026-11-18 (`inputs/frozen/checksums/array_hashes_zero_memory.json`) |
 
-The caption settings and legacy reference values are in `reference/printed_values/fig01_high_h_scaling.json`. The legacy values were extracted by `build_reference_values_sweeps.py` (a maintainer script, not distributed). Each entry names its source.
+The caption settings and saved reference values are in `reference/printed_values/fig01_high_h_scaling.json`.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
-
-**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_high_h_scaling.py`.

@@ -5,8 +5,8 @@ by the Adam circle solver (``rmsprop_dynamics.circles.adam_circle``). The numba
 kernels in ``rmsprop_dynamics.kernels.adam`` re-implement the same formulas in
 scalar form; tests check that the one-step values agree bit for bit.
 
-Equations (main.tex Section 9, scaled variables X = x/h, M = m/h, W = sqrt(v)/h)
------------------------------------------------------------------------------
+Equations (Section 9, scaled variables X = x/h, M = m/h, W = sqrt(v)/h)
+--------------------------------------------------------------------
     g   = A X                                       (explicit left-to-right sums)
     M'  = (beta1 M) + ((1-beta1) g)
     W'  = sqrt( ((beta2 W) W) + ((q2 g) g) )       componentwise, q2 = 1-beta2
@@ -37,28 +37,20 @@ Conventions
 -----------
 * State order (X1, X2, X3, M1, M2, M3, W1, W2, W3); inputs may be one state
   (9,) or a batch (m, 9); outputs match.
-* The code name F (legacy) equals the paper's G_{beta1}; P = G o G.
+* The code name F equals the paper's G_{beta1}; P = G o G.
 * Exponents, rotations and iteration counts in callers state whether they are
   per G step or per P return.
 
 Arithmetic
 ----------
-binary64; the operation order above is that of asym_adam_atlas.cpp ``step``
-and continue_adam_circles.py ``adam_map``; A X is summed left to right
+binary64; the operation order above is that of the published Adam atlas
+and of the published Adam circle continuation; A X is summed left to right
 (``maps.matvec``), never through BLAS. 1-beta1 is evaluated at run time and
-1-beta2 defaults to the run-time value 1.0-0.98 (both legacy programs).
+1-beta2 defaults to the run-time value 1.0-0.98 (as in both computations).
 
 Not claimed
 -----------
 Floating-point evaluation only; no interval enclosure.
-
-Legacy source
--------------
-remaining-experiments/adam/numerical/scripts/continue_adam_circles.py
-(adam_map, adam_map_jacobian, return_map_with_derivatives) and
-investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_adam_atlas.cpp
-(step). The legacy continuation script used the Euler-angle matrix A_old; here
-the matrix is always passed explicitly (A_sym for every paper figure).
 """
 
 from dataclasses import dataclass
@@ -83,7 +75,7 @@ class AdamMapSpec:
     a                (3,3) float64 symmetric positive-definite Hessian
     beta2            second-moment decay (0.98)
     one_minus_beta2  binary64 value used for 1-beta2 (default: 1.0-0.98 at run
-                     time, 0x1.47ae147ae1480p-6, as in both legacy programs)
+                     time, 0x1.47ae147ae1480p-6, as in the published Adam arrays)
     epsilon          regularizer (1e-7)
     label            human-readable name recorded in receipts
     """
@@ -120,8 +112,8 @@ def adam_sym_spec(model, one_minus_beta2="runtime"):
     Inputs
     ------
     model           : ExactModelSpec from ``model.spec.load_exact_model``
-    one_minus_beta2 : 'runtime' (1.0-0.98 = 0x1.47ae147ae1480p-6, the value of both
-                      legacy Adam programs; default) or 'literal' (the literal 0.02)
+    one_minus_beta2 : 'runtime' (1.0-0.98 = 0x1.47ae147ae1480p-6, the value of the
+                      published Adam arrays; default) or 'literal' (the literal 0.02)
 
     Outputs
     -------
@@ -143,7 +135,7 @@ def _split(z):
 def _check(h, beta1, spec):
     require(isinstance(spec, AdamMapSpec), "rmsprop_dynamics:adam:BadSpec", "spec must be an AdamMapSpec")
     require(h > 0, "rmsprop_dynamics:adam:BadRate", f"h={h}")
-    # Pseudo-arclength trial points may probe slightly below beta1 = 0 (legacy bound -0.02).
+    # Pseudo-arclength trial points may probe slightly below beta1 = 0.
     require(-1.0 < beta1 < 1.0, "rmsprop_dynamics:adam:BadBeta1", f"beta1={beta1}")
 
 
@@ -257,10 +249,6 @@ def adam_return_with_derivatives(z, h, beta1, spec):
     -------
     (image (m,9), jac (m,9,9), dbeta1 (m,9)) with
     jac = DG(G(z)) DG(z) and dbeta1 = DG(G(z)) dG/dbeta1(z) + dG/dbeta1(G(z)).
-
-    Legacy source
-    -------------
-    continue_adam_circles.py return_map_with_derivatives (per-point loop there).
     """
     z = np.atleast_2d(np.asarray(z, dtype=np.float64))
     j1, a1 = adam_jacobian(z, h, beta1, spec)
@@ -279,7 +267,7 @@ def origin_threshold_beta1(h, lambda_max, epsilon=EPSILON):
     ---------
     The linear stability boundary of the origin for epsilon-outside Adam
     without bias correction (derived in supplement Section SM9.6 for
-    0 <= beta1 < 1; the dashed curve of main.tex Figure 17) is
+    0 <= beta1 < 1; the dashed curve of Figure 17) is
 
         h = 2 eps (1 + beta1) / ((1 - beta1) lambda_max).
 
@@ -311,12 +299,12 @@ def origin_threshold_h(beta1, lambda_max, epsilon=EPSILON):
     Equations
     ---------
     h(beta1) = ((2 eps) (1 + beta1)) / ((1 - beta1) lambda_max), the operation
-    order of the legacy plot ``2e-7*(1+beta1)/((1-beta1)*1.18)``.
+    order of the published figure, ``2e-7*(1+beta1)/((1-beta1)*1.18)``.
 
     Inputs
     ------
     beta1      : scalar or array of momenta
-    lambda_max : largest eigenvalue of A (the legacy plot used the literal 1.18)
+    lambda_max : largest eigenvalue of A (the published figure used the literal 1.18)
     epsilon    : regularizer (1e-7)
 
     Outputs

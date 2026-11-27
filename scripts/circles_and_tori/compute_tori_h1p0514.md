@@ -1,22 +1,22 @@
 # attracting and saddle two-tori at h = 1.0514e-6 (A_sym recompute)
 
-- **Paper:** `main.tex` Section 7.2 (`sec:c0-secondary-response`) and the section plane `X1 = 0.18905212` of Figures 6 and SM6. The rotation vectors and the bound "the two-tori shown nearby have defects below 3e-12" come from the 2026-09-30 text (Sections 6.3 and 5.1). The leading normal rates are those printed in Section SM3.6.
+- **Paper:** `main.tex` Section 7.2 (`sec:c0-secondary-response`) and the section plane `X1 = 0.18905212` of Figures 6 and SM6. The rotation vectors and the bound "the two-tori shown nearby have defects below 3e-12" come from an earlier version of the text. The leading normal rates are those printed in Section SM3.6.
 - **Used by:** `fig06_attracting_saddle_tori`, `figSM06_saddle_torus_c0`, `figSM05_six_coexisting_sets`.
 - **Run:** `python reproduce.py run compute_tori_h1p0514`.
 
 ## Why this workflow exists (owner model decision)
 
-The legacy figures plotted two **A_old** torus fields that had only been checked under A_sym:
+The earlier figures plotted two **A_old** torus fields that had only been checked under A_sym:
 - `inputs/frozen/tori_h1p0514/attracting_common.npz` (321 x 81 x 6, solved at h one ulp below `H_COMMON`);
 - `inputs/frozen/tori_h1p0514/saddle_common.npz` (257 x 65 x 6).
 
 Here both are used only as Newton initial guesses. Each is corrected under the A_sym map at exactly `h = H_COMMON = 0x1.1a3ba86837a39p-20`, and the rotation vector `Omega` is re-solved.
 
-The A_old guesses already satisfy the A_sym collocation equations to about 5e-15 (attracting) and 1.6e-15 (saddle). The legacy stopping rule (`min_steps = 0`, GMRES `atol = 1e-13`) would therefore accept them at iteration 0 unchanged. The workflow forces one genuine A_sym Newton-Krylov step instead (`min_steps = 1`, GMRES `atol = 0`). The size of that step is the reported distance of the A_sym torus from the A_old guess.
+The A_old guesses already satisfy the A_sym collocation equations to about 5e-15 (attracting) and 1.6e-15 (saddle). A stopping rule with `min_steps = 0` and GMRES `atol = 1e-13` would therefore accept them at iteration 0 unchanged. The workflow forces one genuine A_sym Newton-Krylov step instead (`min_steps = 1`, GMRES `atol = 0`). The size of that step is the reported distance of the A_sym torus from the A_old guess.
 
 ## Computation
 
-G is the normalized RMSProp map with `A = A_sym`, `beta = 0.98`, `eps = 1e-7`, and `P = G o G`. `1 - beta` is evaluated at run time (`Options.one_minus_beta = 'runtime'`, the legacy kernel.cpp/model.py convention). DP is formed with `model.maps.rmsprop_return_jacobian` (through `tori.invariance`). Each torus component `K` sits on the `(n1, n2)` product grid and satisfies
+G is the normalized RMSProp map with `A = A_sym`, `beta = 0.98`, `eps = 1e-7`, and `P = G o G`. `1 - beta` is evaluated at run time (`Options.one_minus_beta = 'runtime'`). DP is formed with `model.maps.rmsprop_return_jacobian` (through `tori.invariance`). Each torus component `K` sits on the `(n1, n2)` product grid and satisfies
 
 ```
 P(K(theta1, theta2)) = K(theta1 + Omega_1, theta2 + Omega_2)        (Omega in radians per P return)
@@ -28,7 +28,7 @@ P(K(theta1, theta2)) = K(theta1 + Omega_1, theta2 + Omega_2)        (Omega in ra
    - The preconditioner is the real-FFT block inverse of `mean_theta2(DP) - S_Omega`, with a 2x2 Schur elimination of `(Omega, gauge)`.
    - The damped line search requires positive memories.
    - Tolerance: 1e-12 in the max norm.
-2. **Quality** (`tori.quality.torus_quality`, legacy `torus.quality` rules).
+2. **Quality** (`tori.quality.torus_quality`).
    - Nodal residual.
    - Off-grid defects on `(2n1+1, 2n2+1)` and `(3n1, 3n2)` grids, at phase offsets `(0.371, 0.237)` and `(0.1414, 0.618)`.
    - Min singular value of `[D1 K, D2 K]`, min memory, and spectral tails (`|m1| >= n1//2-2`, `|m2| >= n2//2-1`).
@@ -38,7 +38,7 @@ P(K(theta1, theta2)) = K(theta1 + Omega_1, theta2 + Omega_2)        (Omega in ra
    - The normal frame comes from the complete QR of the 6x2 tangent.
    - The rank-4 normal cocycle `Q_{t+1}^T DP Q_t` is passed to `circles.cocycle.cocycle_rates` (QR chain `kernels.trajectories.qr_cocycle_chain`, weights `circles.cocycle.birkhoff_weights`).
    - Weighted Birkhoff and ordinary averages are taken over 10^6 and 10^7 P returns, after 100,000 discarded returns (Tables SM4 and SM5). The cocycle is formed and reduced in chunks of 2^17 returns (`diagnostics.streamed_normal_rates`).
-   - Sign counts use the threshold `Options.rate_sign_threshold = 0` (strict signs, as the legacy script asserted), which is passed to both trials and stored with the counts.
+   - Sign counts use the threshold `Options.rate_sign_threshold = 0` (strict signs), which is passed to both trials and stored with the counts.
    - The base trial (`PAPER_NORMAL_BASE`) uses `(2048, 256)`, phase 0 and frame seed 2. The finer cross-check (`PAPER_NORMAL_FINE`) uses `(4096, 512)`, phase `(0.73, 1.17)` and seed 7.
    - Over 10^7 iterates of `P`, Section SM3.6 prints the leading weighted normal Lyapunov exponents `-2.288e-6` (attracting) and `+1.178e-6` (saddle) per iterate of `P`.
 4. **Sections** (`tori.section.torus_section`).
@@ -70,21 +70,21 @@ P(K(theta1, theta2)) = K(theta1 + Omega_1, theta2 + Omega_2)        (Omega in ra
 
 The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
-Every bound and tolerance is an `Options` field. The printed paper values, the expected sign patterns and the legacy receipt values are in `reference/printed_values/compute_tori_h1p0514.json`. That file is written by `build_reference_values_tori.py` (a maintainer script, not distributed), which records the `main.tex` line of each printed number.
+Every bound and tolerance is an `Options` field. The printed paper values, the expected sign patterns and the saved values are in `reference/printed_values/compute_tori_h1p0514.json`. That file records the `main.tex` line of each printed number.
 
 | Check | Mode | Reference |
 |---|---|---|
-| `h` hex; fine-trial settings `(4096, 512, 0.73, 1.17, 7)` | config | paper text, legacy `normal.py` (fine trial: info in quick mode) |
+| `h` hex; fine-trial settings `(4096, 512, 0.73, 1.17, 7)` | config | paper text (fine trial: info in quick mode) |
 | converged, final residual <= 1e-12, off-grid < 1e-10, min tangent > 1e-5, min memory > 0, tails < 1e-10 | exact / bound | acceptance gate |
 | off-grid defect < 3e-12 | bound | `main.tex` line 1358 |
 | `Omega/(2 pi)` = (0.01226026, 0.00502821) and (0.01226366, 0.00507259) | rounds_to | `main.tex` line 1557 |
 | leading normal rate -2.288e-6 and +1.178e-6 per P return | rounds_to | Section SM3.6 |
-| sign counts `[+, -]` beyond `tau = 0`: attracting [0, 4], saddle [1, 3], in both the base and the fine trial | exact | legacy `A_sym_h10514_secondary_ns.json`; `main.tex` line 1556 |
+| sign counts `[+, -]` beyond `tau = 0`: attracting [0, 4], saddle [1, 3], in both the base and the fine trial | exact | `sign_pattern`; `main.tex` line 1556 |
 | fine-trial leading rate within 1% of the base trial | tolerance | cross-check |
 | tori and every weighted and ordinary rate vector | bitwise | saved 10^7-iteration runs (`diagnostics.long_window_checks`) |
 | section cut rounds to 0.18905212; plane error < 1e-12 | rounds_to / bound | `main.tex` lines 1574 and 1584 |
-| A_old guesses under A_sym reproduce the legacy receipts: off-grid (rtol 1e-6), nodal residual (atol 1e-14), leading rate (rtol 1e-3), cut hex | tolerance / exact | `A_sym_h10514_torus_pair_figure.json`, `A_sym_h10514_secondary_ns.json` |
-| guess sections equal the legacy section file | bitwise, non-decisive (warn on mismatch; the cut and quality checks decide) | `A_sym_h10514_torus_sections.npz` |
+| A_old guesses under A_sym reproduce the saved values: off-grid (rtol 1e-6), nodal residual (atol 1e-14), leading rate (rtol 1e-3), cut hex | tolerance / exact | `legacy_A_sym_checks_of_A_old_fields` |
+| guess sections equal the saved sections | bitwise, non-decisive (warn on mismatch; the cut and quality checks decide) | saved content SHA-256 (`legacy_A_sym_checks_of_A_old_fields`) |
 | A_sym residual of the guess, `max |K - K_guess|`, `Omega` change, iterations, `tau`, roots per `phi` | info | `torus_section` raises unless there is exactly one root |
 
 ## Recompute outcome
@@ -94,7 +94,7 @@ Every bound and tolerance is an `Options` field. The printed paper values, the e
 - `Omega` changes by at most 4e-13.
 - The final residuals are 1.6e-15.
 
-**DP.** Forming DP with `rmsprop_return_jacobian` (np.matmul) instead of the legacy einsum changes the normal rates by at most 4.4e-16 (both trials, both tori).
+**DP.** Forming DP with `rmsprop_return_jacobian` (np.matmul) instead of einsum changes the normal rates by at most 4.4e-16 (both trials, both tori).
 
 **Paper values.** All printed values are unchanged at the printed digits:
 - `Omega/(2 pi)`;
@@ -106,8 +106,3 @@ Every bound and tolerance is an `Options` field. The printed paper values, the e
 - Both remain below 3e-12.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The tori are floating-point collocation solutions. No existence, normal hyperbolicity or bifurcation is established, and normal rates of order 1e-6 are numerical diagnostics.
-
-**Legacy sources:**
-- `investigations/torus_downward_2026-09-05/code/{torus.py, krylov.py, normal.py}`;
-- `investigations/torus_upward_2026-09-05/code/{fast_krylov.py, common_parameter.py}`;
-- `investigations/symmetric_routes_to_chaos_2026-09-27/code/{plot_h10514_torus_pair.py, check_h10514_secondary_ns.py}`.

@@ -16,7 +16,7 @@ beta2 = 0.98, eps = 1e-7: h = 1.92e-6 with 16 momenta, 3e-6 with 15 and
 final 50,000 (X1, X2) are stored. ``kernels.adam.adam_ftle_scan`` computes
 the leading FTLE per G step at h = 1.05e-6 for 81 momenta from the same
 start, with 100,000 discarded and 10^7 measured iterates
-(``PAPER_FTLE_SCAN``) and the norm guard of the gallery program.
+(``PAPER_FTLE_SCAN``) and the gallery norm guard of ``kernels.adam``.
 
 Both are computed twice: in the FMA-free arithmetic and with
 ``fp_contract='legacy_clang'``, the fused multiply-adds of the legacy Apple

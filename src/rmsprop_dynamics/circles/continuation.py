@@ -48,12 +48,6 @@ Not claimed
 -----------
 Floating-point continuation. It gives no proof of a Neimark-Sacker
 bifurcation, of branch existence between computed points, or of uniqueness.
-
-Legacy source
--------------
-No saved legacy code: the primary-birth cross-check was requested for the
-supplement. The equations reuse high_h_src/circle.py (residual, Jacobian
-layout).
 """
 
 from dataclasses import dataclass
@@ -136,7 +130,7 @@ def correct_circle_pair_amplitude(k1, k2, omega, h, spec, amplitude_direction, a
     amplitude_direction : (6,) vector a (normalized internally)
     amplitude : s, target value of < K1(theta_0) - K1(theta_{M/2}), a >
     options   : AmplitudeCorrectionOptions
-    anchor, direction : phase condition (None = legacy K1(theta_0), unit tangent)
+    anchor, direction : phase condition (None = default K1(theta_0), unit tangent)
 
     Outputs
     -------
@@ -281,7 +275,7 @@ def continue_in_h(first, second, h_values, spec, options=CircleCorrectionOptions
     HContinuationResult. Stops with rmsprop_dynamics:circles:ContinuationFailed if
     a correction fails, so a returned result always has converged = True.
 
-    Phase condition of each step: the legacy anchor of the predicted K1.
+    Phase condition of each step: the default anchor of the predicted K1.
     """
     require(len(h_values) >= 1, "rmsprop_dynamics:circles:BadContinuation", "no h values given")
     previous, current = first, second

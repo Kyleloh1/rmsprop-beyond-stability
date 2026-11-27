@@ -7,9 +7,9 @@ None of these matrices is A_sym. Each keeps its own identity:
 * the four- and five-dimensional block extensions A_d(eta) of Figure 12
   (which contain the rounded A_sym as their leading 3x3 block).
 
-Every constructor repeats the legacy operation order exactly, because the
-figures are reproduced bit for bit and one ulp in a matrix entry changes a
-chaotic orbit completely.
+Every constructor repeats the operation order of the published matrices
+exactly, because the figures are reproduced bit for bit and one ulp in a
+matrix entry changes a chaotic orbit completely.
 
 Conventions
 -----------
@@ -19,8 +19,8 @@ Euler angles are integers in degrees; Q = R_z(theta_z) R_y(theta_y) R_x(theta_x)
 Arithmetic
 ----------
 binary64 with Python floats; ``math.sin``/``math.cos``/``math.acos`` call the
-platform libm. The legacy C++ (Apple clang -O3) evaluated each sin/cos pair
-with ``__sincos_stret``. On the six-degree Euler grid and at theta = 0.84975
+platform libm. The published matrices were built in C++ (Apple clang -O3),
+which evaluated each sin/cos pair with ``__sincos_stret``. On the six-degree Euler grid and at theta = 0.84975
 that routine and separate ``sin``/``cos`` agree bit for bit (checked in
 tests/test_survey.py on macOS); at some other angles (for example +-26 and
 +-27 degrees) they differ by one ulp.
@@ -56,13 +56,13 @@ def euler_orientation_matrix(theta_x_deg, theta_y_deg, theta_z_deg, spectrum=EUL
     Inputs
     ------
     theta_x_deg, theta_y_deg, theta_z_deg : int
-        Euler angles in degrees (the legacy code passed C ``int``).
+        Euler angles in degrees (integers, as in the published survey).
     spectrum : 3-tuple of float
         Eigenvalues (0.5, 0.8, 1.18).
 
     Outputs
     -------
-    (3,3) float64 array (symmetric up to rounding; the legacy matrix is not
+    (3,3) float64 array (symmetric up to rounding; the published matrix is not
     symmetrized and neither is this one).
 
     Conventions
@@ -72,16 +72,11 @@ def euler_orientation_matrix(theta_x_deg, theta_y_deg, theta_z_deg, spectrum=EUL
 
     Arithmetic
     ----------
-    binary64, no FMA (the legacy build used -ffp-contract=off).
+    binary64, no FMA (the published survey was built with -ffp-contract=off).
 
     Not claimed
     -----------
     Floating-point construction only.
-
-    Legacy source
-    -------------
-    a_current_draft_paper/reports/euler_norm_2026-09-11/euler_sweep.cpp:matrix
-    (unchanged from reports/advisor_revision_2026-09-05/euler_sweep.cpp).
     """
     require(all(float(v) == int(v) for v in (theta_x_deg, theta_y_deg, theta_z_deg)),
             "rmsprop_dynamics:matrices:NonIntegerAngle", "Euler angles must be integers (degrees)")
@@ -109,15 +104,15 @@ def euler_orientation_matrix(theta_x_deg, theta_y_deg, theta_z_deg, spectrum=EUL
 class EulerGrid:
     """Uniform integer Euler-angle grid of Figure 9 and its index map.
 
-    Fields (defaults = the legacy six-degree grid, 111,600 triples)
+    Fields (defaults = the six-degree grid of Figure 9, 111,600 triples)
     ------
     step_deg        grid spacing in degrees (6)
     x_start, nx     theta_x = x_start + step k_x, k_x = 0..nx-1 (-180, 60)
     y_start, ny     theta_y = y_start + step k_y, k_y = 0..ny-1 (-90, 31)
     z_start, nz     theta_z = z_start + step k_z, k_z = 0..nz-1 (-180, 60)
 
-    Index map (legacy main())
-    -------------------------
+    Index map
+    ---------
         k   = k_x + nx (k_y + ny k_z)
         k_x = k mod nx,  k_y = (k div nx) mod ny,  k_z = k div (nx ny)
 
@@ -145,7 +140,7 @@ class EulerGrid:
         return self.nx * self.ny * self.nz
 
     def angles(self, index):
-        """(theta_x, theta_y, theta_z) in degrees for a flat index (legacy formula)."""
+        """(theta_x, theta_y, theta_z) in degrees for a flat index (index map above)."""
         k = int(index)
         require(0 <= k < self.size, "rmsprop_dynamics:matrices:BadIndex", f"index {k} outside 0..{self.size - 1}")
         return (self.x_start + self.step_deg * (k % self.nx),
@@ -192,7 +187,7 @@ def euler_grid_matrices(angles, spectrum=EULER_SPECTRUM):
 
 
 def a2_matrix(theta=A2_THETA, lam1=0.5, lam2=0.8, off_coefficient=-0.3):
-    """The two-dimensional Hessian A_2 of Figure 11 (legacy C++ literal form).
+    """The two-dimensional Hessian A_2 of Figure 11 (literal form of the published sweeps).
 
     Equations
     ---------
@@ -216,14 +211,9 @@ def a2_matrix(theta=A2_THETA, lam1=0.5, lam2=0.8, off_coefficient=-0.3):
 
     Arithmetic
     ----------
-    binary64, no FMA (low_dimensional_xw.cpp was built with
-    -ffp-contract=off). The numpy construction Q @ diag @ Q.T used in the
-    legacy audit.json gives a different, unsymmetric rounding; it is not used.
-
-    Legacy source
-    -------------
-    a_current_draft_paper/reports/advisor_revision_2026-09-05/low_dimensional_xw.cpp:main
-    and reports/figure14_coexistence_2026-09-12/period2.cpp:main.
+    binary64, no FMA (the published sweeps were built with
+    -ffp-contract=off). The numpy construction Q @ diag @ Q.T gives a
+    different, unsymmetric rounding; it is not used.
     """
     c, s = math.cos(theta), math.sin(theta)
     diag0 = lam1 * c * c + lam2 * s * s
@@ -248,7 +238,7 @@ def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_blo
     a3 : (3,3) float64, the rounded A_sym (the leading block)
     d : 4 or 5
     eta : coupling strength (0.1)
-    d4_column, d4_block, d5_columns, d5_block : legacy literals
+    d4_column, d4_block, d5_columns, d5_block : literals of Figure 12
 
     Outputs
     -------
@@ -257,13 +247,9 @@ def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_blo
     Arithmetic
     ----------
     ||b||_2 = sqrt((b_0 b_0 + b_1 b_1) + b_2 b_2), evaluated left to right.
-    The legacy script used ``np.linalg.norm``; for these vectors its value is
-    identical (checked against the legacy matrices, whose hex entries are in
+    The published figure used ``np.linalg.norm``; for these vectors its value is
+    identical (checked against the published matrices, whose hex entries are in
     reference/printed_values/fig12_d4_d5.json).
-
-    Legacy source
-    -------------
-    investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_d4_d5.py:matrix
     """
     a3 = np.asarray(a3, dtype=np.float64)
     require(a3.shape == (3, 3), "rmsprop_dynamics:matrices:WrongShape", "a3 must be 3x3")
@@ -298,7 +284,7 @@ def stability_threshold(a, epsilon=1e-7):
     Outputs
     -------
     float. lambda_max comes from ``numpy.linalg.eigvalsh`` (LAPACK), as in
-    plot_asym_d4_d5.py; the value is the legacy one on this platform but is
-    not claimed to be correctly rounded.
+    the published figure; the value is the published one on this platform but
+    is not claimed to be correctly rounded.
     """
     return 2 * epsilon / np.linalg.eigvalsh(np.asarray(a, dtype=np.float64))[-1]

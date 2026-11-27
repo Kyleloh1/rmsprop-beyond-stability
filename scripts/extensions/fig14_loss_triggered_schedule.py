@@ -31,27 +31,20 @@ figures/loss_triggered_schedule.pdf
 Verification
 ------------
 Decisive checks:
-- the reduction steps and the final step equal the legacy values;
+- the reduction steps and the final step equal the saved values;
 - the final h equals the floor exactly;
-- the trajectory x is bitwise equal to the legacy array.
+- the trajectory x is bitwise equal to the saved array.
 
 The loss hash is decisive only with ``loss_rounding='numpy_matmul'`` (see
 Figure 13).
 
 Submitted version (``style='paper'``)
 -------------------------------------
-The submitted asset is the 2026-09-30 restyle of this figure:
-``a_current_draft_paper/reports/figure_repairs_2026-09-30/replot.py`` (figure 14)
-followed by ``figure_typography_2026-09-30/replot.py`` (private project). With
-``style='paper'`` the same changes are made here: a 6.8 x 4.2 in figure with
-the axes at ``paper_axes_rects``, x tick labels under panel (a), the
-300-step mean in red (#c62828), the heading "(b) Loss", a 9 pt legend,
-tick label pad 3 pt, and STIX text that prints at 9 pt at 468 pt.
-
-Legacy source
--------------
-plot_asym_adaptive.py, function scheduled(). The legacy receipt hard-coded
-final_step = 12326; here it is computed.
+The submitted asset is a restyle of this figure. With ``style='paper'`` the
+same changes are made here: a 6.8 x 4.2 in figure with the axes at
+``paper_axes_rects``, x tick labels under panel (a), the 300-step mean in red
+(#c62828), the heading "(b) Loss", a 9 pt legend, tick label pad 3 pt, and
+STIX text that prints at 9 pt at 468 pt.
 """
 
 from dataclasses import dataclass, replace
@@ -86,7 +79,7 @@ class Options(BaseOptions):
     Fields
     ------
     x0, v0          initial state (caption values)
-    one_minus_beta  'literal' (0.02, legacy script) or 'runtime' (1.0-0.98)
+    one_minus_beta  'literal' (0.02, the default) or 'runtime' (1.0-0.98)
     schedule        ScheduleOptions (window 300, tolerance 0.10, 300 consecutive,
                     600 updates after a cut, h0 = 0.1, floor 1e-5, 3,000 tail
                     updates, loss_rounding 'explicit')

@@ -50,11 +50,6 @@ Applied Mathematical Sciences 112, Springer, doi:10.1007/978-1-4757-3978-7
 (multipliers of a cycle of a map and the Neimark-Sacker condition).
 R. P. Brent (1973), Algorithms for Minimization without Derivatives,
 Prentice-Hall (the bracketing root finder, scipy.optimize.brentq).
-
-Legacy source
--------------
-investigations/full_palc_reproduction_2026-10-07/code/adam_endpoint_check.py
-(solve_cycle, the brentq crossing).
 """
 
 from dataclasses import dataclass

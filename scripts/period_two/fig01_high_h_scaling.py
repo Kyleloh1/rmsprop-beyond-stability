@@ -28,8 +28,8 @@ of the submitted figure (``reference_line_limits``).
 Checks
 ------
 Quantile, observation stride, discarded iterates and observations per h
-against Section SM3.4; the h grid bit for bit against the legacy
-A_sym_high_h_scaling.npz; growth of the physical radii and their large-h
+against Section SM3.4; the h grid bit for bit against the saved content hash
+(reference/printed_values/fig01_high_h_scaling.json); growth of the physical radii and their large-h
 log-log slopes 1 and 2 (statistical); the arrays of high_h_scaling.npz bit for
 bit against the zero-memory manuscript run of 2026-11-18
 (inputs/frozen/checksums/array_hashes_zero_memory.json).
@@ -41,14 +41,9 @@ inputs/frozen/model/exact_model.json (A_sym).
 Outputs
 -------
 data/high_h_scaling.npz        h, normalized_X_radius, normalized_W_radius,
-                               physical_x_radius, physical_v_radius (legacy keys)
+                               physical_x_radius, physical_v_radius
 data/relative_ranges.json
 figures/normalized_radius_scaling.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_asym_high_h_scaling.py (the h grid and the array keys).
 """
 
 from dataclasses import dataclass
@@ -85,19 +80,17 @@ RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 1 workflow (defaults = the paper's settings; the h grid follows
-    plot_asym_high_h_scaling.py).
+    """Options of the Figure 1 workflow (defaults = the paper's settings).
 
     Fields
     ------
     log10_h_range   (start, stop, count) of the logspace grid (-6, 0, 46)
     extra_h         learning rates added to the grid (8.7596e-6,)
     start           initial state (X = (0.3, 0.4, -0.3), W = 0)
-    one_minus_beta  1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
+    one_minus_beta  1-beta of the trajectory kernel: 'runtime' (1.0-0.98, default) or 'literal'
     last_return, window
                     the kernel runs 2 * last_return G steps and keeps the last 2 * window
-                    (55,000 and 5,000: 100,000 discarded, 10,000 kept; the legacy script used
-                    75,000 and 25,000)
+                    (55,000 and 5,000: 100,000 discarded, 10,000 kept)
     thin            observation stride in G steps, checked against the caption (1); every
                     kept state is used
     quantile        radius quantile (0.95)

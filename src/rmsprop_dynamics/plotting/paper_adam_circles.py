@@ -1,28 +1,23 @@
 """Layouts of the Adam circle figures of the submitted manuscript (Figs. 15, 16 and SM10).
 
 These functions draw the three figures as printed, from the same curves as
-the 2026-09-30 helpers of ``plotting.adam``. Each one states the producing
-script it reproduces; every size, colour and spacing is an argument whose
-default is the submitted value.
+the helpers of ``plotting.adam``. Every size, colour and spacing is an
+argument whose default is the submitted value.
 
 * Fig. 15 (``small_circles_figure_paper``): ``plotting.adam.small_circles_figure``
-  with the layout repair of reports/figure_repairs_2026-09-30/replot.py
-  (figure 6.8 x 2.3 in, margins, tick padding). ``WorkflowContext.save_figure``
-  then sets the STIX text and the tight bounding box (``plotting.paper``), as
-  reports/figure_typography_2026-09-30/replot.py did.
+  with a repaired layout (figure 6.8 x 2.3 in, margins, tick padding).
+  ``WorkflowContext.save_figure`` then sets the STIX text and the tight
+  bounding box (``plotting.paper``).
 * Fig. 16 (``continuation_figure_paper``): ``plotting.adam.continuation_figure``
-  at 6.8 x 3.1 in with the changes of
-  reports/overleaf_refresh_2026-10-08_0133_EDT/plot_adam.py (no panel titles,
-  one legend of three columns below the panels, five decimals for the last
-  circle, new margins). Its legend is created with the Matplotlib default
-  font size (10 pt), so the workflow applies the ``stix`` preset, which keeps
-  that default.
-* Fig. SM10 (``continued_circles_figure_paper``): the layout of
-  reports/figure_fixes_2026-11-18/sm6_sm10/make_sm10.py, drawn at its printed
-  size (0.95 x 6.151 in by 3.98 in, 9 pt text, ``SM10_RC``) on an uncropped
-  page (``pin_page``). Colour is a function of beta1 shared by both columns:
-  viridis at the piecewise-linear interpolant through the Fig. 16 pairs
-  (beta1_j, 0.05 + 0.2 j).
+  at 6.8 x 3.1 in, without panel titles, with one legend of three columns
+  below the panels, five decimals for the last circle and new margins. Its
+  legend is created with the Matplotlib default font size (10 pt), so the
+  workflow applies the ``stix`` preset, which keeps that default.
+* Fig. SM10 (``continued_circles_figure_paper``): the submitted layout,
+  drawn at its printed size (0.95 x 6.151 in by 3.98 in, 9 pt text,
+  ``SM10_RC``) on an uncropped page (``pin_page``). Colour is a function of
+  beta1 shared by both columns: viridis at the piecewise-linear interpolant
+  through the Fig. 16 pairs (beta1_j, 0.05 + 0.2 j).
 
 Conventions: sizes in inches unless stated; PDF points are 1/72 in. The curves
 are (u, v, beta1) triples, u = K(theta) and v = G_{beta1}(u), as returned by
@@ -41,13 +36,13 @@ from .adam import continuation_figure, small_circles_figure
 
 SM10_WIDTH_IN = 0.95 * 6.151
 SM10_HEIGHT_IN = 3.98
-# rcParams of make_sm10.py (passed to plotting.style.apply_style as overrides).
+# rcParams of the submitted SM10 (passed to plotting.style.apply_style as overrides).
 SM10_RC = MappingProxyType({
     "font.size": 9.0, "axes.titlesize": 9.0, "axes.labelsize": 9.0, "xtick.labelsize": 9.0,
     "ytick.labelsize": 9.0, "legend.fontsize": 9.0, "axes.linewidth": 0.7, "xtick.major.width": 0.7,
     "ytick.major.width": 0.7, "xtick.major.size": 3.0, "ytick.major.size": 3.0, "xtick.major.pad": 2.5,
     "ytick.major.pad": 2.5, "axes.labelpad": 2.5, "axes.titlepad": 4.0})
-# Tick positions of the four SM10 panels (row-major), fixed in make_sm10.py.
+# Tick positions of the four SM10 panels (row-major), fixed in the submitted figure.
 SM10_TICKS = (((-.4, -.2, 0, .2, .4), (-.4, -.2, 0, .2, .4)),
               ((-.5, 0, .5), (-.4, -.2, 0, .2, .4)),
               ((-.4, -.2, 0, .2, .4), (-.2, 0, .2)),
@@ -63,10 +58,10 @@ def small_circles_figure_paper(curves, size=(6.8, 2.3), margins=(.09, .98, .85, 
     Inputs
     ------
     curves   : list of (u, v, beta1) per panel (``circle_pair_curves`` plus beta1)
-    size     : figure size in inches ((6.8, 2.3), figure_repairs_2026-09-30 ``repair`` n = 15)
+    size     : figure size in inches ((6.8, 2.3))
     margins  : (left, right, top, bottom) of subplots_adjust ((.09, .98, .85, .25))
     wspace   : horizontal gap (.16)
-    tick_pad : tick label padding in points (3, figure_repairs_2026-09-30 ``font_style``)
+    tick_pad : tick label padding in points (3)
 
     Outputs
     -------
@@ -97,8 +92,7 @@ def continuation_figure_paper(curves, last, size=(6.8, 3.1), margins=(.10, .98, 
 
     Outputs
     -------
-    matplotlib Figure without panel titles and with one legend below the panels
-    (plot_adam.py of 2026-10-08).
+    matplotlib Figure without panel titles and with one legend below the panels.
     """
     fig = continuation_figure(curves, last, width=size[0], height=size[1])
     for ax in fig.axes:
@@ -156,7 +150,7 @@ def continued_circles_figure_paper(columns, knots, size=(SM10_WIDTH_IN, SM10_HEI
                                    diamond=SM10_DIAMOND, ticks=SM10_TICKS,
                                    margins_in=(0.53, 0.05, 0.80, 0.22), gaps_in=(0.56, 0.44),
                                    legend_rows_in=(0.27, 0.09), label_x_pt=3.0, legend_gap_pt=5.0):
-    """Figure SM10 as submitted: X and M projections of two continued branches (make_sm10.py).
+    """Figure SM10 as submitted: X and M projections of two continued branches.
 
     Inputs
     ------

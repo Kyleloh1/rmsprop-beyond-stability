@@ -1,12 +1,11 @@
 """Long trajectories of P = G o G with windowed samples and QR Lyapunov rates.
 
-numba port of ``trajectories``, ``qr_chain`` and ``step`` in
-RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp
-(built there with ``-O3 -fno-fast-math -ffp-contract=off``). The arithmetic
-below follows the C++ statement by statement so that the results agree bit for
-bit: the unit tests compare the kernel with its pure-Python twin, and the
-fig08 and figS06 workflows compare its output with the legacy A_sym orbit
-arrays by content hash (decisive bitwise checks).
+numba kernels for the published A_sym orbit arrays. Those arrays were
+computed by a C++ program built with ``-O3 -fno-fast-math -ffp-contract=off``.
+The arithmetic below follows it statement by statement so that the results
+agree bit for bit: the unit tests compare the kernel with its pure-Python
+twin, and the fig08 and figS06 workflows compare its output with the
+published orbit arrays by content hash (decisive bitwise checks).
 
 Equations
 ---------
@@ -17,7 +16,7 @@ One step G (d = 3, epsilon outside), for i = 0, 1, 2:
     den  = W'_i + eps/h
     X'_i = X_i - g_i/den
 
-Tangent (Jacobian at the pre-step state, kernel.cpp formulas):
+Tangent (Jacobian at the pre-step state):
 
     b = (q g_i)/W'_i,  c = (beta W_i)/W'_i
     J[i,j]     = delta_ij - (1/den - (g_i b)/(den den)) A_ij
@@ -45,12 +44,6 @@ binary64, no FMA (numba fastmath=False); libm sqrt/log.
 Not claimed
 -----------
 Finite-time Lyapunov estimates from floating-point orbits; no proof of chaos.
-
-Legacy source
--------------
-empirical_stages_A_F_2026-09-05/code/kernel.cpp (step, qr, qr_chain,
-trajectories) and common.py (trajectories wrapper, 'AF' in the legacy
-figure scripts).
 """
 
 from dataclasses import dataclass
@@ -237,7 +230,7 @@ def _all_jobs(starts, hs, a, beta, q, eps, checkpoints, window, stride, qr_warm,
 
 @dataclass(frozen=True)
 class TrajectoryWindowOptions:
-    """Options of ``trajectory_windows`` (defaults = the legacy common.trajectories wrapper).
+    """Options of ``trajectory_windows`` (defaults = the published orbit arrays).
 
     Fields
     ------
@@ -249,7 +242,7 @@ class TrajectoryWindowOptions:
     qr_measure   P returns over which rates are averaged (10000)
     qr_blocks    number of equal blocks of the measured part (5)
     beta, one_minus_beta, epsilon
-                 map constants; defaults are the kernel.cpp values
+                 map constants; defaults are the values of the published orbit arrays
                  (1 - beta evaluated at run time)
     """
 
@@ -364,7 +357,7 @@ def qr_cocycle_chain(matrices, frame):
     Outputs
     -------
     (frame_out (d,r), logs (n,r)) with logs[k, j] = log of the j-th diagonal
-    entry of R after step k (two-pass modified Gram-Schmidt, as kernel.cpp).
+    entry of R after step k (two-pass modified Gram-Schmidt, as ``mgs_qr``).
     """
     matrices = np.ascontiguousarray(matrices, dtype=np.float64)
     frame = np.array(frame, dtype=np.float64, order="C", copy=True)

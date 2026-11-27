@@ -4,7 +4,7 @@ The methods implemented in this repository, with the modules that use them. Ever
 
 ## The paper
 
-Kyle Loh, Jason Mireles-James, Molei Tao and Zhenghao Xu. *The Dynamics of RMSProp Beyond the Stability Threshold.* Manuscript draft for SIAM Journal on Applied Dynamical Systems, November 18, 2026.
+Kyle Loh, Jason Mireles-James, Molei Tao and Zhenghao Xu. *The Dynamics of RMSProp Beyond the Stability Threshold.* Submitted to SIAM Journal on Applied Dynamical Systems, 2026.
 
 ## Optimizers
 

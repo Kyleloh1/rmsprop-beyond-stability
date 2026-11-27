@@ -22,7 +22,7 @@ the rows; X_j += 1e-8 sin((i+1)(j+1)) before row i; then 50,150 steps of
 
 with A = A_sym, b2 = 0.98, 1-b2 = 1.0-0.98, eps = 1e-7, keeping X_1 of the
 last 150 steps. The sweep runs twice: FMA-free, and with the four fused
-multiply-adds that clang emitted for the legacy binary
+multiply-adds that clang emitted for the published sweep
 (``fp_contract='legacy_clang'``). The figure draws the legacy-arithmetic
 sweep (``figure_sweep='legacy_clang'``); both sweeps are saved.
 
@@ -37,8 +37,8 @@ positive-block-robust lane.
 Checks
 ------
 The grid count, perturbation amplitude, step counts and first h are compared
-with the caption, and h_{*,I} and the two values of 1-beta with the legacy
-plot script, C++ source and run_comparison.py; the sweep must be finite. The
+with the caption, and h_{*,I} and the two values of 1-beta with the values of
+the published sweep; the sweep must be finite. The
 full run compares the arrays of data/inside_sweep_legacy_clang.npz and
 data/inside_ftle.npz bit for bit with the content hashes of the zero-memory
 manuscript run of 2026-11-18 (``diagnostics.zero_memory_checks``).
@@ -52,18 +52,11 @@ inputs/frozen/model/exact_model.json (A_sym).
 Outputs
 -------
 data/inside_sweep.npz        h (9999,), x1 (9999,150), final_state (FMA-free sweep)
-data/A_sym_inside_sweep.bin  the FMA-free sweep in the legacy (h, X_1) layout
+data/A_sym_inside_sweep.bin  the FMA-free sweep in the binary (h, X_1) layout of the published sweep
 data/inside_sweep_legacy_clang.npz  the legacy-arithmetic sweep (h, x1, final_state)
 data/inside_ftle.npz         rho, h, largest_le, block_min_le, classification
 data/inside_summary.json
 figures/epsilon_inside_bifurcation_atlas.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-asym_inside_sweep.cpp (+ asym_adam_atlas.cpp for A, b2, eps) and
-plot_asym_supplement_nonadam.py, function inside (plotted there with
-Matplotlib 3.11.0 under /opt/anaconda3).
 """
 
 from dataclasses import dataclass, replace
@@ -103,16 +96,16 @@ PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsil
 class Options(BaseOptions):
     """Options of the Figure SM8 workflow (defaults = the manuscript figure).
 
-    The layout is the restyle of reports/supplement_tone_typography_2026-10-08/replot.py,
-    which drew the legacy-arithmetic sweep at 8.2 x 6.2 in with math-text tick labels.
+    The layout is that of the published figure, which draws the legacy-arithmetic sweep
+    at 8.2 x 6.2 in with math-text tick labels.
 
     Fields
     ------
     style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     sweep              InsideSweepOptions (9,999 rates in [0, 0.006], 50,000 + 150 steps,
                        jitter 1e-8, start 1e-8, fp_contract 'off'; 1-beta = sweep.one_minus_beta,
-                       (1-b2) = 1.0-0.98 at run time as asym_inside_sweep.cpp); run() sets W_0 = 0
-    h_star_inside      h_{*,I} = 2 sqrt(1e-7)/1.18 (constants.H_STAR_INSIDE, the legacy HSTAR_I)
+                       (1-b2) = 1.0-0.98 at run time); run() sets W_0 = 0
+    h_star_inside      h_{*,I} = 2 sqrt(1e-7)/1.18 (constants.H_STAR_INSIDE)
     onset_rho_min      the circle-onset scan starts above this rho_I (1.2)
     onset_threshold    period-two defect marking the onset (1e-6)
     ftle_rho           (start, stop, count) of the FTLE rho_I grid (1.5, 5.1, 37)
@@ -125,7 +118,7 @@ class Options(BaseOptions):
     grid_spacing       (hspace, wspace) = (0.38, 0.24)
     colour, marker_size, alpha   ('#145a87', 0.07, 0.25)
     ylims              y-limits of the three panels: the limits Matplotlib autoscaled for the
-                       published figure from the legacy (FMA-contracted) sweep; None = autoscale
+                       published figure from the FMA-contracted sweep; None = autoscale
     threshold_style    (colour, linestyle, linewidth) of the h_{*,I} line ('#D55E00', '--', 0.8)
     subplots_adjust    (left, right, top, bottom) = (.085, .985, .96, .09)
     figure_sweep       sweep drawn in the figure: 'legacy_clang' (the legacy-arithmetic sweep;

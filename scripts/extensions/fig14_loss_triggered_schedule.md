@@ -29,13 +29,11 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | Check | Mode | Reference |
 |---|---|---|
 | reductions at `k = 5474, 6764, 8048, 9326` | exact | Section 8.4 text |
-| final step 12326 | exact | legacy receipt; computed here, where the legacy receipt hard-coded it |
+| final step 12326 | exact | saved receipt; computed here, where the saved receipt hard-coded it |
 | final `h` equals the floor `1e-5` | exact | text |
-| trajectory `x` | bitwise, decisive | legacy `A_sym_loss_triggered_schedule.npz` |
+| trajectory `x` | bitwise, decisive | saved `A_sym_loss_triggered_schedule.npz` |
 | `loss` | bitwise, non-decisive by default | same file |
 
 The loss check is non-decisive by default for the same reason as in Figure 13. The reduction steps are identical with both loss roundings.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
-
-**Legacy source:** `plot_asym_adaptive.py`, function `scheduled()`.

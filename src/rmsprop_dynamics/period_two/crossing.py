@@ -13,8 +13,8 @@ p = (-X, |A X|); the leading multiplier modulus is
 
     mu_max(h) = max | eig( DG(p) DG(z) ) |          (per P = G o G return).
 
-The primary crossing h_c solves mu_max(h) = 1. Following the legacy
-computation, the root is found in scaled units z = h / 1e-7 by
+The primary crossing h_c solves mu_max(h) = 1. As in the saved runs, the
+root is found in scaled units z = h / 1e-7 by
 
     brentq( z -> mu_max(z 1e-7) - 1, 5.494, 5.58, xtol = 1e-13 ),
 
@@ -28,8 +28,8 @@ crossing is consistent with a Neimark-Sacker-type crossing.
 
 Arithmetic
 ----------
-binary64; A X by ``model.maps.matvec`` (explicit sums; the legacy used BLAS
-``A @ v``), Jacobians by ``model.maps.rmsprop_jacobian``.
+binary64; A X by ``model.maps.matvec`` (explicit sums; the saved runs used
+BLAS ``A @ v``), Jacobians by ``model.maps.rmsprop_jacobian``.
 
 Not claimed
 -----------
@@ -44,13 +44,6 @@ PrimaryCrossingOptions, PrimaryCrossing, primary_crossing, gradient_residual_inf
 Convergence is never assumed: ``leading_modulus`` raises
 ``rmsprop_dynamics:period_two:OrbitNotConverged`` when the hybr solve fails, and the
 ``converged`` flag of every result is the conjunction of all its solves.
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_primary_birth.py
-(sequential node solves) and the root solve for h_c, which was run as an
-unsaved shell command on 2026-09-28 and is saved here as code for the first
-time.
 """
 
 from dataclasses import dataclass
@@ -74,12 +67,12 @@ def _valid_x0(x0):
 class PrimaryOrbitOptions:
     """Options of the primary period-two solves.
 
-    Fields (defaults = legacy values)
+    Fields (defaults = the values of the saved runs)
     ------
     x0         initial guess (0.2756, -0.3633, -0.2570)
     root_tol   scipy.optimize.root tolerance (1e-12)
-    sequential True: each h in a list starts from the previous solution
-               (plot_asym_primary_birth.py); False: every solve starts at x0
+    sequential True: each h in a list starts from the previous solution;
+               False: every solve starts at x0
     """
 
     x0: tuple = PRIMARY_X0
@@ -186,7 +179,7 @@ def evaluate_leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
     Inputs
     ------
     h : learning rate > 0;  spec : RMSPropMapSpec
-    x0 : (3,) initial guess (legacy PRIMARY_X0);  root_tol : hybr tolerance (1e-12)
+    x0 : (3,) initial guess (PRIMARY_X0);  root_tol : hybr tolerance (1e-12)
 
     Outputs
     -------
@@ -208,16 +201,12 @@ def leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
     Inputs
     ------
     h : learning rate > 0;  spec : RMSPropMapSpec
-    x0 : (3,) initial guess (legacy PRIMARY_X0);  root_tol : hybr tolerance (1e-12)
+    x0 : (3,) initial guess (PRIMARY_X0);  root_tol : hybr tolerance (1e-12)
 
     Outputs
     -------
     float. Raises RmspropError ``rmsprop_dynamics:period_two:OrbitNotConverged`` when
     the hybr solve fails or the multipliers are undefined.
-
-    Legacy source
-    -------------
-    The ``modulus`` function of the h_c heredoc (which did not check convergence).
     """
     ev = evaluate_leading_modulus(h, spec, x0, root_tol)
     require(ev.converged, "rmsprop_dynamics:period_two:OrbitNotConverged",
@@ -229,7 +218,7 @@ def leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
 class PrimaryCrossingOptions:
     """Options of the primary crossing root.
 
-    Fields (defaults = legacy heredoc)
+    Fields (defaults = the values of the saved runs)
     ------
     bracket   scaled bracket (5.494, 5.58) in units of ``scale``
     scale     1e-7 (h = z scale)
@@ -328,7 +317,7 @@ def primary_crossing(spec, options=PrimaryCrossingOptions()):
 
 
 def gradient_residual_inf(x, h, spec):
-    """Sup norm of the gradient-form residual at c = eps/h (the legacy assert quantity).
+    """Sup norm of the gradient-form residual at c = eps/h.
 
     Inputs
     ------

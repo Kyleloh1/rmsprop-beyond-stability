@@ -2,8 +2,7 @@
 
 Every precondition in the package is checked with ``require`` rather than a
 bare ``assert`` so that it survives ``python -O``. Error identifiers follow the
-pattern ``rmsprop_dynamics:<area>:<Id>`` (the analog of MATLAB error IDs such as
-``RmspropRankTwo:WrongConvention`` in the MATLAB codes of J. D. Mireles-James).
+pattern ``rmsprop_dynamics:<area>:<Id>``.
 """
 
 

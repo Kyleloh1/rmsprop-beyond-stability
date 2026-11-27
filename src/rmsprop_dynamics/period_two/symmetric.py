@@ -10,10 +10,10 @@ where X solves the reduced equation (componentwise)
 
 Equivalent residual forms
 -------------------------
-reduced form (legacy ``reduced``; sign-consistent, used by continuation)
+reduced form (sign-consistent, used by continuation)
     r(X)  = 2 X - u / (|u| + c),                      u = A X
     D_X r = 2 I - diag( c/(|u|+c)^2 ) A
-gradient form (legacy ``smooth_residual``; the gradient of
+gradient form (the gradient of
     Phi_c(X) = X^T A X / 2 - c sum_i p(X_i),  p(t) = -log(1-2|t|)/2 - |t|)
     s(X)  = A X - 2 c X / (1 - 2|X|)
     D_X s = A - 2 c diag( (1-2|X|)^-2 )
@@ -25,7 +25,7 @@ Parameters
 With L = lambda_max(A) and the stability threshold h_* = 2 eps / L,
 
     rho   = h / h_*                     (the paper's continuation parameter)
-    kappa = 1 / rho = h_*/h             (the legacy PALC coordinate, in (0, 1])
+    kappa = 1 / rho = h_*/h             (the PALC coordinate, in (0, 1])
     c     = kappa L / 2 = eps / h.
 
 Corners
@@ -47,29 +47,22 @@ there): every multiplier is then reported as NaN.
 
 Conventions
 -----------
-* State order (X1, X2, X3, W1, W2, W3); code name F (legacy) = paper name G;
+* State order (X1, X2, X3, W1, W2, W3); code name F = paper name G;
   P = G o G. Multipliers are per P return.
 * Map parameters come from an explicit ``RMSPropMapSpec``; the figures use
   ``a_sym_spec(model, 'runtime')`` (1-beta evaluated as 1.0-0.98, the
-  convention of the legacy period-two code ``period_two_core.map_step``).
+  convention of the saved period-two runs).
 
 Arithmetic
 ----------
 IEEE binary64. A X is formed with ``model.maps.matvec`` (explicit left-to-right
-sums, no BLAS); the legacy code used ``A @ x``. The two can differ in the last
+sums, no BLAS); the saved runs used ``A @ x``. The two can differ in the last
 bit; every quantity below is a floating-point diagnostic.
 
 Not claimed
 -----------
 Floating-point computation only; no interval enclosure. No existence,
 uniqueness, completeness or stability statement is proved.
-
-Legacy source
--------------
-RMSProp-Dynamics/paper_empirical_bifurcation/scripts/experiments/period_two/
-period_two_core.py (reduced, smooth_residual, corner_classes, corner_seed,
-orbit_data, canonicalize) and focused_revision.py (correct_fixed,
-multiplier_type).
 """
 
 
@@ -84,9 +77,9 @@ from ..model.maps import matvec, rmsprop_jacobian, rmsprop_step
 from ..model.spec import RMSPropMapSpec
 from ..results import History, ResultBase, freeze, freeze_complex
 
-# Legacy acceptance gates and tolerances (period_two_core.py module constants).
+# Acceptance gates and tolerances of the saved runs.
 REDUCED_GATE = 2.0e-10      # sup-norm gate on the reduced residual r
-FULL_GATE = 2.0e-10         # sup-norm gate on the one-step full-map residual (legacy full_map_gate)
+FULL_GATE = 2.0e-10         # sup-norm gate on the one-step full-map residual
 STRICT_TOL = 1.0e-6         # |mu| > 1 + STRICT_TOL counts as unstable (strict)
 LOOSE_TOL = 1.0e-4          # |mu| > 1 + LOOSE_TOL counts as unstable (loose)
 SUPPORT_TOL = 2.0e-7        # |X_i| <= SUPPORT_TOL is an inactive coordinate
@@ -114,12 +107,12 @@ class PeriodTwoProblem:
                 The 1-beta choice ('runtime' 1.0-0.98 or 'literal' 0.02) is made
                 when the spec is built (``model.spec.a_sym_spec``)
     lambda_max  L = largest eigenvalue of A. ``None`` (default) evaluates
-                ``numpy.linalg.eigvalsh(A)[-1]`` as the legacy ``Case.L`` did;
+                ``numpy.linalg.eigvalsh(A)[-1]``, as the saved runs did;
                 for A_sym this is 1.18 up to about 1e-16
     h_star      2 eps / L (derived)
 
-    Parameter maps (legacy ``c_from_kappa`` / ``transforms``, same operation order)
-    ------------------------------------------------------------------------------
+    Parameter maps (operation order of the saved runs)
+    --------------------------------------------------
     c(kappa) = (0.5 kappa) L,   h(kappa) = eps / c(kappa),   rho = 1/kappa
     """
 
@@ -150,7 +143,7 @@ class PeriodTwoProblem:
         return self.spec.dimension
 
     def c_from_kappa(self, kappa):
-        """c = 0.5 kappa L (legacy operation order)."""
+        """c = 0.5 kappa L (operation order of the saved runs)."""
         return 0.5 * kappa * self.lambda_max
 
     def h_from_kappa(self, kappa):
@@ -174,15 +167,11 @@ def canonicalize(x, tol=1.0e-12):
     Inputs
     ------
     x   : (d,) float64, one node X of the orbit (the other node is -X)
-    tol : float, coordinates with |X_i| <= tol are skipped (1e-12, legacy)
+    tol : float, coordinates with |X_i| <= tol are skipped (1e-12)
 
     Outputs
     -------
     (d,) float64 copy, X or -X.
-
-    Legacy source
-    -------------
-    period_two_core.canonicalize.
     """
     x = np.asarray(x, dtype=float).copy()
     nz = np.flatnonzero(np.abs(x) > tol)
@@ -197,7 +186,7 @@ def sign_pattern(x, tol=SUPPORT_TOL):
     Inputs
     ------
     x   : (d,) float64
-    tol : float, '0' is written when |X_i| <= tol (SUPPORT_TOL = 2e-7, legacy)
+    tol : float, '0' is written when |X_i| <= tol (SUPPORT_TOL = 2e-7)
 
     Outputs
     -------
@@ -212,7 +201,7 @@ def support_class(x, tol=SUPPORT_TOL):
     Inputs
     ------
     x   : (d,) float64
-    tol : float, a coordinate is active when |X_i| > tol (2e-7, legacy)
+    tol : float, a coordinate is active when |X_i| > tol (2e-7)
 
     Outputs
     -------
@@ -243,15 +232,11 @@ def reduced_residual(x, c, a, jacobian=False, dc=None):
     a  : (d,d) float64 symmetric
     jacobian : bool, also return the derivatives
     dc : float or None, derivative of c with respect to the continuation
-         parameter; for kappa, dc = L/2 (legacy ``jk = 0.5 L u/d^2``)
+         parameter; for kappa, dc = L/2
 
     Outputs
     -------
     r (d,), or (r, D_X r (d,d), dr/dparameter (d,) or None) when ``jacobian``.
-
-    Legacy source
-    -------------
-    period_two_core.reduced (with kappa, dc = 0.5 L).
     """
     x = np.asarray(x, dtype=float)
     u = matvec(a, x)
@@ -284,11 +269,7 @@ def gradient_residual(x, c, a, jacobian=False):
     Arithmetic
     ----------
     The division is evaluated as ((2 c) X) / (1 - 2|X|), the order of the
-    legacy Figure 4 script (``A@v-2*c*v/(1-2*np.abs(v))``).
-
-    Legacy source
-    -------------
-    period_two_core.smooth_residual (with kappa L = 2c); plot_asym_primary_birth.py.
+    saved Figure 4 computation (``A@v-2*c*v/(1-2*np.abs(v))``).
     """
     x = np.asarray(x, dtype=float)
     den = 1.0 - 2.0 * np.abs(x)
@@ -338,15 +319,11 @@ def corner_classes(a, tol=1.0e-12):
 
     Inputs
     ------
-    a : (3,3) float64;  tol : float (1e-12, legacy)
+    a : (3,3) float64;  tol : float (1e-12)
 
     Outputs
     -------
     tuple of CornerClass in the order s1=(+++), s2=(++-), s3=(+-+), s4=(+--).
-
-    Legacy source
-    -------------
-    period_two_core.corner_classes (same order: product([1,-1],repeat=2) for s2,s3).
     """
     a = np.asarray(a, dtype=float)
     require(a.shape == (3, 3), "rmsprop_dynamics:period_two:NotThreeD", "corner classes are defined for d = 3")
@@ -373,7 +350,7 @@ def corner_asymptotic(sign, c, a):
 
     Outputs
     -------
-    (d,) float64, the legacy ``corner_seed`` initial guess.
+    (d,) float64, the corner-seed initial guess.
     """
     s = np.asarray(sign, dtype=float)
     return s / 2.0 - c * s / np.abs(matvec(a, s))
@@ -383,15 +360,15 @@ def corner_asymptotic(sign, c, a):
 class SeedOptions:
     """Bounded least-squares corrector (corner seeds, fixed-parameter corrections, landings).
 
-    Fields (defaults = legacy ``corner_seed``)
+    Fields (defaults = the corner seeds of the saved runs)
     ------
     bound         box |X_i| <= bound for scipy.optimize.least_squares (0.499999999)
     xtol, ftol, gtol   least_squares tolerances (1e-14)
     max_nfev      evaluation cap (1000)
     max_cost      acceptance threshold on the least-squares cost 0.5 ||r||_2^2 (1e-18)
-    accept_equal  True: accept when cost <= max_cost (legacy corner_seed, which
-                  rejects cost > 1e-18); False: accept only when cost < max_cost
-                  (legacy continue_direction landing, ``landing.cost < 1e-18``)
+    accept_equal  True: accept when cost <= max_cost (the corner seeds, which
+                  reject cost > 1e-18); False: accept only when cost < max_cost
+                  (the kappa_min landing, cost < 1e-18)
     """
 
     bound: float = 0.499999999
@@ -460,7 +437,7 @@ def _solution(x, x0, c, h, a, method, converged, residual_form, history, cost=fl
 
 
 def solve_reduced_least_squares(x0, c, a, options=SeedOptions(), canonical=True, h=float("nan")):
-    """Bounded least-squares solve of r(X) = 0 at fixed c (legacy ``corner_seed``/``correct_fixed``).
+    """Bounded least-squares solve of r(X) = 0 at fixed c.
 
     Equations
     ---------
@@ -470,16 +447,12 @@ def solve_reduced_least_squares(x0, c, a, options=SeedOptions(), canonical=True,
     Inputs
     ------
     x0 : (d,) initial guess;  c : eps/h;  a : (d,d);  options : SeedOptions
-    canonical : return the antipodal representative (legacy behaviour)
+    canonical : return the antipodal representative
     h : recorded only
 
     Outputs
     -------
     FixedParameterSolution (method 'least_squares').
-
-    Legacy source
-    -------------
-    period_two_core.corner_seed; focused_revision.correct_fixed.
     """
     x0 = np.asarray(x0, dtype=float)
     sol = least_squares(lambda x: reduced_residual(x, c, a), x0, bounds=(-options.bound, options.bound),
@@ -491,12 +464,12 @@ def solve_reduced_least_squares(x0, c, a, options=SeedOptions(), canonical=True,
 
 
 def solve_gradient_hybr(x0, c, a, tol=1.0e-12, h=float("nan")):
-    """Solve s(X) = A X - 2cX/(1-2|X|) = 0 with MINPACK hybr (legacy Figure 4 recipe).
+    """Solve s(X) = A X - 2cX/(1-2|X|) = 0 with MINPACK hybr (the Figure 4 recipe).
 
     Equations
     ---------
     scipy.optimize.root(s, x0, tol=tol) with the default method 'hybr' and a
-    finite-difference Jacobian, exactly as ``plot_asym_primary_birth.py``.
+    finite-difference Jacobian, exactly as in the saved Figure 4 computation.
 
     Inputs
     ------
@@ -506,10 +479,6 @@ def solve_gradient_hybr(x0, c, a, tol=1.0e-12, h=float("nan")):
     -------
     FixedParameterSolution (method 'hybr', x not canonicalized; converged is
     scipy's ``success`` flag).
-
-    Legacy source
-    -------------
-    investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_primary_birth.py:main.
     """
     x0 = np.asarray(x0, dtype=float)
     sol = root(lambda v: gradient_residual(v, c, a), x0, tol=tol)
@@ -561,7 +530,7 @@ class CornerSeed(ResultBase):
     Fields (besides ResultBase; converged = every seed accepted)
     ------
     corner       CornerClass
-    kappas       (m,) seed parameters (legacy 4e-4, 2e-4, 1e-4)
+    kappas       (m,) seed parameters (4e-4, 2e-4, 1e-4)
     x            (m,d) corrected seeds (NaN rows when a correction failed)
     asymptotic   (m,d) X_s(c) = s/2 - c s/|A s|
     asymptotic_error  (m,) ||x - asymptotic||_2 (should scale like c^2)
@@ -587,16 +556,12 @@ def corner_seeds(problem, corner, kappas=(4.0e-4, 2.0e-4, 1.0e-4), options=SeedO
     Inputs
     ------
     problem : PeriodTwoProblem;  corner : CornerClass (must be admissible)
-    kappas : parameters in (0, 1) (legacy corner_kappas = [4e-4, 2e-4, 1e-4]; the
+    kappas : parameters in (0, 1) (4e-4, 2e-4, 1e-4 in the saved runs; the
              last seeds the continuation, rho = 1e4);  options : SeedOptions
 
     Outputs
     -------
     CornerSeed.
-
-    Legacy source
-    -------------
-    period_two_synthesis.seed_stage (corners) and period_two_core.corner_seed.
     """
     require(corner.status == "admissible", "rmsprop_dynamics:period_two:NotAdmissible",
             f"corner {corner.label} is {corner.status}")
@@ -625,7 +590,7 @@ def corner_seeds(problem, corner, kappas=(4.0e-4, 2.0e-4, 1.0e-4), options=SeedO
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class StabilityOptions:
-    """Thresholds of the stability classification (defaults = legacy constants).
+    """Thresholds of the stability classification (defaults = the module constants).
 
     Fields
     ------
@@ -656,7 +621,7 @@ def period_two_nodes(x, a, w=None):
     ------
     x : (d,) float64;  a : (d,d) float64
     w : (d,) or None; memory coordinates to use instead of |A X| (default None:
-        |A X| with ``model.maps.matvec``). Used only to replicate legacy tables
+        |A X| with ``model.maps.matvec``). Used only to replicate saved tables
         whose W was formed with another matrix product.
 
     Outputs
@@ -687,12 +652,7 @@ def period_two_multipliers(x, h, spec, options=StabilityOptions(), w=None):
     Outputs
     -------
     (multipliers (2d,) complex, M (2d,2d)); both NaN when some |W'_i| at either
-    node is <= zero_memory_tol (legacy ``map_jacobian`` raised there).
-
-    Legacy source
-    -------------
-    period_two_core.orbit_data (``direct = dm @ dp``); plot_asym_primary_birth.py
-    (``eig(jacobian(p,h) @ jacobian(z,h))``).
+    node is <= zero_memory_tol.
     """
     z_even, z_odd = period_two_nodes(x, spec.a, w)
     n = 2 * spec.dimension
@@ -705,7 +665,7 @@ def period_two_multipliers(x, h, spec, options=StabilityOptions(), w=None):
 
 
 def classify_multipliers(values, options=StabilityOptions()):
-    """Stability counts and type of a multiplier set (legacy analyze_case / multiplier_type).
+    """Stability counts and type of a multiplier set.
 
     Inputs
     ------
@@ -793,16 +753,12 @@ def evaluate_orbit(x, h, spec, c=None, options=StabilityOptions(), canonical=Tru
     ------
     x : (d,) approximate solution;  h : learning rate > 0;  spec : RMSPropMapSpec
     c : eps/h used in the reduced residual; None evaluates spec.epsilon / h
-        (the PALC analysis passes the legacy c = 0.5 kappa L)
-    options : StabilityOptions;  canonical : canonicalize x first (legacy)
+        (the PALC analysis passes c = 0.5 kappa L)
+    options : StabilityOptions;  canonical : canonicalize x first
 
     Outputs
     -------
     PeriodTwoOrbit.
-
-    Legacy source
-    -------------
-    period_two_core.orbit_data.
     """
     require(_positive(h), "rmsprop_dynamics:period_two:BadH", f"h={h}")
     x = canonicalize(x) if canonical else np.asarray(x, dtype=float).copy()

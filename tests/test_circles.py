@@ -28,7 +28,7 @@ from rmsprop_dynamics.model.maps import matvec, rmsprop_return_jacobian
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.paths import setup_project_paths
 
-H_C = 5.52222459685552e-7  # primary crossing (legacy audit value), used only to scale test expectations
+H_C = 5.52222459685552e-7  # primary crossing (saved audit value), used only to scale test expectations
 
 
 @pytest.fixture(scope="module")
@@ -125,7 +125,7 @@ def test_inplace_lu_and_numpy_solver_agree(c0, spec):
 
 
 def test_jacobian_matches_finite_differences(d0003, spec):
-    """Odd M: for even M the omega column is inexact in the Nyquist mode (legacy convention)."""
+    """Odd M: for even M the omega column is inexact in the Nyquist mode (as in the saved computations)."""
     k1, k2, omega, h = d0003
     m = 9
     k1, k2 = fourier.resample(k1, m), fourier.resample(k2, m)
@@ -311,7 +311,7 @@ def test_c0_normal_rates_are_negative(c0, spec):
                          NormalRateOptions(horizons=(16384,), pull=1024, grid=16384, sign_threshold=1e-7))
     row = rates.rows[0]
     assert row["sign_threshold"] == 1e-7 and row["count_negative"] == 5 and row["count_positive"] == 0
-    # legacy A_sym receipt: rank-two mean -1.2244234688e-06 per P (131072 returns)
+    # saved A_sym receipt: rank-two mean -1.2244234688e-06 per P (131072 returns)
     assert abs(row["rank2_mean"] - (-1.2244234688e-6)) < 1e-9
 
 

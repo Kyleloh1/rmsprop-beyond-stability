@@ -1,8 +1,8 @@
 """Matplotlib style presets shared by the figure workflows.
 
-The legacy figures used three different font setups; ``as_published``
+The published figures used three different font setups; ``as_published``
 reproduces each figure's own setup (the workflow passes the preset name),
-``stix_uniform`` applies STIX fonts everywhere (the 2026-09-11 font policy).
+``stix_uniform`` applies STIX fonts everywhere.
 """
 
 from types import MappingProxyType
@@ -17,7 +17,7 @@ PURPLE = "#7E62A3"
 DARK_BLUE = "#145a87"
 
 PRESETS = MappingProxyType({
-    # DejaVu Serif 8.5 pt, TrueType fonts in PDF (most SR figures)
+    # DejaVu Serif 8.5 pt, TrueType fonts in PDF (Figs. 1 and 13-16)
     "serif_dejavu_8p5": {"font.family": "DejaVu Serif", "font.size": 8.5, "pdf.fonttype": 42},
     "serif_dejavu_8": {"font.family": "DejaVu Serif", "font.size": 8, "pdf.fonttype": 42},
     # generic serif 9 pt (h = 1.0514e-6 multistability figures)

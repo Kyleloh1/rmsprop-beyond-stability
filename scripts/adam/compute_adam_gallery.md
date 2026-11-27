@@ -11,7 +11,7 @@
   - `h = 1.05e-6` with `beta1 = 0, .02, .10, .30, .50, .65, .70, .72, .73, .270, .272, .274, .276, .278, .280`.
 
   Each orbit starts at `X = (0.3, 0.4, -0.3)`, `M = W = 0` and discards 100,000 iterates of `G_beta1`. It then runs 240,000 more (50,000 at `h = 1.05e-6`) and stores `(X1, X2)` of the final 50,000. These are the windows of Table SM10.
-- **FTLE scan** (`kernels.adam.adam_ftle_scan`, `PAPER_FTLE_SCAN`). At `h = 1.05e-6` and `beta1 = 0, .01, ..., .80`, each sample starts at the same state, discards 100,000 iterates of `G_beta1` and measures the leading FTLE per G step over the next 10^7, with the gallery program's norm guard.
+- **FTLE scan** (`kernels.adam.adam_ftle_scan`, `PAPER_FTLE_SCAN`). At `h = 1.05e-6` and `beta1 = 0, .01, ..., .80`, each sample starts at the same state, discards 100,000 iterates of `G_beta1` and measures the leading FTLE per G step over the next 10^7, with the gallery norm guard of `kernels.adam`.
 
 ## Legacy arithmetic tier (`fp_contract='legacy_clang'`)
 
@@ -41,5 +41,3 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 The reference values are built by `build_reference_values_adam.py` (a maintainer script, not distributed).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The data are floating-point orbits and finite-time exponents.
-
-**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_adam_gallery.cpp`.

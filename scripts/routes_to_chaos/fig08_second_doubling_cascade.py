@@ -11,8 +11,8 @@ insets enlarge the boxed regions. Section SM3.4 gives the start,
 Computation
 -----------
 For each h, one P-orbit (P = G o G) of the epsilon-outside map with
-A = A_sym, beta = 0.98, 1-beta = 1.0-0.98 (run time, the legacy kernel's
-choice; Options.one_minus_beta), eps = 1e-7 from X = (0.3, 0.4, -0.3),
+A = A_sym, beta = 0.98, 1-beta = 1.0-0.98 (evaluated at run time;
+Options.one_minus_beta), eps = 1e-7 from X = (0.3, 0.4, -0.3),
 W = 0 (``kernels.trajectories``). The P returns 500,001..762,144 are sampled,
 and the figure draws, in the X1-X2 projection, the state one G step after
 each sampled return (``kernels.sweeps.odd_parity_states`` with the constants
@@ -37,11 +37,6 @@ Outputs
 data/q3_doubling_orbits.npz   h, q, starts, points (4, 262144, 6), terminal_states (4, 6)
 data/q3_odd_orbits.npz        h, z0, odd (4, 262144, 6), returns
 figures/second_doubling_cascade.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_q3_doubling_A_sym.py.
 """
 
 from dataclasses import dataclass
@@ -77,8 +72,7 @@ PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cas
 class Options(BaseOptions):
     """Options of the Figure 8 workflow (defaults = the manuscript figure).
 
-    The layout is that of reports/figure_fixes_2026-11-18/fig8/replot_fig8.py,
-    drawn at its printed size 0.95 x 6.151 in = 420.7284 pt with 9 pt text.
+    The figure is drawn at its printed size 0.95 x 6.151 in = 420.7284 pt with 9 pt text.
 
     Fields
     ------
@@ -86,7 +80,7 @@ class Options(BaseOptions):
     h             learning rates, reading order (1.950, 1.953, 1.960, 1.96150) x 1e-6
     q             layer-count labels shown in the titles (3, 6, 12, 24)
     start         initial state (PAPER_START_Z0, W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
+    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the default) or 'literal'
     last_return   P return of the last plotted state (762,144 = 500,000 + 262,144)
     window        P returns covered by the plotted window, ending at last_return (262,144)
     stride        keep every stride-th return of the window (1)

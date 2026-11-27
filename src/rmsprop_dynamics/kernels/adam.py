@@ -1,9 +1,8 @@
 """Autonomous-Adam orbit kernels: the (h, beta1) atlas, orbit galleries and FTLE scans.
 
-numba ports of RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/
-code/asym_adam_atlas.cpp (``step``, ``median``, the atlas loop) and
-asym_adam_gallery.cpp (orbit gallery and the h = 1.05e-6 FTLE scan). The
-arithmetic follows the C++ statement by statement.
+numba kernels for the atlas loop, the orbit gallery and the h = 1.05e-6
+FTLE scan. The published arrays were computed by C++ programs; these kernels
+follow their arithmetic statement by statement.
 
 Equations
 ---------
@@ -23,28 +22,28 @@ Tangent step (Jacobian-vector product DG(z) t at the pre-step state):
     dX'_i = (t_i - dM'_i/den) + (M'_i dW'_i)/(den den)
 
 Leading FTLE per G step: after every tangent step the vector is renormalized,
-lambda = (1/n) sum log|t|. The two legacy programs guard degenerate norms
+lambda = (1/n) sum log|t|. The atlas and the gallery guard degenerate norms
 differently, and both guards are kept:
 
-    atlas   (asym_adam_atlas.cpp):   if not(norm>0) and finite: norm = norm_floor;
-                                     if not finite: norm = 1, t = e_1   ("tangent reset")
-    gallery (asym_adam_gallery.cpp): if not(norm>0) or not finite: norm = 1, t = e_1
+    atlas:    if not(norm>0) and finite: norm = norm_floor;
+              if not finite: norm = 1, t = e_1   ("tangent reset")
+    gallery:  if not(norm>0) or not finite: norm = 1, t = e_1
 
 A tangent reset adds log 1 = 0, so an orbit that diverges keeps a finite
 exponent. The atlas therefore records a per-cell status (bit 1: a
 non-finite state in the final state or the stored tail; bit 2: at least one
-tangent reset) that the legacy program did not have.
+tangent reset) that the published atlas did not have.
 
 Atlas recurrence errors (final ``tail`` states q_0..q_{m-1}, m = 128),
-legacy quirk kept: BOTH lags are formed for k = 2..m-1 only, so lag 1 omits
-the pair (q_1, q_0) that main.tex Eq. (recurrence-error) would include (the
-same quirk as the RMSProp (h, beta) atlas, kernels/atlases.py):
+quirk of the published atlas kept: BOTH lags are formed for k = 2..m-1 only,
+so lag 1 omits the pair (q_1, q_0) that the paper's recurrence error would
+include (the same quirk as the RMSProp (h, beta) atlas, kernels/atlases.py):
 
     S   = max(1, max_k ||q_k||_2)
     e_1 = median_{k=2..m-1} ||q_k - q_{k-1}||_2 / S
     e_2 = median_{k=2..m-1} ||q_k - q_{k-2}||_2 / S
 
-Atlas classes (the 2026-09-30 rule eq:two-parameter-classification, thresholds
+Atlas classes (the paper's two-parameter classification rule, thresholds
 lam_thr = 1e-3 and rec_thr = 1e-6; identical to
 ``diagnostics.survey.classify_two_parameter``, checked by the tests):
 
@@ -57,26 +56,25 @@ lam_thr = 1e-3 and rec_thr = 1e-6; identical to
 Conventions
 -----------
 * State order (X1, X2, X3, M1, M2, M3, W1, W2, W3).
-* Time and exponents are per one G step (per Adam step), as in main.tex.
-* Atlas rows follow the legacy order: outer loop over beta1, inner loop over h
-  (row = i_beta1 * n_h + i_h).
+* Time and exponents are per one G step (per Adam step), as in the paper.
+* Atlas rows follow the order of the published atlas: outer loop over
+  beta1, inner loop over h (row = i_beta1 * n_h + i_h).
 
 Arithmetic
 ----------
 binary64; sums from 0 in index order; libm sqrt/log; (x)^2 written x*x where
-the C++ has std::pow(x,2) (LLVM lowers that pow to one multiplication); the
-median is ``kernels.orientation.median_of`` ((a+b)/2 of the middle pair, the
-same bits as the C++ 0.5*(hi+lo)).
+the C++ programs call std::pow(x,2) (LLVM lowers that pow to one
+multiplication); the median is ``kernels.orientation.median_of`` ((a+b)/2 of
+the middle pair, the same bits as 0.5*(hi+lo)).
 
-Two arithmetics (``fp_contract``). The legacy binaries were built by Apple
-clang with its default ``-ffp-contract=on``, which fuses a*b+c. Rebuilding the
-unmodified legacy sources that way reproduces the legacy ``.bin`` files byte
-for byte; with ``-ffp-contract=off`` it does not (2026-09-29, Apple clang
-21.0.0, -O3, arm64).
+Two arithmetics (``fp_contract``). The C++ programs were built by Apple
+clang with its default ``-ffp-contract=on``, which fuses a*b+c. Rebuilding
+them that way reproduces the published arrays byte for byte; with
+``-ffp-contract=off`` it does not (Apple clang 21.0.0, -O3, arm64).
 
 * ``fp_contract='off'`` (default) is the REFERENCE ARITHMETIC: FMA-free
   kernels (numba ``fastmath=False``; checked on the compiled assembly), equal
-  bit for bit to the FMA-free rebuild of the legacy sources.
+  bit for bit to the FMA-free rebuild of the C++ programs.
 * ``fp_contract='legacy_clang'`` exists ONLY to reproduce the published
   arrays. Separate kernels (suffix ``_clang``) apply the fused multiply-adds
   clang emitted: clang fuses a*b + c inside one C++ expression and, when both
@@ -92,9 +90,10 @@ for byte; with ``-ffp-contract=off`` it does not (2026-09-29, Apple clang
       norm  = fma(t_j, t_j, norm)   and   S = fma(q_j, q_j, S)   (sums of squares)
 
   Everything else (divisions, X' and the tangent X' update, the recurrence
-  differences) is unchanged. This reproduces A_sym_adam_atlas.bin,
-  A_sym_adam_gallery.bin and A_sym_adam_h105_ftle.bin byte for byte on the
-  build platform (checked by the tests and the shared workflows). At
+  differences) is unchanged. This reproduces the published atlas, gallery
+  and FTLE-scan arrays byte for byte on the build platform (their SHA-256
+  hashes are in reference/printed_values/compute_adam_atlas.json and
+  compute_adam_gallery.json) (checked by the tests and the shared workflows). At
   h = 1.05e-6 (beta1 = 0 and 0.272) the caption's start lies in a
   rounding-sensitive region between coexisting attractors, so the two
   arithmetics settle on different attractors; finite-time exponents of
@@ -104,11 +103,6 @@ Not claimed
 -----------
 Finite-time Lyapunov estimates and recurrence classes of floating-point
 orbits; no proof of chaos, of invariant circles or tori, or of attraction.
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_adam_atlas.cpp
-and asym_adam_gallery.cpp; lookup key of plot_asym_adam_atlas_gallery.py.
 """
 
 from dataclasses import dataclass
@@ -202,7 +196,7 @@ def _reset_tangent(t):
 
 @jit
 def _guard_atlas(norm, t, norm_floor):
-    """asym_adam_atlas.cpp guard and renormalization; returns (norm used, 1 if the tangent was reset)."""
+    """Atlas guard and renormalization; returns (norm used, 1 if the tangent was reset)."""
     reset = 0
     if not (norm > 0) and np.isfinite(norm):
         norm = norm_floor
@@ -217,7 +211,7 @@ def _guard_atlas(norm, t, norm_floor):
 
 @jit
 def _guard_gallery(norm, t):
-    """asym_adam_gallery.cpp guard and renormalization; returns the norm used."""
+    """Gallery guard and renormalization; returns the norm used."""
     if not (norm > 0) or not np.isfinite(norm):
         norm = 1.0
         _reset_tangent(t)
@@ -247,7 +241,7 @@ def _max_state_norm(tail):
 
 @jit
 def _tail_recurrence(tail, maxnorm):
-    """(e1, e2) of the stored tail, both lags over k = 2..m-1 (legacy quirk; module docstring)."""
+    """(e1, e2) of the stored tail, both lags over k = 2..m-1 (quirk kept; module docstring)."""
     m = tail.shape[0]
     first = np.empty(m - 2)
     second = np.empty(m - 2)
@@ -266,7 +260,7 @@ def _tail_recurrence(tail, maxnorm):
 
 @jit
 def _classify(ftle, e1, e2, lam_thr, rec_thr):
-    """Class 0..4 of the 2026-09-30 rule eq:two-parameter-classification (module docstring)."""
+    """Class 0..4 of the paper's two-parameter classification rule (module docstring)."""
     if ftle < -lam_thr and e1 <= rec_thr:
         return 0
     if ftle < -lam_thr and e1 > rec_thr and e2 <= rec_thr:
@@ -309,7 +303,7 @@ def _finish_cell(acc, measure, z, tail, maxnorm, resets, lam_thr, rec_thr, out):
 @jit
 def atlas_cell(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
                lam_thr, rec_thr, out):
-    """One atlas sample of asym_adam_atlas.cpp (FMA-free).
+    """One atlas sample (FMA-free).
 
     Inputs
     ------
@@ -358,7 +352,7 @@ def _atlas_all(hs, beta1s, start, a, beta2, q2, eps, w_floor, norm_floor, burn, 
 
 @jit
 def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, out):
-    """One gallery orbit of asym_adam_gallery.cpp (FMA-free).
+    """One gallery orbit (FMA-free).
 
     Inputs
     ------
@@ -390,7 +384,7 @@ def _gallery_all(hs, beta1s, measures, start, a, beta2, q2, eps, w_floor, burn, 
 
 @jit
 def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure):
-    """Leading FTLE of asym_adam_gallery.cpp (second part) with its norm guard (FMA-free).
+    """Leading FTLE of the gallery FTLE scan with its norm guard (FMA-free).
 
     Inputs
     ------
@@ -451,7 +445,7 @@ def ftle_windows(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, 
 
 
 # ---------------------------------------------------------------------------
-# legacy_clang kernels: the fused multiply-adds of the legacy build (module docstring)
+# legacy_clang kernels: the fused multiply-adds of the legacy clang build (module docstring)
 # ---------------------------------------------------------------------------
 @jit
 def adam_step9_clang(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent):
@@ -531,7 +525,7 @@ def atlas_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, bu
     -------
     As ``atlas_cell``. The recurrence differences, median, classification and
     status are the shared FMA-free helpers (``_finish_cell``), as in the
-    legacy build, where those statements contain no fusible product.
+    legacy clang build, where those statements contain no fusible product.
     """
     z = start.copy()
     t = np.zeros(9)
@@ -647,7 +641,7 @@ def _arithmetic(fp_contract):
 
 @dataclass(frozen=True)
 class AdamAtlasOptions:
-    """Options of ``adam_atlas`` (defaults = asym_adam_atlas.cpp and the 2026-09-30 Figure 18 caption).
+    """Options of ``adam_atlas`` (defaults = the published atlas).
 
     Fields
     ------
@@ -667,10 +661,10 @@ class AdamAtlasOptions:
     w_floor           W' below which dW' is set to 0 in the tangent step (1e-300)
     beta2             second-moment decay (0.98)
     one_minus_beta2   binary64 value of 1-beta2 (1.0-0.98 evaluated at run time,
-                      0x1.47ae147ae1480p-6, as in the C++ constexpr (1-b2))
+                      0x1.47ae147ae1480p-6, as in the published atlas)
     epsilon           regularizer (1e-7)
     fp_contract       'off' (default; FMA-free reference arithmetic) or 'legacy_clang'
-                      (fused multiply-adds of the legacy build; only to reproduce the
+                      (fused multiply-adds of the legacy clang build; only to reproduce the
                       published arrays; module docstring)
     """
 
@@ -709,7 +703,7 @@ class AdamAtlasOptions:
                                 self.fp_contract)
 
     def h_grid(self):
-        """Learning rates in legacy order (uniform grid, then ``h_extra``).
+        """Learning rates in the order of the published atlas (uniform grid, then ``h_extra``).
 
         Inputs
         ------
@@ -717,7 +711,7 @@ class AdamAtlasOptions:
 
         Outputs
         -------
-        (h_intervals + 1 + len(h_extra),) float64, legacy operation order
+        (h_intervals + 1 + len(h_extra),) float64 in the operation order
         ((h_low + (h_high - h_low) i / n) h_unit).
         """
         n = self.h_intervals
@@ -725,7 +719,7 @@ class AdamAtlasOptions:
         return np.array(grid + list(self.h_extra), dtype=np.float64)
 
     def beta1_grid(self):
-        """Momenta in legacy order.
+        """Momenta in the order of the published atlas.
 
         Inputs
         ------
@@ -745,7 +739,7 @@ class AdamAtlasResult(ResultBase):
 
     Fields (besides ResultBase)
     ------
-    h_grid, beta1_grid   learning rates (legacy order) and momenta
+    h_grid, beta1_grid   learning rates (published order) and momenta
     h, beta1             (n_cell,) parameters of each row (row = i_beta1 n_h + i_h)
     ftle                 (n_cell,) leading FTLE per G step over ``measure`` steps
     e1, e2               (n_cell,) recurrence errors
@@ -792,7 +786,7 @@ class AdamAtlasResult(ResultBase):
         return int(np.count_nonzero(self.status & STATUS_NONFINITE_STATE))
 
     def kind_map(self):
-        """Class map with columns sorted by h (legacy plot order).
+        """Class map with columns sorted by h (the plotting order).
 
         Inputs
         ------
@@ -823,7 +817,7 @@ class AdamAtlasResult(ResultBase):
         return int(rows[0])
 
     def legacy_bytes(self):
-        """Rows in the legacy A_sym_adam_atlas.bin layout.
+        """Rows in the layout of the published atlas file.
 
         Inputs
         ------
@@ -832,7 +826,7 @@ class AdamAtlasResult(ResultBase):
         Outputs
         -------
         bytes of struct {h, a, ftle, e1, e2 (f8); kind, pad (i4)} per row (48 bytes);
-        the status column is not part of the legacy layout.
+        the status column is not part of that layout.
         """
         rows = np.zeros(self.h.shape[0], dtype=ATLAS_ROW_DTYPE)
         rows["h"], rows["a"], rows["ftle"] = self.h, self.beta1, self.ftle
@@ -851,14 +845,10 @@ def adam_atlas(a, options=AdamAtlasOptions(), threads=0):
 
     Outputs
     -------
-    AdamAtlasResult (schema 'rmsprop-adam-atlas-v1'), rows in legacy order,
+    AdamAtlasResult (schema 'rmsprop-adam-atlas-v1'), rows in published order,
     with the per-cell ``status``. Raises rmsprop_dynamics:adam_atlas:NonFinite if
     an exponent is not finite (a diverged orbit may still have a finite
     exponent: see ``status`` and ``AdamAtlasResult.diverged``).
-
-    Legacy source
-    -------------
-    asym_adam_atlas.cpp main (A_sym_adam_atlas.bin).
     """
     a = _hessian(a, "adam_atlas")
     hs = options.h_grid()
@@ -889,11 +879,11 @@ LEGACY_GALLERY_GROUPS = (
 
 @dataclass(frozen=True)
 class AdamGalleryOptions:
-    """Options of ``adam_gallery`` (defaults = asym_adam_gallery.cpp and the 2026-09-30 S7-S13, S15 captions).
+    """Options of ``adam_gallery`` (defaults = the published gallery, Figs. SM11-SM16).
 
     Fields
     ------
-    groups            ((h, (beta1, ...)), ...) in legacy order (46 orbits)
+    groups            ((h, (beta1, ...)), ...) in published order (46 orbits)
     burn              discarded G steps (100,000)
     measure           G steps after the burn (240,000)
     measure_overrides ((h, measure), ...) exceptions (h = 1.05e-6 uses 50,000)
@@ -901,7 +891,7 @@ class AdamGalleryOptions:
     start             initial state ((0.3,0.4,-0.3), 0, (0.2,0.2,0.2))
     w_floor           W' threshold of the tangent formula (unused without tangents; kept for the kernel)
     beta2, one_minus_beta2, epsilon   map constants (0.98, run-time 1.0-0.98, 1e-7)
-    fp_contract       'off' (default, FMA-free reference) or 'legacy_clang' (reproduces the legacy file)
+    fp_contract       'off' (default, FMA-free reference) or 'legacy_clang' (reproduces the published arrays)
     """
 
     groups: tuple = LEGACY_GALLERY_GROUPS
@@ -928,7 +918,7 @@ class AdamGalleryOptions:
                                 self.fp_contract)
 
     def entries(self):
-        """Orbits in legacy order.
+        """Orbits in published order.
 
         Inputs
         ------
@@ -943,7 +933,7 @@ class AdamGalleryOptions:
 
 
 def gallery_key(h, beta1):
-    """Legacy lookup key of plot_asym_adam_atlas_gallery.py.
+    """Lookup key of a gallery orbit (rounded parameters).
 
     Inputs
     ------
@@ -962,7 +952,7 @@ class AdamGalleryResult(ResultBase):
 
     Fields (besides ResultBase)
     ------
-    h, beta1   (n,) parameters of each orbit (legacy order)
+    h, beta1   (n,) parameters of each orbit (published order)
     burn       discarded G steps
     measure    (n,) int64 G steps after the burn (read-only)
     kept       stored final states
@@ -981,7 +971,7 @@ class AdamGalleryResult(ResultBase):
 
         Inputs
         ------
-        h, beta1 : floats (matched with the legacy rounding key ``gallery_key``)
+        h, beta1 : floats (matched with the rounding key ``gallery_key``)
 
         Outputs
         -------
@@ -994,7 +984,7 @@ class AdamGalleryResult(ResultBase):
 
         Inputs
         ------
-        h, beta1 : floats (legacy rounding key)
+        h, beta1 : floats (rounding key ``gallery_key``)
 
         Outputs
         -------
@@ -1010,7 +1000,7 @@ class AdamGalleryResult(ResultBase):
         require(False, "rmsprop_dynamics:adam_gallery:NoSuchPanel", f"no orbit at h={h}, beta1={beta1}")
 
     def legacy_bytes(self):
-        """Orbits in the legacy A_sym_adam_gallery.bin layout.
+        """Orbits in the layout of the published gallery file.
 
         Inputs
         ------
@@ -1077,10 +1067,6 @@ def adam_gallery(a, options=AdamGalleryOptions(), threads=0):
     -------
     AdamGalleryResult (schema 'rmsprop-adam-gallery-v1'); rmsprop_dynamics:adam_gallery:NonFinite
     if a stored state is not finite.
-
-    Legacy source
-    -------------
-    asym_adam_gallery.cpp main, first part (A_sym_adam_gallery.bin).
     """
     a = _hessian(a, "adam_gallery")
     entries = options.entries()
@@ -1101,17 +1087,17 @@ def adam_gallery(a, options=AdamGalleryOptions(), threads=0):
 
 @dataclass(frozen=True)
 class AdamFtleScanOptions:
-    """Options of ``adam_ftle_scan`` (defaults = asym_adam_gallery.cpp and the 2026-09-30 Fig. S14 caption).
+    """Options of ``adam_ftle_scan`` (defaults = the published scan array).
 
     Fields
     ------
     h            learning rate (1.05e-6)
     count        number of momenta (81)
-    beta1_step   spacing; beta1_k = k * 0.01 (legacy operation order)
+    beta1_step   spacing; beta1_k = k * 0.01 (this operation order)
     burn         discarded G steps (30,000)
     measure      G steps of the exponent (20,000)
     start, w_floor, beta2, one_minus_beta2, epsilon   as in AdamAtlasOptions
-    fp_contract  'off' (default, FMA-free reference) or 'legacy_clang' (reproduces the legacy file)
+    fp_contract  'off' (default, FMA-free reference) or 'legacy_clang' (reproduces the published arrays)
     """
 
     h: float = 1.05e-6
@@ -1144,7 +1130,7 @@ class AdamFtleScanOptions:
 
         Outputs
         -------
-        (count,) float64 with beta1_k = k * beta1_step (legacy ``ia*.01``).
+        (count,) float64 with beta1_k = k * beta1_step.
         """
         return np.array([k * self.beta1_step for k in range(self.count)], dtype=np.float64)
 
@@ -1171,7 +1157,7 @@ class AdamFtleScanResult(ResultBase):
     time_unit: str = "G step"
 
     def legacy_bytes(self):
-        """(beta1, ftle) pairs in the legacy A_sym_adam_h105_ftle.bin layout.
+        """(beta1, ftle) pairs in the layout of the published scan file.
 
         Inputs
         ------
@@ -1197,10 +1183,6 @@ def adam_ftle_scan(a, options=AdamFtleScanOptions(), threads=0):
     -------
     AdamFtleScanResult (schema 'rmsprop-adam-ftle-scan-v1'); rmsprop_dynamics:adam_ftle:NonFinite
     if an exponent is not finite.
-
-    Legacy source
-    -------------
-    asym_adam_gallery.cpp main, second part (A_sym_adam_h105_ftle.bin); gallery norm guard.
     """
     a = _hessian(a, "adam_ftle")
     beta1s = options.beta1_grid()
@@ -1236,7 +1218,7 @@ def adam_ftle_windows(a, h, beta1, burn, window, count, start=ADAM_START, beta2=
     Outputs
     -------
     (count,) float64 window exponents per G step. With burn = 12,000 and
-    window = 8,000, entry 0 equals the v1 atlas exponent (2026-09-30 Figure 18) bit for bit.
+    window = 8,000, entry 0 equals the exponent of the published atlas bit for bit.
     The spread of the windows measures the finite-time fluctuation of an
     8,000-step exponent.
     """

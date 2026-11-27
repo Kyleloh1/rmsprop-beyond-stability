@@ -16,6 +16,6 @@ project       distance and phase of points relative to a circle pair
 adam_circle   invariant circles of the autonomous Adam return map and their
               continuation in beta1 (Section 9.1)
 
-Every module docstring states its equations, conventions, arithmetic, what is
-not claimed and its legacy source. All results are REPRODUCIBLE_FLOATING_POINT.
+Every module docstring states its equations, conventions, arithmetic and what
+is not claimed. All results are REPRODUCIBLE_FLOATING_POINT.
 """

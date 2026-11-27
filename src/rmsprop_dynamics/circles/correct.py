@@ -11,7 +11,7 @@ K(theta + omega), the 12 M + 1 equations are
     phi = < K1(theta_0) - v0 , eta > = 0             (phase condition)
 
 where v0 and eta (a unit vector) fix the phase of the parametrization. By
-default (legacy ``AF.correct``) v0 = K1_seed(theta_0) and
+default v0 = K1_seed(theta_0) and
 eta = dK1_seed/dtheta(theta_0) / |dK1_seed/dtheta(theta_0)|.
 
 Newton's method with the dense Jacobian
@@ -26,23 +26,22 @@ and a damped update: the step length starts at 1 and is halved (at most
 positive AND the max-norm residual of the trial pair (including the phase
 equation) is strictly lower than the current one. The iteration stops with
 success when the max-norm residual of all 12 M + 1 equations is below
-``tolerance`` (legacy: 2e-11, 18 iterations).
+``tolerance`` (defaults: 2e-11, 18 iterations).
 
 The omega column is -S_omega applied to the real grid derivative dK/dtheta.
 For even M this drops the imaginary Nyquist term, so the column is inexact
-there. The legacy code has the same column; it affects the Newton
-convergence rate only, never the equations that are solved.
+there. This affects the Newton convergence rate only, never the equations
+that are solved.
 
 Linear algebra
 --------------
 The dense system is solved by an in-place LU of J^T
 (``scipy.linalg.lu_factor(J.T, overwrite_a=True)`` followed by
-``lu_solve(..., trans=1)``), as in the legacy
-``factual_disputes_2026-09-26/doubling/code/dbl_common.correct``. J^T is a
+``lu_solve(..., trans=1)``). J^T is a
 Fortran-ordered view of the C-ordered J, so LAPACK factors it without a copy
 and the peak memory is one (12M+1)^2 float64 matrix (about 4.8 GB at
-M = 2048). ``linear_solver='numpy'`` uses ``numpy.linalg.solve`` (a copy) as
-in the legacy ``high_h_src/circle.correct`` for M < 1536.
+M = 2048). ``linear_solver='numpy'`` uses ``numpy.linalg.solve`` (a copy), as
+the saved runs did for M < 1536.
 
 Conventions
 -----------
@@ -54,23 +53,15 @@ Conventions
 Arithmetic
 ----------
 binary64. G and DG are ``model.maps.rmsprop_step`` / ``rmsprop_jacobian``
-(explicit left-to-right sums for A X). The legacy code evaluated A X through
-BLAS (``X @ A.T``), so corrected circles agree with legacy checkpoints to
-rounding level, not bit for bit. Dense LU through the platform LAPACK.
+(explicit left-to-right sums for A X). The saved checkpoints were computed
+with A X evaluated through BLAS (``X @ A.T``), so corrected circles agree
+with them to rounding level, not bit for bit. Dense LU through the platform LAPACK.
 
 Not claimed
 -----------
 Floating-point Newton iteration only. A small residual is not an interval
 enclosure of an invariant circle; no existence, uniqueness or normal
 hyperbolicity statement is made.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/learning_rate_bifurcation_timeline_2026-08-14/
-code/common/high_h_src/circle.py (residual, jacobian_full, correct),
-empirical_stages_A_F_2026-09-05/code/common.py (correct: phase anchor, tol,
-iterations, optional resample) and
-factual_disputes_2026-09-26/doubling/code/dbl_common.py (in-place LU).
 """
 
 from dataclasses import dataclass
@@ -88,7 +79,7 @@ from . import fourier
 
 @dataclass(frozen=True)
 class CircleCorrectionOptions:
-    """Options of ``correct_circle_pair`` (defaults = legacy AF.correct).
+    """Options of ``correct_circle_pair``.
 
     Fields
     ------
@@ -98,10 +89,9 @@ class CircleCorrectionOptions:
     max_halvings      step halvings in the damped line search (25)
     nodes             None keeps the seed grid; an integer first resamples
                       the seed to this many nodes with scipy.signal.resample
-                      (legacy ``AF.correct(..., n=...)``)
     linear_solver     'lu_inplace' (in-place LU of J^T, default) or 'numpy'
     raise_on_failure  raise rmsprop_dynamics:circles:CorrectorFailed when Newton
-                      does not converge (legacy AF.correct raises); False
+                      does not converge (default); False
                       returns the unconverged result with converged=False
     """
 
@@ -137,8 +127,8 @@ class CircleCorrectionResult(ResultBase):
     iterations        Newton steps taken (0 = the seed already met the tolerance)
     initial_residual  max-norm residual of the seed (all 12M+1 equations)
     residual          final max-norm residual of all 12M+1 equations
-                      (ResultBase field; on the iteration-cap path the legacy
-                      code omitted the phase row, here it is included)
+                      (ResultBase field; it includes the phase row also on the
+                      iteration-cap path, where the saved runs omitted it)
     converged         True when residual < tolerance
     phase_anchor      v0 (6,)
     phase_direction   eta (6,), unit vector
@@ -189,8 +179,6 @@ def circle_pair_residual(k1, k2, omega, h, spec):
     Outputs
     -------
     (R1, R2), each (M,6).
-
-    Legacy source: high_h_src/circle.py:residual.
     """
     r1 = rmsprop_step(k1, h, spec) - fourier.spectral_shift(k2, omega)
     r2 = rmsprop_step(k2, h, spec) - fourier.spectral_shift(k1, omega)
@@ -214,8 +202,6 @@ def circle_pair_jacobian(k1, k2, omega, h, spec, direction):
     (12M+1, 12M+1) C-ordered float64 array. Row/column index of state
     coordinate a at node j of K1 is 6 j + a, of K2 is 6M + 6 j + a; the last
     column is d/domega and the last row the phase condition.
-
-    Legacy source: high_h_src/circle.py:jacobian_full (same layout).
     """
     m = k1.shape[0]
     n = 12 * m
@@ -247,7 +233,7 @@ def _solve(jac, rhs, solver):
 
 
 def default_phase_condition(k1):
-    """Legacy phase anchor of the corrector.
+    """Default phase anchor of the corrector.
 
     Inputs
     ------
@@ -273,8 +259,8 @@ def correct_circle_pair(k1, k2, omega, h, spec, options=CircleCorrectionOptions(
     h         : learning rate (fixed)
     spec      : RMSPropMapSpec (placement 'outside')
     options   : CircleCorrectionOptions
-    anchor    : (6,) phase anchor v0, or None for the legacy K1(theta_0)
-    direction : (6,) phase direction eta, or None for the legacy unit tangent
+    anchor    : (6,) phase anchor v0, or None for the default K1(theta_0)
+    direction : (6,) phase direction eta, or None for the default unit tangent
                 of the (resampled) seed at theta_0
 
     Outputs
@@ -283,8 +269,6 @@ def correct_circle_pair(k1, k2, omega, h, spec, options=CircleCorrectionOptions(
     Newton fails and options.raise_on_failure is True.
 
     Conventions, arithmetic, not claimed: see module docstring.
-    Legacy source: empirical_stages_A_F_2026-09-05/code/common.py:correct ->
-    high_h_src/circle.py:correct (with dbl_common in-place LU).
     """
     require(isinstance(spec, RMSPropMapSpec) and spec.placement == "outside",
             "rmsprop_dynamics:circles:BadSpec", "spec must be an epsilon-outside RMSPropMapSpec")
@@ -354,7 +338,7 @@ def correct_circle_pair(k1, k2, omega, h, spec, options=CircleCorrectionOptions(
         k1, k2, omega = t1.copy(), t2.copy(), tw
     else:
         # Iteration cap: judge the full system (invariance and phase rows), as in
-        # the converged case. The legacy corrector omitted the phase row here.
+        # the converged case. The saved runs omitted the phase row here.
         r1, r2 = circle_pair_residual(k1, k2, omega, h, spec)
         phase = _phase_value(k1, anchor, direction)
         residual = float(np.max([np.max(np.abs(r1)), np.max(np.abs(r2)), abs(phase)]))

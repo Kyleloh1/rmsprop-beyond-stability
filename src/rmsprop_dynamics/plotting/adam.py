@@ -1,11 +1,8 @@
 """Plot helpers and the shared gallery-figure workflow step of the autonomous-Adam figures (Section 9, Figs. SM10-SM17).
 
-The drawing functions reproduce the drawing code of the legacy scripts
-plot_asym_adam_atlas_gallery.py (``clean``, ``gallery``, ``atlas``, ``ftle``)
-and plot_asym_adam_circles.py (``plot_small``, ``plot_continuation``,
-``plot_supplement``). Every size, colour and spacing is an argument whose
-default is the legacy value; they return matplotlib figures and the calling
-workflow saves them.
+The drawing functions reproduce the original drawing of the Adam figures.
+Every size, colour and spacing is an argument whose default is the original
+value; they return matplotlib figures and the calling workflow saves them.
 
 ``GalleryFigureOptions`` and ``run_gallery`` hold the steps that every
 orbit-cloud gallery workflow (Figures SM11-SM16) shares:
@@ -16,17 +13,14 @@ panels, and, optionally, draw and check the legacy_clang companion figure.
 Submitted-manuscript layout
 ---------------------------
 The galleries of the submitted manuscript (supplement Figures SM11-SM16) were
-restyled after the legacy drawing: a wider page and new subplot spacing
-(a_current_draft_paper/reports/supplement_tone_typography_2026-10-08/replot.py),
+restyled after the original drawing: a wider page and new subplot spacing,
 math-text tick labels, enlarged markers for orbits at the origin and for a
-period-two orbit with an "origin" label
-(reports/figure_audit_doubling_2026-10-19/revise_figures.py, enlarge_period_two.py),
-and for SM15 a panel in units of 1e-4, fixed ticks and two-decimal titles
-(reports/figure_fixes_2026-11-18/sm16/render_sm16.py). The earlier steps
-edited the PDF files; here every one is a documented ``GalleryFigureOptions``
+period-two orbit with an "origin" label, and for SM15 a panel in units of
+1e-4, fixed ticks and two-decimal titles. Those restyles edited the PDF
+files; here every one is a documented ``GalleryFigureOptions``
 field (``margins``, ``math_text``, ``title_format``, ``origin_panels``,
 ``period_two_panels``, ``scaled_panels``, ``panel_ticks`` and the marker
-fields) whose default here keeps the legacy drawing. In each gallery workflow's
+fields) whose default here keeps the original drawing. In each gallery workflow's
 ``Options`` subclass, fp_contract, style, design_width_pt and the layout fields
 that its figure uses default to the values of the submitted figure, so
 ``Options()`` draws the figure as printed.
@@ -96,7 +90,7 @@ def unit_label(name, unit):
 def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single_size=0.16, single_stride=3,
                   colors=(BLUE, ORANGE), uniform_color=UNIFORM_CLOUD_COLOR, single_color=DARK_BLUE, alpha=0.6,
                   single_alpha=0.65, title=True, title_format="g", unit=1.0, unit_pad=0.2):
-    """Draw one orbit cloud in the X1-X2 plane (legacy ``clean``).
+    """Draw one orbit cloud in the X1-X2 plane.
 
     Inputs
     ------
@@ -110,12 +104,11 @@ def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single
                and 1, 5, 9, ... in colors[1] (the published figures; where the two
                classes overlap the colours mix);
                'single' draws every ``single_stride``-th G step in ``single_color``
-               (legacy ``clean(parity=False)``)
     size, alpha                 : marker size and opacity of 'uniform' and 'parity'
     colors, uniform_color       : colours of 'parity' and 'uniform'
     single_size, single_stride, single_color, single_alpha : style of 'single'
     title    : draw the beta1 title
-    title_format : format spec of beta1 in the title ('g', legacy; '.2f' gives 0.00, 0.02, ...)
+    title_format : format spec of beta1 in the title ('g', original; '.2f' gives 0.00, 0.02, ...)
     unit     : 1 (default) or a power of ten; the panel then plots X / unit, labels its
                x axis '$X_1$ ($10^{n}$)', shows no offset text and pads the limits by
                ``unit_pad`` times the data span on each side (matplotlib's default is 0.05)
@@ -154,7 +147,7 @@ def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single
 
 def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, row_height=1.85, stride=4,
                    margins=(), title_format="g", scaled_panels=(), unit_pad=0.2, panel_ticks=(), math_text=False):
-    """Grid of orbit-cloud panels at one learning rate (legacy ``gallery``).
+    """Grid of orbit-cloud panels at one learning rate.
 
     Inputs
     ------
@@ -164,7 +157,7 @@ def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, ro
     cols    : panels per row (3)
     coloring, stride, title_format : as in ``gallery_panel``
     width, row_height : figure size in inches (6.8, 1.85 per row)
-    margins : () for the legacy spacing, or (left, right, bottom, top, wspace, hspace)
+    margins : () for the original spacing, or (left, right, bottom, top, wspace, hspace)
               passed to ``Figure.subplots_adjust``
     scaled_panels : ((beta1, unit), ...) panels drawn in units of ``unit`` (see
               ``gallery_panel``); such a panel always gets the y label '$X_2$ ($10^{n}$)'
@@ -172,11 +165,11 @@ def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, ro
     panel_ticks : ((beta1, xticks, yticks), ...) fixed tick positions in plotted
               units; an empty tuple keeps that axis's automatic ticks
     math_text : set tick labels and offsets of every ScalarFormatter in math text
-              (``useMathText``; the 2026-10-08 restyle of the submitted figures)
+              (``useMathText``; the restyle of the submitted figures)
 
     Outputs
     -------
-    matplotlib Figure (legacy spacing: left .085, right .99, top .89/.94,
+    matplotlib Figure (original spacing: left .085, right .99, top .89/.94,
     bottom .19/.09 for one/several rows, wspace .31, hspace .47). ``fig.axes[j]``
     is the panel of ``beta1s[j]``.
     """
@@ -301,7 +294,7 @@ def mark_points(ax, points, radius_pt=MARKER_RADIUS_PT, color=MARKER_COLOR, labe
 def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits, width=6.8, height=4.1,
                  colors=KIND_COLORS, labels=("origin", "period two", "invariant circles / tori",
                                              "chaotic dynamics", "other samples"), coloring="uniform"):
-    """Figure 17: class map in the (h, beta1) plane plus orbit panels (legacy ``atlas``).
+    """Figure 17: class map in the (h, beta1) plane plus orbit panels.
 
     Inputs
     ------
@@ -311,7 +304,7 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
     threshold_h : (n_beta1,) dashed threshold curve h(beta1)
     gallery     : AdamGalleryResult holding the portrait orbits
     portraits   : ((label, h, beta1), ...) five panels A-E
-    width, height, colors, labels : figure size, class colours and legend labels (legacy values)
+    width, height, colors, labels : figure size, class colours and legend labels (original values)
     coloring    : colouring of the orbit panels ('uniform' default, 'parity' as published;
                   see ``gallery_panel``)
 
@@ -349,15 +342,15 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
 
 
 def ftle_scan_figure(beta1, ftle, beta1_star, width=6.8, height=2.65, xlim=(0, .8), math_text=False):
-    """Fig. SM17: leading FTLE per Adam step versus beta1 with the threshold beta1* (legacy ``ftle``).
+    """Fig. SM17: leading FTLE per Adam step versus beta1 with the threshold beta1*.
 
     Inputs
     ------
     beta1, ftle : (n,) momenta and exponents per G step
     beta1_star  : position of the dashed origin-stability line
-    width, height, xlim : figure size and beta1 axis range (legacy values)
-    math_text   : tick labels in math text (``useMathText``; the 2026-10-08 restyle of the
-                  submitted figure). Default False (legacy).
+    width, height, xlim : figure size and beta1 axis range (original values)
+    math_text   : tick labels in math text (``useMathText``; the restyle of the
+                  submitted figure). Default False (original drawing).
 
     Outputs
     -------
@@ -377,12 +370,12 @@ def ftle_scan_figure(beta1, ftle, beta1_star, width=6.8, height=2.65, xlim=(0, .
 
 
 def small_circles_figure(curves, width=6.8, height=2.0, colors=(BLUE, ORANGE)):
-    """Figure 15: X1-X3 projections of circle pairs (legacy ``plot_small``).
+    """Figure 15: X1-X3 projections of circle pairs.
 
     Inputs
     ------
     curves : list of (u, v, beta1) with u, v (n, 9) the two components
-    width, height, colors : figure size and component colours (legacy values)
+    width, height, colors : figure size and component colours (original values)
 
     Outputs
     -------
@@ -401,13 +394,13 @@ def small_circles_figure(curves, width=6.8, height=2.0, colors=(BLUE, ORANGE)):
 
 
 def continuation_figure(curves, last, width=6.8, height=2.8, cmap_range=(.05, .85)):
-    """Figure 16: X1-X3 and M1-M3 projections of selected continuation nodes (legacy ``plot_continuation``).
+    """Figure 16: X1-X3 and M1-M3 projections of selected continuation nodes.
 
     Inputs
     ------
     curves : list of (u, v, beta1) for the coloured nodes
     last   : (u, v, beta1) of the last node, marked by black diamonds at phase 0
-    width, height, cmap_range : figure size and viridis range (legacy values)
+    width, height, cmap_range : figure size and viridis range (original values)
 
     Outputs
     -------
@@ -434,12 +427,12 @@ def continuation_figure(curves, last, width=6.8, height=2.8, cmap_range=(.05, .8
 
 
 def continued_circles_figure(branches, width=6.8, height=4.25, cmap_range=(.05, .85)):
-    """Fig. SM10: X and M projections of two continued branches (legacy ``plot_supplement``).
+    """Fig. SM10: X and M projections of two continued branches.
 
     Inputs
     ------
     branches : list of (h, [(u, v, beta1), ...]) per column
-    width, height, cmap_range : figure size and viridis range (legacy values)
+    width, height, cmap_range : figure size and viridis range (original values)
 
     Outputs
     -------
@@ -470,7 +463,7 @@ def continued_circles_figure(branches, width=6.8, height=4.25, cmap_range=(.05, 
 class GalleryFigureOptions(BaseOptions):
     """Options shared by the orbit-cloud gallery workflows (each workflow sets h and beta1s).
 
-    The defaults below are the legacy drawing. The workflow subclasses set fp_contract, style,
+    The defaults below are the original drawing. The workflow subclasses set fp_contract, style,
     design_width_pt and the layout fields that their figure uses to the submitted figure's values.
 
     Fields (besides BaseOptions)
@@ -491,8 +484,8 @@ class GalleryFigureOptions(BaseOptions):
                       'parity' (the published alternating blue/orange colouring); the
                       plotted points are the same in both
 
-    Layout of the submitted manuscript (defaults keep the legacy drawing; see the module docstring)
-    margins           () for the legacy spacing, or (left, right, bottom, top, wspace, hspace)
+    Layout of the submitted manuscript (defaults keep the original drawing; see the module docstring)
+    margins           () for the original spacing, or (left, right, bottom, top, wspace, hspace)
                       of ``Figure.subplots_adjust``
     title_format      format spec of beta1 in the panel titles ('g'; '.2f' gives 0.00, 0.02, ...)
     math_text         tick labels and offsets in math text (False)
@@ -592,8 +585,8 @@ def render_gallery(gallery, options):
 
     Outputs
     -------
-    matplotlib Figure (DejaVu Serif 8 pt preset ``serif_dejavu_8``, as the legacy script;
-    STIX with style='paper'). With the default layout fields this is the legacy
+    matplotlib Figure (DejaVu Serif 8 pt preset ``serif_dejavu_8``, as the original drawing;
+    STIX with style='paper'). With the default layout fields this is the original
     drawing; ``origin_panels`` and ``period_two_panels`` add the enlarged markers.
     """
     apply_style("serif_dejavu_8", options.style)
@@ -655,7 +648,7 @@ def run_gallery(ctx, options, figure_name, reference, caption):
     reference   : the script's printed values (reference/printed_values/<script>.json), with
                   'caption' {h, beta1s, stride, burn, measure, kept} (the caption values;
                   an optional 'lengths_source' names the source of burn / measure / kept),
-                  'panels' (legacy panel statistics and content hashes) and 'panels_source'
+                  'panels' (statistics and content hashes of the published panels) and 'panels_source'
     caption     : source string of the caption (e.g. 'supplement caption fig:...')
 
     Outputs

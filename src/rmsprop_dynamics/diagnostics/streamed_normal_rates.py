@@ -8,8 +8,7 @@ next, so the per-step log growths are those of the library. The weighted and
 ordinary sums are accumulated chunk by chunk instead of being formed by one
 dot product, which changes them at the rounding level. This is the
 computation of the manuscript's Table 1, Tables SM4 and SM5, the torus rates
-of Section SM3 and the C0 bracket (the original ``phase2.py``),
-reproduced operation for operation.
+of Section SM3 and the C0 bracket, reproduced operation for operation.
 
 Equations
 ---------
@@ -47,12 +46,6 @@ Finite-horizon floating-point estimates of normal Lyapunov exponents on
 interpolated parametrizations; no interval enclosure, no normal
 hyperbolicity, and a sign change of a sampled rate is not a validated
 bifurcation.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/lyapunov_10m_2026-11-23/scripts/phase2.py
-(Accumulator, circle_rates, TorusSplines, torus_rates), run with
-PULL = 100,000 by lyapunov_uniform_10m_2026-11-24/scripts/round51_local.py.
 """
 
 import numpy as np

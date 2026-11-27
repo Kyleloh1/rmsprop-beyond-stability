@@ -21,7 +21,7 @@ Conventions
 -----------
 rho = h/h_* with h_* = 2 eps / lambda_max(A); kappa = 1/rho. Multipliers per P = G o G.
 X and -X are the two nodes of one orbit; ``align_representatives`` chooses the
-sign continuously along a path for plotting (MATLAB alignCornerNodeRepresentatives).
+sign continuously along a path for plotting.
 
 Arithmetic
 ----------
@@ -32,12 +32,6 @@ Not claimed
 -----------
 Floating-point continuation. "Fold", "threshold" and "endpoint" are numerical
 labels; a continuation endpoint at kappa_min is not a limit of the family.
-
-Legacy source
--------------
-period_two_synthesis.seed_stage / continuation_stage (corner seeds and PALC),
-focused_revision.build_corner_points (markers and sheets) and
-plot_focused_period_two_revision.m (alignCornerNodeRepresentatives, plotStatusRuns).
 """
 
 from dataclasses import dataclass
@@ -57,7 +51,7 @@ from .symmetric import (CORNER_LABELS, FULL_GATE, REDUCED_GATE, CornerClass, Cor
 class CornerContinuationOptions:
     """Options of the four-corner continuation.
 
-    Fields (defaults = legacy values)
+    Fields (defaults = the values of the saved runs)
     ------
     corners          labels to continue ('s1','s2','s3','s4')
     seed_kappas      corner-seed parameters (4e-4, 2e-4, 1e-4); the last seeds the PALC
@@ -67,8 +61,8 @@ class CornerContinuationOptions:
     folds            FoldOptions (Levenberg-Marquardt refinement)
     crossing         CrossingOptions (unit-circle crossings)
     refine_crossings refine stability changes that do not straddle a fold
-    reduced_gate     reduced-residual gate (legacy REDUCED_GATE 2e-10)
-    full_gate        one-step full-map residual gate (legacy FULL_GATE 2e-10)
+    reduced_gate     reduced-residual gate (2e-10)
+    full_gate        one-step full-map residual gate (2e-10)
     """
 
     corners: tuple = CORNER_LABELS
@@ -155,7 +149,7 @@ class CornerPath(ResultBase):
 
 
 def corner_path_markers(analysis, path, fold, order):
-    """Sheets and markers of a corner path (legacy focused_revision.build_corner_points).
+    """Sheets and markers of a corner path.
 
     Inputs
     ------
@@ -189,7 +183,7 @@ def align_representatives(x):
     Equations
     ---------
     X_j <- -X_j when ||X_j + X_{j-1}|| < ||X_j - X_{j-1}|| (after the previous
-    node's choice). MATLAB alignCornerNodeRepresentatives.
+    node's choice).
 
     Inputs / Outputs
     ----------------
@@ -203,7 +197,7 @@ def align_representatives(x):
 
 
 def status_runs(status):
-    """Index ranges of constant line-style status (MATLAB plotStatusRuns).
+    """Index ranges of constant line-style status.
 
     Each run of equal status [start, end) is drawn over nodes
     max(0, start-1) .. min(n-1, end), so consecutive runs share their joining nodes.
@@ -253,12 +247,6 @@ def continue_from_corners(problem, options=CornerContinuationOptions()):
     Outputs
     -------
     CornerContinuation.
-
-    Legacy source
-    -------------
-    period_two_synthesis.seed_stage/continuation_stage restricted to the corner
-    seeds (Case A there used the A_old Euler matrix; here the map is the one in
-    ``problem.spec``), focused_revision.build_corner_points.
     """
     classes = corner_classes(problem.a)
     paths = {}

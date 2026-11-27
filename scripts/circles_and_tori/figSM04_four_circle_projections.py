@@ -25,20 +25,12 @@ figures/four_circles_projections.pdf
 
 Submitted version (``style='paper'``)
 -------------------------------------
-The submitted asset was drawn by
-``a_current_draft_paper/reports/figure_fixes_2026-11-18/sm3_sm4/replot_sm3_sm4.py``
-(private project). With ``style='paper'`` this workflow draws the same figure:
+With ``style='paper'`` this workflow draws the submitted figure:
 the 8.0 x 4.25 in geometry of ``plotting.paper_projections.SixProjectionPaperLayout``,
 the circles drawn in the order C2 (alpha 0.65), C1, C0, C_NS, no panel
 letters, fixed ticks with mathtext labels, the legend lowered by 38 pt and the
 fixed 573.817 x 280.425 pt page box. The autoscaled axis limits are checked
 against the limits of the submitted asset.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h10514_four_projections.py. The 2026-09-30 paper asset was that script's
-unedited output.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 """
@@ -82,8 +74,8 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 @dataclass(frozen=True)
 class Options(BaseOptions):
     """Options of the Figure SM4 workflow (defaults = the paper's settings: style='paper' at the
-    design width 420.73 pt, which uses the paper_* fields; the other fields keep the legacy
-    plot values).
+    design width 420.73 pt, which uses the paper_* fields; the other fields keep the values of
+    the published figure).
 
     Fields
     ------
@@ -206,7 +198,7 @@ def _plot(ctx, options, curves):
         return _plot_paper(ctx, options, curves)
     import matplotlib.pyplot as plt
     # DejaVu Serif is matplotlib's default 'serif' font, so this preset draws exactly as
-    # the legacy 'serif' setting; only the label size is overridden, so 'stix_uniform' works.
+    # the plain 'serif' setting; only the label size is overridden, so 'stix_uniform' works.
     apply_style("serif_dejavu_8", options.style, **{"axes.labelsize": options.label_size})
     colors, labels = dict(options.colors), dict(options.labels)
     fig, axes = plt.subplots(2, 3, figsize=options.figsize)

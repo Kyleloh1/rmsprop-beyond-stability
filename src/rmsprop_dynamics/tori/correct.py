@@ -29,13 +29,13 @@ M ~ J^{-1} passed as its ``M`` argument:
       ( mean_i DP  -  exp(i k Omega_2) kron(C(Omega_1), I_6) ) x_k = r_k,
   where C(Omega_1) is the real circulant of the theta1 spectral shift; these
   systems are LU-factored once (``real`` mode: only k = 0..n2//2, using the
-  conjugate symmetry of real data, legacy fast_krylov.RealOperator;
-  ``complex`` mode: all n2 modes, legacy krylov.Operator);
+  conjugate symmetry of real data;
+  ``complex`` mode: all n2 modes);
 * the two Omega columns and gauge rows are eliminated with the 2x2 Schur
   complement g A0^{-1} B.
 
-The factors are computed at the first Newton iteration and reused afterwards
-(legacy ``reuse=pre``). Each step is damped by the first factor in
+The factors are computed at the first Newton iteration and reused
+afterwards. Each step is damped by the first factor in
 ``damping`` for which all memories stay positive and the max-norm residual
 decreases.
 
@@ -61,13 +61,6 @@ Not claimed
 A converged Newton iterate is a floating-point solution of the collocation
 equations. No existence, uniqueness, smoothness or normal hyperbolicity of
 an invariant torus is established; the residual is not an enclosure.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/torus_downward_2026-09-05/code/krylov.py
-(Operator, correct_krylov), torus.py (gauge, residual) and
-torus_upward_2026-09-05/code/fast_krylov.py (RealOperator). The map is now
-passed explicitly as an RMSPropMapSpec instead of the legacy module global.
 """
 
 import time
@@ -101,7 +94,7 @@ def torus_gauge(K_ref):
     Outputs
     -------
     (2, n1 n2 6) array g = [D_1 K_ref/|D_1 K_ref|^2 ; D_2 K_ref/|D_2 K_ref|^2]
-    (flattened derivatives). Legacy ``torus.gauge``.
+    (flattened derivatives).
     """
     a = fourier2.spectral_derivative(K_ref, 0).ravel()
     b = fourier2.spectral_derivative(K_ref, 1).ravel()
@@ -121,7 +114,6 @@ def torus_residual(K, omega, h, spec, K_ref, gauge):
     Outputs
     -------
     (n1 n2 6 + 2,) array [ (P(K) - S_Omega K).ravel(), g (K - K_ref) ].
-    Legacy ``torus.residual``.
     """
     return np.r_[invariance_defect(K, omega, h, spec).ravel(),
                  _product(gauge, (K - K_ref).ravel(), "gauge residual")]
@@ -201,23 +193,22 @@ class TorusNewtonOperator:
 
 @dataclass(frozen=True)
 class TorusCorrectionOptions:
-    """Options of ``correct_torus`` (defaults = legacy krylov.correct_krylov + fast_krylov).
+    """Options of ``correct_torus``.
 
     Fields
     ------
     max_iterations  Newton iterations (15)
     tolerance       stop when the max-norm residual is below this (1e-11; the
-                    common-h legacy solve common_parameter.py used 1e-12)
+                    saved common-h solve used 1e-12)
     min_steps       Newton steps taken even when the initial residual is already
-                    below ``tolerance`` (0 = legacy behaviour). A forced step is
+                    below ``tolerance`` (0 = none). A forced step is
                     accepted with the first damping factor whose residual stays
                     at or below max(tolerance, current residual).
     gmres_rtol, gmres_atol, gmres_restart, gmres_maxiter
                     scipy GMRES settings (1e-6, 1e-13, 100, 10)
     damping         line-search factors (1, 1/2, ..., 1/256)
-    modes           'real' (fast_krylov.RealOperator, default) or 'complex'
-                    (krylov.Operator) Fourier preconditioner
-    reuse_factors   reuse the first iteration's LU factors (True, legacy)
+    modes           'real' (default) or 'complex' Fourier preconditioner
+    reuse_factors   reuse the first iteration's LU factors (True)
     """
 
     max_iterations: int = 15
@@ -292,7 +283,6 @@ def correct_torus(K, omega, h, spec, options=TorusCorrectionOptions()):
     The corrector never raises on non-convergence; it records the failure.
 
     Equations, conventions, arithmetic, not claimed: module docstring.
-    Legacy source: krylov.correct_krylov with fast_krylov.RealOperator.
     """
     K0, omega0 = validate_torus(K, omega, h, spec)
     K = K0.copy()
@@ -362,7 +352,7 @@ def correct_torus(K, omega, h, spec, options=TorusCorrectionOptions()):
         converged = err < options.tolerance
         failure = "" if converged else "max_iterations"
     if failure == "line_search":
-        # the iterate before the failed step is kept (legacy behaviour)
+        # the iterate before the failed step is kept
         err = rows[-1]["residual"]
         converged = False
     return TorusCorrectionResult(

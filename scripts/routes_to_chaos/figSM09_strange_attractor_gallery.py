@@ -10,17 +10,17 @@ printed above each panel is per G step.
 
 Computation
 -----------
-For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (products, as in the legacy
-script), one P-orbit of the epsilon-outside map (1-beta = 1.0-0.98, the
-legacy kernel's choice) from X = (0.3, 0.4, -0.3), W = 0 is sampled every P
+For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (products, as in the published
+figure), one P-orbit of the epsilon-outside map (1-beta = 1.0-0.98,
+evaluated at run time) from X = (0.3, 0.4, -0.3), W = 0 is sampled every P
 return for P returns 375,001..400,000 (``kernels.trajectories``), i.e. G steps
 750,002, 750,004, ..., 800,000. The odd parity is one further G step
 (G steps 750,003..800,001, ``kernels.sweeps.odd_parity_states``) with the
-literals .98/.02 of the legacy script and A X rounded as the legacy x @ A.T
+literals .98/.02 and A X rounded as the NumPy product x @ A.T
 (``odd_matvec_order='blas_fma_chain'``). The shown states are therefore
 G steps 750,002..800,001, one step after the caption's range, as in the
-legacy script. Even and odd states use different binary64 values of 1-beta
-(1.0-0.98 and 0.02, 5 ulp apart), as in the legacy script. Both parity
+published figure. Even and odd states use different binary64 values of 1-beta
+(1.0-0.98 and 0.02, 5 ulp apart), as in the published figure. Both parity
 classes are drawn in one colour (``coloring='uniform'``).
 
 The panel exponents come from a separate run from the same start
@@ -35,8 +35,8 @@ Checks
 The full run compares the arrays of data/chaotic_gallery_orbits.npz bit for
 bit with the content hashes of the zero-memory manuscript run of 2026-11-18
 (``diagnostics.zero_memory_checks``) and data/gallery_exponents.npz bit for
-bit with the saved 10^7-iteration runs (``diagnostics.long_window_checks``;
-lyapunov_10m_2026-11-23 phase1.gallery()), and every panel must show a
+bit with the saved 10^7-iteration runs (``diagnostics.long_window_checks``),
+and every panel must show a
 positive leading estimate. Evidence: REPRODUCIBLE_FLOATING_POINT; positive
 finite-time exponents are not a proof of chaos.
 
@@ -50,12 +50,6 @@ data/chaotic_gallery_orbits.npz   h, states (6, 25000, 6), odd (6, 25000, 6), bl
 data/gallery_rates.json           lambda-hat per G per panel
 data/gallery_exponents.npz        h, exponents (6, 1), block_rates (6, 10, 1) per G, final_state
 figures/strange_attractor_gallery.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_asym_supplement_nonadam.py, function chaos_gallery (run under
-/opt/anaconda3, Matplotlib 3.11.0, NumPy with Accelerate).
 """
 
 from dataclasses import dataclass
@@ -96,33 +90,33 @@ PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_a
 class Options(BaseOptions):
     """Options of the Figure SM9 workflow (defaults = the manuscript figure).
 
-    The layout is the restyle of reports/supplement_tone_typography_2026-10-08/replot.py
-    (8.2 in wide, 1.22 times the height, wider panel gaps, two-line titles, math-text
-    tick labels), drawn on the legacy-rounded odd parity.
+    The layout is that of the published figure (8.2 in wide, 1.22 times the height,
+    wider panel gaps, two-line titles, math-text tick labels), drawn on the odd parity
+    rounded as x @ A.T.
 
     Fields
     ------
     style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     h_micro        learning rates in units of 1e-6 (1.06, 1.1, 1.93, 2.4, 3.0, 6.654); h = h_micro * 1e-6
     start          initial state (PAPER_START_Z0, W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
+    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the default) or 'literal'
     last_return    P return of the last sample (400,000 = 800,000 G steps)
     window         sampled P returns (25,000 = 50,000 G states shown)
-    qr_warm, qr_measure, qr_blocks  QR settings of the legacy kernel (2048, 10,000, 5)
+    qr_warm, qr_measure, qr_blocks  QR settings of the plotted run (2048, 10,000, 5)
     panel_rates    'long' (default: a separate run discarding last_return - window P returns, then
                    long_warm and long_measure) or 'final_window' (the QR blocks of the plotted run)
     long_warm, long_measure, long_blocks   QR warm-up, measured P returns and blocks of the long
                    panel rates (10,000, 10^7, 10)
     quick_long_measure  measured P returns of the long panel rates in quick mode (10,000)
     odd_beta, odd_one_minus_beta, odd_epsilon
-                   constants of the odd-parity step (legacy literals .98, .02, 1e-7)
+                   constants of the odd-parity step (the literals .98, .02, 1e-7)
     odd_matvec_order summation order of A X in the odd step: 'left_to_right' (FMA-free reference)
-                   or 'blas_fma_chain' (the legacy x @ A.T rounding; default)
+                   or 'blas_fma_chain' (the NumPy x @ A.T rounding; default)
     quick_last_return, quick_window   quick mode (20,000, 4,000)
     figsize, dpi   (8.2, 4.6 x 1.22 = 5.612), 350
     coloring       'uniform' (default: both parity classes in colours[0] with alphas[0])
-                   or 'parity' (even states colours[0], odd states colours[1], as in the
-                   figure replaced on 2026-09-30; where the classes overlap the colours mix)
+                   or 'parity' (even states colours[0], odd states colours[1]; where
+                   the classes overlap the colours mix)
     colours        (even, odd) = ('#145a87', '#D55E00')
     alphas         (even, odd) = (0.52, 0.35)
     marker_size    0.13
@@ -182,7 +176,7 @@ class Options(BaseOptions):
                 f"panel_rates={self.panel_rates!r}")
 
     def learning_rates(self):
-        """The learning rates as the legacy script formed them.
+        """The learning rates as formed for the published figure.
 
         Inputs
         ------

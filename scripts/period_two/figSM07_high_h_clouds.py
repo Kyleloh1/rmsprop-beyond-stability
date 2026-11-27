@@ -11,16 +11,16 @@ measurement window following a 100,000-step transient.
 Computation
 -----------
 For each h, one orbit of the epsilon-outside map with A = A_sym,
-beta = 0.98, 1-beta = 1.0-0.98 (run time, the legacy kernel's choice),
+beta = 0.98, 1-beta = 1.0-0.98 (evaluated at run time),
 eps = 1e-7 from X = (0.3, 0.4, -0.3), W = 0 is sampled after every P return
-for P returns 50,001..75,000 (``kernels.trajectories``). The legacy script
-completed the odd parity, interleaved both classes into 50,000 consecutive
-G states and plotted every fourth of the last 20,000. Because 4 (and
+for P returns 50,001..75,000 (``kernels.trajectories``). The published
+figure completed the odd parity, interleaved both classes into 50,000
+consecutive G states and plotted every fourth of the last 20,000. Because 4 (and
 20,000) are even, every plotted state is a P-sampled (even-parity) state:
 the plotted points are even[-10,000::2], and the odd parity never enters
 the figure, so it is not computed here. For an odd stride the odd parity is
 completed with the FMA-free step (``kernels.sweeps.odd_parity_states``,
-literal 0.02 as the legacy script) and interleaved.
+literal 0.02) and interleaved.
 
 A supplementary check quantifies the caption's "approximately saturated
 spatial scale": the centered 95% radius of the plotted X states
@@ -37,13 +37,6 @@ Outputs
 -------
 data/high_h_clouds.npz   h, even (6, 25000, 6), plotted (6, 5000, 3), plotted_radius (6,)
 figures/high_h_normalized_clouds.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_asym_supplement_nonadam.py, function high_h. The legacy script saved no
-arrays for this figure; the published PDF was written by Matplotlib 3.11.0
-(/opt/anaconda3), this workflow by the pinned 3.9.2.
 """
 
 from dataclasses import dataclass
@@ -75,8 +68,7 @@ OUTPUTS = (
     "outputs/figSM07_high_h_clouds/figures/high_h_normalized_clouds.pdf",
 )
 PAPER_FIGURES = {"high_h_normalized_clouds.pdf": "high-h/high_h_normalized_clouds.pdf"}
-# The Options defaults are the submitted manuscript's version: the layout of
-# reports/figure_fixes_2026-11-18/sm6_sm10/make_sm6.py, drawn at its printed size
+# The Options defaults are the submitted manuscript's version, drawn at its printed size
 # 0.95 x 6.151 in by 3.27 in with 9 pt text and saved uncropped (fixed_page).
 # design_width_pt is the printed width the figure was laid out for; see plotting.paper.
 PAPER_FIGSIZE = (5.84345, 3.27)
@@ -84,21 +76,20 @@ PAPER_FIGSIZE = (5.84345, 3.27)
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM7 workflow (defaults = the paper's settings; sampling of
-    plot_asym_supplement_nonadam.high_h, layout of make_sm6.py of 2026-11-18).
+    """Options of the Figure SM7 workflow (defaults = the paper's settings).
 
     Fields
     ------
     h              learning rates, reading order (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1)
     start          initial state (X = (0.3, 0.4, -0.3), W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, legacy kernel.cpp) or 'literal'
+    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, default) or 'literal'
     last_return    P return of the last sample (75,000: 150,000 G steps in all)
     window         P returns sampled, every return (25,000 = 50,000 G steps)
     plotted_last   final consecutive G states used for plotting (20,000)
     plot_every     plot every n-th of them (4)
     odd_beta, odd_one_minus_beta, odd_epsilon
                    constants of the odd-parity step, used only for an odd plot_every or
-                   plotted_last (legacy literals .98, .02, 1e-7; FMA-free sum)
+                   plotted_last (literals .98, .02, 1e-7; FMA-free sum)
     quick_last_return, quick_window, quick_plotted_last   quick mode (16,000, 4,000, 4,000)
     saturation_h   learning rates compared by the saturation check (1e-4, 1e-2, 1)
     saturation_quantile  radius quantile of the saturation check (0.95)
@@ -111,8 +102,8 @@ class Options(BaseOptions):
                    0.36 in, hspace 0.20, wspace 0.07
     rc_overrides   rcParams added to the 'serif_dejavu_8' preset (font size 9, axes and major
                    tick widths 0.6, title pad 3, label pad 1.5)
-    title_style    'power_of_ten' (h=2.4x10^-6, 10^-5, ..., 1) or 'g' (h=%g, as published
-                   before 2026-11-18)
+    title_style    'power_of_ten' (h=2.4x10^-6, 10^-5, ..., 1) or 'g' (h=%g, as in an earlier
+                   version of the figure)
     shared_axes    share both axes; X_1 labels and tick labels only on the bottom row, X_2 only
                    on the left column (True)
     plot_window    common (lower, upper) limits of X_1 and X_2 in every panel, or None for

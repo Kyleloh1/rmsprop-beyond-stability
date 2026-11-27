@@ -14,7 +14,7 @@ Along the P-invariant component K1, with phase advance 2 omega per P return:
 Normal rates: starting from an orthonormal 5x5 frame (QR of a standard normal
 matrix from numpy default_rng(frame_seed)), the frame is pushed through
 N(t_k), t_k = phase + 2 omega k for k = -pull..n-1, with a two-pass modified
-Gram-Schmidt QR after every step (the kernel.cpp ``qr_chain``). With
+Gram-Schmidt QR after every step. With
 l_k = log r_jj(k) the per-step log growth of column j after the ``pull``
 steps, the rates per P return over a horizon H are
 
@@ -33,29 +33,23 @@ Conventions
 * Rates are per P = G o G return; the spline is a cubic periodic spline of the
   FFT-resampled K1 (``grid`` points), used only to accelerate evaluation (the
   direct Fourier cocycle ``direct_normal_cocycle`` is the reference).
-* G(K1(t)) is used in place of K2(t + omega), as in the legacy normal_mats.
+* G(K1(t)) is used in place of K2(t + omega), as in the saved runs.
 * State order X1..W3; F (code) == G (paper).
 
 Arithmetic
 ----------
 binary64; DP from
 ``model.maps.rmsprop_return_jacobian`` (explicit sums for A X, the 6x6
-product through np.matmul; the legacy code used BLAS for A X and einsum for
-the product, so matrices agree to rounding level); the normal projection is
-the legacy einsum on real arrays; the QR chain is kernels.trajectories
-``qr_cocycle_chain`` (bitwise port of kernel.cpp ``qr_chain``).
+product through np.matmul; the saved values were computed with BLAS for A X
+and einsum for the product, so matrices agree to rounding level); the normal
+projection is an einsum on real arrays; the QR chain is kernels.trajectories
+``qr_cocycle_chain``.
 
 Not claimed
 -----------
 Finite-horizon floating-point estimates of normal Lyapunov exponents. They
 are not validated normal hyperbolicity, and a sign change of a sampled rate
 is not a validated bifurcation.
-
-Legacy source
--------------
-empirical_stages_A_F_2026-09-05/code/common.py (spline, normal_mats,
-normal_rates) and multistability_c0_c1_c2_2026-08-19/
-refine_c1_c2_stability_losses_weighted.py (householder_normal, NormalCocycle).
 """
 
 from dataclasses import dataclass
@@ -84,8 +78,6 @@ def householder_normal(tangent):
     (n,6,6) symmetric orthogonal matrices H = I - 2 u u^T with
     u = (T - e_1)/|T - e_1|, T = tangent/|tangent|, so H e_1 = T and columns
     1..5 of H span T^perp. (Undefined when T = e_1 exactly.)
-
-    Legacy source: refine_c1_c2_stability_losses_weighted.py:householder_normal.
     """
     tangent = tangent / np.linalg.norm(tangent, axis=-1, keepdims=True)
     e1 = np.zeros(6)
@@ -101,14 +93,12 @@ def periodic_spline(K, grid):
     Inputs
     ------
     K    : (M,d) values on theta_j = 2 pi j / M
-    grid : number of resampled points (legacy 16384)
+    grid : number of resampled points (16384 in the paper's runs)
 
     Outputs
     -------
     scipy CubicSpline on [0, 2 pi] (bc_type 'periodic') through
     resample(K, grid) at theta = 2 pi j / grid, j = 0..grid.
-
-    Legacy source: empirical_stages_A_F_2026-09-05/code/common.py:spline.
     """
     values = fourier.resample(K, grid)
     values = np.vstack([values, values[0]])
@@ -146,12 +136,12 @@ class SplineCircle:
 
 
 def normal_cocycle_matrices(k1, k2, omega, h, spec, theta, grid=16384, splines=None):
-    """5x5 normal return cocycle N(theta) through the spline (legacy normal_mats).
+    """5x5 normal return cocycle N(theta) through the spline.
 
     Inputs
     ------
     k1, k2 : (M,6) circle pair (k2 is not used: G(K1(t)) replaces K2(t+omega),
-             as in the legacy code)
+             as in the saved runs)
     omega, h, spec : rotation, learning rate, RMSPropMapSpec
     theta  : (n,) phases
     grid   : spline resolution
@@ -185,9 +175,6 @@ def direct_normal_cocycle(k1, k2, omega, h, spec, theta):
     -------
     (n,5,5) array N(theta_k) with z = K1(theta) and the tangents evaluated
     by ``fourier.evaluate_grid`` (trigonometric interpolation, no spline).
-
-    Legacy source: refine_c1_c2_stability_losses_weighted.py:NormalCocycle
-    (which used K2(t + omega) for G(K1(t))).
     """
     theta = np.atleast_1d(np.asarray(theta, dtype=float))
     tangent_grid = fourier.spectral_derivative(k1)
@@ -218,7 +205,7 @@ def birkhoff_weights(size):
 
 @dataclass(frozen=True)
 class NormalRateOptions:
-    """Options of ``normal_rates`` (defaults = legacy AF.normal_rates).
+    """Options of ``normal_rates``.
 
     Fields
     ------
@@ -228,7 +215,7 @@ class NormalRateOptions:
     pull            discarded pull-in steps before measuring (8192)
     horizons        measured horizons in P returns (65536, 131072, 262144)
     sign_threshold  |rate| per P return beyond which a rate is counted in
-                    count_positive / count_negative (legacy 1e-6; stored in
+                    count_positive / count_negative (default 1e-6; stored in
                     every row). Workflows pass their own documented value.
     """
 
@@ -252,7 +239,7 @@ class NormalRatesResult(ResultBase):
 
     Fields
     ------
-    rows       tuple of dicts, one per horizon, with the legacy keys horizon,
+    rows       tuple of dicts, one per horizon, with the keys horizon,
                pull, phase, frame_seed, cocycle_grid, weighted (5 rates),
                ordinary (5 rates), rank2_mean, count_positive, count_negative,
                plus sign_threshold
@@ -291,7 +278,7 @@ def normal_rates(k1, k2, omega, h, spec, options=NormalRateOptions(), splines=No
     matrices = normal_cocycle_matrices(k1, k2, omega, h, spec, theta, options.grid, splines)
     rows = []
     for row in cocycle_rates(matrices, pull, options.horizons, options.frame_seed, options.sign_threshold):
-        # legacy key order: horizon, pull, phase, frame_seed, cocycle_grid, weighted, ...
+        # key order of the saved files: horizon, pull, phase, frame_seed, cocycle_grid, weighted, ...
         head = dict(horizon=row.pop("horizon"), pull=row.pop("pull"), phase=float(options.phase),
                     frame_seed=row.pop("frame_seed"), cocycle_grid=int(options.grid))
         rows.append({**head, **row})

@@ -13,7 +13,7 @@ Computation
 Exponents: ``compute_adam_gallery`` output data/adam_ftle_scan_legacy_clang.npz
 (``kernels.adam.adam_ftle_scan`` with ``PAPER_FTLE_SCAN``: zero memory and
 momentum, 100,000 discarded and 10^7 measured iterates, leading FTLE per G
-step with the asym_adam_gallery.cpp norm guard, fused multiply-adds of the
+step with the gallery norm guard of ``kernels.adam``, fused multiply-adds of the
 legacy clang build). The figure uses math-text tick labels and STIX text.
 The dashed line is computed, not typed in: solving the linear stability
 boundary of the origin, h = 2 eps (1+beta1)/((1-beta1) lambda_max)
@@ -25,9 +25,8 @@ with lambda_max the largest eigenvalue of A_sym (1.18 to about 1e-16).
 
 Verification
 ------------
-config: h and the scan grid against reference/printed_values/figSM17_adam_h1p05_ftle.json ``caption`` (the
-Figure S14 caption of the 2026-09-30 manuscript); in a full run the burn and
-window against ``paper_caption``.
+config: h and the scan grid against reference/printed_values/figSM17_adam_h1p05_ftle.json ``caption``;
+in a full run the burn and window against ``paper_caption``.
 rounds_to: beta1* against the printed 0.72203 (analytic).
 exact: every exponent with beta1 > beta1* is negative (contraction to the
 origin); in a full run, at those momenta the spatial-momentum eigenvalues of
@@ -89,7 +88,7 @@ class Options(BaseOptions):
     Fields
     ------
     style, design_width_pt  'paper' at 468.0 pt, the figure as printed ('as_published' draws the
-                         2026-09-30 figure)
+                         figure's own font setup)
     width, height        figure size in inches (6.8, 2.65)
     xlim                 beta1 axis range ((0, 0.8))
     fp_contract          arithmetic of the plotted exponents: 'legacy_clang' (default, the legacy

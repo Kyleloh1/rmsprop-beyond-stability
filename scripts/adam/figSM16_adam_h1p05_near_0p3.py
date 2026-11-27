@@ -2,8 +2,8 @@
 
 Paper
 -----
-Supplement Figure SM16 of the submitted manuscript (Figure S13 of the
-2026-09-30 version), label ``fig:supp-adam_fixed_h1p05_beta1_near_0p3_attractors``, asset ``Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf``.
+Supplement Figure SM16 of the submitted manuscript,
+label ``fig:supp-adam_fixed_h1p05_beta1_near_0p3_attractors``, asset ``Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf``.
 Caption: Spatial projections of autonomous-Adam trajectories at h = 1.05e-6 and
 beta1 in {0.270, 0.272, 0.274, 0.276, 0.278, 0.280}.
 Trajectory lengths (Table SM10): 100,000 discarded G steps, then 50,000 computed;
@@ -31,9 +31,7 @@ The default options draw the submitted asset: fp_contract='legacy_clang' (the
 published orbits), STIX text printing at 9 pt at the design width 468 pt,
 an 8.2 in wide figure with 2.257 in per row (1.22 x 1.85), subplot spacing
 left .095, right .99, bottom .14, top .90, wspace .42, hspace .58, and
-math-text tick labels. These are the steps of the 2026-10-08 restyle
-(a_current_draft_paper/reports/supplement_tone_typography_2026-10-08/replot.py
-in the private project).
+math-text tick labels.
 
 Arithmetic
 ----------
@@ -51,10 +49,6 @@ Outputs
 -------
 figures/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf
 figures/adam_fixed_h1p05_beta1_near_0p3_attractors_legacy_clang.pdf   companion (only with fp_contract='off', companion_figure=True)
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_atlas_gallery.py, gallery(g, 1.05e-6, [.270,.272,.274,.276,.278,.280], 'adam_fixed_h1p05_beta1_near_0p3_attractors_A_sym.pdf').
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (floating-point orbits; post-transient
 orbit clouds, not validated attractors).

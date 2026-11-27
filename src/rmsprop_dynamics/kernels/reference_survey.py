@@ -20,11 +20,6 @@ each fused multiply-add exactly with ``fractions.Fraction`` and rounds once.
 Not claimed
 -----------
 Test oracles only; floating-point evaluation, no interval enclosure.
-
-Legacy source
--------------
-Those of the mirrored kernels (euler_sweep.cpp, atlas_long.cpp,
-asym_h_beta_atlas.cpp, low_dimensional_xw.cpp, plot_asym_d4_d5.py).
 """
 
 import math

@@ -1,8 +1,7 @@
 """Layout helpers for the projection figures as printed in the submitted manuscript.
 
 Two pieces of layout are shared by the six-projection figures, supplement
-Figures SM4 and SM5, when they run with ``style='paper'``. These were SM3
-and SM4 in the numbering of 2026-11-18, which the constant names keep:
+Figures SM4 and SM5, when they run with ``style='paper'``:
 
 * a fixed PDF page box. ``plotting.paper.paper_pdf_bytes`` saves with a tight
   bounding box. ``fix_page_box`` adds an invisible frame artist so that the
@@ -10,9 +9,9 @@ and SM4 in the numbering of 2026-11-18, which the constant names keep:
   figure. This reproduces figures whose submitted page was not the tight box
   of their content (the MATLAB renderings, and SM4/SM5, whose page was cropped
   by 38 pt);
-* the six-projection layout of SM4 and SM5 (``SixProjectionPaperLayout``),
-  taken from ``reports/figure_fixes_2026-11-18/sm3_sm4/replot_sm3_sm4.py`` and
-  ``replot_sm3_sm4_v2.py`` in the private project.
+* the six-projection layout of SM4 and SM5 (``SixProjectionPaperLayout``).
+
+The constant names (``SM3_SM4_*``) keep an earlier numbering of these figures.
 
 Conventions
 -----------
@@ -34,9 +33,9 @@ from dataclasses import dataclass
 
 from ..errors import require
 
-# Page box and geometry of the submitted SM4 and SM5 (replot_sm3_sm4.py): the
-# 2026-10-08 figure size and subplot geometry, the shared legend lowered by
-# 38 pt, and the 2026-10-08 tight box with 38 pt cropped at the top.
+# Page box and geometry of the submitted SM4 and SM5: the earlier figure size
+# and subplot geometry, the shared legend lowered by 38 pt, and the earlier
+# tight box with 38 pt cropped at the top.
 SM3_SM4_FIGSIZE = (8.0, 4.25)
 SM3_SM4_LEGEND_DROP_PT = 38.0
 SM3_SM4_PAGE_EXTENTS_IN = (0.07760416666666667, -0.000624999999999501, 8.04728274282065, 3.894166666666666)
@@ -60,7 +59,7 @@ class SixProjectionPaperLayout:
     adjust           subplots_adjust (left, right, bottom, top, wspace, hspace)
                      ((0.10, 0.985, 0.13, 0.80, 0.40, 0.52))
     legend_anchor    bbox_to_anchor of the shared legend, loc 'upper center'
-                     ((0.5, 1.03 - 38/72/4.25): the 2026-10-08 anchor lowered by 38 pt)
+                     ((0.5, 1.03 - 38/72/4.25): the earlier anchor lowered by 38 pt)
     page_extents_in  PDF page (left, bottom, right, top) in figure inches
                      (SM3_SM4_PAGE_EXTENTS_IN, 573.817 x 280.425 pt)
     ticks            fixed (x ticks, y ticks) of the six panels (SM3_SM4_TICKS)

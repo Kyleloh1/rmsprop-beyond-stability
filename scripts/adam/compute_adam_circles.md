@@ -5,7 +5,7 @@
 
 ## Owner model decision
 
-In the legacy figures (2026-09-30 numbering), the Figure 17 and S11 nodes and the `beta1 = 0` panel of Figure 15 were A_old objects. Their seed momentum was lifted with the A_old matrix (legacy `read_seed`), and they were only rechecked under A_sym. Here every node is solved under A_sym. The workflow starts from the A_sym RMSProp pairs A-0011 (`h = 6.302610510821272e-7`) and A-0055 (`h = 7.808892030379195e-7`) corrected by `compute_primary_circles`, and lifts them with A_sym.
+The saved branches that the checks compare with were A_old objects. Their seed momentum was lifted with the A_old matrix, and they were only rechecked under A_sym. Here every node is solved under A_sym. The workflow starts from the A_sym RMSProp pairs A-0011 (`h = 6.302610510821272e-7`) and A-0055 (`h = 7.808892030379195e-7`) corrected by `compute_primary_circles`, and lifts them with A_sym.
 
 ## Computation
 
@@ -37,29 +37,27 @@ In the legacy figures (2026-09-30 numbering), the Figure 17 and S11 nodes and th
 |---|---|---|
 | learning rates of the upstream pairs | exact | record h |
 | lifted-seed residual and lift identity < 1e-8 | bound | Section 9.1 |
-| node counts 15 and 8 | exact | legacy summaries |
-| endpoint `beta1` | tolerance 1e-8; rounds_to `0.21509` | legacy, text and caption |
-| every node residual < 2e-11 | bound | legacy TOL |
-| every off-grid P defect < 1e-8 | bound | legacy assertion |
-| per-node `beta1`, `delta`, rms X amplitude and the last non-degenerate `beta1` vs legacy | tolerance 1e-8 | legacy A_old branches |
-| Newton steps per node equal the legacy counts (same node sequence and step adaptation) | exact | legacy CSV |
-| max off-grid P defect within 1% of the legacy A_sym recheck of the legacy nodes | tolerance | legacy receipt |
-| small-momentum circles: h equals the legacy h | exact | legacy small-momentum circles |
-| nearest normal cocycle exponent vs legacy | tolerance 1e-6 | legacy CSV |
-| `beta1 = 0.01, 0.02` corrections converged, invariance defect < 2e-11, off-grid defect < 1e-8 | exact / bound | legacy receipt |
-| geometry and `delta` of the 0.01 and 0.02 circles vs legacy | tolerance 1e-8 | legacy small-momentum circles |
-| branch ended by a stop rule (`converged`: not a Newton/PALC failure) and the stop rule is the amplitude collapse | exact | legacy summaries |
-| beta1 = 0.01, 0.02: Newton steps equal the legacy counts (2, 2) and off-grid defects within 1% of the legacy receipt | exact / tolerance | legacy receipt |
+| node counts 15 and 8 | exact | saved summaries |
+| endpoint `beta1` | tolerance 1e-8; rounds_to `0.21509` | saved branches, text and caption |
+| every node residual < 2e-11 | bound | saved tolerance |
+| every off-grid P defect < 1e-8 | bound | saved assertion |
+| per-node `beta1`, `delta`, rms X amplitude and the last non-degenerate `beta1` vs the saved branches | tolerance 1e-8 | saved A_old branches |
+| Newton steps per node equal the saved counts (same node sequence and step adaptation) | exact | saved branch table |
+| max off-grid P defect within 1% of the saved A_sym recheck of the saved nodes | tolerance | saved receipt |
+| small-momentum circles: h equals the saved h | exact | saved small-momentum circles |
+| nearest normal cocycle exponent vs the saved value | tolerance 1e-6 | saved branch table |
+| `beta1 = 0.01, 0.02` corrections converged, invariance defect < 2e-11, off-grid defect < 1e-8 | exact / bound | saved receipt |
+| geometry and `delta` of the 0.01 and 0.02 circles vs the saved circles | tolerance 1e-8 | saved small-momentum circles |
+| branch ended by a stop rule (`converged`: not a Newton/PALC failure) and the stop rule is the amplitude collapse | exact | saved summaries |
+| beta1 = 0.01, 0.02: Newton steps equal the saved counts (2, 2) and off-grid defects within 1% of the saved receipt | exact / tolerance | saved receipt |
 
 The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 ## Notes
 
-- **Helpers.** The Fourier operations are those of `circles.fourier` (shift matrix, spectral derivative, interpolant). They agree with the legacy dense-exponential construction to about 1e-13, and the recomputed node sequence, including the Newton step counts, equals the legacy one.
+- **Helpers.** The Fourier operations are those of `circles.fourier` (shift matrix, spectral derivative, interpolant). They agree with a dense-exponential construction to about 1e-13, and the recomputed node sequence, including the Newton step counts, equals the saved one.
 - **`converged`.** `AdamCircleBranch.converged` means that the branch ended by a stop rule rather than a solver failure. `iterations` counts accepted Newton steps.
-- **`one_minus_beta2`.** The option selects the binary64 1-beta2 of the map: 'runtime' (1.0-0.98, the legacy value; default) or 'literal' (0.02).
-- **Reference values.** Built by `build_reference_values_adam.py` (a maintainer script, not distributed).
+- **`one_minus_beta2`.** The option selects the binary64 1-beta2 of the map: 'runtime' (1.0-0.98, the value of the saved runs; default) or 'literal' (0.02).
+- **Reference values.** `reference/printed_values/compute_adam_circles.json`, built by `build_reference_values_adam.py` (a maintainer script, not distributed).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The results are collocation Newton solutions with sampled defects. The amplitude collapse near `beta1 = 0.21509` is a numerical stop rule. It is not a proof that the family ends or that it meets the period-two orbit.
-
-**Legacy source:** `remaining-experiments/adam/numerical/scripts/continue_adam_circles.py` and `investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_circles.py`.

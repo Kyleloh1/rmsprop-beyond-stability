@@ -33,5 +33,3 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 The expected sign counts are stored in `reference/printed_values/fig05_four_circles.json`, and the upstream sign threshold (1e-7 per P) is quoted in each check note.
 
 **Evidence:** REPRODUCIBLE_FLOATING_POINT.
-
-**Legacy source:** `symmetric_routes_to_chaos_2026-09-27/code/plot_h10514_four_circles.py`.

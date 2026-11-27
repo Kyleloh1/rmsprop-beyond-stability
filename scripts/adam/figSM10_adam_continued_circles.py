@@ -35,10 +35,6 @@ Outputs
 -------
 figures/adam_continued_circles_xm.pdf
 
-Legacy source
--------------
-plot_asym_adam_circles.py ``plot_supplement``.
-
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 """
 
@@ -73,7 +69,7 @@ class Options(BaseOptions):
     Fields
     ------
     style, design_width_pt  'paper' at 420.73 pt, the figure as printed ('as_published' draws the
-             2026-09-30 figure)
+             figure's own font setup)
     samples  phases per drawn curve (1000)
     dpi      savefig resolution (300)
     """

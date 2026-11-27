@@ -103,7 +103,7 @@ def test_origin_threshold(model):
     beta1_star = origin_threshold_beta1(1.05e-6, lam)
     assert f"{beta1_star:.5f}" == "0.72203"
     assert abs(origin_threshold_h(beta1_star, lam) - 1.05e-6) < 1e-20
-    # the legacy dashed curve 2e-7 (1+b)/((1-b) 1.18) is reproduced bit for bit
+    # the dashed curve 2e-7 (1+b)/((1-b) 1.18) of the published figure is reproduced bit for bit
     b = np.linspace(0, 0.9, 181)
     assert np.array_equal(origin_threshold_h(b, 1.18, 1e-7), 2e-7 * (1 + b) / ((1 - b) * 1.18))
 
@@ -242,7 +242,7 @@ def test_cloud_statistics_known_answers():
 
 
 def test_gallery_matches_fma_free_rebuild_of_legacy_source(model):
-    """IEEE-deterministic without FMA: equals the -ffp-contract=off rebuild of asym_adam_gallery.cpp."""
+    """IEEE-deterministic without FMA: equals the saved hash of an -ffp-contract=off build."""
     reference = json.loads(printed_values_file(setup_project_paths(), "compute_adam_gallery").read_text())
     gallery = K.adam_gallery(model.a)
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == reference["gallery_fma_free_sha256"]
@@ -336,7 +336,7 @@ def test_short_continuation_and_small_momentum_correction(spec, seed_pair):
     assert branch.beta1[1] == 0.005
     for record in branch.nodes:
         assert record["newton_residual_max"] < 2e-11 and record["offgrid_P_defect"] < 1e-8
-    # legacy A_old branch: 0.015235955146863262 and 0.027651127829113647 (A_sym differs by ~1e-12)
+    # saved A_old branch: 0.015235955146863262 and 0.027651127829113647 (A_sym differs by ~1e-12)
     assert abs(branch.beta1[2] - 0.015235955146863262) < 1e-8
     result, record = AC.correct_at_beta1(branch, 0.01, spec, options)
     assert result.converged and record["offgrid_P_defect"] < 1e-8
@@ -430,8 +430,8 @@ def _references():
 
 
 def test_legacy_clang_reproduces_legacy_gallery_and_scan_bytes(model):
-    """Positive control: the legacy_clang kernels give the legacy A_sym_adam_gallery.bin and
-    A_sym_adam_h105_ftle.bin bytes (hashes stored in reference/printed_values/compute_adam_gallery.json)."""
+    """Positive control: the legacy_clang kernels give the bytes of the published gallery and
+    h = 1.05e-6 FTLE scan (hashes stored in reference/printed_values/compute_adam_gallery.json)."""
     gallery_reference, _ = _references()
     gallery = K.adam_gallery(model.a, K.AdamGalleryOptions(fp_contract="legacy_clang"))
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == gallery_reference["gallery_legacy_sha256"]

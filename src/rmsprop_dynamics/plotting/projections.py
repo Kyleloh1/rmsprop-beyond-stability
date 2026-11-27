@@ -1,10 +1,8 @@
 """Axis set-up of the six-projection panels (Figures SM4 and SM5).
 
-The legacy scripts plot_h10514_four_circles_projections.py and
-plot_h10514_six_sets.py (RMSProp-Dynamics/investigations/
-symmetric_routes_to_chaos_2026-09-27/code) label each panel with a letter
-"(a)", "(b)", ... in the upper-left corner and name the projected state
-coordinates on the axes. This module holds that code once.
+Each six-projection panel can carry a letter "(a)", "(b)", ... in the
+upper-left corner (the submitted figures have none) and names the projected
+state coordinates on its axes. This module holds that code once.
 
 Conventions
 -----------

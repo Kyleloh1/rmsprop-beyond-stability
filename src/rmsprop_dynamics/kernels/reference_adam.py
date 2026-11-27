@@ -5,7 +5,7 @@ floats (``math.sqrt``, ``math.log``) and no NumPy vector operations. They are
 slow and exist only so the tests can confirm, on short runs, that the compiled
 kernels compute exactly what their source says (bit for bit).
 
-Equations and legacy sources: see ``rmsprop_dynamics.kernels.adam``.
+Equations: see ``rmsprop_dynamics.kernels.adam``.
 
 Conventions
 -----------
@@ -96,7 +96,7 @@ def renormalize_gallery(t, fused=False):
 
 
 def median(values):
-    """Twin of ``kernels.orientation.median_of`` (asym_adam_atlas.cpp median)."""
+    """Twin of ``kernels.orientation.median_of`` (the atlas median)."""
     s = sorted(values)
     n = len(s)
     hi = s[n // 2]

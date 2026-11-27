@@ -37,5 +37,3 @@ At `beta1 = 0.76` the spatial and momentum coordinates are subnormal after the d
 The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (finite-time exponents).
-
-**Legacy source:** `plot_asym_adam_atlas_gallery.py` (`ftle`), where `0.72203` was hard-coded, and `asym_adam_gallery.cpp`.

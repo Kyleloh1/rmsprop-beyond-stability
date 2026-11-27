@@ -28,7 +28,3 @@ The workflow does not iterate the map. It reads the four stored sections and dra
 ## Evidence
 
 REPRODUCIBLE_FLOATING_POINT section points. The distinction between separated groups below the onset and filled curve segments above it is a visual OBSERVATION.
-
-## Legacy source
-
-`investigations/lyapunov_uniform_10m_2026-11-24/scripts/round51_draw_c2.py` applied to `data/carry_S4.npz` (a link to `investigations/lyapunov_10m_2026-11-23/carried_route/data/carry_S4.npz`), produced by `round51_routes.py` with the carried kernels of `route_to_first_chaos_2026-11-18`.

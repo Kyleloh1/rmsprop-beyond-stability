@@ -23,8 +23,6 @@ The workflow checks that the class map has 195 x 181 grid points. The survey its
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. This is a finite-time classification. It does not prove chaos, tori or attraction.
 
-**Legacy source:** `plot_asym_adam_atlas_gallery.py` (`atlas`).
-
 ## Colouring
 
 The orbit points of both parity classes are drawn in one colour, `#145a87`. `Options(coloring='parity')` draws even G steps in blue and odd G steps in orange instead.

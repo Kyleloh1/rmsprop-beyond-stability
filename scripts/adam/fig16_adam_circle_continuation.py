@@ -33,10 +33,6 @@ Outputs
 -------
 figures/circle_continuation_x1x3_m1m3.pdf
 
-Legacy source
--------------
-plot_asym_adam_circles.py ``plot_continuation`` (chosen = [0, 4, 8, 11, 13]).
-
 Evidence: REPRODUCIBLE_FLOATING_POINT. The end of the path near the period-two
 orbit is a numerical stop rule; the limiting bifurcation is not resolved.
 """
@@ -72,7 +68,7 @@ class Options(BaseOptions):
     Fields
     ------
     style, design_width_pt  'paper' at 458.64 pt, the figure as printed ('as_published' draws the
-             2026-09-30 figure)
+             figure's own font setup)
     nodes    source indices of the coloured circles ((0, 4, 8, 11, 13))
     samples  phases per drawn curve (1000)
     width    figure width in inches (6.8; the height is 3.1)

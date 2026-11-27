@@ -2,8 +2,8 @@
 
 Paper
 -----
-Supplement Figure SM12 of the submitted manuscript (Figure S8 of the
-2026-09-30 version), label ``fig:adam_fixed_h1p92_beta1_high_gallery``, asset ``Adam/adam_fixed_h1p92_beta1_high_gallery.pdf``.
+Supplement Figure SM12 of the submitted manuscript,
+label ``fig:adam_fixed_h1p92_beta1_high_gallery``, asset ``Adam/adam_fixed_h1p92_beta1_high_gallery.pdf``.
 Caption: Spatial projections of autonomous-Adam trajectories at h = 1.92e-6 and
 beta1 in {0.4, 0.5, 0.6, 0.7, 0.8, 0.9}. "We observe chaotic motion at
 beta1 = 0.8 and convergence to the origin at beta1 = 0.9. The origin marker
@@ -40,14 +40,11 @@ The default options draw the submitted asset: fp_contract='legacy_clang' (the
 published orbits), STIX text printing at 9 pt at the design width 444.6 pt (0.95 x 468 pt),
 an 8.2 in wide figure with 2.257 in per row (1.22 x 1.85), subplot spacing
 left .095, right .99, bottom .14, top .90, wspace .42, hspace .58, and
-math-text tick labels. These are the steps of the 2026-10-08 restyle
-(a_current_draft_paper/reports/supplement_tone_typography_2026-10-08/replot.py
-in the private project);
+math-text tick labels;
 ``origin_panels=(0.9,)`` and ``origin_label_pt=9`` draw the enlarged origin marker
 (radius 2.3 pt, RGB (0, 0.32, 0.55)) and the label "origin" at 9 pt on the
-page, which a_current_draft_paper/reports/figure_audit_doubling_2026-10-19/revise_figures.py
-had added to the PDF with reportlab (the label therefore prints smaller than
-the other text, as in the submitted file).
+page, which had been added to the published PDF with reportlab (the label
+therefore prints smaller than the other text, as in the submitted file).
 
 Arithmetic
 ----------
@@ -64,10 +61,6 @@ or adam_gallery.npz (fp_contract='off').
 Outputs
 -------
 figures/adam_fixed_h1p92_beta1_high_gallery.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_atlas_gallery.py, gallery(g, 1.92e-6, [.4,.5,.6,.7,.8,.9], 'adam_fixed_h1p92_beta1_high_gallery_A_sym.pdf').
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (floating-point orbits; post-transient
 orbit clouds, not validated attractors).

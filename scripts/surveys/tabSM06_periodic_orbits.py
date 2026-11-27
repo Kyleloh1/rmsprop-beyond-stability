@@ -26,7 +26,7 @@ beta1, period p, burn):
    equations (``diagnostics.shooting.refine_cycle``), at least one correction.
 3. Residual ||R_p||_inf of the refined cycle, and the lag-d separations S_d of
    the refined cycle for every proper divisor d of p.
-4. Identity with the private refined cycles: cycle means of W and maxima of
+4. Identity with the saved refined cycles: cycle means of W and maxima of
    |X| (invariant under phase shifts and under (X, M, W) -> (-X, -M, W)).
 
 The (h, parameter) of every survey cell in ``Options.orbits`` is checked
@@ -75,7 +75,7 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {}
 
-# Survey cells in the order of the private records. Period None marks the cell of the former
+# Survey cells in the order of the saved records. Period None marks the cell of the former
 # period-214 row, which is followed for 10^7 steps and checked to have no return lag.
 ORBITS = (
     ("R-29376", "rmsprop", 2.652604166666667e-6, 0.93031875, 108, 400_000),

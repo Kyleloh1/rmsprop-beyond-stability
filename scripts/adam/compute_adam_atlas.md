@@ -17,7 +17,7 @@ The workflow recomputes the survey of Section 9 with `diagnostics.paper_survey` 
 
 Each grid point starts at `X = (0.3, 0.4, -0.3)`, `M = W = 0`, discards 100,000 iterates of `G_beta1` and measures the leading FTLE over the next 10^7 iterates, recording the running log sum every 10^6 measured iterates. The map uses the fused multiply-adds of the legacy Apple clang build (`fp_contract='legacy_clang'`, see the `kernels/adam.py` docstring). The return errors use the final 128 states, and the classes follow `eq:survey-classification` (FTLE cutoff `2e-4`, return cutoff `1e-6`). The manuscript counts are 6,868 / 1,999 / 8,422 / 18,006 (origin, period two, torus, chaotic).
 
-As in the RMSProp (h, beta) atlas, both recurrence lags are formed for k = 2..127 only. Lag 1 therefore omits the pair (q_1, q_0), a legacy quirk kept for bitwise reproduction.
+As in the RMSProp (h, beta) atlas, both recurrence lags are formed for k = 2..127 only. Lag 1 therefore omits the pair (q_1, q_0), a quirk of the published computation kept for bitwise reproduction.
 
 ## Inputs and outputs
 
@@ -40,5 +40,3 @@ Every trajectory must stay finite, and the last recorded log sum divided by the 
 The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The classes are finite-time floating-point diagnostics. They do not prove chaos, invariant tori or attraction.
-
-**Legacy source:** `investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_adam_atlas.cpp`; the survey protocol follows `a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/optimize.py` (`adam_warmed`).

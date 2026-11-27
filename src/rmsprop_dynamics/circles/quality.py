@@ -2,7 +2,7 @@
 
 Equations
 ---------
-``circle_quality`` (legacy ``AF.quality``)
+``circle_quality``
     Direct trigonometric interpolation of the grid data at m phases
     theta = 2 pi (j + offset)/m, j = 0..m-1, for three offsets, with
     m = max(2048, 4 M):
@@ -14,7 +14,7 @@ Equations
     of K1 and K2), the minimum tangent norm |K1'(t)| and the minimum memory
     coordinate W over both components at the test phases.
 
-``verify_pair_fft`` (legacy ``fft_offgrid.verify_pair``)
+``verify_pair_fft``
     FFT resampling (scipy.signal.resample) to m points and spectral phase
     shifts; reports the exchange defect and the P = G o G return defect
 
@@ -24,7 +24,7 @@ Equations
     (``direct_point_defects``, numpy default_rng(935), 41 phases) evaluated
     by direct interpolation.
 
-``invariance_gate`` applies the legacy acceptance thresholds:
+``invariance_gate`` applies the acceptance thresholds:
 converged Newton, max(offgrid, independent offgrid, independent return
 offgrid) < 1e-10, tail < 1e-8, min tangent > 1e-8, min memory > 0.
 
@@ -39,8 +39,8 @@ State order X1..W3; F (code) == G (paper); P = G o G; grids theta_j =
 
 Arithmetic
 ----------
-binary64; G from ``model.maps.rmsprop_step`` (explicit sums; the legacy code
-used BLAS for A X, so defects agree with legacy receipts to rounding level).
+binary64; G from ``model.maps.rmsprop_step`` (explicit sums; the saved values
+were computed with BLAS for A X, so defects agree with them to rounding level).
 Complex products run inside ``numerics.fp_flags_silenced`` and every reported
 quantity passes ``numerics.require_finite``.
 
@@ -49,12 +49,6 @@ Not claimed
 Sampled floating-point defects; no enclosure of the defect between samples.
 Passing the gate is an acceptance criterion, not a proof that an invariant
 circle exists.
-
-Legacy source
--------------
-empirical_stages_A_F_2026-09-05/code/common.py:quality,
-five_questions_2026-09-26/code/fft_offgrid.py:verify_pair and the gate of
-symmetric_routes_to_chaos_2026-09-27/code/port_h10514_three_circles.py.
 """
 
 from dataclasses import dataclass
@@ -73,7 +67,7 @@ QUALITY_OFFSETS = (float(np.sqrt(2) / 10), 0.371, float((np.sqrt(5) - 1) / 2))
 
 @dataclass(frozen=True)
 class QualityOptions:
-    """Options of ``circle_quality`` (defaults = legacy AF.quality).
+    """Options of ``circle_quality``.
 
     Fields
     ------
@@ -119,7 +113,7 @@ class CircleQualityResult(ResultBase):
     min_memory: float = None
 
     def as_dict(self):
-        """JSON-friendly dict with the legacy key names."""
+        """JSON-friendly dict with the key names of the saved files."""
         return dict(offgrid=self.offgrid, offgrid_each=list(self.offgrid_each), test_nodes=self.test_nodes,
                     tail=self.tail, min_tangent=self.min_tangent, min_memory=self.min_memory)
 
@@ -175,9 +169,6 @@ def direct_point_defects(k1, k2, omega, h, spec, theta):
     -------
     (exchange, return) floats; rmsprop_dynamics:circles:NonFiniteDefect when
     either is not finite.
-
-    Legacy source: the direct-point block of fft_offgrid.verify_pair and the
-    replay of verify_asym_c0_secondary_normal_crossing.py.
     """
     theta = np.asarray(theta, dtype=float)
     with fp_flags_silenced():
@@ -218,12 +209,12 @@ def exchange_defect_at_phases(k1, k2, omega, h, spec, theta):
 
 @dataclass(frozen=True)
 class FFTVerificationOptions:
-    """Options of ``verify_pair_fft`` (defaults = legacy fft_offgrid.verify_pair).
+    """Options of ``verify_pair_fft``.
 
     Fields
     ------
     min_test_nodes  lower bound of the FFT grid, m = max(min_test_nodes, 4 max(M1, M2))
-                    (2048; the circle workflows use 4096 as the legacy scripts did)
+                    (2048; the circle workflows use 4096, as the saved runs did)
     test_nodes      explicit m overriding the rule above (None)
     offsets         grid offsets in units of 2 pi / m (as QUALITY_OFFSETS)
     direct_points   random phases of the direct check (41)
@@ -268,7 +259,7 @@ class FFTVerificationResult(ResultBase):
     direct_seed: int = None
 
     def as_dict(self):
-        """JSON-friendly dict with the legacy key names."""
+        """JSON-friendly dict with the key names of the saved files."""
         return dict(grid=self.grid, rows=[dict(r) for r in self.rows], offgrid=self.offgrid,
                     return_offgrid=self.return_offgrid, direct_point_exchange=self.direct_point_exchange,
                     direct_point_return=self.direct_point_return)
@@ -319,7 +310,7 @@ def verify_pair_fft(k1, k2, omega, h, spec, options=FFTVerificationOptions()):
 
 @dataclass(frozen=True)
 class InvarianceGateOptions:
-    """Numerical acceptance thresholds (legacy values).
+    """Numerical acceptance thresholds (the values of the saved runs).
 
     Fields
     ------
@@ -366,7 +357,7 @@ class InvarianceGateResult(ResultBase):
     options: InvarianceGateOptions = None
 
     def as_dict(self):
-        """JSON-friendly dict (legacy gate keys plus the thresholds)."""
+        """JSON-friendly dict (the gate keys of the saved files plus the thresholds)."""
         return dict(converged=self.converged, max_offgrid=self.max_offgrid, offgrid_pass=self.offgrid_pass,
                     tail=self.tail, tail_pass=self.tail_pass, min_tangent=self.min_tangent,
                     tangent_pass=self.tangent_pass, min_memory=self.min_memory, memory_pass=self.memory_pass,
@@ -377,7 +368,7 @@ class InvarianceGateResult(ResultBase):
 
 
 def invariance_gate(converged, quality, independent, options=InvarianceGateOptions()):
-    """Apply the legacy numerical invariance gate.
+    """Apply the numerical invariance gate.
 
     Inputs
     ------
@@ -444,8 +435,7 @@ def solve_and_verify(k1, k2, omega, h, spec, correction=CircleCorrectionOptions(
 
     Outputs
     -------
-    VerifiedCircleResult. The sequence is exactly the one of the legacy
-    port_h10514_three_circles.py and bracket_asym_c0_secondary_normal_crossing.py.
+    VerifiedCircleResult. The sequence is exactly the one of the saved runs.
     """
     result = correct_circle_pair(k1, k2, omega, h, spec, correction, anchor=anchor, direction=direction)
     q = circle_quality(result.k1, result.k2, result.omega, h, spec, quality)

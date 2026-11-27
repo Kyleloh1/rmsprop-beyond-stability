@@ -6,8 +6,8 @@
 * equality of the state updates with model.maps;
 * matrix constructors, grids and index maps;
 * classification rules, status codes and the seeded stratified draw;
-* short legacy regressions against content hashes stored in the workflows'
-  reference_values.json files.
+* short regressions against content hashes stored in
+  reference/printed_values/.
 """
 
 import hashlib
@@ -99,7 +99,7 @@ def test_atlas_cell_matches_twin(model, h, beta, first_index):
 
 
 def test_atlas_underflow_cell_status(model):
-    """An origin cell whose tangent norm underflows to 0 is stopped with status 1 (legacy output unchanged)."""
+    """An origin cell whose tangent norm underflows to 0 is stopped with status 1 (as in the saved output)."""
     h, beta, cells = AT.h_beta_grid()
     k = int(np.flatnonzero((cells[:, 0] == h[1]) & (cells[:, 1] == beta[51]))[0])  # h ~ 1.151e-7, beta ~ 0.318
     out = np.zeros(5)
@@ -231,7 +231,7 @@ def test_block_sweep_one_step_equals_model_maps(model, d):
 
 
 def test_portrait_orbit_equals_legacy_formula(model):
-    """portrait_orbit (via model.maps) equals the legacy NumPy loop of plot_asym_h_beta_atlas.py."""
+    """portrait_orbit (via model.maps) equals the NumPy loop of the published figure."""
     got = AT.portrait_orbit(model.a, 1.06e-6, 0.98, burn=300, keep=200)
     x, w = np.array([0.3, 0.4, -0.3]), np.array([0.2, 0.2, 0.2])
     rows = []
@@ -286,7 +286,7 @@ def test_no_fma_in_survey_kernels(model):
 
 
 def test_einsum_lane_matvec_contains_fma(model):
-    """Positive control: the opt-in legacy kernel does contain fused multiply-adds."""
+    """Positive control: the opt-in legacy-arithmetic kernel does contain fused multiply-adds."""
     BE.einsum_lane_matvec(np.eye(4), np.ones((2, 4)), np.empty((2, 4)))
     assert fma_instructions(BE.einsum_lane_matvec)
 
@@ -316,7 +316,7 @@ def test_euler_matrix_properties():
 
 @pytest.mark.skipif(platform.system() != "Darwin", reason="__sincos_stret is an Apple libm entry point")
 def test_sincos_stret_agrees_on_the_grid():
-    """The legacy C++ used __sincos_stret; on the 6-degree grid it equals separate sin/cos bit for bit."""
+    """The published survey used __sincos_stret; on the 6-degree grid it equals separate sin/cos bit for bit."""
     import ctypes
 
     class SinCos(ctypes.Structure):
@@ -435,10 +435,10 @@ def test_options_validation():
         LD.record_orbit(a2_matrix(), np.array([1e300, 1e300, 0.3, 0.3]), 0.5, constants.C_PERIOD2, 10, 0)
 
 
-# ------------------------------------------------------ legacy regressions
+# --------------------------------------- regressions against saved results
 
 def test_euler_first_samples_bitwise():
-    """Full protocol (50,000 + 50,000 steps) on the first grid samples equals the legacy CSV columns."""
+    """Full protocol (50,000 + 50,000 steps) on the first grid samples equals the saved columns."""
     ref = reference("fig09_hessian_orientation_atlas")["quick_first"]
     result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]))
     for name in ("lle", "e1", "e2", "spread", "scale_max", "scale_median", "median_d1", "median_d2"):
@@ -446,7 +446,7 @@ def test_euler_first_samples_bitwise():
 
 
 def test_euler_median_scale_reproduces_the_20260905_kernel():
-    """recurrence_scale='median' gives the 2026-09-05 kernel's e1, e2, spread bit for bit."""
+    """recurrence_scale='median' gives the saved median-scale e1, e2, spread bit for bit."""
     ref = reference("fig09_hessian_orientation_atlas")["legacy_20260905_first"]
     result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]),
                             OR.EulerSweepOptions(recurrence_scale="median"))
@@ -455,7 +455,7 @@ def test_euler_median_scale_reproduces_the_20260905_kernel():
 
 
 def test_d2_portrait_bitwise():
-    """The 600,000-step d = 2 portrait of low_dimensional_xw.cpp is reproduced bit for bit."""
+    """The saved 600,000-step d = 2 portrait is reproduced bit for bit."""
     ref = reference("fig11_d2_coexistence")["legacy_portrait"]
     a = a2_matrix()
     record = LD.record_orbit(a, LD.lowdim_initial(a, 3.75e-6), 0.5, constants.C_D2_PORTRAIT, 600_000, 500_000)
@@ -464,7 +464,7 @@ def test_d2_portrait_bitwise():
 
 
 def test_transient_first_record_bitwise():
-    """One long-window rerun (5,000,000 + 2^20 steps) equals the legacy check_fig12.json record."""
+    """One long-window rerun (5,000,000 + 2^20 steps) equals the saved record."""
     ref = reference("fig09_hessian_orientation_atlas")["transient"]["first_record"]
     a = euler_orientation_matrix(*EulerGrid().angles(ref["index"]))
     result = OR.long_window_check(a[None])

@@ -3,8 +3,8 @@
 Each check compares a computed quantity with a reference and records the
 comparison mode, the tolerance and the outcome. The reference is one of:
 - a number printed in the paper;
-- a value from a legacy receipt;
-- a content hash of a legacy array.
+- a saved value (in ``reference/printed_values/`` or ``inputs/frozen/``);
+- a content hash of a saved array.
 
 ``reproduce.py verify`` aggregates the checks of all receipts into
 docs/VERIFICATION_REPORT.md.
@@ -13,7 +13,7 @@ Modes
 -----
 config       an option equals the value stated in the caption or text
 exact        deterministic, non-chaotic quantity; equality or tight tolerance
-bitwise      content hash equals that of the frozen legacy A_sym artifact
+bitwise      content hash equals that of the frozen A_sym array
 tolerance    |value - reference| <= atol + rtol |reference|
 rounds_to    value, rounded to the printed digits, equals the printed number
 bound        value lies inside [lower, upper]
@@ -26,7 +26,7 @@ pass  the check holds.
 fail  a decisive check does not hold; the workflow fails.
 warn  a non-decisive check does not hold. This happens in two situations:
       (a) a comparison is decided by another, recorded check (for example a
-          bitwise comparison with a legacy array produced by FMA-contracting
+          bitwise comparison with a saved array produced by FMA-contracting
           arithmetic, where a statistical check decides);
       (b) a documented discrepancy between the paper's wording and the
           computation. The note says which.
@@ -61,7 +61,7 @@ class Check:
     key              short description of what is checked
     value            computed value (number, list, string or hash)
     reference        reference value
-    reference_source where the reference comes from (paper line, legacy file)
+    reference_source where the reference comes from (paper line, saved file)
     mode             one of the modes in the module docstring
     tolerance        dict of tolerances or None
     status           'pass', 'fail', 'warn' or 'info'

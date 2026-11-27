@@ -23,5 +23,3 @@ The figure is drawn at the printed size by `plotting.paper_adam_circles.continue
 For each drawn circle and for the last circle on each path, the return defect under `P = G_beta1²` on a shifted grid (`offsets=(0.371,)` of `circles.adam_palc.offgrid_defect`) must be below `1e-10`. Both learning rates and the `beta1` of both last circles must round to the caption values. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
-
-**Legacy source:** `plot_asym_adam_circles.py` (`plot_supplement`).

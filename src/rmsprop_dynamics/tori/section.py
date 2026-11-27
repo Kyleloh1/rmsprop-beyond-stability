@@ -29,23 +29,17 @@ State order X1..W3 (coordinate indices 0..5); product grid
 Arithmetic
 ----------
 binary64; ``scipy.optimize.brentq`` with ``xtol`` (default 1e-14) on the
-exact trigonometric interpolant. The torus curves are evaluated as in the
-legacy script (complex vector-matrix products inside
-``numerics.fp_flags_silenced``, then ``require_finite``); circle components
-are evaluated with ``circles.fourier.evaluate_grid`` (the bracket values as
-one vectorized call, so their last bits can differ from the legacy
-point-by-point loop; the refined roots agree to about 1e-15).
+exact trigonometric interpolant. The torus curves are evaluated by complex
+vector-matrix products inside ``numerics.fp_flags_silenced``, then
+``require_finite``; circle components are evaluated with
+``circles.fourier.evaluate_grid`` (the bracket values as one vectorized
+call, so their last bits can differ from the point-by-point loop of the
+saved runs; the refined roots agree to about 1e-15).
 
 Not claimed
 -----------
 Floating-point root finding on a numerical parametrization; no enclosure of
 the section and no transversality statement.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_h10514_torus_pair.py:section (torus) and plot_h10514_saddle_torus_c0.py
-(circle roots inside main).
 """
 
 from dataclasses import dataclass
@@ -62,14 +56,14 @@ from . import fourier2
 
 @dataclass(frozen=True)
 class TorusSectionOptions:
-    """Options of ``torus_section`` (defaults = legacy plot_h10514_torus_pair.section).
+    """Options of ``torus_section`` (defaults = the paper's figure).
 
     Fields
     ------
     coordinate       section coordinate index (0 = X1)
     phi_count        number of theta2 values phi_k = 2 pi k/phi_count (257)
     bracket_nodes    bracketing points on [0, 2 pi], endpoint included (513)
-    direction        'increasing' (legacy: values[:-1] < 0 < values[1:]),
+    direction        'increasing' (values[:-1] < 0 < values[1:]),
                      'decreasing' or 'either'
     filter_coordinate, filter_lower
                      keep roots with z[filter_coordinate] > filter_lower
@@ -94,13 +88,13 @@ class TorusSectionOptions:
 
 @dataclass(frozen=True)
 class CircleSectionOptions:
-    """Options of ``circle_section`` (defaults = legacy plot_h10514_saddle_torus_c0.py).
+    """Options of ``circle_section`` (defaults = the paper's figure).
 
     Fields
     ------
     coordinate, filter_coordinate, filter_lower, xtol : as TorusSectionOptions
-    bracket_nodes    2049 (legacy np.linspace(0, 2 pi, 2049))
-    direction        'either' (legacy: values[:-1] * values[1:] < 0)
+    bracket_nodes    2049 (np.linspace(0, 2 pi, 2049))
+    direction        'either' (values[:-1] * values[1:] < 0)
     """
 
     coordinate: int = 0
@@ -162,8 +156,7 @@ def torus_section(K, cut, options=TorusSectionOptions()):
     Outputs
     -------
     TorusSectionResult. Raises ``rmsprop_dynamics:tori:SectionRootCount`` if
-    ``require_single`` and some phi_k does not have exactly one kept root
-    (legacy ``assert len(roots) == 1``).
+    ``require_single`` and some phi_k does not have exactly one kept root.
     """
     K = np.asarray(K, dtype=np.float64)
     require(K.ndim == 3 and K.shape[2] == 6, "rmsprop_dynamics:tori:WrongShape", f"K must be (n1,n2,6), got {K.shape}")
@@ -239,7 +232,7 @@ def circle_section(K, cut, options=CircleSectionOptions()):
     -------
     CircleSectionResult with every filtered crossing. Evaluation is
     ``circles.fourier.evaluate_grid``, Re(sum_m c_m exp(i m theta)) with
-    c = fft(K)/M (legacy ``val``).
+    c = fft(K)/M.
     """
     K = np.asarray(K, dtype=np.float64)
     require(K.ndim == 2 and K.shape[1] == 6, "rmsprop_dynamics:tori:WrongShape", f"K must be (M,6), got {K.shape}")

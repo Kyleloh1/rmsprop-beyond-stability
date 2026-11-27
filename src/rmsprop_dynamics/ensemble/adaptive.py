@@ -26,21 +26,16 @@ Step k = 0 is the initial state; arrays have one row per iterate.
 Arithmetic
 ----------
 binary64; the gradient A x is summed left to right (``maps.matvec``), which
-reproduces the legacy plot_asym_adaptive.py trajectories bit for bit. The
+reproduces the saved trajectories bit for bit. The
 loss has two options: 'explicit' (default, left-to-right sums, portable) and
-'numpy_matmul' (the legacy expression ``0.5 * x @ A @ x``, whose rounding
-depends on the BLAS library; on the legacy platform it reproduces the legacy
+'numpy_matmul' (the expression ``0.5 * x @ A @ x``, whose rounding
+depends on the BLAS library; on the pinned platform it reproduces the saved
 loss arrays bit for bit). The two differ in the last bit for some iterates;
 the schedule's reduction steps are the same with both.
 
 Not claimed
 -----------
 Floating-point trajectories only.
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adaptive.py
-(step, loss, fixed, scheduled).
 """
 
 from dataclasses import dataclass
@@ -58,12 +53,12 @@ ORIGINAL_STATE_ORDER = ("x1", "x2", "x3")
 class FixedRateOptions:
     """Options of ``fixed_rate_trajectory``.
 
-    Fields (defaults = legacy values of plot_asym_adaptive.py)
+    Fields (defaults = the values of Figure 13)
     ------
     h             learning rate (0.1)
     steps         number of updates (50,000)
     beta          0.98
-    one_minus_beta the literal 0.02 used by the legacy script
+    one_minus_beta the literal 0.02
     epsilon       1e-7
     loss_rounding 'explicit' (default) or 'numpy_matmul' (see module docstring)
     """
@@ -111,7 +106,7 @@ def loss_value(a, x, rounding="explicit"):
     a        : (d,d) Hessian
     x        : (d,) parameters
     rounding : 'explicit' computes sum_j ((0.5 x) A)_j x_j with left-to-right
-               sums (portable); 'numpy_matmul' evaluates the legacy
+               sums (portable); 'numpy_matmul' evaluates the
                expression ``0.5 * x @ a @ x`` through NumPy/BLAS
 
     Outputs
@@ -179,7 +174,7 @@ class ScheduleOptions:
     h_floor            no reduction once h <= h_floor (1e-5)
     cuts               number of reductions expected (4)
     tail_after_last_cut updates performed after the last reduction (3,000)
-    max_steps          hard cap: at most max_steps - 1 = 19,999 updates (legacy loop
+    max_steps          hard cap: at most max_steps - 1 = 19,999 updates (the loop
                        ``range(1, 20000)``)
     beta, one_minus_beta, epsilon, loss_rounding  as in FixedRateOptions
     """

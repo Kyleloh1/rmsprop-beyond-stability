@@ -6,8 +6,8 @@ D-0003 (h = 5.579260172307548e-7) and A-0009 (h = 6.043069398690025e-7) are
 the circles of Figure 4 panels (b, c) (``fig:primary-crossing-composite``,
 Section 7.1); A-0011 (h = 6.302610510821272e-7) and A-0055
 (h = 7.808892030379195e-7) seed the autonomous-Adam continuation (Section 9.1).
-The legacy figure script only evaluated the A_old PALC records under A_sym;
-here each record is Newton-corrected under A_sym at its own h.
+The earlier version of Figure 4 only evaluated the A_old PALC records under
+A_sym; here each record is Newton-corrected under A_sym at its own h.
 
 Computation
 -----------
@@ -18,10 +18,10 @@ Route A (all four records)
      defect is 2.3e-12, at 96 it is at rounding level; the A-0055 record has
      N = 24 and a 7e-10 truncation defect).
   2. ``circles.quality.solve_and_verify`` under A_sym with Newton tolerance
-     1e-14 instead of the legacy 2e-11 (every record already meets 2e-11
-     under A_sym, so the legacy tolerance would return the A_old record
+     1e-14 instead of the default 2e-11 (every record already meets 2e-11
+     under A_sym, so the default tolerance would return the A_old record
      unchanged; 1e-14 is above the observed rounding floor 3e-16 to 5e-16),
-     legacy gate (off-grid < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0).
+     invariance gate (off-grid < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0).
   3. Changed-resolution control: the record is solved independently on 2M
      nodes and compared with the M-node solution resampled to 2M (both use the
      record's theta = 0 as phase anchor).
@@ -33,7 +33,7 @@ Route A (all four records)
 Route B (independent cross-check of D-0003)
   1. h_c and the period-two orbit at h_c from ``period_two.crossing.primary_crossing``
      (the single h_c of the repository, shared with Figure 4); the
-     2026-09-30 Section 6.1 moduli from ``period_two.crossing.primary_orbits``.
+     printed period-two moduli from ``period_two.crossing.primary_orbits``.
   2. The eigenpair (mu, v), Im mu > 0, of DP(z) = ``model.maps.rmsprop_return_jacobian``
      at the orbit node z; seed K1 = z + r Re(v e^{i theta}), omega = arg(mu)/2,
      K2 = S_{-omega} G(K1) (``circles.continuation.seed_from_floquet``).
@@ -54,11 +54,6 @@ Outputs
 data/D_0003.npz, A_0009.npz, A_0011.npz, A_0055.npz   circle pairs (K1, K2, omega, h)
 data/D_0003_route_B.npz                            the route-B circle at D-0003's h
 data/primary_circles.json                              records, gates, rates, cross-check
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-plot_asym_primary_birth.py (record evaluation, period-two roots, multipliers).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The period-two multiplier crossing is
 a floating-point eigenvalue computation, not a validated Neimark-Sacker
@@ -128,25 +123,25 @@ class Options(BaseOptions):
 
     Fields
     ------
-    one_minus_beta      'runtime' (1.0-0.98, the legacy model.py convention) or 'literal'
+    one_minus_beta      'runtime' (1.0-0.98, default) or 'literal'
     records             (record id, nodes M) pairs
     correction          CircleCorrectionOptions (tolerance 1e-14; see module docstring)
     quality             QualityOptions (m = max(2048, 4M))
     verification        FFTVerificationOptions (m = max(4096, 4M))
-    gate                InvarianceGateOptions (legacy thresholds)
+    gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
     resolution_factor   the record is also solved on factor*M nodes (2)
     resolution_bound    max node difference between the M and factor*M solutions (1e-12)
     figure4_phases, figure4_offset   Figure 4 caption check grid (512, 0.213);
                         the bound 5e-14 is in reference/printed_values/compute_primary_circles.json
-    record_defect_atol  A_old record defect vs the legacy receipt (1e-15)
+    record_defect_atol  A_old record defect vs the saved value (1e-15)
     rates               NormalRateOptions (grid 16384, pull 8192, horizons
                         (65536, 131072), frame seed 2, sign threshold 1e-7 per P)
     rate_phases         normal-rate start phases (0, 0.713)
     crossing            period_two PrimaryCrossingOptions (Brent on (5.494, 5.58) x 1e-7)
     orbits              period_two PrimaryOrbitOptions (sequential hybr from x0)
-    hc_rtol             h_c vs the audit value (1e-12)
-    modulus_atol        period-two moduli vs the legacy receipt (1e-13)
-    orbit_defect_bound  period-two exchange defect bound (2e-14, legacy assertion)
+    hc_rtol             h_c vs the independent value 5.52222459685552e-7 (1e-12)
+    modulus_atol        period-two moduli vs the saved values (1e-13)
+    orbit_defect_bound  period-two exchange defect bound (2e-14)
     route_b_nodes       grid of the route-B circle (64)
     route_b_amplitude   first amplitude s0 (1e-3; second 2 s0)
     route_b_growth      amplitude factor per continuation step (1.25)

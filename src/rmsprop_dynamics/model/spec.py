@@ -2,8 +2,7 @@
 
 The fixed-matrix figures of the paper use A_sym = (A_old + A_old^T)/2 computed
 in exact rational arithmetic. The exact entries live in
-``inputs/frozen/model/exact_model.json`` (copied from
-``RMSProp-Dynamics/CAP_results/d3/source_bundle/exact_model.json``). Numerics
+``inputs/frozen/model/exact_model.json``. Numerics
 round each exact entry once to binary64.
 
 Conventions
@@ -19,11 +18,6 @@ per entry to binary64.
 Not claimed
 -----------
 The specification defines the map; it makes no statement about dynamics.
-
-Legacy source
--------------
-investigations/symmetric_routes_to_chaos_2026-09-27/code/sym_model_adapter.py
-(A_SYM, the hash check and model_binding), without its monkey-patching.
 """
 
 import hashlib
@@ -91,7 +85,7 @@ def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
     * each Fraction entry equals integer_numerator / 2**57;
     * symmetry of the Fractions and of the rounded matrix;
     * the rounded matrix equals the C++ literal ``num.0/144115188075855872.0``
-      used by the legacy sweep kernels;
+      of the published sweeps;
     * beta and epsilon equal binary64 0.98 and 1e-7 exactly.
 
     Not claimed
@@ -200,8 +194,8 @@ def a_sym_spec(model, one_minus_beta="runtime", placement="outside"):
     model : ExactModelSpec
         From ``load_exact_model``.
     one_minus_beta : {'runtime', 'literal'}
-        'runtime' uses 1.0-0.98 (kernel.cpp convention); 'literal' uses 0.02
-        (asym_master_sweep.cpp / d4-d5 / adaptive convention).
+        'runtime' uses 1.0-0.98 (convention of the trajectory kernels); 'literal'
+        uses 0.02 (convention of the master sweep, d4-d5 and adaptive figures).
     placement : {'outside', 'inside'}
 
     Outputs

@@ -76,7 +76,7 @@ PAPER_FIGURES = {"hessian_orientation_atlas.pdf": "Parameter-Survey/hessian_orie
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 9 (layout of reports/figure_review_2026-09-09/figures.py).
+    """Plot geometry of Figure 9 (layout of the published figure).
 
     Fields
     ------

@@ -6,13 +6,12 @@ main.tex, Section 8.3, label ``fig:low-dimensional-bifurcation-clouds``, asset
 ``Parameter-Survey/d2_bifurcation_coexistence.pdf``. The text prints A_2,
 h_* = 2.5e-7, 2,259 values of rho in [0.2, 30] and Delta rho ~ 0.01320;
 Section SM3.4 gives the sampling and Table SM3 the leading FTLE 4.912e-2 per
-G step of the purple trajectory. The 2026-09-30 caption printed
-lambda-hat_1 = 0.04824 per step over the displayed window; this value is
-still checked.
+G step of the purple trajectory. The workflow also checks the printed value
+lambda-hat_1 = 0.04824 per step over the displayed window.
 
 Computation
 -----------
-A_2 = Q(0.84975) diag(0.5, 0.8) Q(0.84975)^T in the legacy literal form
+A_2 = Q(0.84975) diag(0.5, 0.8) Q(0.84975)^T in a fixed literal form
 (``model.matrices.a2_matrix``; a separately specified matrix, not A_sym),
 beta = 0.5, eps = 1e-7.
 
@@ -21,10 +20,10 @@ beta = 0.5, eps = 1e-7.
     steps (``PAPER_SWEEP``, Section SM3.4); the FTLE averages the final 10^7
     steps and the cloud keeps the final 160 values of X_1.
 (b) purple: the same start at h = 3.75e-6 (c = eps/h = 1e-7/3.75e-6),
-    500,000 discarded and 20,000 displayed steps (the legacy run recorded
+    500,000 discarded and 20,000 displayed steps (the saved portrait records
     100,000); lambda-hat_1 is the mean tangent log growth over the displayed
     steps. Orange: start (0.4, -0.4, 0.3, 0.3) with c = 1/37.5 (one ulp
-    larger than 1e-7/3.75e-6, as in the legacy period2.cpp), 520,000 steps;
+    larger than 1e-7/3.75e-6, as in the saved period-two run), 520,000 steps;
     the last two states are the period-two nodes P_1, P_2. The Floquet
     radius is the spectral radius of DP(P_1) = DG(P_2) DG(P_1)
     (``kernels.lowdim.period_two_multipliers``).
@@ -36,9 +35,8 @@ the 10^7 G steps after the 500,000 discarded steps of the purple start
 ``tabSM03_individual_lyapunov``.
 
 The full run checks the sweep, portrait and period-two arrays bit for bit
-against the saved 10^7-iteration runs (``diagnostics.long_window_checks``;
-lyapunov_10m_2026-11-23 phase1.d2() and phase1.d2_portrait_task()), and the
-recorded portrait against the legacy CSV.
+against the saved 10^7-iteration runs (``diagnostics.long_window_checks``), and
+the recorded portrait against the saved portrait.
 
 Inputs
 ------
@@ -46,19 +44,13 @@ None (A_2 is generated; A_sym is not used).
 
 Outputs
 -------
-data/d2_sweep.npz, data/d1_sweep.npz     rho, h, lle, cloud (legacy d2_xw.csv / d1_xw.csv)
+data/d2_sweep.npz, data/d1_sweep.npz     rho, h, lle, cloud
 data/d2_portrait.npz                      step, states (X1,X2,W1,W2), log_growth
 data/period2.npz                          step, states, log_growth
 data/d2_portrait_long.npz                 Table SM3 estimate: start, burn_G, measure_G, ftle,
                                           block_means (10 blocks), final_state (full runs)
-data/audit.json                           the legacy audit.json fields
+data/audit.json                           the fields of the saved audit
 figures/d2_bifurcation_coexistence.pdf
-
-Legacy source
--------------
-a_current_draft_paper/reports/advisor_revision_2026-09-05/low_dimensional_xw.cpp,
-reports/figure14_coexistence_2026-09-12/period2.cpp and figure.py, and the
-final layout of reports/figure14_labels_2026-09-13/revise.py.
 """
 
 from dataclasses import dataclass, replace
@@ -101,7 +93,7 @@ PAPER_SWEEP = RhoSweepOptions(steps=paper_discard(_SWEEP.steps - _SWEEP.measure)
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 11 (defaults = reports/figure14_labels_2026-09-13/revise.py).
+    """Plot geometry of Figure 11 (defaults = the published figure).
 
     Fields
     ------
@@ -153,14 +145,14 @@ class Options(BaseOptions):
     theta              rotation angle of A_2 (0.84975)
     beta               memory decay (0.5)
     sweep              PAPER_SWEEP (2,259 rho values, 10,505,000 steps, FTLE over 10^7, 160 cloud values;
-                       the legacy sweep RhoSweepOptions() runs 525,000 steps, FTLE over 20,000)
+                       the library default RhoSweepOptions() runs 525,000 steps, FTLE over 20,000)
     portrait_h         learning rate of the purple trajectory (3.75e-6, rho = 15)
     portrait_c         eps/h used for the purple trajectory (C_D2_PORTRAIT = 1e-7/3.75e-6)
     portrait_burn      discarded steps (500,000)
-    portrait_record    recorded steps after the burn-in (100,000, as the legacy CSV)
+    portrait_record    recorded steps after the burn-in (100,000, as in the saved portrait)
     display            displayed steps (20,000); lambda-hat averages these
     period2_start      orange start (0.4, -0.4, 0.3, 0.3)
-    period2_c          eps/h used by period2.cpp (C_PERIOD2 = 1/37.5)
+    period2_c          eps/h of the orange run (C_PERIOD2 = 1/37.5)
     period2_steps      total steps of the orange run (520,000)
     tangent_value      initial tangent entries of both panel-(b) runs (0.5)
     table_measure      measured G steps of the Table SM3 d = 2 estimate after portrait_burn
@@ -391,7 +383,7 @@ def _table_estimate(ctx, options, reference, a, start):
 
 
 def _plot(ctx, options, sweep, shown, nodes):
-    """Draw the final published layout (figure14_labels_2026-09-13/revise.py), STIX fonts."""
+    """Draw the published layout with STIX fonts."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MaxNLocator
     layout = options.layout

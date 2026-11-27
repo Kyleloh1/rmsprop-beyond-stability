@@ -11,8 +11,8 @@ Along the torus the phase advances rigidly, theta_t = phase + t Omega
 
 with P = G o G. The rank-4 cocycle N_t is passed to
 ``circles.cocycle.cocycle_rates``: QR propagation
-(``kernels.trajectories.qr_cocycle_chain``, two-pass modified Gram-Schmidt,
-the kernel.cpp qr_chain) from the orthonormal Q factor of a 4 x 4 standard
+(``kernels.trajectories.qr_cocycle_chain``, two-pass modified Gram-Schmidt)
+from the orthonormal Q factor of a 4 x 4 standard
 normal matrix (numpy default_rng(seed)); the first ``pull`` steps are
 discarded. For each horizon n the rates are
 
@@ -39,7 +39,7 @@ Arithmetic
 ----------
 binary64. DP is ``model.maps.rmsprop_return_jacobian`` (via
 ``tori.invariance``); the batched complete QR and the three-factor einsum
-use NumPy/LAPACK; the chain is the FMA-free numba port of kernel.cpp. The
+use NumPy/LAPACK; the chain is an FMA-free numba kernel. The
 Birkhoff dot products run inside ``numerics.fp_flags_silenced`` and are
 checked with ``require_finite``.
 
@@ -48,11 +48,6 @@ Not claimed
 Finite-horizon floating-point estimates on an interpolated parametrization.
 Signs of rates of order 1e-6 are numerical diagnostics; no normal
 hyperbolicity, stability or instability is established.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/torus_downward_2026-09-05/code/normal.py:rates
-(which read a file path; this function takes arrays).
 """
 
 from dataclasses import dataclass
@@ -72,20 +67,19 @@ ROW_KEYS = ("horizon", "pull", "frame_seed", "weighted", "ordinary", "count_posi
 
 @dataclass(frozen=True)
 class TorusNormalOptions:
-    """Options of ``torus_normal_rates`` (defaults = legacy normal.rates base trial).
+    """Options of ``torus_normal_rates`` (defaults = the base trial of the saved runs).
 
     Fields
     ------
-    n1, n2          interpolation grid (2048, 256); the legacy fine cross-check
-                    used (4096, 512)
+    n1, n2          interpolation grid (2048, 256); the fine cross-check of the
+                    saved runs used (4096, 512)
     phase           initial phase (radians) of the orbit ((0, 0); fine check (0.73, 1.17))
     seed            seed of the random initial 4 x 4 frame (2; fine check 7)
     horizons        measured horizons in P returns ((131072, 262144) = (N/2, N))
     pull            discarded initial P returns (8192)
     audit_points    interpolation-audit phases (32)
     audit_seed      seed of the audit phase choice (13)
-    sign_threshold  tau of the stored sign counts (0.0: the strict signs asserted by
-                    the legacy check_h10514_secondary_ns.py)
+    sign_threshold  tau of the stored sign counts (0.0: strict signs)
     """
 
     n1: int = 2048
@@ -142,7 +136,7 @@ class TorusNormalRatesResult(ResultBase):
     time_unit: str = "P return"
 
     def as_dict(self):
-        """JSON-friendly dict (legacy keys plus the sign counts and their threshold)."""
+        """JSON-friendly dict (the keys of the saved files plus the sign counts and their threshold)."""
         return dict(h_hex=float(self.h).hex(), Omega=self.omega.tolist(), grid=list(self.grid),
                     phase=list(self.phase), seed=self.seed, pull=self.pull,
                     pointwise_errors_K_D1_D2=self.pointwise_errors.tolist(), rows=list(self.rows),

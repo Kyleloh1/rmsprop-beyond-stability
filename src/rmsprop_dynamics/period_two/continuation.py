@@ -3,8 +3,8 @@
 Continuation variables
 ----------------------
 The branch is followed in the scaled variables y = (X / x_scale, kappa / k_scale)
-with kappa = 1/rho = h_*/h in (0, 1] (the legacy PALC coordinate; kappa is
-bounded, whereas rho = h/h_* runs to infinity). Every stored point also records
+with kappa = 1/rho = h_*/h in (0, 1] (kappa is bounded, whereas rho = h/h_*
+runs to infinity). Every stored point also records
 rho = 1/kappa, c = (0.5 kappa) L and h = eps/c.
 
 Equations
@@ -24,26 +24,26 @@ Equations
                nodes of one sheet with one count zero; refined by brentq on
                max|mu| - 1 at fixed-rho corrections
 
-Legacy-faithful details (kept on purpose)
------------------------------------------
+Details kept from the saved runs
+--------------------------------
 * The corrector tests ||F||_inf < corrector_tol at the start of each of its
   corrector_max_iter iterations only, so the update made in the last iteration
   is never tested: a corrector that would converge on that last update is
-  reported as failed (legacy ``palc_correct``).
-* The kappa_min landing accepts a least-squares cost strictly below 1e-18
-  (legacy ``landing.cost < 1e-18``), whereas corner seeds accept cost <= 1e-18
-  (legacy ``corner_seed``); both rules are ``SeedOptions.accept_equal``.
+  reported as failed.
+* The kappa_min landing accepts a least-squares cost strictly below 1e-18,
+  whereas corner seeds accept cost <= 1e-18; both rules are
+  ``SeedOptions.accept_equal``.
 * A multiplier evaluation that raises (undefined Jacobian or a failed
   eigenvalue computation) counts as "near the unit circle" in the step control
-  (the legacy code caught every exception); here only RmspropError and
+  (the saved runs caught every exception); here only RmspropError and
   numpy.linalg.LinAlgError are caught and every such node is recorded in
   ``PalcPath.near_unit_fallbacks``.
 
-Step control (legacy ``continue_direction``)
---------------------------------------------
+Step control
+------------
 * corrector failure: halve ds; stop ('corrector_failed') below ds_min;
-* accepted step (legacy rule; see PalcOptions.curvature_ds_floor for the one
-  optional departure): grow ds by 1.25 (<= ds_max) when the corrector took <= 4
+* accepted step (the rule of the saved runs; see PalcOptions.curvature_ds_floor
+  for the one optional departure): grow ds by 1.25 (<= ds_max) when the corrector took <= 4
   iterations, its correction was < 0.1 ds, the tangent curvature
   |t_new - t|/ds < 4 and the point is not near a support boundary
   (min(|X|,|AX|) < 3e-5), a fold (|t_kappa| < 0.08) or the unit circle
@@ -72,13 +72,6 @@ Not claimed
 -----------
 Floating-point continuation; a tangent sign change is numerical fold evidence,
 not an interval theorem. No completeness of the solution set is claimed.
-
-Legacy source
--------------
-period_two_core.py: scaled_y, physical_y, tangent_at, palc_correct,
-continue_direction, continue_seed, refine_fold, match_eigenvalues,
-interpolate_branch_at_kappa; period_two_synthesis.analyze_case (fold and
-stability-change detection).
 """
 
 from dataclasses import dataclass
@@ -100,14 +93,12 @@ LANDING_OPTIONS = SeedOptions(bound=0.499999999, xtol=1e-14, ftol=1e-14, gtol=1e
 
 @dataclass(frozen=True)
 class PalcOptions:
-    """Options of the pseudo-arclength continuation (defaults = legacy values).
+    """Options of the pseudo-arclength continuation (defaults = the values of the saved runs).
 
     Fields
     ------
     ds0, ds_min, ds_max   initial, minimum and maximum step in y (0.012, 2e-6, 0.035)
-    max_steps             step attempts per direction (5000, the value of
-                          period_two_synthesis.continuation_stage; the function
-                          default of continue_direction was 1800)
+    max_steps             step attempts per direction (5000)
     kappa_min             lower landing parameter (1e-4, i.e. rho = 1e4)
     x_scale, k_scale      y = (X/x_scale, kappa/k_scale) (0.5, 1.0)
     corrector_tol         sup-norm tolerance of the augmented residual (2e-11)
@@ -124,11 +115,12 @@ class PalcOptions:
     shrink_min_iter, shrink_curvature, shrink_factor                    (8, 10.0, 0.65)
     near_boundary_tol, near_fold_tol, near_unit_tol                     (3e-5, 0.08, 5e-3)
     boundary_fold_cap, near_unit_cap                                    (0.004, 0.006)
-    curvature_ds_floor    NOT LEGACY. The curvature shrink (|dt|/ds > shrink_curvature)
-                          does not reduce ds below this value (default 0.0 = the legacy
-                          rule, shrink down to ds_min). With the legacy rule the s1
+    curvature_ds_floor    Not used in the saved runs. The curvature shrink
+                          (|dt|/ds > shrink_curvature) does not reduce ds below this
+                          value (default 0.0 = the rule of the saved runs, shrink
+                          down to ds_min). With that rule the s1
                           corner traversal of Figure 2 stalls at ds_min after its fold
-                          (legacy arc A-B01, 5002 nodes, 'max_steps'); Figure 2 uses 1e-3
+                          (5002 nodes, 'max_steps'); Figure 2 uses 1e-3
     stop_kappa_high, stop_kappa_low, stop_x                              (1.015, -0.005, 0.50001)
     isola_min_points, isola_min_arc, isola_distance_factor              (50, 0.5, 3.0)
     stability             StabilityOptions used by the near-unit-circle test
@@ -246,10 +238,6 @@ def tangent_at(y, problem, previous=None, options=PalcOptions()):
     Outputs
     -------
     (d+1,) unit vector.
-
-    Legacy source
-    -------------
-    period_two_core.tangent_at.
     """
     _, j = _scaled_system(y, problem, options)
     _, _, vh = svd(j, full_matrices=True)
@@ -261,7 +249,7 @@ def tangent_at(y, problem, previous=None, options=PalcOptions()):
 
 
 def palc_correct(y_pred, tangent, problem, options=PalcOptions()):
-    """Newton corrector on the pseudo-arclength system (legacy ``palc_correct``).
+    """Newton corrector on the pseudo-arclength system.
 
     Equations
     ---------
@@ -279,7 +267,7 @@ def palc_correct(y_pred, tangent, problem, options=PalcOptions()):
     (y, converged, iterations, last_correction_norm). converged is True when
     ||F||_inf < corrector_tol is found at the start of one of the
     corrector_max_iter iterations. The update made in the last iteration is
-    never tested (legacy behaviour): after corrector_max_iter updates the
+    never tested (as in the saved runs): after corrector_max_iter updates the
     result is reported as not converged with iterations = corrector_max_iter.
     A singular DF or a failed line search also returns converged = False.
     """
@@ -345,10 +333,6 @@ def continue_direction(problem, x0, k0, direction, options=PalcOptions()):
     evaluation of the step control raised); reason is the stop reason
     ('max_steps', 'corrector_failed', 'kappa_min', 'origin_threshold',
     'computational_boundary', 'closed_isola').
-
-    Legacy source
-    -------------
-    period_two_core.continue_direction (same step control and stop rules).
     """
     require(direction in (-1, 1, -1.0, 1.0), "rmsprop_dynamics:period_two:BadDirection", f"direction={direction}")
     require(np.isfinite(k0) and 0 < k0 <= 1, "rmsprop_dynamics:period_two:BadKappa", f"k0={k0}")
@@ -487,11 +471,7 @@ def continue_seed(problem, x0, k0, options=PalcOptions()):
     PalcPath ordered from the end of the kappa-decreasing run (reversed, with
     flipped tangents) through the seed to the end of the kappa-increasing run.
     For a corner seed at kappa_min the first point is the kappa_min landing of
-    the decreasing run and the second is the seed itself (legacy behaviour).
-
-    Legacy source
-    -------------
-    period_two_core.continue_seed.
+    the decreasing run and the second is the seed itself (as in the saved runs).
     """
     down, down_reason, down_history = continue_direction(problem, x0, k0, -1.0, options)
     up, up_reason, up_history = continue_direction(problem, x0, k0, +1.0, options)
@@ -515,7 +495,7 @@ def continue_seed(problem, x0, k0, options=PalcOptions()):
 # Branch analysis: multipliers, folds, stability changes
 # ---------------------------------------------------------------------------
 def match_multipliers(values):
-    """Order multipliers continuously along a branch (legacy ``match_eigenvalues``).
+    """Order multipliers continuously along a branch.
 
     The first finite set is sorted lexicographically by (|mu|, arg mu, Re, Im);
     each later finite set is permuted by minimum-cost assignment of
@@ -553,7 +533,7 @@ def match_multipliers(values):
 
 @dataclass(frozen=True)
 class FoldOptions:
-    """Levenberg-Marquardt fold refinement and acceptance (defaults = legacy ``refine_fold``).
+    """Levenberg-Marquardt fold refinement and acceptance (defaults = the values of the saved runs).
 
     Fields
     ------
@@ -587,7 +567,7 @@ class FoldOptions:
 class FoldPoint(ResultBase):
     """A refined fold (limit point) of the reduced equation.
 
-    Fields (besides ResultBase; converged = the legacy acceptance test passed)
+    Fields (besides ResultBase; converged = the acceptance test passed)
     ------
     x, kappa, rho, h        refined fold (x canonical)
     x_guess, kappa_guess    continuation node used as the initial guess
@@ -608,7 +588,7 @@ class FoldPoint(ResultBase):
 
 
 def refine_fold(problem, x0, k0, options=FoldOptions()):
-    """Refine a fold from a nearby node by solving r = 0, det D_X r = 0 (legacy ``refine_fold``).
+    """Refine a fold from a nearby node by solving r = 0, det D_X r = 0.
 
     Inputs
     ------
@@ -645,10 +625,8 @@ class CrossingOptions:
     ------
     xtol, rtol     brentq tolerances in rho (2e-12, 2e-12)
     max_iter       brentq iteration cap (200)
-    min_norm       a correction with ||X||_inf below this is rejected (1e-12,
-                   legacy correct_fixed)
-    corrector      SeedOptions of the fixed-rho corrections (legacy correct_fixed:
-                   bound 0.499999999, tolerances 2e-14, 1200 evaluations, cost <= 1e-18)
+    min_norm       a correction with ||X||_inf below this is rejected (1e-12)
+    corrector      SeedOptions of the fixed-rho corrections (bound 0.499999999, tolerances 2e-14, 1200 evaluations, cost <= 1e-18)
     """
 
     xtol: float = 2.0e-12
@@ -727,11 +705,6 @@ def refine_unit_crossing(problem, x_a, rho_a, x_b, rho_b, options=CrossingOption
     UnitCrossing. refined = False with a reason when f has no sign change on the
     bracket or when a fixed-rho correction fails (the failure is caught and
     recorded; brentq is never called with a non-finite value).
-
-    Legacy source
-    -------------
-    Replaces the interpolated 'neimark_sacker_candidate' events of
-    period_two_synthesis.analyze_case by a bracketed root.
     """
     x_a, x_b = np.asarray(x_a, dtype=float), np.asarray(x_b, dtype=float)
 
@@ -817,7 +790,7 @@ class BranchAnalysis(ResultBase):
     gates           read-only mapping: max_reduced_residual, max_one_step_residual,
                     max_two_step_residual, reduced_gate, full_gate, reduced_pass
                     (max reduced < reduced_gate) and full_pass (max one-step
-                    full-map residual < full_gate, the legacy full_map_gate; the
+                    full-map residual < full_gate; the
                     two-step residual is reported, not gated)
     """
 
@@ -884,14 +857,14 @@ def analyze_path(problem, path, stability=StabilityOptions(), folds=FoldOptions(
     refine_crossings : refine unit-circle crossings (count change to or from zero,
                        not across a fold) with ``refine_unit_crossing``
     reduced_gate, full_gate : acceptance thresholds of the reduced residual and of
-                       the one-step full-map residual (legacy 2e-10 and 2e-10)
+                       the one-step full-map residual (2e-10 and 2e-10)
 
     Outputs
     -------
     BranchAnalysis.
 
-    Fold detection (legacy analyze_case)
-    ------------------------------------
+    Fold detection
+    --------------
     For each consecutive pair with t_kappa(i) t_kappa(i+1) < 0 the node with the
     smaller |t_kappa| seeds ``refine_fold``; accepted folds closer than
     dedupe_tol to an earlier accepted fold of the same branch are dropped.

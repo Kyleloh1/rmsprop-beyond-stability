@@ -30,10 +30,6 @@ Not claimed
 -----------
 A small distance after a finite orbit is a numerical observation; it is not
 a proof that the orbit lies in the basin of the circle.
-
-Legacy source
--------------
-empirical_stages_A_F_2026-09-05/code/common.py:project.
 """
 
 from dataclasses import dataclass
@@ -66,13 +62,13 @@ class ProjectionResult(ResultBase):
     max_grid_distance_excess: float = None
 
     def diagnostics(self):
-        """Legacy diagnostic dict."""
+        """Diagnostic dict."""
         return dict(max_stationarity=self.max_stationarity, max_grid_distance_excess=self.max_grid_distance_excess)
 
 
 @dataclass(frozen=True)
 class ProjectionOptions:
-    """Options of the projection (defaults = legacy AF.project).
+    """Options of the projection.
 
     Fields
     ------
@@ -98,7 +94,7 @@ def _wrap(phase):
 
 
 class CircleProjector:
-    """Precomputed k-d tree and splines of a circle pair (legacy AF.project).
+    """Precomputed k-d tree and splines of a circle pair.
 
     Inputs
     ------

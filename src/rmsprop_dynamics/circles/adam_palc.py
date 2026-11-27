@@ -1,11 +1,11 @@
 """Pseudo-arclength continuation of autonomous-Adam circles in beta1 with a tangent predictor.
 
-This is the continuation of the submitted manuscript (main.tex Section 9,
+This is the continuation of the paper (Section 9,
 "Continuation of invariant circles into Adam"; supplement Section SM8.1 and
 Table SM9). It follows one P-invariant component of an Adam period-two circle
 from beta1 = 0 at fixed h until the circle's spatial amplitude falls below a
 stop threshold near the period-two orbit. Compared with the secant
-continuation of ``circles.adam_circle`` (the 2026-09-30 version), it uses a
+continuation of ``circles.adam_circle``, it uses a
 tangent predictor, a bordered Newton corrector, quality and continuity gates
 on every accepted point, and a finer grid on the h = 7.80889203e-7 branch.
 
@@ -85,12 +85,6 @@ Parameterization Method for Invariant Manifolds: From Rigorous Results to
 Effective Computations, Applied Mathematical Sciences 195, Springer,
 doi:10.1007/978-3-319-29662-3 (invariance equation of a circle with a phase
 condition).
-
-Legacy source
--------------
-investigations/full_palc_reproduction_2026-10-07/code/adam_full.py (run,
-quality, compare) and investigations/palc_consistency_2026-10-07/code/benchmark.py
-(correct), which produced the data of Figs. 16 and SM10 and Table SM9.
 """
 
 from dataclasses import dataclass, field
@@ -117,7 +111,7 @@ STOP_STEP_CAP = "step_cap"
 # ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class AdamPalcOptions:
-    """Options of the tangent-predictor continuation (defaults = adam_full.py and benchmark.py).
+    """Options of the tangent-predictor continuation (defaults = the paper's runs).
 
     Fields
     ------
@@ -296,10 +290,6 @@ def bordered_newton(q0, h, spec, phase_ref, options=AdamPalcOptions(), tangent=N
     Fixed beta1: J d = -r. Pseudo-arclength: [[J, c], [w t]] d = -(r, <q - q_pred, t>_w).
     Line search q <- q + 2^-p d, p = 0..line_search-1, accepted when every entry
     of the new residual is finite and its max norm decreases.
-
-    Legacy source
-    -------------
-    investigations/palc_consistency_2026-10-07/code/benchmark.py ``correct``.
     """
     q0 = np.asarray(q0, dtype=float)
     m = (q0.size - 2) // DIM
@@ -433,10 +423,6 @@ def continue_adam_palc(k0, delta0, h, spec, options=AdamPalcOptions(), beta1_sta
     -------
     AdamPalcBranch. Raises rmsprop_dynamics:adam_palc:Start when the start
     correction fails or the start point fails the quality gate.
-
-    Legacy source
-    -------------
-    investigations/full_palc_reproduction_2026-10-07/code/adam_full.py ``run``.
     """
     require(isinstance(spec, AdamMapSpec), "rmsprop_dynamics:adam_palc:BadSpec", "spec must be an AdamMapSpec")
     k0 = np.asarray(k0, dtype=float)
@@ -548,7 +534,7 @@ def resample_start(k, nodes):
 
     Outputs
     -------
-    (nodes, 9) float64 values K(2 pi j/nodes) (the resize of adam_full.py).
+    (nodes, 9) float64 values K(2 pi j/nodes).
     """
     require(int(nodes) >= 5 and int(nodes) % 2 == 1, "rmsprop_dynamics:adam_palc:BadGrid", f"nodes={nodes}")
     return interpolate(np.asarray(k, dtype=float), grid(int(nodes)))

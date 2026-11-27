@@ -3,25 +3,25 @@
 Paper
 -----
 main.tex Section 7.2 (label ``sec:c0-secondary-response``) and the captions
-of Figures 6 and SM6: section X1 = 0.18905212. The 2026-09-30 text, which
-this workflow also checks, gave in Section 6.3 the rotation vectors
+of Figures 6 and SM6: section X1 = 0.18905212. An earlier version of the
+text, which this workflow also checks, gave the rotation vectors
 Omega/(2 pi) ~ (0.01226026, 0.00502821) (attracting) and
-(0.01226366, 0.00507259) (saddle) cycles per P return, and in Section 5.1
+(0.01226366, 0.00507259) (saddle) cycles per P return, and stated
 "the two-tori shown nearby have defects below 3e-12". Section SM3.6 prints the
 leading weighted normal rates -2.288e-6 and +1.178e-6 per P return. The
 outputs feed Figure 6, Figure SM6 and Figure SM5.
 
 Owner model decision
 --------------------
-The legacy figures plotted A_old torus fields (inputs/frozen/tori_h1p0514/
+The earlier figures plotted A_old torus fields (inputs/frozen/tori_h1p0514/
 attracting_common.npz, 321x81x6, solved one ulp below H_COMMON, and
 saddle_common.npz, 257x65x6) that had only been *checked* under A_sym. Here
 both fields are used only as initial guesses. Each is corrected by
 Newton-Krylov (``rmsprop_dynamics.tori.correct.correct_torus``) under the A_sym
 map at exactly h = H_COMMON = 0x1.1a3ba86837a39p-20, re-solving the rotation
 vector Omega. Because the A_old guesses already satisfy the A_sym collocation
-equations to about 5e-15, the legacy stopping rule would accept them at
-iteration 0 unchanged; the default ``correction.min_steps = 1`` with GMRES
+equations to about 5e-15, the stopping rule min_steps = 0, gmres_atol = 1e-13
+would accept them at iteration 0 unchanged; the default ``correction.min_steps = 1`` with GMRES
 absolute tolerance ``correction.gmres_atol = 0`` forces one genuine A_sym
 Newton-Krylov step, whose size is recorded as the distance of the A_sym
 torus from the A_old guess.
@@ -31,23 +31,21 @@ Computation
 For each torus (G = normalized RMSProp map with A = A_sym, P = G o G):
 
 1. Newton-Krylov correction of  P(K(theta)) = K(theta + Omega)  plus two
-   phase-gauge rows, real-FFT block preconditioner (legacy krylov.py +
-   fast_krylov.py).
-2. Quality (legacy torus.quality): nodal residual, off-grid defects on
+   phase-gauge rows, real-FFT block preconditioner.
+2. Quality: nodal residual, off-grid defects on
    (2n1+1, 2n2+1) and (3n1, 3n2) grids at offsets (0.371, 0.237) and
    (0.1414, 0.618), min tangent singular value, min memory, spectral tails.
    The same diagnostics of the A_old guess under A_sym are recorded.
-3. Normal rates (legacy normal.rates, Tables SM4 and SM5): base trial
+3. Normal rates (Tables SM4 and SM5): base trial
    n1=2048, n2=256, phase 0, seed 2 (``PAPER_NORMAL_BASE``); finer cross-check
    n1=4096, n2=512, phase (0.73, 1.17), seed 7 (``PAPER_NORMAL_FINE``). Both
    trials discard 100,000 P returns and measure 10^6 and 10^7 returns; the
    cocycle is formed and reduced in chunks of 2^17 returns (``normal_chunk``,
    ``diagnostics.streamed_normal_rates``). The full run checks the tori and
-   every weighted and ordinary rate vector bit for bit against round 51
-   (``diagnostics.long_window_checks``; lyapunov_uniform_10m_2026-11-24
-   phase2.tori() with PULL = 100000).
+   every weighted and ordinary rate vector bit for bit against the saved
+   10^7-return runs (``diagnostics.long_window_checks``, pull 100,000).
 4. Section X1 = cut, cut = mean X1 of the attracting torus resampled to
-   384 x 128 (legacy plot_h10514_torus_pair.py), 257 theta2 values,
+   384 x 128, 257 theta2 values,
    increasing crossings with X2 > -0.5.
 
 Inputs
@@ -73,16 +71,8 @@ Guesses resampled to 129 x 33, at most 6 Newton iterations, normal rates on
 Checks
 ------
 Bounds, tolerances and the rate-sign threshold are Options fields; printed
-paper values, expected sign patterns and legacy receipt values are in
-reference/printed_values/compute_tori_h1p0514.json (built by maintainers/reference_builders/
-build_reference_values_tori.py).
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/torus_downward_2026-09-05/code/{torus.py,
-krylov.py, normal.py}, torus_upward_2026-09-05/code/{fast_krylov.py,
-common_parameter.py}, symmetric_routes_to_chaos_2026-09-27/code/
-{plot_h10514_torus_pair.py, check_h10514_secondary_ns.py}.
+paper values, expected sign patterns and saved values are in
+reference/printed_values/compute_tori_h1p0514.json.
 """
 
 import time
@@ -138,21 +128,21 @@ GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.np
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared torus workflow (defaults = the paper's settings: the legacy
-    values, with the manuscript's normal-rate trials and normal_chunk = 2^17).
+    """Options of the shared torus workflow (defaults = the paper's settings, with
+    the manuscript's normal-rate trials and normal_chunk = 2^17).
 
     Fields
     ------
     h                   learning rate of the solve (H_COMMON, exactly 0x1.1a3ba86837a39p-20)
-    one_minus_beta      binary64 value of 1 - beta: 'runtime' (1.0 - 0.98, the kernel.cpp /
-                        model.py convention of the legacy torus code) or 'literal' (0.02)
-    correction          TorusCorrectionOptions: tolerance 1e-12 (legacy common_parameter.py),
+    one_minus_beta      binary64 value of 1 - beta: 'runtime' (1.0 - 0.98, default)
+                        or 'literal' (0.02)
+    correction          TorusCorrectionOptions: tolerance 1e-12,
                         min_steps 1 and gmres_atol 0.0 (forced A_sym step, see module
-                        docstring; the legacy rule is min_steps 0, gmres_atol 1e-13), other
-                        GMRES/damping settings legacy
-    quality             TorusQualityOptions (legacy grid rules and offsets)
+                        docstring; the original rule is min_steps 0, gmres_atol 1e-13), other
+                        GMRES/damping settings at the library defaults
+    quality             TorusQualityOptions (default grid rules and offsets)
     normal_base         PAPER_NORMAL_BASE (2048 x 256, phase 0, seed 2, pull 100,000, horizons
-                        (10^6, 10^7); the legacy trials used pull 8192 and horizons
+                        (10^6, 10^7); earlier trials used pull 8192 and horizons
                         (131072, 262144))
     normal_fine         cross-check PAPER_NORMAL_FINE (4096 x 512, phase (0.73, 1.17), seed 7,
                         same pull and horizons)
@@ -160,7 +150,7 @@ class Options(BaseOptions):
                         of n returns (``diagnostics.streamed_normal_rates``; 2^17, the manuscript
                         computation); 0: it is formed at once (``tori.normal.torus_normal_rates``)
     rate_sign_threshold tau of the normal-rate sign counts, passed to both trials (0.0:
-                        strict signs, as asserted by legacy check_h10514_secondary_ns.py)
+                        strict signs)
     section             TorusSectionOptions (257 phi, 513 bracket nodes, increasing, X2 > -0.5)
     cut_surface_grid    grid of the attracting-torus surface whose mean X1 is the cut ((384, 128))
     accept_residual     final max-norm Newton residual bound (1e-12)
@@ -171,9 +161,9 @@ class Options(BaseOptions):
     accept_tail         spectral tail bound (1e-10)
     accept_plane_error  max |X1 - cut| of the section points (1e-12)
     fine_rate_rtol      relative agreement of the base and fine leading rates (0.01)
-    legacy_offgrid_rtol relative tolerance of the guess off-grid defect vs the legacy receipt (1e-6)
-    legacy_nodal_atol   absolute tolerance of the guess nodal residual vs the legacy receipt (1e-14)
-    legacy_rate_rtol    relative tolerance of the corrected leading rate vs the legacy A_sym
+    legacy_offgrid_rtol relative tolerance of the guess off-grid defect vs the saved value (1e-6)
+    legacy_nodal_atol   absolute tolerance of the guess nodal residual vs the saved value (1e-14)
+    legacy_rate_rtol    relative tolerance of the corrected leading rate vs the saved A_sym
                         check of the guess (1e-3)
     quick_grid          grid of the resampled guesses in quick mode ((129, 33))
     quick_accept_residual, quick_accept_offgrid, quick_accept_tail, quick_fine_rate_rtol

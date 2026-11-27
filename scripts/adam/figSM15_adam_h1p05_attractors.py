@@ -2,8 +2,8 @@
 
 Paper
 -----
-Supplement Figure SM15 of the submitted manuscript (Figure S12 of the
-2026-09-30 version), label ``fig:supp-adam_fixed_h1p05_beta1_attractors``, asset ``Adam/adam_fixed_h1p05_beta1_attractors.pdf``.
+Supplement Figure SM15 of the submitted manuscript,
+label ``fig:supp-adam_fixed_h1p05_beta1_attractors``, asset ``Adam/adam_fixed_h1p05_beta1_attractors.pdf``.
 Caption: Spatial projections of autonomous-Adam trajectories at h = 1.05e-6 and
 beta1 in {0.00, 0.02, 0.10, 0.30, 0.50, 0.65, 0.70, 0.72, 0.73}. "At
 beta1 = 0.73, the trajectory converges to the origin. Markers for the
@@ -30,12 +30,11 @@ The plotted orbits themselves are checked bit for bit in ``compute_adam_gallery`
 
 Submitted figure
 ----------------
-The default options draw the submitted asset, which
-a_current_draft_paper/reports/figure_fixes_2026-11-18/sm16/render_sm16.py (private
-project) drew in matplotlib: fp_contract='legacy_clang' (the published orbits);
+The default options draw the submitted asset, which was drawn in matplotlib:
+fp_contract='legacy_clang' (the published orbits);
 an 8.2907 x 5.8724 in figure that is the whole page (``page_frame_in=0.1``),
 596.93 x 422.82 pt; STIX text (12.77 pt) printing at 9 pt at the design width
-420.73 pt (0.95 x 6.151 in); the subplot grid fitted by that script; math-text
+420.73 pt (0.95 x 6.151 in); the fitted subplot grid of that asset; math-text
 tick labels; titles with two decimals; the beta1 = 0.72 panel in units of 1e-4
 (labels "X_1 (10^-4)", "X_2 (10^-4)", limits padded by 20% of the data span,
 ticks -1, 0, 1 and -5, 0, 5); y ticks -0.4, 0, 0.4 on the beta1 = 0.10 panel;
@@ -60,10 +59,6 @@ Outputs
 -------
 figures/adam_fixed_h1p05_beta1_attractors.pdf
 figures/adam_fixed_h1p05_beta1_attractors_legacy_clang.pdf   companion (only with fp_contract='off', companion_figure=True)
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_adam_atlas_gallery.py, gallery(g, 1.05e-6, [0,.02,.10,.30,.50,.65,.70,.72,.73], 'adam_fixed_h1p05_beta1_attractors_A_sym.pdf').
 
 Evidence: REPRODUCIBLE_FLOATING_POINT (floating-point orbits; post-transient
 orbit clouds, not validated attractors).

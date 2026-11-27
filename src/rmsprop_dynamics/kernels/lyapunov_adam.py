@@ -39,12 +39,6 @@ Not claimed
 Finite-time exponents of floating-point orbits; floating-point only, no
 interval enclosure; no proof of chaos.
 
-Legacy source
--------------
-a_current_draft_paper/reports/survey_rule_optimization_2026-10-07/optimize.py
-(adam_warmed), called by standardize.py (standard_cell) and full_grids.py,
-which wrote A_standard_grid.npz.
-
 References
 ----------
 G. Benettin, L. Galgani, A. Giorgilli, J.-M. Strelcyn (1980). Lyapunov

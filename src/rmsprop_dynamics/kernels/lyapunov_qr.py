@@ -3,10 +3,7 @@
 numba kernels for the leading Lyapunov exponents of single orbits over
 10^6 to 10^8 returns of P: the long-protocol strip of Figure 3(b) and
 supplement Figure SM1, and the h = 1.06e-6 estimate of supplement Tables SM3
-and SM7. They are ports of ``g_step``, ``g_step_tangent``, ``p_advance_rs``,
-``p_qr_rs``, ``generic_frame``, ``fig3b_lanes`` and ``spectrum_runs`` of the
-private investigation script ``lyap_kernels.py`` (see Legacy source), with
-the same operation order.
+and SM7.
 
 Equations
 ---------
@@ -73,12 +70,6 @@ Not claimed
 Finite-time Lyapunov estimates of floating-point orbits; floating-point
 only, no interval enclosure; no proof of chaos, attraction or of the sign of
 any exponent.
-
-Legacy source
--------------
-investigations/section7_lyapunov_2026-11-18/scripts/lyap_kernels.py
-(g_step, g_step_tangent, _rescale, p_advance_rs, p_qr_rs, reset_frame,
-generic_frame, fig3b_lanes, spectrum_runs; SHA-256 35b523fe...a4ad).
 
 References
 ----------

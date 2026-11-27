@@ -1,28 +1,27 @@
 """Low-dimensional (d = 1, 2) RMSProp kernels of Figure 11: rho sweeps, portrait and period-two orbit.
 
-numba ports of
+numba kernels for
 
-* ``low_dimensional_xw.cpp`` in RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05
-  (``sweep<N>``, ``initial<N>`` and the d = 2 portrait in ``main``; built with
+* the rho sweeps, their start states and the d = 2 portrait. The C++
+  program behind the published sweeps was built with
   ``clang++ -O3 -std=c++17 -ffp-contract=off``, so bitwise agreement is
-  expected and verified), and
-* ``period2.cpp`` in RMSProp-Dynamics/a_current_draft_paper/reports/figure14_coexistence_2026-09-12
-  (the orange period-two orbit of panel (b)). Its build flags were not
-  recorded and the legacy binary contains 11 fused multiply-add
-  instructions, so that build contracted some products; bitwise agreement
-  with this FMA-free port is not expected and a tolerance check on the
-  converged period-two nodes decides.
+  expected and verified;
+* the orange period-two orbit of panel (b). The build flags of the program
+  behind the published orbit were not recorded and its binary contains 11
+  fused multiply-add instructions, so that build contracted some products;
+  bitwise agreement with this FMA-free kernel is not expected and a
+  tolerance check on the converged period-two nodes decides.
 
 Equations
 ---------
 The one-step map with tangent is ``kernels.orientation.tangent_step`` (the
 same template ``step<N>`` as the Euler kernel), with c = eps/h passed
-directly and 1-beta = ``1.0 - beta`` evaluated at run time (the C++ ``1-beta``).
+directly and 1-beta = ``1.0 - beta`` evaluated at run time.
 The state part equals ``model.maps.rmsprop_step`` (tested).
 
 Constants (see ``constants.py``):
 
-* sweep: c = eps/h with h = rho h_*, h_* = 2.5e-7 (the legacy literal; equal to
+* sweep: c = eps/h with h = rho h_*, h_* = 2.5e-7 (a literal; equal to
   2 eps / lambda_max(A_2) to rounding), rho_k = 0.2 + (29.8 k)/(n-1),
   k = 0..n-1, n = 2259;
 * d = 2 portrait (purple, panel (b)): c = 1e-7/3.75e-6 = C_D2_PORTRAIT;
@@ -49,18 +48,13 @@ One-step map G; FTLE per G step; state (X_1..X_d, W_1..W_d).
 
 Arithmetic
 ----------
-binary64, no FMA; subnormal numbers are kept (the legacy CSV contains
+binary64, no FMA; subnormal numbers are kept (the published sweep contains
 subnormal X_1 values near rho = 0.2).
 
 Not claimed
 -----------
 Floating-point orbits and finite-time exponents; the coexistence of a
 period-two orbit and a chaotic-looking set is a numerical observation.
-
-Legacy source
--------------
-advisor_revision_2026-09-05/low_dimensional_xw.cpp:initial, sweep, step, main;
-figure14_coexistence_2026-09-12/period2.cpp:main and figure.py (Floquet radius).
 """
 
 import math
@@ -104,10 +98,6 @@ def lowdim_initial(a, h, epsilon=EPSILON, x_rhs=(0.3, 0.4), w_start=0.2):
     -------
     (2d,) float64 state (X_1..X_d, W_1..W_d) = (c A^{-1} b, c w_0) in the
     operation order of the module docstring.
-
-    Legacy source
-    -------------
-    advisor_revision_2026-09-05/low_dimensional_xw.cpp:initial.
     """
     a = np.asarray(a, dtype=np.float64)
     n = a.shape[0]
@@ -201,21 +191,21 @@ def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growt
 
 @dataclass(frozen=True)
 class RhoSweepOptions:
-    """Options of ``rho_sweep`` (defaults = low_dimensional_xw.cpp:sweep).
+    """Options of ``rho_sweep`` (defaults = the published sweeps of Figure 11).
 
     Fields
     ------
     count           number of rho values n (2,259)
     rho_start       first rho (0.2)
     rho_span        rho range (29.8); rho_k = rho_start + (rho_span k)/(n-1)
-    h_star          h = rho h_star with the legacy literal h_star = 2.5e-7 (= 2 eps / 0.8)
+    h_star          h = rho h_star with the literal h_star = 2.5e-7 (= 2 eps / 0.8)
     epsilon         1e-7; c = epsilon/h
     steps           G steps per sample (525,000)
     measure         final steps averaged for the FTLE (20,000)
     cloud           final X_1 values kept (160)
     x_rhs           right-hand side b = (0.3, 0.4) of the start X = (eps/h) A^{-1} b
     w_start         memory start w_0 = 0.2 (scaled by eps/h)
-    one_minus_beta  binary64 1-beta; None = ``1.0 - beta`` at run time (the legacy choice)
+    one_minus_beta  binary64 1-beta; None = ``1.0 - beta`` at run time (as in the published sweeps)
     memory_floor    lower bound of W' in the tangent division (MEMORY_FLOOR = 1e-300)
     """
 
@@ -240,7 +230,7 @@ class RhoSweepOptions:
                 "h_star, epsilon and memory_floor must be positive")
 
     def rho(self):
-        """(count,) rho values in the legacy operation order (rho_start + (rho_span k)/(count-1))."""
+        """(count,) rho values in the operation order (rho_start + (rho_span k)/(count-1))."""
         return np.array([self.rho_start + self.rho_span * k / (self.count - 1) for k in range(self.count)])
 
 
@@ -280,13 +270,9 @@ def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
     Outputs
     -------
     RhoSweepResult (schema 'rmsprop-rho-sweep-v1', state_order X1..Xd, W1..Wd)
-    with a status column (0 finite, 2 non-finite). With the legacy lengths
-    every sample is finite and the arrays equal the legacy d2_xw.csv /
-    d1_xw.csv columns bit for bit.
-
-    Legacy source
-    -------------
-    advisor_revision_2026-09-05/low_dimensional_xw.cpp:sweep.
+    with a status column (0 finite, 2 non-finite). With the default lengths
+    every sample is finite and the arrays equal the columns of the published
+    d = 2 and d = 1 sweeps bit for bit.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     n = a.shape[0]
@@ -338,18 +324,14 @@ def record_orbit(a, z0, beta, c, steps, record_from, tangent_value=0.5, one_minu
     c              : eps/h used in the denominator (C_D2_PORTRAIT or C_PERIOD2 for Figure 11)
     steps          : total G steps
     record_from    : number of unrecorded steps
-    tangent_value  : every tangent entry at the start (0.5 in both legacy programs)
-    one_minus_beta : binary64 1-beta; None = ``1.0 - beta`` at run time (legacy)
+    tangent_value  : every tangent entry at the start (0.5 for both orbits of Figure 11)
+    one_minus_beta : binary64 1-beta; None = ``1.0 - beta`` at run time
     floor          : lower bound of W' in the tangent division (MEMORY_FLOOR)
 
     Outputs
     -------
     OrbitRecord (schema 'rmsprop-orbit-record-v1'); raises
     rmsprop_dynamics:lowdim:NonFinite on a non-finite state or growth.
-
-    Legacy source
-    -------------
-    low_dimensional_xw.cpp:main (portrait) and period2.cpp:main.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.ndim == 2 and a.shape[0] == a.shape[1], "rmsprop_dynamics:lowdim:WrongShape", "a must be square")
@@ -378,7 +360,7 @@ def period_two_multipliers(p1, a, beta, c, one_minus_beta=None):
     a              : (d,d) float64 Hessian
     beta           : memory decay
     c              : eps/h of the orbit's map (C_PERIOD2 for the orange orbit)
-    one_minus_beta : binary64 1-beta; None = ``1.0 - beta`` (legacy)
+    one_minus_beta : binary64 1-beta; None = ``1.0 - beta`` at run time
 
     Outputs
     -------
@@ -388,9 +370,9 @@ def period_two_multipliers(p1, a, beta, c, one_minus_beta=None):
     ----------
     DP from ``model.maps.rmsprop_return_jacobian`` with epsilon = c and h = 1,
     so eps/h equals c exactly (the Jacobian depends on eps and h only through
-    eps/h); eigenvalues from ``numpy.linalg.eigvals`` (LAPACK). The legacy
-    audit (figure.py) used A = Q diag Q^T formed by NumPy, so its radius agrees
-    to rounding level only.
+    eps/h); eigenvalues from ``numpy.linalg.eigvals`` (LAPACK). The saved
+    radius was computed with A = Q diag Q^T formed by NumPy, so it agrees with
+    this one to rounding level only.
     """
     q = _one_minus_beta(beta, one_minus_beta)
     spec = RMSPropMapSpec(a=a, beta=float(beta), one_minus_beta=q, epsilon=float(c), label="A_2 period two")

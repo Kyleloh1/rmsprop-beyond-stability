@@ -1,4 +1,4 @@
-"""Tests of the NumPy port of run_comparison.run_batch."""
+"""Tests of ensemble.batch_ftle."""
 
 import numpy as np
 import pytest

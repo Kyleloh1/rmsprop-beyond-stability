@@ -18,25 +18,19 @@ Conventions
 * Grid coefficients use NumPy FFT order along both axes
   (``np.fft.fftfreq``), normalized by n1 n2 in ``coefficients``.
 * Shifts and derivatives are spectral: every mode (including the Nyquist
-  mode of an even grid, which the legacy code does not split) is multiplied
+  mode of an even grid, which is not split) is multiplied
   by exp(i (m1 a + m2 b)) or i m.
 
 Arithmetic
 ----------
-binary64 FFTs (pocketfft through NumPy / SciPy); the operation order of the
-legacy ``torus.py`` is kept so that results agree with it bit for bit on the
-same machine.
+binary64 FFTs (pocketfft through NumPy / SciPy); the operation order is that
+of the computation of the saved tori, so results agree with it bit for bit on
+the same machine.
 
 Not claimed
 -----------
 Spectral interpolation of floating-point data; no enclosure of truncation or
 aliasing errors.
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/torus_downward_2026-09-05/code/torus.py:
-modes, shift, diff, resize (and the exact evaluation in normal.py and the
-tail rule in torus.quality).
 """
 
 import numpy as np
@@ -64,7 +58,6 @@ def modes(n1, n2):
     -------
     (m1, m2) with m1 of shape (n1, 1) and m2 of shape (1, n2), so that
     ``m1 * a + m2 * b`` broadcasts to the (n1, n2) grid of mode phases.
-    Legacy ``torus.modes(K)``.
     """
     require(int(n1) >= 1 and int(n2) >= 1, "rmsprop_dynamics:tori:BadGrid", f"n1={n1}, n2={n2}")
     return (np.fft.fftfreq(int(n1), 1 / int(n1))[:, None],
@@ -100,7 +93,7 @@ def spectral_shift(K, omega):
 
     Outputs
     -------
-    (n1, n2, c) real array. Legacy ``torus.shift``.
+    (n1, n2, c) real array.
     """
     K = _check_field(K)
     a, b = modes(*K.shape[:2])
@@ -118,7 +111,7 @@ def spectral_derivative(K, axis):
 
     Outputs
     -------
-    (n1, n2, c) real array. Legacy ``torus.diff(K, d)``.
+    (n1, n2, c) real array.
 
     Equations
     ---------
@@ -142,7 +135,7 @@ def resize(K, n1, n2):
     Outputs
     -------
     (n1, n2, c) array: ``scipy.signal.resample`` along axis 0 and then along
-    axis 1 (legacy ``torus.resize``); with an even target size the Nyquist
+    axis 1; with an even target size the Nyquist
     mode is split by scipy.
     """
     K = _check_field(K)
@@ -167,7 +160,7 @@ def evaluate(K, theta1, theta2, derivative=None):
 
     Outputs
     -------
-    (t, c) real array. The summation is the legacy normal.py audit
+    (t, c) real array. The summation is
     ``einsum('ti,ijc,tj->tc', ..., optimize=True)``.
     """
     K = _check_field(K)
@@ -190,7 +183,7 @@ def tail_amplitudes(K, margin1=2, margin2=1):
     Inputs
     ------
     K                : (n1, n2, c) grid values
-    margin1, margin2 : widths of the tail bands (legacy 2 and 1)
+    margin1, margin2 : widths of the tail bands (default 2 and 1)
 
     Equations
     ---------
@@ -200,7 +193,7 @@ def tail_amplitudes(K, margin1=2, margin2=1):
 
     Outputs
     -------
-    (tail1, tail2) floats. Defaults are the legacy ``torus.quality`` rule.
+    (tail1, tail2) floats. Defaults are the rule of ``torus_quality``.
     """
     K = _check_field(K)
     n1, n2 = K.shape[:2]
@@ -222,7 +215,6 @@ def shift_circulant(n, omega):
     Outputs
     -------
     (n, n) real array S with (S v)_j = v(theta_j + omega) for grid data v.
-    Legacy expression inside krylov.Operator / fast_krylov.RealOperator.
 
     Equations
     ---------

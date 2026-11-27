@@ -19,11 +19,10 @@ X += jitter, then 50,150 steps of
 
     g = A X,  W = sqrt(0.98 W*W + 0.02 g*g),  X = X - g/(W + 1e-7/h)
 
-(1-beta = the literal 0.02 of the C++ source, ``sweep.one_minus_beta``),
+(1-beta = the literal 0.02, ``sweep.one_minus_beta``),
 recording X_1 for the last 150 steps. Before every row after the first,
 W = fmax(W, 1e-8); the first row has no memory floor. A non-finite state
-raises rmsprop_dynamics:sweeps:NonFiniteSweep (the C++ program exits with
-status 6).
+raises rmsprop_dynamics:sweeps:NonFiniteSweep.
 (b) The long-protocol curve of the upstream ``figSM01_lyapunov_protocols`` on
 h = unique(linspace(0.1e-6, 3e-6, 320) U 16 event values), from
 X = (0.3, 0.4, -0.3), W = 0: 1.6e7 P discarded, 10^4 P warm-up, 10^7 P
@@ -36,7 +35,7 @@ sweep must hold 150 values of X_1 per row. The full run compares h and x1 of
 data/master_sweep.npz bit for bit with the zero-memory manuscript run of
 2026-11-18 (``diagnostics.zero_memory_checks``), and the plotted rates of
 panel (b) bit for bit with the saved 10^7-iteration runs
-(``diagnostics.long_window_checks``; lyapunov_10m_2026-11-23 draw_master()).
+(``diagnostics.long_window_checks``).
 Evidence: REPRODUCIBLE_FLOATING_POINT.
 
 Inputs
@@ -47,14 +46,9 @@ outputs/figSM01_lyapunov_protocols/data/protocols.npz (panel b).
 
 Outputs
 -------
-data/A_sym_master_sweep_input.bin  reconstructed input table (legacy layout)
+data/A_sym_master_sweep_input.bin  reconstructed input table (layout of the saved input file)
 data/master_sweep.npz              h, x1 (9000,150), final_state
 figures/rmsprop_bifurcation_ftle.pdf
-
-Legacy source
--------------
-RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/
-asym_master_sweep.cpp and plot_asym_master.py.
 """
 
 from dataclasses import dataclass, replace
@@ -103,7 +97,7 @@ class Options(BaseOptions):
     ------
     style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
     sweep               MasterSweepOptions (50,000 + 150 steps, X_0 = 1e-8, W floor 1e-8;
-                        1-beta = sweep.one_minus_beta, the literal 0.02 of asym_master_sweep.cpp);
+                        1-beta = sweep.one_minus_beta, the literal 0.02);
                         run() starts the first row from W_0 = 0 without the floor
     jitter_seed         PCG64 seed of the per-row jitter (20260928)
     jitter_amplitude    jitter = amplitude (U - 0.5) (1e-8)

@@ -1,14 +1,13 @@
 """Batch finite-time Lyapunov exponents and orbit classification (NumPy).
 
-NumPy port of ``run_batch`` in RMSProp-Dynamics/comparison-experiments/
-run_comparison.py, which SR/code/asym_master_ftle.py called (with the module
-matrix replaced by A_sym) to compute the FTLE strip of Figure 3(b). Every
-array operation is kept in the legacy order except the matrix products
-``x @ A.T`` and ``tx @ A.T``: the legacy code used BLAS (Apple Accelerate
-dgemm here), whose rounding is machine dependent; this port sums explicitly
-in a stated order (``kernels.sweeps.matvec_rows``). The default is the
-repository convention 'left_to_right'; 'blas_fma_chain' reproduces the
-Accelerate rounding identified on the pinned environment.
+This batch computation gives the FTLE strip of Figure 3(b) (matrix A_sym).
+Every array operation is kept in the order of the computation behind the
+saved strip except the matrix products ``x @ A.T`` and ``tx @ A.T``: those
+were computed with BLAS (Apple Accelerate dgemm), whose rounding is machine
+dependent; this module sums explicitly in a stated order
+(``kernels.sweeps.matvec_rows``). The default is the repository convention
+'left_to_right'; 'blas_fma_chain' reproduces the Accelerate rounding
+identified on the pinned environment.
 
 Equations (per lane r, one G step; q = one_minus_beta)
 ------------------------------------------------------
@@ -35,7 +34,7 @@ largest_le = mean over blocks. The last ``tail_length`` states (X, W) give
     spread = sqrt( sum_c var_k z_kc ) / scale
     tail_max = max_{k,c} |z_kc|
 
-Classification (later rules override earlier ones, legacy precedence):
+Classification (later rules override earlier ones):
     'regular-negative'                    default
     'near-neutral'              |largest_le| <= neutral_tol and spread > spread_tol
     'positive-block-sensitive'  largest_le > positive_tol and min block_le <= positive_tol
@@ -66,19 +65,13 @@ Conventions
 Arithmetic
 ----------
 binary64. Matrix products as stated by ``matvec_order``; every other
-operation is the NumPy expression of the legacy code (elementwise ufuncs,
+operation is a NumPy expression (elementwise ufuncs,
 ``np.linalg.norm`` / ``np.median`` / ``np.var`` / ``np.mean`` reductions).
 
 Not claimed
 -----------
 Finite-time exponents of floating-point orbits and heuristic labels; no
 proof of chaos, periodicity or attraction.
-
-Legacy source
--------------
-RMSProp-Dynamics/comparison-experiments/run_comparison.py: run_batch, as
-called by investigations/symmetric_routes_to_chaos_2026-09-27/code/
-asym_master_ftle.py with the module matrix replaced by A_sym.
 """
 
 import math
@@ -98,7 +91,7 @@ CLASS_LABELS = ("regular-negative", "near-neutral", "positive-block-sensitive", 
 
 @dataclass(frozen=True)
 class BatchFTLEOptions:
-    """Options of ``batch_ftle`` (defaults = run_comparison.run_batch as called for Figure 3).
+    """Options of ``batch_ftle`` (defaults = the values used for Figure 3).
 
     Fields
     ------
@@ -107,7 +100,7 @@ class BatchFTLEOptions:
     tail_length      final states kept for the recurrence tests (256)
     blocks           number of measurement blocks (4)
     beta, one_minus_beta, epsilon
-                     map constants; legacy used (1.0 - 0.98) at run time
+                     map constants; 1-beta is (1.0 - 0.98) evaluated at run time
     s_floor          lower bound of s in the tangent formula (1e-300)
     divergence_bound lane diverged when max|state| exceeds this (1e8)
     period_tol       PERIOD_TOL (1e-8)
@@ -116,7 +109,7 @@ class BatchFTLEOptions:
     spread_tol       near-neutral needs spread > spread_tol (1e-6)
     origin_tail_max  origin needs tail_max < origin_tail_max (1e-7)
     matvec_order     summation order of A X and A t_X ('left_to_right';
-                     'blas_fma_chain' = legacy Accelerate rounding)
+                     'blas_fma_chain' = Accelerate rounding of the saved strip)
     """
 
     burn: int = 50_000
@@ -198,11 +191,6 @@ def batch_ftle(h, inside, initial_states, a, options=BatchFTLEOptions()):
     Outputs
     -------
     BatchFTLEResult (schema 'rmsprop-batch-ftle-v1').
-
-    Legacy source
-    -------------
-    comparison-experiments/run_comparison.py: run_batch (thresholds PERIOD_TOL,
-    NEUTRAL_TOL, POSITIVE_TOL and the classification precedence unchanged).
     """
     h = np.asarray(h, dtype=np.float64)
     inside = np.asarray(inside, dtype=bool)
@@ -228,7 +216,7 @@ def batch_ftle(h, inside, initial_states, a, options=BatchFTLEOptions()):
     divergent = np.zeros(n, dtype=bool)
 
     # Divergent lanes may overflow; their flags are silenced and they are
-    # labelled 'diverged' (the legacy code let NumPy warn).
+    # labelled 'diverged'.
     with fp_flags_silenced():
         for step in range(total_steps):
             g = matvec_rows(a, x, o.matvec_order)
