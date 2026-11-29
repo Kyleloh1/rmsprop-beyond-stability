@@ -16,8 +16,7 @@ An off-grid residual check does not certify existence or termination of a branch
 
 import numpy as np
 
-from .adam_palc import offgrid_defect
-from .adam_circle import circle_pair_curves
+from .adam_circle import circle_pair_curves, offgrid_defect
 from ..verification import check_bound
 
 

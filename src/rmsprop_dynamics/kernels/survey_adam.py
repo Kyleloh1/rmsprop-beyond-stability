@@ -1,7 +1,7 @@
 """Autonomous-Adam (h, beta1) survey under the protocol of the submitted manuscript.
 
 The submitted manuscript (its survey rule and supplement Table SM2)
-classifies the Adam grid of ``kernels.adam.adam_atlas`` with a different
+classifies the Adam grid of ``kernels.adam.AdamAtlasOptions`` with a different
 measurement protocol and rule than the published atlas arrays:
 
 * the tangent vector starts at e_1 = (1, 0, ..., 0) at the initial state and is
@@ -50,16 +50,10 @@ systems; a method for computing all of them. Part 2: Numerical application,
 Meccanica 15, 21-30, doi:10.1007/BF02128237.
 """
 
-from dataclasses import dataclass
-
 import numpy as np
 
-from ..errors import require
-from ..results import ADAM_STATE_ORDER, freeze
-from ._jit import jit, jit_parallel, numba_threads, prange
-from .adam import (ADAM_MAP_CONVENTION, AdamAtlasOptions, AdamAtlasResult, _arithmetic, _finish_cell, _guard_atlas,
-                   _hessian, _max_state_norm, _max_state_norm_clang, _sum_squares, _sum_squares_clang, adam_step9,
-                   adam_step9_clang)
+from ._jit import jit
+from .adam import _finish_cell, _guard_atlas, _max_state_norm_clang, _sum_squares_clang, adam_step9, adam_step9_clang
 
 
 @jit
@@ -92,58 +86,22 @@ def survey_kind(ftle, e1, e2, status, tau, delta):
 
 
 @jit
-def survey_adam_cell(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
-                     tau, delta, out):
-    """One Adam survey cell, tangent propagated through the burn-in (FMA-free).
+def survey_adam_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
+                           tau, delta, out):
+    """One Adam survey cell, tangent propagated through the burn-in, fp_contract='legacy_clang'.
 
     Inputs
     ------
-    start          : (9,) initial state
-    beta1, h, a    : momentum, learning rate, (3,3) Hessian
-    beta2, q2, eps, w_floor, norm_floor : map constants and guards (as ``kernels.adam.atlas_cell``)
-    burn, measure  : discarded and measured G steps (50,000 and 50,000)
-    tail_length    : stored final states (128)
-    tau, delta     : thresholds of eq:survey-classification (2e-4, 1e-6)
-    out            : (5,) float64, overwritten
+    start, beta1, h, a : (9,) initial state, momentum, learning rate, (3,3) Hessian
+    beta2, q2, eps, w_floor, norm_floor : map constants and guards (``kernels.adam.AdamAtlasOptions``)
+    burn, measure, tail_length : discarded and measured G steps (50,000 each), stored final states (128)
+    tau, delta, out : survey thresholds (2e-4, 1e-6) and the (5,) float64 output, overwritten
 
     Outputs
     -------
     out = (ftle per G step, e1, e2, class 0..4 of ``survey_kind``, status bits of
     ``kernels.adam``: 1 non-finite state or tail, 2 a tangent reset at any step).
-    """
-    z = start.copy()
-    t = np.zeros(9)
-    t[0] = 1.0
-    total = burn + measure
-    tail = np.zeros((tail_length, 9))
-    acc = 0.0
-    resets = 0
-    for k in range(total):
-        adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
-        norm, reset = _guard_atlas(np.sqrt(_sum_squares(t)), t, norm_floor)
-        resets += reset
-        if k >= burn:
-            acc += np.log(norm)
-        if k >= total - tail_length:
-            for j in range(9):
-                tail[k - (total - tail_length), j] = z[j]
-    _finish_cell(acc, measure, z, tail, _max_state_norm(tail), resets, tau, delta, out)
-    out[3] = survey_kind(out[0], out[1], out[2], out[4], tau, delta)
-
-
-@jit
-def survey_adam_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
-                           tau, delta, out):
-    """``survey_adam_cell`` with the legacy clang contraction (fp_contract='legacy_clang').
-
-    Inputs
-    ------
-    As ``survey_adam_cell``.
-
-    Outputs
-    -------
-    As ``survey_adam_cell``; the step and the sums of squares are fused as in
-    ``kernels.adam.atlas_cell_clang``.
+    The step and the sums of squares are fused as in ``kernels.adam.adam_step9_clang``.
     """
     z = start.copy()
     t = np.zeros(9)
@@ -163,83 +121,6 @@ def survey_adam_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_flo
                 tail[k - (total - tail_length), j] = z[j]
     _finish_cell(acc, measure, z, tail, _max_state_norm_clang(tail), resets, tau, delta, out)
     out[3] = survey_kind(out[0], out[1], out[2], out[4], tau, delta)
-
-
-@jit_parallel
-def _survey_all(hs, beta1s, start, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length, tau, delta,
-                out):
-    nh = hs.shape[0]
-    for cell in prange(beta1s.shape[0] * nh):
-        ia = cell // nh
-        survey_adam_cell(start, beta1s[ia], hs[cell - ia * nh], a, beta2, q2, eps, w_floor, norm_floor, burn,
-                         measure, tail_length, tau, delta, out[cell])
-
-
-@jit_parallel
-def _survey_all_clang(hs, beta1s, start, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length, tau,
-                      delta, out):
-    nh = hs.shape[0]
-    for cell in prange(beta1s.shape[0] * nh):
-        ia = cell // nh
-        survey_adam_cell_clang(start, beta1s[ia], hs[cell - ia * nh], a, beta2, q2, eps, w_floor, norm_floor, burn,
-                               measure, tail_length, tau, delta, out[cell])
-
-
-@dataclass(frozen=True)
-class AdamSurveyRule:
-    """Thresholds of eq:survey-classification used by ``survey_adam_atlas``.
-
-    Fields
-    ------
-    tau    leading-FTLE threshold per G step (2e-4)
-    delta  recurrence threshold (1e-6)
-    """
-
-    tau: float = 2e-4
-    delta: float = 1e-6
-
-    def __post_init__(self):
-        require(self.tau > 0 and self.delta > 0, "rmsprop_dynamics:survey_adam:BadThreshold",
-                f"tau={self.tau}, delta={self.delta}")
-
-
-def survey_adam_atlas(a, options=AdamAtlasOptions(burn=50_000, measure=50_000), rule=AdamSurveyRule(), threads=0):
-    """Classify the autonomous-Adam (h, beta1) grid with the submitted survey protocol (Figure 17).
-
-    Inputs
-    ------
-    a       : (3,3) float64 Hessian (A_sym)
-    options : AdamAtlasOptions; its grid, start, guards, map constants, burn, measure,
-              tail and fp_contract are used (its ftle_threshold and
-              recurrence_threshold are not: the thresholds come from ``rule``)
-    rule    : AdamSurveyRule (tau, delta)
-    threads : numba threads (0 = numba default)
-
-    Outputs
-    -------
-    AdamAtlasResult (schema 'rmsprop-adam-survey-v1') with ``kind`` the class of
-    the survey rule and ``status`` the status bits; rows in the order of ``AdamAtlasOptions``.
-    Raises rmsprop_dynamics:survey_adam:NonFinite when an exponent is not finite.
-    """
-    a = _hessian(a, "survey_adam")
-    require(isinstance(options, AdamAtlasOptions) and isinstance(rule, AdamSurveyRule),
-            "rmsprop_dynamics:survey_adam:BadOptions", "options must be AdamAtlasOptions and rule AdamSurveyRule")
-    hs = options.h_grid()
-    beta1s = options.beta1_grid()
-    out = np.zeros((beta1s.shape[0] * hs.shape[0], 5))
-    kernel = _survey_all if options.fp_contract == "off" else _survey_all_clang
-    with numba_threads(threads):
-        kernel(hs, beta1s, np.array(options.start, dtype=np.float64), a, options.beta2, options.one_minus_beta2,
-               options.epsilon, options.w_floor, options.norm_floor, options.burn, options.measure, options.tail,
-               rule.tau, rule.delta, out)
-    require(np.isfinite(out[:, 0]).all(), "rmsprop_dynamics:survey_adam:NonFinite", "non-finite exponent")
-    return AdamAtlasResult(
-        schema="rmsprop-adam-survey-v1", map_convention=ADAM_MAP_CONVENTION, state_order=ADAM_STATE_ORDER,
-        arithmetic=_arithmetic(options.fp_contract),
-        h_grid=freeze(hs), beta1_grid=freeze(beta1s), h=freeze(np.tile(hs, beta1s.shape[0])),
-        beta1=freeze(np.repeat(beta1s, hs.shape[0])), ftle=freeze(out[:, 0]), e1=freeze(out[:, 1]),
-        e2=freeze(out[:, 2]), kind=freeze(out[:, 3].astype(np.int32), dtype=None),
-        status=freeze(out[:, 4].astype(np.int32), dtype=None))
 
 
 @jit

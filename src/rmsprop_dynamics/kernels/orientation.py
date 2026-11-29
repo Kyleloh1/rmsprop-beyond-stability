@@ -1,16 +1,11 @@
-"""Hessian-orientation survey kernels (Figure 9): one-vector FTLE, tail recurrence, long-window check.
+"""Hessian-orientation survey kernels (Figure 9): one-vector FTLE and tail recurrence.
 
-numba kernels for
-
-* the Euler-angle sweep (the max-norm version). The C++ program behind the
-  published sweep was built with ``clang++ -O3 -std=c++17 -ffp-contract=off``;
-  its binary contains no fused multiply-add;
-* the long-window transient check of Figure 9. The C++ program behind the
-  published check was built with ``-O3 -fno-fast-math -ffp-contract=off``.
-
-Both builds are FMA-free, so the kernels below are expected to agree with
-the published outputs bit for bit; the Figure 9 workflow verifies this
-against content hashes of the published CSV and JSON arrays.
+numba kernels for the Euler-angle sweep (the max-norm version). The C++
+program behind the published sweep was built with
+``clang++ -O3 -std=c++17 -ffp-contract=off``; its binary contains no fused
+multiply-add, so the kernels below are expected to agree with the published
+outputs bit for bit; the Figure 9 workflow verifies this against content
+hashes of the published CSV arrays.
 
 Equations (``tangent_step``: one G step with one normalized tangent vector)
 --------------------------------------------------------------------------
@@ -47,10 +42,10 @@ Kernel classification codes (kept only for comparison)
 5 invariant-circle (|FTLE| <= tau and spread > spread_min), 6 other-convergent
 (FTLE < -tau), 7 not-classified; thresholds tau = 2e-4, delta = 1e-7,
 spread_min = 1e-5 (``EulerSweepOptions``). The published figure uses the
-paper's Euler classification rule instead (``diagnostics.survey.classify_euler``).
+survey classification instead (``diagnostics.survey.classify_survey``).
 
-Status codes (``STATUS_LABELS``)
---------------------------------
+Status codes
+------------
 0 finite; 1 tangent underflow (tangent norm exactly 0; used by the atlas
 kernel); 2 non-finite state, tangent norm or FTLE.
 
@@ -90,21 +85,14 @@ import numpy as np
 
 from ..constants import BETA, EPSILON, ONE_MINUS_BETA_RUNTIME, START_Z0
 from ..errors import require
-from ..results import ResultBase, freeze
-from ._jit import jit, jit_parallel, numba_threads, prange
+from ._jit import jit
 
 MEMORY_FLOOR = 1e-300
 """Lower bound of W' in the tangent division: ``std::max(w, 1e-300)`` in
 euler_sweep.cpp and low_dimensional_xw.cpp, ``std::fmax`` in asym_h_beta_atlas.cpp."""
 
-DBL_MIN = 2.2250738585072014e-308
-"""``std::numeric_limits<double>::min()``: the atlas_long.cpp guard for W' in
-the Jacobian and for the tangent norm."""
 
-STATUS_LABELS = ("finite", "tangent underflow", "non-finite")
 STATUS_FINITE, STATUS_UNDERFLOW, STATUS_NONFINITE = 0, 1, 2
-KERNEL_CLASS_NAMES = ("", "diverged", "fixed", "period-2", "chaos", "invariant-circle", "other-convergent",
-                      "not-classified")
 
 
 @jit
@@ -277,17 +265,9 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
     out[9] = STATUS_FINITE if finite else STATUS_NONFINITE
 
 
-@jit_parallel
-def _euler_all(matrices, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta, spread_min,
-               results):
-    for k in prange(matrices.shape[0]):
-        euler_sample(matrices[k], z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta,
-                     spread_min, results[k])
-
-
 @dataclass(frozen=True)
 class EulerSweepOptions:
-    """Options of ``euler_sweep`` (defaults = the published Euler sweep).
+    """Options of the Euler-angle sweep (``euler_sample``; defaults = the published Euler sweep).
 
     Fields
     ------
@@ -336,343 +316,3 @@ class EulerSweepOptions:
                 "one_minus_beta must be a binary64 value of 1-beta")
         require(self.memory_floor > 0, "rmsprop_dynamics:orientation:BadFloor", "memory_floor must be positive")
 
-
-@dataclass(frozen=True)
-class EulerSweepResult(ResultBase):
-    """Output of ``euler_sweep`` (one row per matrix).
-
-    Fields (besides ResultBase)
-    ------
-    lle           (n,) leading FTLE per G step over the measured window
-    e1, e2        (n,) recurrence errors (scale per ``recurrence_scale``)
-    spread        (n,) tail spread (median scale)
-    scale_max     (n,) max(1, max_k |Z_k|_2)
-    scale_median  (n,) max(1, median_k |Z_k|_2)
-    median_d1, median_d2  (n,) raw median lag distances
-    kernel_code   (n,) int64 kernel class (KERNEL_CLASS_NAMES)
-    status        (n,) int64: 0 finite, 2 non-finite (STATUS_LABELS)
-    time_unit     'G step'
-    """
-
-    lle: np.ndarray = None
-    e1: np.ndarray = None
-    e2: np.ndarray = None
-    spread: np.ndarray = None
-    scale_max: np.ndarray = None
-    scale_median: np.ndarray = None
-    median_d1: np.ndarray = None
-    median_d2: np.ndarray = None
-    kernel_code: np.ndarray = None
-    status: np.ndarray = None
-    time_unit: str = "G step"
-
-
-def euler_sweep(matrices, options=EulerSweepOptions(), threads=0):
-    """FTLE and tail recurrence for a stack of 3x3 Hessians (Figure 9 sweep).
-
-    Inputs
-    ------
-    matrices : (n,3,3) float64 (``model.matrices.euler_grid_matrices``)
-    options  : EulerSweepOptions
-    threads  : numba threads (0 = numba default)
-
-    Outputs
-    -------
-    EulerSweepResult (schema 'rmsprop-euler-sweep-v1'). Samples whose orbit or
-    FTLE is not finite have status 2 (callers check the count).
-    """
-    matrices = np.ascontiguousarray(matrices, dtype=np.float64)
-    require(matrices.ndim == 3 and matrices.shape[1:] == (3, 3), "rmsprop_dynamics:orientation:WrongShape",
-            "matrices must be (n,3,3)")
-    results = np.zeros((matrices.shape[0], 10))
-    z0 = np.array(options.z0, dtype=np.float64)
-    t0 = np.array(options.tangent0, dtype=np.float64)
-    c = options.epsilon / options.h
-    with numba_threads(threads):
-        _euler_all(matrices, z0, t0, options.beta, options.one_minus_beta, c, options.memory_floor, options.burn,
-                   options.measure, options.tail, options.recurrence_scale == "max", options.kernel_tau,
-                   options.kernel_delta, options.kernel_spread, results)
-    cols = [freeze(results[:, j]) for j in range(8)]
-    return EulerSweepResult(schema="rmsprop-euler-sweep-v1", lle=cols[0], e1=cols[1], e2=cols[2], spread=cols[3],
-                            scale_max=cols[4], scale_median=cols[5], median_d1=cols[6], median_d2=cols[7],
-                            kernel_code=freeze(results[:, 8].astype(np.int64), dtype=None),
-                            status=freeze(results[:, 9].astype(np.int64), dtype=None))
-
-
-# ---------------------------------------------------------------------------
-# Long-window check (the '15 of 231' transient statement of Figure 9)
-# ---------------------------------------------------------------------------
-
-@jit
-def guarded_jacobian_step(z, h, beta, q, eps, a, guard, jac, want_jacobian):
-    """One G step (d = 3) in place, with the analytic Jacobian.
-
-    Inputs
-    ------
-    z             : (6,) float64 state, overwritten by G(z)
-    h, beta, eps  : learning rate, memory decay, regularizer
-    q             : binary64 value of 1-beta (``1. - beta`` evaluated at run time)
-    a             : (3,3) float64 Hessian
-    guard         : lower bound of W' in the Jacobian divisions (DBL_MIN)
-    jac           : (6,6) float64, overwritten with DG at the input state when asked
-    want_jacobian : bool
-
-    Outputs
-    -------
-    None (``z`` and ``jac`` are updated in place).
-
-    Equations
-    ---------
-    State as ``model.maps.rmsprop_step``; Jacobian as ``model.maps.rmsprop_jacobian``
-    except that W' in b = (q g)/W' and c = (beta W)/W' is replaced by max(W', guard).
-    """
-    g0 = a[0, 0] * z[0] + a[0, 1] * z[1] + a[0, 2] * z[2]
-    g1 = a[1, 0] * z[0] + a[1, 1] * z[1] + a[1, 2] * z[2]
-    g2 = a[2, 0] * z[0] + a[2, 1] * z[1] + a[2, 2] * z[2]
-    g = (g0, g1, g2)
-    if want_jacobian:
-        for r in range(6):
-            for s in range(6):
-                jac[r, s] = 0.0
-    xn = np.empty(3)
-    wn = np.empty(3)
-    for i in range(3):
-        gi = g[i]
-        wi = z[i + 3]
-        w = np.sqrt(beta * wi * wi + q * gi * gi)
-        den = w + eps / h
-        xn[i] = z[i] - gi / den
-        wn[i] = w
-        if want_jacobian:
-            ws = guard if w < guard else w
-            b = q * gi / ws
-            cc = beta * wi / ws
-            for j in range(3):
-                delta = 1.0 if i == j else 0.0
-                jac[i, j] = delta - (1.0 / den - gi * b / (den * den)) * a[i, j]
-                jac[i + 3, j] = b * a[i, j]
-            jac[i, i + 3] = gi * cc / (den * den)
-            jac[i + 3, i + 3] = cc
-    for i in range(3):
-        z[i] = xn[i]
-        z[i + 3] = wn[i]
-
-
-@jit
-def _propagate(jac, t, tn, guard):
-    nt = 0.0
-    for i in range(6):
-        v = 0.0
-        for l in range(6):
-            v += jac[i, l] * t[l]
-        tn[i] = v
-        nt += v * v
-    nt = np.sqrt(nt)
-    if nt < guard:
-        nt = guard
-    for i in range(6):
-        t[i] = tn[i] / nt
-    return nt
-
-
-@jit
-def long_window_sample(a, z0, t0, h, beta, q, eps, guard, burn, measure, m, nb, tangent_through_burn, out):
-    """One job of the long-window check (RMSProp, d = 3); fills ``out``.
-
-    Inputs
-    ------
-    a                     : (3,3) float64 Hessian
-    z0, t0                : (6,) start state and tangent direction (normalized here)
-    h, beta, q, eps       : map constants (q = binary64 1-beta)
-    guard                 : DBL_MIN guard for W' and the tangent norm
-    burn, measure, m, nb  : discarded steps, measured steps, recurrence length, FTLE blocks
-    tangent_through_burn  : propagate the tangent through the burn-in
-    out                   : (4 + nb + 6 + 1,) float64, overwritten
-
-    Outputs
-    -------
-    ``out`` = (lle, e1, e2, scale, block_0..block_{nb-1}, z_end(6), status);
-    status 0 finite, 2 non-finite (then all other entries are NaN).
-    """
-    dim = 6
-    z = z0.copy()
-    t = t0.copy()
-    tn = np.empty(dim)
-    jac = np.zeros((dim, dim))
-    nt0 = 0.0
-    for j in range(dim):
-        nt0 += t[j] * t[j]
-    nt0 = np.sqrt(nt0)
-    for j in range(dim):
-        t[j] /= nt0
-    ok = True
-    k = 0
-    while k < burn and ok:
-        if tangent_through_burn:
-            guarded_jacobian_step(z, h, beta, q, eps, a, guard, jac, True)
-            _propagate(jac, t, tn, guard)
-        else:
-            guarded_jacobian_step(z, h, beta, q, eps, a, guard, jac, False)
-        if (k & 1023) == 0:
-            for j in range(dim):
-                if not np.isfinite(z[j]):
-                    ok = False
-        k += 1
-    tail = np.empty((m, dim))
-    s = 0.0
-    bs = 0.0
-    bl = measure // nb
-    bi = 0
-    k = 0
-    while k < measure and ok:
-        guarded_jacobian_step(z, h, beta, q, eps, a, guard, jac, True)
-        nt = _propagate(jac, t, tn, guard)
-        lg = np.log(nt)
-        s += lg
-        bs += lg
-        if (k + 1) % bl == 0 and bi < nb:
-            out[4 + bi] = bs / bl
-            bi += 1
-            bs = 0.0
-        if k >= measure - m:
-            for j in range(dim):
-                tail[k - (measure - m), j] = z[j]
-        if not np.isfinite(lg):
-            ok = False
-        k += 1
-    size = out.shape[0]
-    if not ok:
-        for i in range(size - 1):
-            out[i] = np.nan
-        out[size - 1] = STATUS_NONFINITE
-        return
-    d1 = np.empty(m - 1)
-    d2 = np.empty(m - 2)
-    scale = 1.0
-    for k in range(m):
-        nn = 0.0
-        v1 = 0.0
-        v2 = 0.0
-        for j in range(dim):
-            v = tail[k, j]
-            nn += v * v
-            if k > 0:
-                diff = v - tail[k - 1, j]
-                v1 += diff * diff
-            if k > 1:
-                diff = v - tail[k - 2, j]
-                v2 += diff * diff
-        root = np.sqrt(nn)
-        if scale < root:
-            scale = root
-        if k > 0:
-            d1[k - 1] = np.sqrt(v1)
-        if k > 1:
-            d2[k - 2] = np.sqrt(v2)
-    out[0] = s / measure
-    out[1] = median_of(d1) / scale
-    out[2] = median_of(d2) / scale
-    out[3] = scale
-    for j in range(dim):
-        out[4 + nb + j] = z[j]
-    out[size - 1] = STATUS_FINITE
-
-
-@jit_parallel
-def _long_all(matrices, z0, t0, h, beta, q, eps, guard, burn, measure, m, nb, tangent_through_burn, results):
-    for k in prange(matrices.shape[0]):
-        long_window_sample(matrices[k], z0, t0, h, beta, q, eps, guard, burn, measure, m, nb, tangent_through_burn,
-                           results[k])
-
-
-@dataclass(frozen=True)
-class LongWindowOptions:
-    """Options of ``long_window_check`` (defaults = the Figure 9 transient check).
-
-    Fields
-    ------
-    h, beta, epsilon      map parameters (3e-6, 0.98, 1e-7)
-    one_minus_beta        binary64 1-beta (ONE_MINUS_BETA_RUNTIME, ``1. - beta`` at run time)
-    burn                  discarded G steps (100 x 50,000 = 5,000,000)
-    measure               measured G steps (2^20)
-    tail                  recurrence length m (1,024)
-    blocks                number of equal FTLE blocks of the measured window (8; must divide measure)
-    tangent_through_burn  propagate the tangent through the burn-in (True, as the Euler kernel)
-    z0, tangent0          start state (START_Z0) and tangent direction (1/sqrt(6) each;
-                          normalized again by the kernel)
-    guard                 DBL_MIN guard of the Jacobian and tangent norm
-    """
-
-    h: float = 3e-6
-    beta: float = BETA
-    epsilon: float = EPSILON
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME
-    burn: int = 5_000_000
-    measure: int = 2 ** 20
-    tail: int = 1024
-    blocks: int = 8
-    tangent_through_burn: bool = True
-    z0: tuple = START_Z0
-    tangent0: tuple = (1.0 / math.sqrt(6.0),) * 6
-    guard: float = DBL_MIN
-
-    def __post_init__(self):
-        require(self.measure >= self.tail >= 3, "rmsprop_dynamics:orientation:BadTail", "need measure >= tail >= 3")
-        require(self.blocks >= 1 and self.measure % self.blocks == 0, "rmsprop_dynamics:orientation:BadBlocks",
-                f"blocks={self.blocks} must divide measure={self.measure}")
-        require(self.burn >= 0, "rmsprop_dynamics:orientation:BadLengths", f"burn={self.burn}")
-        require(abs(self.one_minus_beta - (1.0 - self.beta)) <= 1e-12, "rmsprop_dynamics:orientation:BadOneMinusBeta",
-                "one_minus_beta must be a binary64 value of 1-beta")
-        require(len(self.z0) == 6 and len(self.tangent0) == 6, "rmsprop_dynamics:orientation:WrongShape",
-                "z0 and tangent0 must have 6 entries")
-
-
-@dataclass(frozen=True)
-class LongWindowResult(ResultBase):
-    """Output of ``long_window_check``.
-
-    Fields (besides ResultBase)
-    ------
-    lle, e1, e2, scale  (n,) FTLE per G step, recurrence errors, max(1, max |Z_k|)
-    block_ftle          (n, blocks) block-mean FTLEs
-    end_state           (n, 6) final state
-    status              (n,) int64: 0 finite, 2 non-finite
-    time_unit           'G step'
-    """
-
-    lle: np.ndarray = None
-    e1: np.ndarray = None
-    e2: np.ndarray = None
-    scale: np.ndarray = None
-    block_ftle: np.ndarray = None
-    end_state: np.ndarray = None
-    status: np.ndarray = None
-    time_unit: str = "G step"
-
-
-def long_window_check(matrices, options=LongWindowOptions(), threads=0):
-    """Rerun Euler-sweep samples with a long burn-in and window (tangent propagated through the burn-in).
-
-    Inputs
-    ------
-    matrices : (n,3,3) float64 Hessians
-    options  : LongWindowOptions
-    threads  : numba threads (0 = numba default)
-
-    Outputs
-    -------
-    LongWindowResult (schema 'rmsprop-long-window-v1').
-    """
-    matrices = np.ascontiguousarray(matrices, dtype=np.float64)
-    require(matrices.ndim == 3 and matrices.shape[1:] == (3, 3), "rmsprop_dynamics:orientation:WrongShape",
-            "matrices must be (n,3,3)")
-    nb = options.blocks
-    results = np.zeros((matrices.shape[0], 4 + nb + 6 + 1))
-    with numba_threads(threads):
-        _long_all(matrices, np.array(options.z0, dtype=np.float64), np.array(options.tangent0, dtype=np.float64),
-                  options.h, options.beta, options.one_minus_beta, options.epsilon, options.guard, options.burn,
-                  options.measure, options.tail, nb, options.tangent_through_burn, results)
-    return LongWindowResult(schema="rmsprop-long-window-v1", lle=freeze(results[:, 0]), e1=freeze(results[:, 1]),
-                            e2=freeze(results[:, 2]), scale=freeze(results[:, 3]),
-                            block_ftle=freeze(results[:, 4:4 + nb]), end_state=freeze(results[:, 4 + nb:10 + nb]),
-                            status=freeze(results[:, -1].astype(np.int64), dtype=None))

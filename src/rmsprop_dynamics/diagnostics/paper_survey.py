@@ -27,9 +27,9 @@ from .survey import classify_survey
 from ..constants import PAPER_ADAM_START, PAPER_START_Z0
 from ..io.manifest import sha256_array
 from ..kernels import survey_blocks
+from ..kernels.adam import AdamAtlasOptions
 from ..kernels.atlases import HBetaAtlasOptions, replay_recurrence
 from ..kernels.orientation import EulerSweepOptions
-from ..kernels.survey_adam import AdamAtlasOptions
 from ..model.matrices import euler_grid_matrices
 from ..verification import check_bitwise, check_equal, check_true
 

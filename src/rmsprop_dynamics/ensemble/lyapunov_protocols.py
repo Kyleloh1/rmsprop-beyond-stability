@@ -72,7 +72,6 @@ from ..results import ResultBase, freeze
 
 RESCALE_BELOW = 2.0 ** -332
 RESCALE_FACTOR = 2.0 ** 200
-CLASS_LABELS = ("negative", "neutral", "positive")
 FRAMES = {"identity": FRAME_IDENTITY, "generic": FRAME_GENERIC}
 
 
@@ -150,7 +149,7 @@ class LongProtocolResult(ResultBase):
     check_exponents (n, columns) estimates per G step from the check window
     check_block_rates (n, blocks, columns) per G step, check window
     window          (n,) str: 'main' or 'retry' (the reported window)
-    classes         (n,) str class of exponents[:, 0] (CLASS_LABELS)
+    classes         (n,) str class of exponents[:, 0] ('negative', 'neutral' or 'positive')
     rescalings      (n,) int64 number of power-of-two rescalings
     final_state     (n, 6) final state of the reported run (rescaled units)
     final_max_abs   (n,) max|final_state|

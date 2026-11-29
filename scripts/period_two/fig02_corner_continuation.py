@@ -46,9 +46,7 @@ data/corner_paths.npz        per corner: rho, kappa, h, X (canonical), X_plot,
 data/corner_path_points.csv  one row per node
 data/corner_summary.json     seeds, folds, crossings, endpoints, gates, A_old comparison
 data/requalification.json    saved numbers of the A_sym requalification of the A_old
-                             branch table, or the recomputed values when the environment
-                             variable RMSPROP_LEGACY_ROOT is set (the only read outside
-                             the repository)
+                             branch table
 figures/corner_seeded_continuation.pdf
 
 Evidence: REPRODUCIBLE_FLOATING_POINT.
@@ -66,7 +64,6 @@ from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.period_two.continuation import PalcOptions, continue_seed
 from rmsprop_dynamics.period_two.corners import (CornerContinuationOptions, align_representatives,
                                              continue_from_corners, status_runs)
-from rmsprop_dynamics.period_two.requalify import requalify_branch_table
 from rmsprop_dynamics.period_two.symmetric import PeriodTwoProblem
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import (check_bound, check_close, check_equal, check_rounds_to, check_true,
@@ -108,10 +105,6 @@ class Options(BaseOptions):
                         0 restores the original rule)
     legacy_stall_check  full mode: rerun s1 with curvature_ds_floor = 0 and compare
                         with the saved A_old corner traversal A-B01
-    legacy_branch_table_relpath  path of the A_old branch table (not distributed) relative
-                        to RMSPROP_LEGACY_ROOT. When that environment variable is set the
-                        A_sym requalification is recomputed and compared with the saved
-                        values; otherwise the saved numbers are reported as info
 
     Figure (defaults = the submitted figure; positions in PDF points, measured on the published PDF)
     ------
@@ -172,8 +165,6 @@ class Options(BaseOptions):
     one_minus_beta: str = "runtime"
     continuation: CornerContinuationOptions = CornerContinuationOptions(palc=PalcOptions(curvature_ds_floor=1.0e-3))
     legacy_stall_check: bool = True
-    legacy_branch_table_relpath: str = ("paper_empirical_bifurcation/derived_data/period_two_synthesis/"
-                                        "all_branch_points.csv")
     fold_marker: str = "refined"
     page_pt: tuple = (508.0, 367.0)
     panel_left_pt: tuple = (35.25, 197.75, 360.0)
@@ -235,8 +226,8 @@ class Options(BaseOptions):
         require(0 <= self.arrow_shorten < 1, "rmsprop_dynamics:fig02:BadArrow", f"arrow_shorten={self.arrow_shorten}")
         require(isinstance(self.continuation, CornerContinuationOptions), "rmsprop_dynamics:fig02:BadContinuation",
                 "continuation must be CornerContinuationOptions")
-        require(isinstance(self.legacy_stall_check, bool) and isinstance(self.legacy_branch_table_relpath, str),
-                "rmsprop_dynamics:fig02:BadOptions", "legacy_stall_check must be bool and the relpath a string")
+        require(isinstance(self.legacy_stall_check, bool), "rmsprop_dynamics:fig02:BadOptions",
+                "legacy_stall_check must be bool")
         require(len(self.page_pt) == 2 and len(self.panel_left_pt) == 3 and len(self.panel_bottom_pt) == 2
                 and len(self.panel_size_pt) == 2 and len(self.w_tick_step) == 3 and len(self.font_sizes) == 5
                 and len(self.dash_pt) == 2 and len(self.dot_pt) == 2 and len(self.inset_style) == 4
@@ -401,7 +392,7 @@ def run(options=None):
                                        tol["legacy_stall_rho_rtol"]))
 
     # ----- requalification of the A_old branch table --------------------------------
-    ctx.check(*_requalification(ctx, spec, options, reference["requalification"], tol["requalification_rtol"]))
+    ctx.check(_requalification(ctx, reference["requalification"]))
 
     ctx.note(folds={k: v["fold"] for k, v in summary.items() if k.startswith("s")},
              nodes={k: v["nodes"] for k, v in summary.items() if k.startswith("s")},
@@ -411,43 +402,14 @@ def run(options=None):
 
 
 # ---------------------------------------------------------------------------
-def _requalification(ctx, spec, options, stored, rtol):
-    """Checks of the A_sym requalification of the A_old branch table.
-
-    Recomputed only when RMSPROP_LEGACY_ROOT is set (``ctx.paths.legacy_root``);
-    otherwise the saved numbers are recorded as info. The sign-flip
-    counts are this workflow's own output (not independent) and are info only.
-    """
-    legacy_root = ctx.paths.legacy_root
-    if legacy_root is None:
-        payload = dict(recomputed=False, **{k: v for k, v in stored.items()})
-        ctx.save_json("requalification.json", payload)
-        return [info("requalification (legacy receipt): rows, max and p99 gradient residual, p99 radius change",
-                     [stored["case_A_rows"], stored["max_reduced_residual"], stored["p99_reduced_residual"],
-                      stored["p99_spectral_radius_change"]],
-                     "set RMSPROP_LEGACY_ROOT to recompute from the legacy CSV")]
-    req = requalify_branch_table(legacy_root / options.legacy_branch_table_relpath, spec)
-    payload = dict(recomputed=True, rows=req.rows, max_gradient_residual=req.max_gradient_residual,
-                   p99_gradient_residual=req.p99_gradient_residual,
-                   max_spectral_radius_change=req.max_spectral_radius_change,
-                   p99_spectral_radius_change=req.p99_spectral_radius_change, undefined_rows=req.undefined_rows,
-                   sign_flips={k: list(v) for k, v in req.sign_flips.items()}, source_sha256=req.source_sha256)
+def _requalification(ctx, stored):
+    """Record the saved numbers of the A_sym requalification of the A_old branch table as info."""
+    payload = dict(recomputed=False, **{k: v for k, v in stored.items()})
     ctx.save_json("requalification.json", payload)
-    return [
-        check_equal("requalification source sha256", req.source_sha256, stored["source_sha256"], stored["note"],
-                    mode="exact"),
-        check_equal("requalification rows", req.rows, stored["case_A_rows"], stored["note"], mode="exact"),
-        check_close("requalification max gradient residual", req.max_gradient_residual,
-                    stored["max_reduced_residual"], stored["note"], rtol=rtol),
-        check_close("requalification p99 gradient residual", req.p99_gradient_residual,
-                    stored["p99_reduced_residual"], stored["note"], rtol=rtol),
-        check_close("requalification max spectral-radius change", req.max_spectral_radius_change,
-                    stored["max_spectral_radius_change"], stored["note"], rtol=rtol),
-        check_close("requalification p99 spectral-radius change", req.p99_spectral_radius_change,
-                    stored["p99_spectral_radius_change"], stored["note"], rtol=rtol),
-        info("requalification stability sign flips (tolerance: flips, rows compared)",
-             {k: list(v) for k, v in req.sign_flips.items()}, stored["sign_flips_note"]),
-    ]
+    return info("requalification (legacy receipt): rows, max and p99 gradient residual, p99 radius change",
+                [stored["case_A_rows"], stored["max_reduced_residual"], stored["p99_reduced_residual"],
+                 stored["p99_spectral_radius_change"]],
+                "saved values; the A_old branch table is not distributed")
 
 
 def _legacy_stall_check(problem, result, options, traversal, rtol):

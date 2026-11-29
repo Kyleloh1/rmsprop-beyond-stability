@@ -5,7 +5,7 @@
 * FMA-free compiled code (and a positive control for the one opt-in FMA kernel);
 * equality of the state updates with model.maps;
 * matrix constructors, grids and index maps;
-* classification rules, status codes and the seeded stratified draw;
+* status codes and recurrence errors;
 * short regressions against content hashes stored in
   reference/printed_values/.
 """
@@ -28,11 +28,11 @@ from rmsprop_dynamics.kernels import lowdim as LD
 from rmsprop_dynamics.kernels import orientation as OR
 from rmsprop_dynamics.kernels import reference_survey as R
 from rmsprop_dynamics.kernels._jit import fma_instructions
-from rmsprop_dynamics.model.maps import rmsprop_jacobian, rmsprop_step
+from rmsprop_dynamics.model.maps import rmsprop_step
 from rmsprop_dynamics.model.matrices import (EulerGrid, a2_matrix, block_extension_matrix, euler_grid_matrices,
                                          euler_orientation_matrix, stability_threshold)
 from rmsprop_dynamics.model.spec import RMSPropMapSpec, load_exact_model
-from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
+from rmsprop_dynamics.paths import printed_values_file, setup_project_paths
 
 PATHS = setup_project_paths()
 FLOOR = OR.MEMORY_FLOOR
@@ -78,16 +78,6 @@ def test_euler_sample_matches_twin(angles, scale_max):
     assert out.tolist() == list(twin)
 
 
-def test_long_window_sample_matches_twin():
-    a = euler_orientation_matrix(-6, -30, 120)
-    for through in (True, False):
-        out = np.zeros(4 + 4 + 6 + 1)
-        OR.long_window_sample(a, np.array(Z0), np.array(T6), 3e-6, 0.98, Q98, 1e-7, OR.DBL_MIN, 2100, 800, 64, 4,
-                              through, out)
-        twin = R.long_window_sample(a.tolist(), Z0, T6, 3e-6, 0.98, Q98, 1e-7, 2100, 800, 64, 4, through)
-        assert out.tolist() == twin
-
-
 @pytest.mark.parametrize("h,beta", [(1.06e-6, 0.98), (0.12e-6, 0.98), (2.5e-6, 0.6), (3e-6, 0.0)])
 @pytest.mark.parametrize("first_index", [1, 2])
 def test_atlas_cell_matches_twin(model, h, beta, first_index):
@@ -107,28 +97,15 @@ def test_atlas_underflow_cell_status(model):
                   1e-3, 1e-6, out)
     twin = R.atlas_cell(model.a.tolist(), cells[k, 0], cells[k, 1], 1e-7, Z0, T6, 12000, 8000, 128, 2)
     assert out.tolist() == [float(v) for v in twin] == [0.0, 0.0, 0.0, 4.0, float(OR.STATUS_UNDERFLOW)]
-    assert S.legacy_relabel_other(np.array([4]), out[2:3], np.array([OR.STATUS_UNDERFLOW])).tolist() == [0]
 
 
 def test_atlas_nonfinite_cell_status(model):
-    """An overflowing start is stopped with status 2 and is not relabelled."""
+    """An overflowing start is stopped with status 2."""
     start = np.array([1e300, 1e300, 1e300, 0.2, 0.2, 0.2])
     out = np.zeros(5)
     AT.atlas_cell(model.a, 1e-6, 0.5, 1e-7, start, np.array(T6), FLOOR, 10, 10, 8, 2, 1e-3, 1e-6, out)
     twin = R.atlas_cell(model.a.tolist(), 1e-6, 0.5, 1e-7, start.tolist(), T6, 10, 10, 8, 2)
     assert out.tolist() == [float(v) for v in twin] == [0.0, 0.0, 0.0, 4.0, float(OR.STATUS_NONFINITE)]
-    assert S.legacy_relabel_other(np.array([4]), out[2:3], np.array([OR.STATUS_NONFINITE])).tolist() == [4]
-
-
-def test_atlas_kind_equals_classify_two_parameter(model):
-    """The five-class rule inside the atlas kernel equals diagnostics.survey.classify_two_parameter."""
-    h, beta, cells = AT.h_beta_grid(h_linspace=(0.1e-6, 3e-6, 30), h_extra=(), beta_linspace=(0.0, 0.999, 12))
-    result = AT.h_beta_atlas(model.a, cells[:, 0], cells[:, 1], AT.HBetaAtlasOptions(burn=1500, measure=1000))
-    finished = result.status == OR.STATUS_FINITE
-    assert finished.sum() > 300 and len(set(result.kind[finished].tolist())) >= 3
-    assert np.array_equal(result.kind[finished],
-                          S.classify_two_parameter(result.ftle, result.e1, result.e2)[finished])
-    assert result.kind.dtype == np.int64 and not result.status.flags.writeable
 
 
 @pytest.mark.parametrize("dim", [1, 2])
@@ -203,11 +180,6 @@ def test_state_updates_equal_model_maps(model):
         OR.tangent_step(z, t, a, 0.98, Q98, C_EULER, FLOOR, zn, tn)
         expected = rmsprop_step(expected, 3e-6, spec)
     assert np.array_equal(z, expected)
-    # guarded Jacobian step: state and Jacobian equal maps when W' > DBL_MIN
-    zg, jac = np.array(Z0), np.zeros((6, 6))
-    OR.guarded_jacobian_step(zg, 3e-6, 0.98, Q98, 1e-7, a, OR.DBL_MIN, jac, True)
-    assert np.array_equal(zg, rmsprop_step(np.array(Z0), 3e-6, spec))
-    assert np.array_equal(jac, rmsprop_jacobian(np.array(Z0), 3e-6, spec))
     # d = 2 orbit with c = 1/37.5 = eps/h for eps = c, h = 1
     a2 = a2_matrix()
     spec2 = RMSPropMapSpec(a=a2, beta=0.5, one_minus_beta=0.5, epsilon=constants.C_PERIOD2, label="A_2")
@@ -259,9 +231,6 @@ def test_period_two_multipliers_use_exact_c():
 def test_no_fma_in_survey_kernels(model):
     """Every FMA-free survey kernel, called directly so it has a compiled signature, has no FMA."""
     a = euler_orientation_matrix(0, 0, 0)
-    OR.euler_sweep(a[None], OR.EulerSweepOptions(burn=10, measure=10, tail=8))
-    OR.long_window_check(a[None], OR.LongWindowOptions(burn=10, measure=16, tail=8, blocks=2))
-    AT.h_beta_atlas(model.a, np.array([1e-6]), np.array([0.9]), AT.HBetaAtlasOptions(burn=10, measure=10, tail=8))
     LD.rho_sweep(a2_matrix(), 0.5, LD.RhoSweepOptions(count=2, steps=20, measure=5, cloud=5))
     LD.record_orbit(a2_matrix(), np.array([0.4, -0.4, 0.3, 0.3]), 0.5, constants.C_PERIOD2, 20, 10)
     z, t, zn, tn = np.array(Z0), np.array(T6), np.empty(6), np.empty(6)
@@ -269,18 +238,13 @@ def test_no_fma_in_survey_kernels(model):
     OR.median_of(np.array([3.0, 1.0, 2.0]))
     OR.euler_sample(a, np.array(Z0), np.array(T6), 0.98, Q98, C_EULER, FLOOR, 10, 10, 8, True, 2e-4, 1e-7, 1e-5,
                     np.zeros(10))
-    OR.guarded_jacobian_step(np.array(Z0), 3e-6, 0.98, Q98, 1e-7, a, OR.DBL_MIN, np.zeros((6, 6)), True)
-    OR._propagate(np.eye(6), np.array(T6), np.empty(6), OR.DBL_MIN)
-    OR.long_window_sample(a, np.array(Z0), np.array(T6), 3e-6, 0.98, Q98, 1e-7, OR.DBL_MIN, 10, 16, 8, 2, True,
-                          np.zeros(4 + 2 + 7))
     AT.atlas_cell(model.a, 1e-6, 0.9, 1e-7, np.array(Z0), np.array(T6), FLOOR, 10, 10, 8, 2, 1e-3, 1e-6, np.zeros(5))
     LD.lowdim_sample(a2_matrix(), np.array([0.4, -0.4, 0.3, 0.3]), np.full(4, 0.5), 0.5, 0.5, 1.0, FLOOR, 20, 5, 5,
                      np.zeros(5))
     LD.lowdim_orbit(a2_matrix(), np.array([0.4, -0.4, 0.3, 0.3]), np.full(4, 0.5), 0.5, 0.5, 1.0, FLOOR, 20, 10,
                     np.zeros((10, 4)), np.zeros(10))
-    kernels = (OR.tangent_step, OR.median_of, OR.euler_sample, OR._euler_all, OR.guarded_jacobian_step,
-               OR._propagate, OR.long_window_sample, OR._long_all, AT.atlas_cell, AT._atlas_all,
-               LD.lowdim_sample, LD._sweep_all, LD.lowdim_orbit)
+    kernels = (OR.tangent_step, OR.median_of, OR.euler_sample, AT.atlas_cell, LD.lowdim_sample, LD._sweep_all,
+               LD.lowdim_orbit)
     for kernel in kernels:
         assert fma_instructions(kernel) == [], kernel.__name__
 
@@ -364,33 +328,6 @@ def test_h_beta_grid_is_the_legacy_input():
 
 # ------------------------------------------------------ classification rules
 
-def test_two_parameter_classification():
-    ftle = np.array([-0.01, -0.01, 0.0005, 0.01, -0.01, 0.0005, np.nan])
-    e1 = np.array([1e-7, 1e-3, 1e-3, 1e-3, 1e-3, 1e-7, 1.0])
-    e2 = np.array([1e-7, 1e-7, 1e-3, 1e-3, 1e-3, 1e-3, 1.0])
-    assert S.classify_two_parameter(ftle, e1, e2).tolist() == [0, 1, 2, 3, 4, 4, 4]
-    relabeled = S.legacy_relabel_other(np.array([4, 4, 4, 1, 4]), np.array([0.0, 1e-7, 1.0, 0.0, 0.0]),
-                                       np.array([1, 0, 0, 0, 2]))
-    assert relabeled.tolist() == [0, 1, 4, 1, 4]
-
-
-def test_euler_classification_boundaries():
-    lle = np.array([-0.01, -0.01, 1e-5, 0.01, -0.01, 2e-4, np.nan])
-    e1 = np.array([5e-8, 1e-7, 1e-7, 1e-3, 1e-3, 1e-3, 1.0])
-    e2 = np.array([5e-8, 5e-8, 1e-7, 1e-3, 1e-3, 1e-3, 1.0])
-    assert S.classify_euler(lle, e1, e2).tolist() == ["fixed point", "period two", "near-zero FTLE",
-                                                      "positive FTLE", "unresolved", "near-zero FTLE", "unresolved"]
-
-
-def test_stratified_draw_is_deterministic_and_sized():
-    labels = ["b"] * 50 + ["a"] * 1500 + ["c"] * 7
-    first = S.stratified_draw(labels, [20260926, 12])
-    assert first == S.stratified_draw(labels, [20260926, 12])
-    assert {k: len(v) for k, v in first.items()} == {"a": 150, "b": 50, "c": 7}
-    assert all(labels[i] == k for k, v in first.items() for i in v)
-    assert sorted(S.EULER_LEGACY_STRATUM_NAMES.values())[0] == "chaotic"
-
-
 def test_recurrence_errors_match_kernel_definition():
     """NumPy eq:recurrence-error on a recorded tail agrees with the twin's recurrence to rounding level."""
     a = euler_orientation_matrix(-60, -30, 48)
@@ -405,13 +342,6 @@ def test_recurrence_errors_match_kernel_definition():
     assert errors[1] == pytest.approx(twin[1], rel=1e-12) and errors[2] == pytest.approx(twin[2], rel=1e-12)
 
 
-def test_euler_sweep_status_and_dtypes():
-    result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:3]),
-                            OR.EulerSweepOptions(burn=100, measure=100, tail=16))
-    assert result.status.tolist() == [OR.STATUS_FINITE] * 3
-    assert result.kernel_code.dtype == np.int64 and not result.kernel_code.flags.writeable
-
-
 # ------------------------------------------------------------ options checks
 
 def test_options_validation():
@@ -419,8 +349,6 @@ def test_options_validation():
         OR.EulerSweepOptions(burn=0, measure=100, tail=1024)
     with pytest.raises(RmspropError, match="BadScale"):
         OR.EulerSweepOptions(recurrence_scale="mean")
-    with pytest.raises(RmspropError, match="BadBlocks"):
-        OR.LongWindowOptions(measure=2048, blocks=7)
     with pytest.raises(RmspropError, match="BadFirstIndex"):
         AT.HBetaAtlasOptions(recurrence_first_index=0)
     with pytest.raises(RmspropError, match="BadMatvec"):
@@ -437,21 +365,33 @@ def test_options_validation():
 
 # --------------------------------------- regressions against saved results
 
+def _euler_columns(matrices, options=OR.EulerSweepOptions()):
+    """``euler_sample`` on each matrix; the named output columns."""
+    out = np.zeros((len(matrices), 10))
+    for k, a in enumerate(matrices):
+        OR.euler_sample(a, np.array(options.z0), np.array(options.tangent0), options.beta, options.one_minus_beta,
+                        options.epsilon / options.h, options.memory_floor, options.burn, options.measure, options.tail,
+                        options.recurrence_scale == "max", options.kernel_tau, options.kernel_delta,
+                        options.kernel_spread, out[k])
+    names = ("lle", "e1", "e2", "spread", "scale_max", "scale_median", "median_d1", "median_d2")
+    return {name: out[:, j] for j, name in enumerate(names)}
+
+
 def test_euler_first_samples_bitwise():
     """Full protocol (50,000 + 50,000 steps) on the first grid samples equals the saved columns."""
     ref = reference("fig09_hessian_orientation_atlas")["quick_first"]
-    result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]))
+    columns = _euler_columns(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]))
     for name in ("lle", "e1", "e2", "spread", "scale_max", "scale_median", "median_d1", "median_d2"):
-        assert sha256_array(getattr(result, name)) == ref["column_sha256"][name], name
+        assert sha256_array(columns[name]) == ref["column_sha256"][name], name
 
 
 def test_euler_median_scale_reproduces_the_20260905_kernel():
     """recurrence_scale='median' gives the saved median-scale e1, e2, spread bit for bit."""
     ref = reference("fig09_hessian_orientation_atlas")["legacy_20260905_first"]
-    result = OR.euler_sweep(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]),
-                            OR.EulerSweepOptions(recurrence_scale="median"))
+    columns = _euler_columns(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]),
+                             OR.EulerSweepOptions(recurrence_scale="median"))
     for name in ("lle", "e1", "e2", "spread"):
-        assert sha256_array(getattr(result, name)) == ref["column_sha256"][name], name
+        assert sha256_array(columns[name]) == ref["column_sha256"][name], name
 
 
 def test_d2_portrait_bitwise():
@@ -461,12 +401,3 @@ def test_d2_portrait_bitwise():
     record = LD.record_orbit(a, LD.lowdim_initial(a, 3.75e-6), 0.5, constants.C_D2_PORTRAIT, 600_000, 500_000)
     assert sha256_array(record.states) == ref["states_sha256"]
     assert sha256_array(record.log_growth) == ref["log_growth_sha256"]
-
-
-def test_transient_first_record_bitwise():
-    """One long-window rerun (5,000,000 + 2^20 steps) equals the saved record."""
-    ref = reference("fig09_hessian_orientation_atlas")["transient"]["first_record"]
-    a = euler_orientation_matrix(*EulerGrid().angles(ref["index"]))
-    result = OR.long_window_check(a[None])
-    assert [result.lle[0].hex(), result.e1[0].hex(), result.e2[0].hex()] == [ref["lle_hex"], ref["e1_hex"],
-                                                                             ref["e2_hex"]]

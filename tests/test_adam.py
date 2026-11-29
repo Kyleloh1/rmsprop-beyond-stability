@@ -19,7 +19,7 @@ from rmsprop_dynamics.model.adam import (AdamMapSpec, adam_jacobian, adam_return
                                      adam_sym_spec, origin_threshold_beta1, origin_threshold_h)
 from rmsprop_dynamics.model.maps import rmsprop_step
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
+from rmsprop_dynamics.paths import printed_values_file, setup_project_paths
 
 START = np.array(K.ADAM_START)
 Q2 = constants.ONE_MINUS_BETA_RUNTIME
@@ -118,15 +118,6 @@ def test_spec_validation(model):
 # ---------------------------------------------------------------------------
 # kernels: twins, guards, grids, layouts, FMA
 # ---------------------------------------------------------------------------
-@pytest.mark.parametrize("h,beta1", [(0.5e-6, 0.3), (1.92e-6, 0.0), (1.05e-6, 0.272), (3e-6, 0.9)])
-def test_atlas_cell_matches_twin(model, h, beta1):
-    out = np.zeros(5)
-    args = (BETA2, Q2, EPS, 1e-300, 1e-300, 200, 300, 16, 1e-3, 1e-6)
-    K.atlas_cell(START, beta1, h, model.a, *args, out)
-    twin = R.atlas_cell(list(START), beta1, h, model.a.tolist(), *args)
-    assert tuple(out[:3]) == twin[:3] and int(out[3]) == twin[3] and int(out[4]) == twin[4]
-
-
 def test_gallery_orbit_and_ftle_match_twins(model):
     out = np.zeros((40, 2))
     K.gallery_orbit(START, 0.02, 1.92e-6, model.a, BETA2, Q2, EPS, 1e-300, 150, 120, 40, out)
@@ -134,17 +125,6 @@ def test_gallery_orbit_and_ftle_match_twins(model):
                                                         1e-300, 150, 120, 40)))
     value = K.ftle_gallery_guard(START, 0.3, 1.05e-6, model.a, BETA2, Q2, EPS, 1e-300, 100, 250)
     assert value == R.ftle_gallery_guard(list(START), 0.3, 1.05e-6, model.a.tolist(), BETA2, Q2, EPS, 1e-300, 100, 250)
-    windows = np.zeros(3)
-    K.ftle_windows(START, 0.01, 1.92e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 50, 70, windows)
-    assert np.array_equal(windows, np.array(R.ftle_windows(list(START), 0.01, 1.92e-6, model.a.tolist(), BETA2, Q2,
-                                                           EPS, 1e-300, 1e-300, 50, 70, 3)))
-
-
-def test_first_window_equals_atlas_exponent(model):
-    out = np.zeros(5)
-    K.atlas_cell(START, 0.01, 1.92e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 120, 200, 16, 1e-3, 1e-6, out)
-    windows = K.adam_ftle_windows(model.a, 1.92e-6, 0.01, 120, 200, 2)
-    assert windows[0] == out[0]
 
 
 def test_norm_guards_differ_as_in_legacy():
@@ -188,18 +168,6 @@ def test_options_validation():
         K.AdamGalleryOptions(measure=10, kept=50)
     with pytest.raises(RmspropError, match="BadGrid"):
         K.AdamFtleScanOptions(count=200)
-
-
-def test_small_atlas_layout_and_lookup(model):
-    options = K.AdamAtlasOptions(h_intervals=4, beta1_intervals=3, burn=100, measure=200, tail=16)
-    result = K.adam_atlas(model.a, options)
-    assert len(result.legacy_bytes()) == 48 * result.kind.shape[0] == 48 * 7 * 4
-    row = result.cell(1.92e-6, 0.3)
-    out = np.zeros(5)
-    K.atlas_cell(START, 0.3, 1.92e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 100, 200, 16, 1e-3, 1e-6, out)
-    assert result.ftle[row] == out[0] and result.kind[row] == int(out[3])
-    h_sorted, _, kind_map = result.kind_map()
-    assert np.all(np.diff(h_sorted) > 0) and kind_map.shape == (4, 7)
 
 
 def test_small_gallery_and_scan(model):
@@ -248,15 +216,6 @@ def test_gallery_matches_fma_free_rebuild_of_legacy_source(model):
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == reference["gallery_fma_free_sha256"]
 
 
-@pytest.mark.slow
-def test_atlas_matches_fma_free_rebuild_of_legacy_source(model):
-    """Platform-dependent (libm log); holds on the arm64 build platform."""
-    reference = json.loads(printed_values_file(setup_project_paths(), "compute_adam_atlas").read_text())
-    atlas = K.adam_atlas(model.a)
-    assert hashlib.sha256(atlas.legacy_bytes()).hexdigest() == reference["fma_free_sha256"]
-    assert atlas.counts() == {int(k): v for k, v in reference["fma_free_counts"].items()}
-
-
 def test_no_fma_in_compiled_kernels(model):
     """Every kernel, called once so that it has a compiled signature, is FMA-free."""
     a = model.a
@@ -267,26 +226,19 @@ def test_no_fma_in_compiled_kernels(model):
     K._guard_gallery(1.0, np.ones(9))
     K._sum_squares(np.ones(9))
     tail = np.ones((8, 9))
-    K._max_state_norm(tail)
     K._tail_recurrence(tail, 1.0)
     K._classify(0.1, 1.0, 1.0, 1e-3, 1e-6)
     K._state_status(np.ones(9), tail)
     K._finish_cell(0.0, 20, np.ones(9), tail, 1.0, 0, 1e-3, 1e-6, np.zeros(5))
-    out = np.zeros(5)
-    K.atlas_cell(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 20, 8, 1e-3, 1e-6, out)
-    K._atlas_all(np.array([1e-6]), np.array([0.1]), START, a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 20, 8, 1e-3, 1e-6,
-                 np.zeros((1, 5)))
     xy = np.zeros((5, 2))
     K.gallery_orbit(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 10, 20, 5, xy)
     K._gallery_all(np.array([1e-6]), np.array([0.1]), np.array([20]), START, a, BETA2, Q2, EPS, 1e-300, 10, 5,
                    np.zeros((1, 5, 2)))
     K.ftle_gallery_guard(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 10, 20)
     K._ftle_scan_all(np.array([0.1]), 1e-6, START, a, BETA2, Q2, EPS, 1e-300, 10, 20, np.zeros(1))
-    K.ftle_windows(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 20, np.zeros(2))
     for kernel in (K.adam_step9, K._reset_tangent, K._guard_atlas, K._guard_gallery, K._sum_squares,
-                   K._max_state_norm, K._tail_recurrence, K._classify, K._state_status, K._finish_cell,
-                   K.atlas_cell, K._atlas_all, K.gallery_orbit, K._gallery_all, K.ftle_gallery_guard,
-                   K._ftle_scan_all, K.ftle_windows):
+                   K._tail_recurrence, K._classify, K._state_status, K._finish_cell, K.gallery_orbit,
+                   K._gallery_all, K.ftle_gallery_guard, K._ftle_scan_all):
         assert fma_instructions(kernel) == [], kernel.__name__
 
 
@@ -373,11 +325,6 @@ def test_clang_step_matches_fused_twin(model):
 
 @pytest.mark.parametrize("h,beta1", [(1.05e-6, 0.272), (1.92e-6, 0.01)])
 def test_clang_kernels_match_fused_twins(model, h, beta1):
-    args = (BETA2, Q2, EPS, 1e-300, 1e-300, 150, 250, 16, 1e-3, 1e-6)
-    out = np.zeros(5)
-    K.atlas_cell_clang(START, beta1, h, model.a, *args, out)
-    twin = R.atlas_cell(list(START), beta1, h, model.a.tolist(), *args, fused=True)
-    assert tuple(out[:3]) == twin[:3] and int(out[3]) == twin[3] and int(out[4]) == twin[4]
     xy = np.zeros((30, 2))
     K.gallery_orbit_clang(START, beta1, h, model.a, BETA2, Q2, EPS, 1e-300, 120, 90, 30, xy)
     assert np.array_equal(xy, np.array(R.gallery_orbit(list(START), beta1, h, model.a.tolist(), BETA2, Q2, EPS, 1e-300,
@@ -397,8 +344,8 @@ def test_contract_modes_differ_and_are_validated(model):
     for options in (K.AdamAtlasOptions, K.AdamGalleryOptions, K.AdamFtleScanOptions):
         with pytest.raises(RmspropError, match="BadContract"):
             options(fp_contract="on")
-    assert K.data_file("adam_atlas", "off") == "adam_atlas.npz"
-    assert K.data_file("adam_atlas", "legacy_clang") == "adam_atlas_legacy_clang.npz"
+    assert K.data_file("adam_gallery", "off") == "adam_gallery.npz"
+    assert K.data_file("adam_gallery", "legacy_clang") == "adam_gallery_legacy_clang.npz"
 
 
 @pytest.mark.skipif(not ARM64, reason="positive control needs a hardware fmadd (arm64)")
@@ -409,30 +356,24 @@ def test_clang_kernels_do_contain_fma(model):
     K.adam_step9_clang(z, t, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, True)
     K._sum_squares_clang(np.ones(9))
     K._max_state_norm_clang(np.ones((8, 9)))
-    K.atlas_cell_clang(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 20, 8, 1e-3, 1e-6, np.zeros(5))
-    K._atlas_all_clang(np.array([1e-6]), np.array([0.1]), START, a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 20, 8, 1e-3,
-                       1e-6, np.zeros((1, 5)))
     K.gallery_orbit_clang(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 10, 20, 5, np.zeros((5, 2)))
     K._gallery_all_clang(np.array([1e-6]), np.array([0.1]), np.array([20]), START, a, BETA2, Q2, EPS, 1e-300, 10, 5,
                          np.zeros((1, 5, 2)))
     K.ftle_gallery_guard_clang(START, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, 10, 20)
     K._ftle_scan_all_clang(np.array([0.1]), 1e-6, START, a, BETA2, Q2, EPS, 1e-300, 10, 20, np.zeros(1))
-    for kernel in (K.adam_step9_clang, K._sum_squares_clang, K._max_state_norm_clang, K.atlas_cell_clang,
-                   K._atlas_all_clang, K.gallery_orbit_clang, K._gallery_all_clang, K.ftle_gallery_guard_clang,
-                   K._ftle_scan_all_clang):
+    for kernel in (K.adam_step9_clang, K._sum_squares_clang, K._max_state_norm_clang, K.gallery_orbit_clang,
+                   K._gallery_all_clang, K.ftle_gallery_guard_clang, K._ftle_scan_all_clang):
         assert fma_instructions(kernel) != [], kernel.__name__
 
 
 def _references():
-    paths = setup_project_paths()
-    return (json.loads(printed_values_file(paths, "compute_adam_gallery").read_text()),
-            json.loads(printed_values_file(paths, "compute_adam_atlas").read_text()))
+    return json.loads(printed_values_file(setup_project_paths(), "compute_adam_gallery").read_text())
 
 
 def test_legacy_clang_reproduces_legacy_gallery_and_scan_bytes(model):
     """Positive control: the legacy_clang kernels give the bytes of the published gallery and
     h = 1.05e-6 FTLE scan (hashes stored in reference/printed_values/compute_adam_gallery.json)."""
-    gallery_reference, _ = _references()
+    gallery_reference = _references()
     gallery = K.adam_gallery(model.a, K.AdamGalleryOptions(fp_contract="legacy_clang"))
     assert hashlib.sha256(gallery.legacy_bytes()).hexdigest() == gallery_reference["gallery_legacy_sha256"]
     scan = K.adam_ftle_scan(model.a, K.AdamFtleScanOptions(fp_contract="legacy_clang"))
@@ -442,16 +383,6 @@ def test_legacy_clang_reproduces_legacy_gallery_and_scan_bytes(model):
     for panel in gallery_reference["panels"]:
         if (panel["h"], panel["beta1"]) in C.ROUNDING_SENSITIVE_PANELS:
             assert sha256_array(gallery.panel(panel["h"], panel["beta1"])) == panel["content_sha256"]
-
-
-@pytest.mark.slow
-def test_legacy_clang_reproduces_legacy_atlas_bytes_and_printed_numbers(model):
-    _, atlas_reference = _references()
-    atlas = K.adam_atlas(model.a, K.AdamAtlasOptions(fp_contract="legacy_clang"))
-    assert hashlib.sha256(atlas.legacy_bytes()).hexdigest() == atlas_reference["legacy_sha256"]
-    assert atlas.counts() == {int(k): v for k, v in atlas_reference["printed_counts"].items()}
-    for beta1, printed in zip((0.0, 0.01, 0.02), atlas_reference["printed_fig16_ftle"]):
-        assert f"{atlas.ftle[atlas.cell(1.92e-6, beta1)]:.5f}" == printed
 
 
 def test_panel_checks_warn_only_at_rounding_sensitive_panels(model):
@@ -473,40 +404,24 @@ def test_panel_checks_warn_only_at_rounding_sensitive_panels(model):
 # ---------------------------------------------------------------------------
 # review follow-up: status, classification rule, validation, branch semantics
 # ---------------------------------------------------------------------------
-def test_atlas_status_flags_a_diverged_orbit(model):
+def test_survey_cell_status_flags_a_diverged_orbit(model):
     """A non-finite state keeps a finite exponent (tangent resets add log 1 = 0); the status records it."""
+    from rmsprop_dynamics.kernels.survey_adam import survey_adam_cell_clang
     bad = START.copy()
     bad[0] = np.nan
     out = np.zeros(5)
-    K.atlas_cell(bad, 0.1, 1e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 40, 8, 1e-3, 1e-6, out)
+    survey_adam_cell_clang(bad, 0.1, 1e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 40, 8, 2e-4, 1e-6, out)
     assert np.isfinite(out[0]) and int(out[3]) == 4
-    assert int(out[4]) == K.STATUS_NONFINITE_STATE + K.STATUS_TANGENT_RESET
-    twin = R.atlas_cell(list(bad), 0.1, 1e-6, model.a.tolist(), BETA2, Q2, EPS, 1e-300, 1e-300, 10, 40, 8, 1e-3, 1e-6)
-    assert twin[4] == int(out[4]) and twin[3] == 4
+    assert int(out[4]) == 1 + 2  # status bits: 1 a non-finite state or tail, 2 a tangent reset
     good = np.zeros(5)
-    K.atlas_cell(START, 0.1, 1e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 40, 8, 1e-3, 1e-6, good)
+    survey_adam_cell_clang(START, 0.1, 1e-6, model.a, BETA2, Q2, EPS, 1e-300, 1e-300, 10, 40, 8, 2e-4, 1e-6, good)
     assert int(good[4]) == 0
-
-
-def test_atlas_classes_equal_the_survey_rule(model):
-    """The kernel classification equals diagnostics.survey.classify_two_parameter (same five-class rule)."""
-    from rmsprop_dynamics.diagnostics.survey import classify_two_parameter
-    options = K.AdamAtlasOptions(h_intervals=24, beta1_intervals=18, burn=3000, measure=2000)
-    atlas = K.adam_atlas(model.a, options)
-    assert len(set(atlas.kind.tolist())) >= 3          # the grid exercises several classes
-    assert np.array_equal(classify_two_parameter(atlas.ftle, atlas.e1, atlas.e2, options.ftle_threshold,
-                                                 options.recurrence_threshold), atlas.kind)
-    assert not atlas.kind.flags.writeable and not atlas.status.flags.writeable
-    assert atlas.diverged() == 0
 
 
 def test_entry_points_validate_the_hessian_and_grids(model):
     for call in (lambda a: K.adam_gallery(a, K.AdamGalleryOptions(burn=1, measure=2, kept=1,
                                                                   measure_overrides=((1.05e-6, 1),))),
-                 lambda a: K.adam_ftle_scan(a, K.AdamFtleScanOptions(burn=1, measure=1)),
-                 lambda a: K.adam_ftle_windows(a, 1e-6, 0.1, 1, 1, 1),
-                 lambda a: K.adam_atlas(a, K.AdamAtlasOptions(h_intervals=1, beta1_intervals=1, burn=1, measure=8,
-                                                              tail=4))):
+                 lambda a: K.adam_ftle_scan(a, K.AdamFtleScanOptions(burn=1, measure=1))):
         with pytest.raises(RmspropError, match="WrongShape"):
             call(np.eye(2))
     with pytest.raises(RmspropError, match="BadGrid"):

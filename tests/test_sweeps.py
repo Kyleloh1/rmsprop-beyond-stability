@@ -14,7 +14,7 @@ from rmsprop_dynamics.kernels._jit import fma_instructions
 from rmsprop_dynamics.model.maps import rmsprop_step
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.numerics import fp_flags_silenced
-from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
+from rmsprop_dynamics.paths import script_file, setup_project_paths
 
 ARM64 = platform.machine() in ("arm64", "aarch64")
 
@@ -98,17 +98,6 @@ def test_inside_sweep_prefix_and_contract_differ(model):
     pairs = np.frombuffer(plain.legacy_bytes(), dtype="<f8").reshape(6, 10, 2)
     assert np.array_equal(pairs[:, :, 0], np.repeat(plain.h[:, None], 10, axis=1))
     assert np.array_equal(pairs[:, :, 1], plain.x1)
-
-
-def test_fma_is_correctly_rounded():
-    rng = np.random.default_rng(11)
-    triples = rng.normal(size=(400, 3)) * np.array([1.0, 1e-3, 1e-3])
-    fused_differs = 0
-    for a, b, c in triples:
-        value = S.fma(a, b, c)
-        assert value == R.fma_exact(a, b, c)
-        fused_differs += value != a * b + c
-    assert fused_differs > 0  # the test set exercises cases where fusion matters
 
 
 @pytest.mark.parametrize("order", S.MATVEC_ORDERS)
@@ -204,38 +193,6 @@ def test_nonfinite_sweep_is_reported(model):
     table = np.array([[1e-6, np.nan, 0.0, 0.0]])
     with pytest.raises(RmspropError, match="NonFiniteSweep"):
         S.master_sweep(table, model.a, SMALL_MASTER)
-
-
-def test_binned_quantiles_match_an_independent_computation():
-    rng = np.random.default_rng(12)
-    h = np.sort(rng.uniform(0.0, 1.0, 400))
-    x1 = rng.normal(size=(400, 30))
-    edges = np.linspace(0.0, 1.0, 11)
-    envelope = S.binned_quantiles(h, x1, edges, (0.01, 0.5, 0.99))
-    for b in range(10):
-        upper = h <= edges[b + 1] if b == 9 else h < edges[b + 1]
-        pool = x1[(h >= edges[b]) & upper].ravel()
-        assert np.array_equal(envelope[b], np.quantile(pool, (0.01, 0.5, 0.99)))
-
-
-def test_compare_envelopes_never_passes_vacuously():
-    reference = np.array([[0.0, 1.0], [0.5, 1.5], [np.nan, np.nan]])
-    same = S.compare_envelopes(reference.copy(), reference, 0.05)
-    assert same["complete"] and same["compared_bins"] == same["reference_bins"] == 2
-    assert same["max_abs"] == 0.0 and same["fraction_within"] == 1.0
-    one_sided = reference.copy()
-    one_sided[1] = np.nan
-    missing = S.compare_envelopes(one_sided, reference, 0.05)
-    assert not missing["complete"] and missing["one_sided_bins"] == 1
-    assert missing["max_abs"] == np.inf and missing["fraction_within"] == 0.5
-    extra = reference.copy()
-    extra[2] = (0.0, 0.0)
-    assert not S.compare_envelopes(extra, reference, 0.05)["complete"]
-    empty = S.compare_envelopes(np.full((3, 2), np.nan), reference, 0.05)
-    assert not empty["complete"] and empty["compared_bins"] == 0
-    assert empty["max_abs"] == np.inf and empty["fraction_within"] == 0.0
-    shifted = S.compare_envelopes(reference + 0.1, reference, 0.05)
-    assert shifted["complete"] and shifted["fraction_within"] == 0.0 and abs(shifted["max_abs"] - 0.1) < 1e-15
 
 
 def test_centered_radius():

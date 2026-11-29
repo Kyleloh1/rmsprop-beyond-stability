@@ -35,9 +35,6 @@ published output file is reproduced) and records why the cell stopped:
               exact zero memory)
     status 2  non-finite tangent norm or state
 
-Only status-1 cells are relabelled as origin by
-``diagnostics.survey.legacy_relabel_other``.
-
 Recurrence (quirk of the published atlas kept)
 ----------------------------------------------
 The final m = 128 states Z_0..Z_127 are stored. The scale is
@@ -51,8 +48,7 @@ Option ``recurrence_first_index`` (default 2) reproduces this; 1 gives the
 paper's set for lag 1 (lag 2 always starts at k = 2).
 
 Classification: the two-parameter rule of the published atlas (the paper's
-survey classification is in ``diagnostics.paper_survey``), kinds 0..4,
-identical to ``diagnostics.survey.classify_two_parameter`` (tested).
+survey classification is in ``diagnostics.paper_survey``), kinds 0..4.
 
 State-only replay (submitted survey protocol)
 ---------------------------------------------
@@ -87,8 +83,7 @@ from ..errors import require
 from ..model.maps import rmsprop_step
 from ..model.spec import RMSPropMapSpec
 from ..numerics import require_finite
-from ..results import ResultBase, freeze
-from ._jit import jit, jit_parallel, numba_threads, prange
+from ._jit import jit
 from .orientation import MEMORY_FLOOR, STATUS_FINITE, STATUS_NONFINITE, STATUS_UNDERFLOW, median_of
 
 
@@ -217,15 +212,9 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
     out[3] = kind
 
 
-@jit_parallel
-def _atlas_all(a, hs, betas, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, results):
-    for k in prange(hs.shape[0]):
-        atlas_cell(a, hs[k], betas[k], eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, results[k])
-
-
 @dataclass(frozen=True)
 class HBetaAtlasOptions:
-    """Options of ``h_beta_atlas`` (defaults = the published atlas of Figure 10).
+    """Options of the (h, beta) atlas cells (defaults = the published atlas of Figure 10).
 
     Fields
     ------
@@ -266,30 +255,6 @@ class HBetaAtlasOptions:
                 "tau, delta and memory_floor must be positive")
 
 
-@dataclass(frozen=True)
-class HBetaAtlasResult(ResultBase):
-    """Output of ``h_beta_atlas`` (flat, one entry per input cell).
-
-    Fields (besides ResultBase)
-    ------
-    h, beta     (n,) cell parameters
-    ftle        (n,) leading FTLE per G step (0 for stopped cells)
-    e1, e2      (n,) recurrence errors (0 for stopped cells)
-    kind        (n,) int64 kernel kind 0..4 (before any relabelling)
-    status      (n,) int64: 0 finished, 1 tangent underflow, 2 non-finite
-    time_unit   'G step'
-    """
-
-    h: np.ndarray = None
-    beta: np.ndarray = None
-    ftle: np.ndarray = None
-    e1: np.ndarray = None
-    e2: np.ndarray = None
-    kind: np.ndarray = None
-    status: np.ndarray = None
-    time_unit: str = "G step"
-
-
 def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6), beta_linspace=(0.0, 0.999, 161)):
     """The Figure 10 grid, beta-major, exactly as the input of the published atlas.
 
@@ -315,61 +280,6 @@ def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6)
     beta = np.linspace(beta_linspace[0], beta_linspace[1], int(beta_linspace[2]))
     bb, hh = np.meshgrid(beta, h, indexing="ij")
     return h, beta, np.ascontiguousarray(np.column_stack([hh.ravel(), bb.ravel()]))
-
-
-def h_beta_atlas(a, hs, betas, options=HBetaAtlasOptions(), threads=0):
-    """Classify every (h, beta) cell of the fixed-matrix RMSProp map (Figure 10).
-
-    Inputs
-    ------
-    a      : (3,3) float64 Hessian (A_sym)
-    hs     : (n,) learning rates; betas : (n,) memory decays (same length)
-    options: HBetaAtlasOptions
-    threads: numba threads (0 = numba default)
-
-    Outputs
-    -------
-    HBetaAtlasResult (schema 'rmsprop-h-beta-atlas-v1').
-    """
-    a = np.ascontiguousarray(a, dtype=np.float64)
-    hs = np.ascontiguousarray(hs, dtype=np.float64)
-    betas = np.ascontiguousarray(betas, dtype=np.float64)
-    require(a.shape == (3, 3), "rmsprop_dynamics:atlases:WrongShape", "a must be 3x3")
-    require(hs.shape == betas.shape and hs.ndim == 1, "rmsprop_dynamics:atlases:WrongShape",
-            "hs and betas must be 1-D of equal length")
-    require(np.all(hs > 0) and np.all((betas >= 0) & (betas < 1)), "rmsprop_dynamics:atlases:BadParameters",
-            "need h > 0 and 0 <= beta < 1")
-    results = np.zeros((hs.shape[0], 5))
-    with numba_threads(threads):
-        _atlas_all(a, hs, betas, options.epsilon, np.array(options.z0, dtype=np.float64),
-                   np.array(options.tangent0, dtype=np.float64), options.memory_floor, options.burn, options.measure,
-                   options.tail, options.recurrence_first_index, options.tau, options.delta, results)
-    return HBetaAtlasResult(schema="rmsprop-h-beta-atlas-v1", h=freeze(hs), beta=freeze(betas),
-                            ftle=freeze(results[:, 0]), e1=freeze(results[:, 1]), e2=freeze(results[:, 2]),
-                            kind=freeze(results[:, 3].astype(np.int64), dtype=None),
-                            status=freeze(results[:, 4].astype(np.int64), dtype=None))
-
-
-def legacy_output_bytes(result):
-    """Serialize an ``HBetaAtlasResult`` in the binary layout of the published output file.
-
-    Inputs
-    ------
-    result : HBetaAtlasResult
-
-    Outputs
-    -------
-    bytes: one 48-byte record per cell, the C struct
-    ``{double h, beta, ftle, e1, e2; int kind;}`` with its 4 trailing padding
-    bytes written as zeros (the published file also has zero padding), little
-    endian. The status column is not part of that layout.
-    """
-    dtype = np.dtype([("h", "<f8"), ("beta", "<f8"), ("ftle", "<f8"), ("e1", "<f8"), ("e2", "<f8"),
-                      ("kind", "<i4"), ("_pad", "V4")])
-    record = np.zeros(result.h.shape[0], dtype=dtype)
-    for name in ("h", "beta", "ftle", "e1", "e2", "kind"):
-        record[name] = getattr(result, name)
-    return record.tobytes()
 
 
 def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=20_000):

@@ -79,9 +79,9 @@ Contents
 master_sweep_input_table, MasterSweepOptions, master_sweep     Figure 3 sweep
 InsideSweepOptions, inside_sweep (FP_CONTRACT_MODES)            Figure SM8 sweep
 SweepResult                                                     result of both sweeps
-MATVEC_ORDERS, matvec_rows, fma                                 explicit roundings of A X
+MATVEC_ORDERS, matvec_rows                                      explicit roundings of A X
 odd_parity_states, interleave_parities                          parity completion
-binned_quantiles, compare_envelopes, centered_radius            statistics of orbit clouds
+centered_radius                                                 statistics of orbit clouds
 
 Not claimed
 -----------
@@ -101,21 +101,6 @@ from ._jit import jit, llvm_fma
 # ---------------------------------------------------------------------------
 # Fused multiply-add (only for reproducing legacy einsum / BLAS / clang roundings)
 # ---------------------------------------------------------------------------
-
-
-@jit
-def fma(a, b, c):
-    """Correctly rounded fused multiply-add, callable from Python (for tests).
-
-    Inputs
-    ------
-    a, b, c : float (binary64)
-
-    Outputs
-    -------
-    float equal to a*b + c rounded once (``kernels._jit.llvm_fma``).
-    """
-    return llvm_fma(a, b, c)
 
 
 # Summation orders for g_i = sum_j A_ij X_j (d = 3):
@@ -658,108 +643,6 @@ def interleave_parities(even, odd):
 # ---------------------------------------------------------------------------
 # Statistics of sweep clouds (decisive comparisons of chaotic sweeps)
 # ---------------------------------------------------------------------------
-
-
-def binned_quantiles(h, x1, edges, quantiles=(0.01, 0.5, 0.99)):
-    """Quantile envelope of a sweep cloud in learning-rate bins.
-
-    Equations
-    ---------
-    For bin b = [edges[b], edges[b+1]) (the last bin is closed), pool every
-    recorded value x1[i, k] with h[i] in the bin and return its empirical
-    quantiles (``np.quantile``, linear interpolation).
-
-    Inputs
-    ------
-    h         : (n,) learning rates of the sweep rows
-    x1        : (n, record) recorded X_1 values
-    edges     : (nb+1,) increasing bin edges
-    quantiles : probabilities (default 1%, 50%, 99%)
-
-    Outputs
-    -------
-    (nb, len(quantiles)) float64; rows of empty bins are NaN.
-
-    Conventions
-    -----------
-    Pooling ~150 rows x 150 samples per bin makes the envelope insensitive to
-    which individual chaotic samples a sweep produced, unlike per-row min/max
-    (150 samples of a chaotic orbit). Used to compare sweeps whose last-bit
-    rounding differs (compiler flags) or whose rows were perturbed.
-
-    Not claimed
-    -----------
-    A descriptive statistic of floating-point samples.
-    """
-    h = np.asarray(h, dtype=np.float64)
-    x1 = np.asarray(x1, dtype=np.float64)
-    edges = np.asarray(edges, dtype=np.float64)
-    require(x1.ndim == 2 and x1.shape[0] == h.size, "rmsprop_dynamics:sweeps:WrongShape", "x1 must be (len(h), record)")
-    require(edges.ndim == 1 and edges.size >= 2 and np.all(np.diff(edges) > 0), "rmsprop_dynamics:sweeps:BadEdges",
-            "edges must be increasing")
-    index = np.searchsorted(edges, h, side="right") - 1
-    index[h == edges[-1]] = edges.size - 2
-    out = np.full((edges.size - 1, len(quantiles)), np.nan)
-    for b in range(edges.size - 1):
-        values = x1[index == b]
-        if values.size:
-            out[b] = np.quantile(values, quantiles)
-    return out
-
-
-def compare_envelopes(new, reference, tolerance):
-    """Compare two ``binned_quantiles`` envelopes bin by bin; never passes vacuously.
-
-    Inputs
-    ------
-    new, reference : (nb, nq) float64 envelopes from ``binned_quantiles`` on the
-                     same edges and quantiles; a NaN row is an empty bin
-    tolerance      : a bin agrees when every quantile differs by <= tolerance
-
-    Outputs
-    -------
-    dict with
-      reference_bins  bins populated in ``reference``
-      compared_bins   bins populated in both envelopes
-      one_sided_bins  bins populated in exactly one envelope
-      agreeing_bins   compared bins whose every quantile is within ``tolerance``
-      fraction_within agreeing_bins / (bins populated in either envelope); a
-                      one-sided bin counts as a disagreement; 0.0 when nothing
-                      is compared
-      max_abs         largest |difference| over compared bins; +inf when a bin
-                      is one-sided or nothing is compared
-      complete        compared_bins == reference_bins > 0 and no one-sided bin
-
-    Conventions
-    -----------
-    Workflows check ``complete`` (exact) together with bands on ``max_abs``
-    and ``fraction_within`` (statistical), so a comparison in which bins are
-    missing on either side, or no bin is compared, fails.
-
-    Not claimed
-    -----------
-    A descriptive comparison of floating-point samples.
-    """
-    new = np.asarray(new, dtype=np.float64)
-    reference = np.asarray(reference, dtype=np.float64)
-    require(new.shape == reference.shape and new.ndim == 2, "rmsprop_dynamics:sweeps:WrongShape",
-            f"envelopes differ in shape: {new.shape} vs {reference.shape}")
-    require(tolerance >= 0, "rmsprop_dynamics:sweeps:BadTolerance", f"tolerance={tolerance}")
-    new_populated = ~np.isnan(new).any(axis=1)
-    reference_populated = ~np.isnan(reference).any(axis=1)
-    both = new_populated & reference_populated
-    one_sided = new_populated ^ reference_populated
-    either = int((new_populated | reference_populated).sum())
-    difference = np.abs(new[both] - reference[both])
-    agreeing = int(np.sum(np.all(difference <= tolerance, axis=1)))
-    compared = int(both.sum())
-    max_abs = float(difference.max()) if compared else float("inf")
-    if one_sided.any():
-        max_abs = float("inf")
-    return dict(reference_bins=int(reference_populated.sum()), compared_bins=compared,
-                one_sided_bins=int(one_sided.sum()), agreeing_bins=agreeing,
-                fraction_within=agreeing / either if (either and compared) else 0.0, max_abs=max_abs,
-                complete=bool(compared > 0 and compared == int(reference_populated.sum()) and not one_sided.any()))
 
 
 def centered_radius(y, quantile=0.95):

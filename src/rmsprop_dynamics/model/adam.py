@@ -162,39 +162,6 @@ def adam_step(z, h, beta1, spec):
     return np.concatenate((x_new, m_new, w_new), axis=-1)
 
 
-def adam_return(z, h, beta1, spec):
-    """Return map P = G_{beta1} o G_{beta1}.
-
-    Inputs
-    ------
-    z, h, beta1, spec : as in ``adam_step``
-
-    Outputs
-    -------
-    Array shaped like ``z`` holding P(z).
-    """
-    return adam_step(adam_step(z, h, beta1, spec), h, beta1, spec)
-
-
-def adam_iterate(z, h, beta1, spec, steps):
-    """Apply G_{beta1} ``steps`` times to a state or a batch.
-
-    Inputs
-    ------
-    z, h, beta1, spec : as in ``adam_step``
-    steps             : int >= 0
-
-    Outputs
-    -------
-    Array shaped like ``z`` holding G^steps(z).
-    """
-    require(int(steps) >= 0, "rmsprop_dynamics:adam:BadSteps", f"steps={steps}")
-    z = np.array(z, dtype=np.float64, copy=True)
-    for _ in range(int(steps)):
-        z = adam_step(z, h, beta1, spec)
-    return z
-
-
 def adam_jacobian(z, h, beta1, spec):
     """Jacobian DG_{beta1}(z) and the parameter column dG/dbeta1.
 

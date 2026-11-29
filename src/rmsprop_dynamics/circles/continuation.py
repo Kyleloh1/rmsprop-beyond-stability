@@ -352,7 +352,3 @@ def continue_in_amplitude(first, second, amplitudes, spec, amplitude_direction,
     return AmplitudeContinuationResult(schema="rmsprop-circle-amplitude-continuation-v1", converged=True,
                                        residual=results[-1].residual, chain=tuple(results), reached_stop_h=reached)
 
-
-__all__ = ["AmplitudeCorrectionOptions", "AmplitudeCorrectionResult", "correct_circle_pair_amplitude",
-           "seed_from_floquet", "ContinuationStep", "HContinuationResult", "continue_in_h",
-           "AmplitudeContinuationResult", "continue_in_amplitude"]

@@ -7,8 +7,8 @@ import json
 
 import numpy as np
 
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.model.spec import load_exact_model
+from rmsprop_dynamics.verification import check_bound, check_rounds_to
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = 'tabSM09_adam_last_circles'
@@ -27,7 +27,7 @@ Options = BaseOptions
 
 def run(options=None):
     """Verify the last accepted sample on both saved continuation paths."""
-    from rmsprop_dynamics.circles.adam_palc import offgrid_defect, spatial_amplitude
+    from rmsprop_dynamics.circles.adam_circle import offgrid_defect, spatial_amplitude
     from rmsprop_dynamics.model.adam import adam_sym_spec
 
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)

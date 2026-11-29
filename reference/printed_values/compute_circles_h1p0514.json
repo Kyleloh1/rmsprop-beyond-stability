@@ -1,5 +1,5 @@
 {
- "_comment": "Reference values for workflows/circles_and_tori/circles_h1p0514, written by build_reference_values_circles.py (a maintainer script, not distributed). The workflow never reads the legacy project (the optional full node comparison runs only when RMSPROP_LEGACY_ROOT is set).",
+ "_comment": "Reference values for workflows/circles_and_tori/circles_h1p0514, written by build_reference_values_circles.py (a maintainer script, not distributed). The workflow never reads the legacy project.",
  "legacy_circles": {
   "C_NS": {
    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_h10514.npz",

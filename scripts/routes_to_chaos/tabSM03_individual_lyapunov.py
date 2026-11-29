@@ -19,7 +19,8 @@ import numpy as np
 from rmsprop_dynamics.constants import PAPER_ADAM_START, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_discard
 from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
-from rmsprop_dynamics.kernels.survey_adam import AdamAtlasOptions, survey_adam_cell_clang
+from rmsprop_dynamics.kernels.adam import AdamAtlasOptions
+from rmsprop_dynamics.kernels.survey_adam import survey_adam_cell_clang
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding

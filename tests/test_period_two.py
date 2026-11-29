@@ -1,6 +1,5 @@
 """Tests of the symmetric period-two library (rmsprop_dynamics.period_two)."""
 
-import csv
 
 import numpy as np
 import pytest
@@ -18,7 +17,6 @@ from rmsprop_dynamics.period_two.corners import (CornerContinuationOptions, alig
 from rmsprop_dynamics.period_two.crossing import (PRIMARY_X0, PrimaryCrossingOptions, PrimaryOrbitOptions,
                                               evaluate_leading_modulus, leading_modulus, primary_crossing,
                                               primary_orbits)
-from rmsprop_dynamics.period_two.requalify import read_branch_table, requalify_arrays
 from rmsprop_dynamics.period_two.symmetric import (PeriodTwoProblem, SeedOptions, StabilityOptions, canonicalize,
                                                classify_multipliers, corner_asymptotic, corner_classes,
                                                corner_seeds, evaluate_orbit, gradient_residual,
@@ -252,24 +250,6 @@ def test_primary_orbits_and_crossing(spec):
     assert rounds_to(crossing.h_c, "5.5222246e-7")
     assert abs(crossing.h_c - 5.52222459685552e-07) < 1e-17
     assert abs(leading_modulus(crossing.h_c, spec) - 1.0) < 1e-12
-
-
-def test_requalification_of_a_synthetic_table(spec, orbit_x, tmp_path):
-    x, h = orbit_x
-    radius = float(np.max(np.abs(period_two_multipliers(x, h, spec)[0])))
-    path = tmp_path / "branch.csv"
-    with open(path, "w", newline="") as handle:
-        writer = csv.writer(handle)
-        writer.writerow(["case_id", "X1", "X2", "X3", "h", "spectral_radius"])
-        writer.writerow(["A", *(repr(float(v)) for v in x), repr(float(h)), repr(radius)])
-        writer.writerow(["A", *(repr(float(v)) for v in x), repr(float(h)), ""])          # skipped: no spectral radius
-        writer.writerow(["B", *(repr(float(v)) for v in x), repr(float(h)), repr(radius)])  # other case
-    xs, hs, rs = read_branch_table(path)
-    assert xs.shape == (1, 3)
-    result = requalify_arrays(xs, hs, rs, spec)
-    assert result.rows == 1 and result.max_gradient_residual < 1e-14
-    assert result.max_spectral_radius_change < 1e-12
-    assert result.sign_flips["0.001"] == (0, 1) and result.undefined_rows == 0
 
 
 def test_leading_modulus_requires_convergence(spec):

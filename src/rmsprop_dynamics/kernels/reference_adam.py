@@ -103,56 +103,6 @@ def median(values):
     return hi if n % 2 else (s[n // 2 - 1] + hi) / 2.0
 
 
-def atlas_cell(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length, lam_thr,
-               rec_thr, fused=False):
-    """Twin of ``atlas_cell`` (``atlas_cell_clang`` when fused); returns (ftle, e1, e2, kind, status)."""
-    z = list(start)
-    t = _e1()
-    for _ in range(burn):
-        z, t = adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, False, fused)
-    acc = 0.0
-    tail = []
-    resets = 0
-    for k in range(measure):
-        z, t = adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, True, fused)
-        norm, t, reset = renormalize_atlas(t, norm_floor, fused)
-        resets += reset
-        acc += math.log(norm)
-        if k >= measure - tail_length:
-            tail.append(list(z))
-    maxnorm = 1.0
-    for q in tail:
-        r = math.sqrt(_sum_squares(q, fused))
-        if maxnorm < r:
-            maxnorm = r
-    first, second = [], []
-    for k in range(2, tail_length):
-        s1 = s2 = 0.0
-        for j in range(9):
-            u = tail[k][j] - tail[k - 1][j]
-            v = tail[k][j] - tail[k - 2][j]
-            s1 += u * u
-            s2 += v * v
-        first.append(math.sqrt(s1))
-        second.append(math.sqrt(s2))
-    e1 = median(first) / maxnorm
-    e2 = median(second) / maxnorm
-    ftle = acc / measure
-    if ftle < -lam_thr and e1 <= rec_thr:
-        kind = 0
-    elif ftle < -lam_thr and e1 > rec_thr and e2 <= rec_thr:
-        kind = 1
-    elif abs(ftle) <= lam_thr and e1 > rec_thr and e2 > rec_thr:
-        kind = 2
-    elif ftle > lam_thr and e1 > rec_thr and e2 > rec_thr:
-        kind = 3
-    else:
-        kind = 4
-    finite = all(math.isfinite(v) for v in z) and all(math.isfinite(v) for q in tail for v in q)
-    status = (0 if finite else 1) + (2 if resets else 0)
-    return ftle, e1, e2, kind, status
-
-
 def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, fused=False):
     """Twin of ``gallery_orbit`` (``gallery_orbit_clang`` when fused); [X1, X2] of the final ``kept`` states."""
     z = list(start)
@@ -179,20 +129,3 @@ def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measur
         norm, t = renormalize_gallery(t, fused)
         acc += math.log(norm)
     return acc / measure
-
-
-def ftle_windows(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, window, count):
-    """Twin of ``ftle_windows``; returns a list of ``count`` window exponents."""
-    z = list(start)
-    t = _e1()
-    for _ in range(burn):
-        z, t = adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, False)
-    out = []
-    for _w in range(count):
-        acc = 0.0
-        for _ in range(window):
-            z, t = adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
-            norm, t, _reset = renormalize_atlas(t, norm_floor)
-            acc += math.log(norm)
-        out.append(acc / window)
-    return out

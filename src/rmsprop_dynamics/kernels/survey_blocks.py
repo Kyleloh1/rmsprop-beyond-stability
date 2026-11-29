@@ -284,16 +284,20 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
 @jit
 def survey_adam_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
                            tau, delta, out, measured_ends, sums):
-    """``survey_adam_cell`` with the legacy clang contraction (fp_contract='legacy_clang').
+    """One Adam survey cell, tangent propagated through the burn-in, fp_contract='legacy_clang'.
 
     Inputs
     ------
-    As ``survey_adam_cell``.
+    start, beta1, h, a : (9,) initial state, momentum, learning rate, (3,3) Hessian
+    beta2, q2, eps, w_floor, norm_floor : map constants and guards (``kernels.adam.AdamAtlasOptions``)
+    burn, measure, tail_length : discarded and measured G steps (50,000 each), stored final states (128)
+    tau, delta, out : survey thresholds (2e-4, 1e-6) and the (5,) float64 output, overwritten
 
     Outputs
     -------
-    As ``survey_adam_cell``; the step and the sums of squares are fused as in
-    ``kernels.adam.atlas_cell_clang``.
+    out = (ftle per G step, e1, e2, class 0..4 of ``survey_kind``, status bits of
+    ``kernels.adam``: 1 non-finite state or tail, 2 a tangent reset at any step).
+    The step and the sums of squares are fused as in ``kernels.adam.adam_step9_clang``.
     """
     z = start.copy()
     t = np.zeros(9)

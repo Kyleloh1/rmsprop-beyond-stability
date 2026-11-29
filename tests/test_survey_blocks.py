@@ -14,9 +14,10 @@ import numpy as np
 
 from rmsprop_dynamics.constants import PAPER_ADAM_START, PAPER_START_Z0
 from rmsprop_dynamics.kernels import survey_blocks
-from rmsprop_dynamics.kernels.atlases import HBetaAtlasOptions, h_beta_atlas
-from rmsprop_dynamics.kernels.orientation import EulerSweepOptions, euler_sweep
-from rmsprop_dynamics.kernels.survey_adam import AdamAtlasOptions, survey_adam_cell_clang
+from rmsprop_dynamics.kernels.atlases import HBetaAtlasOptions, atlas_cell
+from rmsprop_dynamics.kernels.orientation import EulerSweepOptions, euler_sample
+from rmsprop_dynamics.kernels.adam import AdamAtlasOptions
+from rmsprop_dynamics.kernels.survey_adam import survey_adam_cell_clang
 from rmsprop_dynamics.model.matrices import euler_grid_matrices
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -39,12 +40,14 @@ def test_generated_module_is_current():
 def test_rmsprop_cells_match_original_kernel():
     hs, betas = np.array([0.5e-6, 1.06e-6, 2.5e-6]), np.array([0.98, 0.9, 0.5])
     opt = HBetaAtlasOptions(z0=PAPER_START_Z0, burn=500, measure=int(ENDS[-1]), tau=2e-4)
-    ref = h_beta_atlas(A, hs, betas, opt, threads=1)
+    args = (opt.epsilon, np.array(opt.z0), np.array(opt.tangent0), opt.memory_floor, opt.burn, opt.measure, opt.tail,
+            opt.recurrence_first_index, opt.tau, opt.delta)
+    ref = np.zeros((3, 5))
+    for k in range(3):
+        atlas_cell(A, hs[k], betas[k], *args, ref[k])
     out, sums = np.zeros((3, 5)), np.full((3, ENDS.size), np.nan)
-    survey_blocks.rmsprop_batch(A, hs, betas, opt.epsilon, np.array(opt.z0), np.array(opt.tangent0),
-                                opt.memory_floor, opt.burn, opt.measure, opt.tail, opt.recurrence_first_index,
-                                opt.tau, opt.delta, out, ENDS, sums)
-    assert np.array_equal(out[:, 0], ref.ftle) and np.array_equal(out[:, 1], ref.e1)
+    survey_blocks.rmsprop_batch(A, hs, betas, *args, out, ENDS, sums)
+    assert np.array_equal(out, ref)
     ok = out[:, 4] == 0
     assert np.array_equal(sums[ok, -1] / ENDS[-1], out[ok, 0])
 
@@ -52,14 +55,16 @@ def test_rmsprop_cells_match_original_kernel():
 def test_orientation_cells_match_original_kernel():
     angles = np.array([[0, 0, 0], [60, -60, -144], [-120, 30, 12]])
     opt = EulerSweepOptions(z0=PAPER_START_Z0, burn=500, measure=int(ENDS[-1]))
-    matrices = euler_grid_matrices(angles)
-    ref = euler_sweep(matrices, opt, 1)
+    matrices = np.ascontiguousarray(euler_grid_matrices(angles))
+    args = (np.array(opt.z0), np.array(opt.tangent0), opt.beta, opt.one_minus_beta, opt.epsilon / opt.h,
+            opt.memory_floor, opt.burn, opt.measure, opt.tail, opt.recurrence_scale == "max", opt.kernel_tau,
+            opt.kernel_delta, opt.kernel_spread)
+    ref = np.zeros((3, 10))
+    for k in range(3):
+        euler_sample(matrices[k], *args, ref[k])
     out, sums = np.zeros((3, 10)), np.full((3, ENDS.size), np.nan)
-    survey_blocks.euler_batch(np.ascontiguousarray(matrices), np.array(opt.z0), np.array(opt.tangent0), opt.beta,
-                              opt.one_minus_beta, opt.epsilon / opt.h, opt.memory_floor, opt.burn, opt.measure,
-                              opt.tail, opt.recurrence_scale == "max", opt.kernel_tau, opt.kernel_delta,
-                              opt.kernel_spread, out, ENDS, sums)
-    assert np.array_equal(out[:, 0], ref.lle) and np.array_equal(out[:, 1], ref.e1)
+    survey_blocks.euler_batch(matrices, *args, out, ENDS, sums)
+    assert np.array_equal(out, ref)
 
 
 def test_adam_cell_matches_original_kernel():

@@ -105,24 +105,6 @@ def load_circle_pair(path, h=None, label=""):
                       sha256_file(path), stored_h)
 
 
-def save_circle_pair(path, pair, **extra):
-    """Save a CirclePair with the contract keys (plus any extra arrays).
-
-    Inputs
-    ------
-    path  : destination (.npz)
-    pair  : CirclePair
-    extra : additional name=array entries
-
-    Outputs
-    -------
-    ``path``. The file holds K1, K2, omega, h and the extra arrays.
-    """
-    np.savez_compressed(path, K1=pair.k1, K2=pair.k2, omega=np.float64(pair.omega), h=np.float64(pair.h),
-                        **extra)
-    return path
-
-
 @dataclass(frozen=True)
 class Torus:
     """One P-invariant torus component K(theta1, theta2) (see module docstring).
@@ -170,18 +152,3 @@ def load_torus(path, h=None, label=""):
     require(h is not None or stored_h is not None, "rmsprop_dynamics:io:MissingRate",
             f"{path} stores no h and none was requested")
     return Torus(k, omega, float(stored_h if h is None else h), label, str(path), sha256_file(path), stored_h)
-
-
-def save_torus(path, torus, **extra):
-    """Save a Torus with the contract keys (plus any extra arrays).
-
-    Inputs
-    ------
-    path  : destination (.npz);  torus : Torus;  extra : name=array entries
-
-    Outputs
-    -------
-    ``path``. The file holds K, Omega, h and the extra arrays.
-    """
-    np.savez_compressed(path, K=torus.k, Omega=torus.omega, h=np.float64(torus.h), **extra)
-    return path

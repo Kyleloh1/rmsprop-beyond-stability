@@ -121,27 +121,6 @@ def _map_and_jacobian(states, h, parameter, spec):
     return image, jac
 
 
-def cycle_residual(states, h, spec, parameter=None):
-    """Residual R_p of eq:multiple-shooting-residual for consecutive states.
-
-    Inputs
-    ------
-    states    : (p, n) float64, z_0..z_{p-1} (n = 6 RMSProp, 9 Adam)
-    h         : learning rate
-    spec      : RMSPropMapSpec (beta inside) or AdamMapSpec (then ``parameter`` = beta1)
-    parameter : beta1 for Adam; ignored for RMSProp
-
-    Outputs
-    -------
-    (p, n) array with row j equal to G(z_j) - z_{(j+1) mod p}.
-    """
-    states = np.asarray(states, dtype=np.float64)
-    require(states.ndim == 2 and states.shape[0] >= 1, "rmsprop_dynamics:shooting:WrongShape", "states must be (p, n)")
-    image = rmsprop_step(states, h, spec) if isinstance(spec, RMSPropMapSpec) else adam_step(states, h, parameter,
-                                                                                             spec)
-    return image - np.roll(states, -1, axis=0)
-
-
 def proper_divisors(p):
     """Divisors d of p with 1 <= d < p.
 

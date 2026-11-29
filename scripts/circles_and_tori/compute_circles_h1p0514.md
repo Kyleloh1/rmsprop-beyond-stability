@@ -57,8 +57,7 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | independent off-grid P defect `< 3e-14` | bound | `main.tex` line 1514 |
 | nodes | config | saved checkpoint |
 | omega, 16 fingerprint nodes of K1 and K2 | tolerance (1e-14, 1e-12) | saved checkpoint values (`legacy_circles`) |
-| all nodes vs the saved checkpoint (optional, when `RMSPROP_LEGACY_ROOT` is set) | bound 1e-12 | saved checkpoint (not distributed) |
-| K1, K2 content SHA-256 | bitwise, non-decisive (warn for C1, C2) | decided by the fingerprint and all-node checks; the saved arrays were computed with BLAS for `A X` |
+| K1, K2 content SHA-256 | bitwise, non-decisive (warn for C1, C2) | decided by the fingerprint checks; the saved arrays were computed with BLAS for `A X` |
 | sign counts: C_NS (1+, 4-), C0/C1/C2 (0+, 5-) in every trial | exact | `main.tex` line 1543 (Figure 5 caption) |
 | leading rate rounds to Table 1 | rounds_to | Table 1 |
 | circle pairs and every weighted and ordinary rate vector | bitwise | saved 10^7-iteration runs (`diagnostics.long_window_checks`) |

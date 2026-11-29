@@ -23,7 +23,6 @@ from ..errors import require
 
 PAPER_TEXT_PT = 9.0
 SIAM_TEXT_WIDTH_PT = 6.151 * 72.0
-ARXIV_TEXT_WIDTH_PT = 468.0
 PAPER_RCPARAMS = {
     "font.family": "STIXGeneral",
     "mathtext.fontset": "stix",

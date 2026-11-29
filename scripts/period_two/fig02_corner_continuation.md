@@ -27,7 +27,7 @@ For each corner class `s1=(+++)`, `s2=(++-)`, `s3=(+-+)`, `s4=(+--)`:
    - A change of the strict unstable count to or from zero on one sheet (the unit-circle crossing on `s4`) is refined by brentq on `max|mu| - 1` at fixed-`rho` corrections.
    - Count changes across a fold, or between two nonzero counts, are recorded with a reason and are not refined. A failed correction is also recorded with a reason.
 
-The library is `rmsprop_dynamics.period_two` (`symmetric`, `continuation`, `corners`, `requalify`). The published Case A arcs used the A_old Euler matrix. Here the branches are recomputed under A_sym from analytic seeds.
+The library is `rmsprop_dynamics.period_two` (`symmetric`, `continuation`, `corners`). The published Case A arcs used the A_old Euler matrix. Here the branches are recomputed under A_sym from analytic seeds.
 
 **Details of the published continuation, kept on purpose.**
 - The PALC corrector tests convergence at the start of each of its 18 iterations only, so the last Newton update is never tested.
@@ -72,13 +72,13 @@ The regenerated PDF has the page size of the submitted asset (495.4 x 367.2 pt) 
 | Output | `data/corner_paths.npz`: per corner `rho`, `kappa`, `h`, `X`, `X_plot`, `W`, multipliers, unstable counts, status, sheet, residuals, markers |
 | Output | `data/corner_path_points.csv`: one row per node |
 | Output | `data/corner_summary.json`: seeds, folds, crossing, endpoints, gates |
-| Output | `data/requalification.json`: the saved requalification numbers, or the recomputed requalification when `RMSPROP_LEGACY_ROOT` is set |
+| Output | `data/requalification.json`: the saved requalification numbers |
 | Output | `figures/corner_seeded_continuation.pdf` |
 | Runtime | about 1.5 s; quick mode about 1 s (skips the stall rerun and the crossing refinement) |
 
 ## Verification
 
-The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference/printed_values/fig02_corner_continuation.json`. The workflow reads no data outside the repository, except for the optional requalification described below.
+The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md). All reference values and check tolerances are in `reference/printed_values/fig02_corner_continuation.json`. The workflow reads no data outside the repository.
 
 | Check | Mode | Reference |
 |---|---|---|
@@ -102,12 +102,10 @@ The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../..
 | end `X` of each path (`atol` 1e-9), max `W` (`atol` 1e-7) and presence of attracting nodes vs the published A_old arcs | tolerance, exact | `legacy_A_old.published_paths` |
 | node counts, fold-marker node `rho` and unstable-type counts vs the published A_old arcs | info | `legacy_A_old.published_paths` |
 | the original step control reproduces `A-B01` (5002 nodes, `max_steps`, `rho_min`); the floor leaves `s1` unchanged through its fold (full mode) | exact, tolerance | `legacy_A_old` |
-| requalification of the A_old branch table | info; exact/tolerance when `RMSPROP_LEGACY_ROOT` is set | saved values (`requalification`) |
+| requalification of the A_old branch table | info | saved values (`requalification`) |
 
 **Two-step residual note.** The two-step residual `||G^2(z) - z||` is amplified by `||DG||` near `kappa_min`, and reaches about 1.4e-9 on `s3`. The published A_old arcs reach 1.5e-9, and their runs gated only the reduced and one-step residuals.
 
-**Requalification.** When the environment variable `RMSPROP_LEGACY_ROOT` is set, the workflow reads `<RMSPROP_LEGACY_ROOT>/<legacy_branch_table_relpath>`, a 28 MB table of A_old branch points that is not distributed. It re-evaluates the A_old Case-A points under A_sym and compares the result with the saved values: 5954 rows, max gradient residual 5.700494520866073e-10, p99 7.647493263651661e-12, max radius change 1.41e-4, p99 7.889866537880731e-13.
-
-The stability sign-flip counts (none at 1e-3, 1e-5 or 1e-7) are this workflow's own output. No saved value exists for them, so they are reported as info only. Without the variable, the saved numbers are reported as info.
+**Requalification.** The A_sym re-evaluation of the A_old Case-A points of a 28 MB table of A_old branch points (not distributed) gave 5954 rows, max gradient residual 5.700494520866073e-10, p99 7.647493263651661e-12, max radius change 1.41e-4, p99 7.889866537880731e-13. The workflow reports these saved numbers as info.
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. Folds and the unit-circle crossing are numerical diagnostics, not interval theorems. The `s1`-`s3` endpoints at `rho = 1e4` are numerical continuation endpoints.

@@ -10,10 +10,6 @@ from types import MappingProxyType
 # Okabe-Ito and the house colours used across the paper.
 BLUE = "#0072B2"
 ORANGE = "#D55E00"
-GREEN = "#009E73"
-YELLOW = "#E69F00"
-PINK = "#CC79A7"
-PURPLE = "#7E62A3"
 DARK_BLUE = "#145a87"
 
 PRESETS = MappingProxyType({

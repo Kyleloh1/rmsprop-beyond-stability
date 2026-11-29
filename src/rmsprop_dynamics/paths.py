@@ -5,7 +5,6 @@ Every workflow builds its file locations from the ``ProjectPaths`` returned by
 and no absolute path is hard-coded.
 """
 
-import os
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -29,9 +28,6 @@ class ProjectPaths:
     outputs     outputs/ (generated; git-ignored)
     docs        docs/
     tests       tests/
-    legacy_root optional path to a tree of earlier saved results; used
-                only by optional comparisons, never required. Taken from the
-                environment variable RMSPROP_LEGACY_ROOT when set.
     """
 
     root: Path
@@ -43,7 +39,6 @@ class ProjectPaths:
     outputs: Path
     docs: Path
     tests: Path
-    legacy_root: object = None
 
 
 def setup_project_paths(root=None):
@@ -66,7 +61,6 @@ def setup_project_paths(root=None):
     root = Path(root).resolve()
     require((root / "reproduce.py").is_file(), "rmsprop_dynamics:paths:NotRepositoryRoot",
             f"{root} does not contain reproduce.py")
-    legacy = os.environ.get("RMSPROP_LEGACY_ROOT")
     paths = ProjectPaths(
         root=root,
         src=root / "src" / "rmsprop_dynamics",
@@ -77,7 +71,6 @@ def setup_project_paths(root=None):
         outputs=root / "outputs",
         docs=root / "docs",
         tests=root / "tests",
-        legacy_root=Path(legacy) if legacy else None,
     )
     for name in ("src", "scripts", "frozen", "reference", "docs"):
         folder = getattr(paths, name)

@@ -1,23 +1,11 @@
-"""Layouts of the Adam circle figures of the submitted manuscript (Figs. 15, 16 and SM10).
+"""Layout of the Adam circle figure SM10 of the submitted manuscript.
 
-These functions draw the three figures as printed, from the same curves as
-the helpers of ``plotting.adam``. Every size, colour and spacing is an
-argument whose default is the submitted value.
-
-* Fig. 15 (``small_circles_figure_paper``): ``plotting.adam.small_circles_figure``
-  with a repaired layout (figure 6.8 x 2.3 in, margins, tick padding).
-  ``WorkflowContext.save_figure`` then sets the STIX text and the tight
-  bounding box (``plotting.paper``).
-* Fig. 16 (``continuation_figure_paper``): ``plotting.adam.continuation_figure``
-  at 6.8 x 3.1 in, without panel titles, with one legend of three columns
-  below the panels, five decimals for the last circle and new margins. Its
-  legend is created with the Matplotlib default font size (10 pt), so the
-  workflow applies the ``stix`` preset, which keeps that default.
-* Fig. SM10 (``continued_circles_figure_paper``): the submitted layout,
-  drawn at its printed size (0.95 x 6.151 in by 3.98 in, 9 pt text,
-  ``SM10_RC``) on an uncropped page (``pin_page``). Colour is a function of
-  beta1 shared by both columns: viridis at the piecewise-linear interpolant
-  through the Fig. 16 pairs (beta1_j, 0.05 + 0.2 j).
+``continued_circles_figure_paper`` draws the figure as printed, from the same
+curves as the helpers of ``plotting.adam``. Every size, colour and spacing is
+an argument whose default is the submitted value. The figure is drawn at its
+printed size (0.95 x 6.151 in by 3.98 in, 9 pt text, ``SM10_RC``). Colour is
+a function of beta1 shared by both columns: viridis at the piecewise-linear
+interpolant through the Fig. 16 pairs (beta1_j, 0.05 + 0.2 j).
 
 Conventions: sizes in inches unless stated; PDF points are 1/72 in. The curves
 are (u, v, beta1) triples, u = K(theta) and v = G_{beta1}(u), as returned by
@@ -32,7 +20,6 @@ from types import MappingProxyType
 
 import numpy as np
 
-from .adam import continuation_figure, small_circles_figure
 
 SM10_WIDTH_IN = 0.95 * 6.151
 SM10_HEIGHT_IN = 3.98
@@ -49,62 +36,6 @@ SM10_TICKS = (((-.4, -.2, 0, .2, .4), (-.4, -.2, 0, .2, .4)),
               ((-.5, -.25, 0, .25, .5), (-.2, 0, .2)))
 SM10_DIAMOND = MappingProxyType(dict(marker="D", s=8.0, c="black", edgecolors="white", linewidths=0.4, zorder=1.5))
 FIG15_COLOR_POSITIONS = (0.05, 0.25, 0.45, 0.65, 0.85)
-PAGE_FRAME_GID = "rmsprop_supp_adam_page_frame"
-
-
-def small_circles_figure_paper(curves, size=(6.8, 2.3), margins=(.09, .98, .85, .25), wspace=.16, tick_pad=3.0):
-    """Figure 15 as submitted: three X1-X3 panels of circle pairs.
-
-    Inputs
-    ------
-    curves   : list of (u, v, beta1) per panel (``circle_pair_curves`` plus beta1)
-    size     : figure size in inches ((6.8, 2.3))
-    margins  : (left, right, top, bottom) of subplots_adjust ((.09, .98, .85, .25))
-    wspace   : horizontal gap (.16)
-    tick_pad : tick label padding in points (3)
-
-    Outputs
-    -------
-    matplotlib Figure (text sizes are set when the workflow saves it).
-    """
-    fig = small_circles_figure(curves)
-    fig.set_size_inches(*size)
-    left, right, top, bottom = margins
-    fig.subplots_adjust(left=left, right=right, top=top, bottom=bottom, wspace=wspace)
-    for ax in fig.axes:
-        ax.tick_params(pad=tick_pad)
-    return fig
-
-
-def continuation_figure_paper(curves, last, size=(6.8, 3.1), margins=(.10, .98, .94, .31), wspace=.30, ncol=3,
-                              last_format="{:.5f}"):
-    """Figure 16 as submitted: X1-X3 and M1-M3 projections of the continued circles.
-
-    Inputs
-    ------
-    curves      : list of (u, v, beta1) of the coloured circles (viridis 0.05..0.85 by rank)
-    last        : (u, v, beta1) of the last circle, marked by black diamonds at phase 0
-    size        : figure size in inches ((6.8, 3.1))
-    margins     : (left, right, top, bottom) of subplots_adjust ((.10, .98, .94, .31))
-    wspace      : horizontal gap (.30)
-    ncol        : legend columns (3)
-    last_format : format of the last circle's beta1 in the legend ("{:.5f}")
-
-    Outputs
-    -------
-    matplotlib Figure without panel titles and with one legend below the panels.
-    """
-    fig = continuation_figure(curves, last, width=size[0], height=size[1])
-    for ax in fig.axes:
-        ax.set_title("")
-    for legend in list(fig.legends):
-        legend.remove()
-    handles, labels = fig.axes[0].get_legend_handles_labels()
-    labels[-1] = r"$\beta_1=" + last_format.format(last[2]) + "$"
-    fig.legend(handles, labels, loc="lower center", ncol=ncol, frameon=False)
-    left, right, top, bottom = margins
-    fig.subplots_adjust(left=left, right=right, top=top, bottom=bottom, wspace=wspace)
-    return fig
 
 
 def beta1_colour(beta1, knots, positions=FIG15_COLOR_POSITIONS, cmap="viridis"):
@@ -123,27 +54,6 @@ def beta1_colour(beta1, knots, positions=FIG15_COLOR_POSITIONS, cmap="viridis"):
     """
     import matplotlib
     return matplotlib.colormaps[cmap](float(np.interp(beta1, knots, positions)))
-
-
-def pin_page(fig):
-    """Make the saved page of ``fig`` equal its canvas (no crop, no padding).
-
-    Inputs
-    ------
-    fig : matplotlib Figure whose artists all lie on the canvas
-
-    Outputs
-    -------
-    dict ``paper_typography`` arguments for ``WorkflowContext.save_figure``
-    (pad_inches = 0). The figure gains one transparent rectangle covering the
-    canvas (gid ``PAGE_FRAME_GID``), so the tight bounding box is the canvas.
-    """
-    from matplotlib.patches import Rectangle
-    frame = Rectangle((0.0, 0.0), 1.0, 1.0, transform=fig.transFigure, fill=False, linewidth=0.0, alpha=0.0,
-                      zorder=-10)
-    frame.set_gid(PAGE_FRAME_GID)
-    fig.add_artist(frame)
-    return dict(pad_inches=0.0)
 
 
 def continued_circles_figure_paper(columns, knots, size=(SM10_WIDTH_IN, SM10_HEIGHT_IN), line_pt=0.8,

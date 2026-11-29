@@ -54,7 +54,6 @@ finite-horizon normal rates; no interval enclosure).
 """
 
 from dataclasses import dataclass, field, replace
-from pathlib import Path
 
 import numpy as np
 
@@ -309,25 +308,10 @@ def _check_circle(ctx, options, name, row, verified, legacy, paper):
                           np.asarray(legacy["fingerprint_K2"]), source, atol=options.legacy_node_atol),
               check_bitwise(f"{name}: K1 content sha256", sha256_array(result.k1), legacy["K1_content_sha256"],
                             source, decisive=False,
-                            note="legacy A X used BLAS; the fingerprint and full-node tolerance checks decide"),
+                            note="legacy A X used BLAS; the fingerprint tolerance checks decide"),
               check_bitwise(f"{name}: K2 content sha256", sha256_array(result.k2), legacy["K2_content_sha256"],
                             source, decisive=False,
-                            note="legacy A X used BLAS; the fingerprint and full-node tolerance checks decide"))
-    legacy_root = ctx.paths.legacy_root  # RMSPROP_LEGACY_ROOT, optional; never required
-    if legacy_root is not None:
-        # Reference sources are recorded with a leading project-folder name; drop it
-        # to resolve the file under RMSPROP_LEGACY_ROOT.
-        path = Path(legacy_root) / Path(*Path(source).parts[1:])
-        if path.is_file():
-            with np.load(path) as z:
-                difference = float(np.max([np.max(np.abs(result.k1 - z["K1"])), np.max(np.abs(result.k2 - z["K2"]))]))
-            row["max_node_distance_to_legacy_A_sym"] = difference
-            ctx.check(check_bound(f"{name}: max node difference to legacy A_sym checkpoint (all nodes)",
-                                  difference, f"{source} (optional, RMSPROP_LEGACY_ROOT)",
-                                  upper=options.legacy_node_atol))
-            return
-    ctx.check(info(f"{name}: full legacy node comparison", "skipped",
-                   "set RMSPROP_LEGACY_ROOT to compare every node with the legacy checkpoint"))
+                            note="legacy A X used BLAS; the fingerprint tolerance checks decide"))
 
 
 def _normal_rates(ctx, options, spec, h, pairs, reference):

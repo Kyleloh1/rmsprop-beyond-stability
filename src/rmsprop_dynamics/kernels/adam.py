@@ -1,7 +1,7 @@
-"""Autonomous-Adam orbit kernels: the (h, beta1) atlas, orbit galleries and FTLE scans.
+"""Autonomous-Adam orbit kernels: orbit galleries, FTLE scans and the (h, beta1) atlas cell helpers.
 
-numba kernels for the atlas loop, the orbit gallery and the h = 1.05e-6
-FTLE scan. The published arrays were computed by C++ programs; these kernels
+numba kernels for the orbit gallery, the h = 1.05e-6 FTLE scan and the cell
+helpers of the (h, beta1) survey (``kernels.survey_adam``). The published arrays were computed by C++ programs; these kernels
 follow their arithmetic statement by statement.
 
 Equations
@@ -44,8 +44,7 @@ include (the same quirk as the RMSProp (h, beta) atlas, kernels/atlases.py):
     e_2 = median_{k=2..m-1} ||q_k - q_{k-2}||_2 / S
 
 Atlas classes (the paper's two-parameter classification rule, thresholds
-lam_thr = 1e-3 and rec_thr = 1e-6; identical to
-``diagnostics.survey.classify_two_parameter``, checked by the tests):
+lam_thr = 1e-3 and rec_thr = 1e-6):
 
     0 origin       lambda < -lam_thr and e_1 <= rec_thr
     1 period two   lambda < -lam_thr and e_1 > rec_thr and e_2 <= rec_thr
@@ -90,14 +89,14 @@ them that way reproduces the published arrays byte for byte; with
       norm  = fma(t_j, t_j, norm)   and   S = fma(q_j, q_j, S)   (sums of squares)
 
   Everything else (divisions, X' and the tangent X' update, the recurrence
-  differences) is unchanged. This reproduces the published atlas, gallery
-  and FTLE-scan arrays byte for byte on the build platform (their SHA-256
-  hashes are in reference/printed_values/compute_adam_atlas.json and
-  compute_adam_gallery.json) (checked by the tests and the shared workflows). At
+  differences) is unchanged. This reproduces the published gallery and
+  FTLE-scan arrays byte for byte on the build platform (their SHA-256
+  hashes are in reference/printed_values/compute_adam_gallery.json)
+  (checked by the tests and the shared workflows). At
   h = 1.05e-6 (beta1 = 0 and 0.272) the caption's start lies in a
   rounding-sensitive region between coexisting attractors, so the two
   arithmetics settle on different attractors; finite-time exponents of
-  chaotic orbits and 609 atlas classes also differ.
+  chaotic orbits also differ.
 
 Not claimed
 -----------
@@ -121,11 +120,6 @@ ARITHMETIC_LEGACY_CLANG = ("IEEE binary64, round to nearest; fused multiply-adds
                            "published arrays; floating-point evaluation only (no interval enclosure)")
 
 ADAM_START = (0.3, 0.4, -0.3, 0.0, 0.0, 0.0, 0.2, 0.2, 0.2)
-KIND_LABELS = ("origin", "period two", "invariant circles / tori", "chaotic dynamics", "other samples")
-STATUS_NONFINITE_STATE = 1
-STATUS_TANGENT_RESET = 2
-ATLAS_ROW_DTYPE = np.dtype([("h", "<f8"), ("a", "<f8"), ("ftle", "<f8"), ("e1", "<f8"), ("e2", "<f8"),
-                            ("kind", "<i4"), ("pad", "<i4")])
 GALLERY_HEADER_DTYPE = np.dtype([("h", "<f8"), ("a", "<f8"), ("ftle", "<f8"), ("burn", "<i4"),
                                  ("measure", "<i4"), ("kept", "<i4"), ("pad", "<i4")])
 ADAM_MAP_CONVENTION = ("G_beta1(X,M,W): g=A X, M'=beta1 M+(1-beta1) g, W'=sqrt(beta2 W*W+(1-beta2) g*g), "
@@ -229,17 +223,6 @@ def _sum_squares(v):
 
 
 @jit
-def _max_state_norm(tail):
-    """max(1, max_k ||q_k||_2) with plain sums of squares (std::max semantics: NaN never wins)."""
-    maxnorm = 1.0
-    for k in range(tail.shape[0]):
-        r = np.sqrt(_sum_squares(tail[k]))
-        if maxnorm < r:
-            maxnorm = r
-    return maxnorm
-
-
-@jit
 def _tail_recurrence(tail, maxnorm):
     """(e1, e2) of the stored tail, both lags over k = 2..m-1 (quirk kept; module docstring)."""
     m = tail.shape[0]
@@ -274,7 +257,7 @@ def _classify(ftle, e1, e2, lam_thr, rec_thr):
 
 @jit
 def _state_status(z, tail):
-    """STATUS_NONFINITE_STATE if the final state or any stored tail entry is not finite, else 0."""
+    """1 if the final state or any stored tail entry is not finite, else 0."""
     for j in range(z.shape[0]):
         if not np.isfinite(z[j]):
             return 1
@@ -298,56 +281,6 @@ def _finish_cell(acc, measure, z, tail, maxnorm, resets, lam_thr, rec_thr, out):
     out[2] = e2
     out[3] = _classify(ftle, e1, e2, lam_thr, rec_thr)
     out[4] = status
-
-
-@jit
-def atlas_cell(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
-               lam_thr, rec_thr, out):
-    """One atlas sample (FMA-free).
-
-    Inputs
-    ------
-    start          : (9,) initial state
-    beta1, h, a    : parameters and (3,3) Hessian
-    beta2, q2, eps, w_floor, norm_floor : map constants and guards
-    burn, measure  : discarded G steps and G steps of the exponent window
-    tail_length    : stored final states (m = 128)
-    lam_thr, rec_thr : class thresholds (1e-3, 1e-6)
-    out            : (5,) float64 output
-
-    Outputs
-    -------
-    out = (ftle per G step, e1, e2, kind 0..4, status bits) (module docstring).
-    """
-    z = start.copy()
-    t = np.zeros(9)
-    t[0] = 1.0
-    for _k in range(burn):
-        adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, False)
-    tail = np.zeros((tail_length, 9))
-    acc = 0.0
-    resets = 0
-    for k in range(measure):
-        adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
-        norm, reset = _guard_atlas(np.sqrt(_sum_squares(t)), t, norm_floor)
-        resets += reset
-        acc += np.log(norm)
-        if k >= measure - tail_length:
-            for j in range(9):
-                tail[k - (measure - tail_length), j] = z[j]
-    _finish_cell(acc, measure, z, tail, _max_state_norm(tail), resets, lam_thr, rec_thr, out)
-
-
-@jit_parallel
-def _atlas_all(hs, beta1s, start, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
-               lam_thr, rec_thr, out):
-    nh = hs.shape[0]
-    ncell = beta1s.shape[0] * nh
-    for cell in prange(ncell):
-        ia = cell // nh
-        ih = cell - ia * nh
-        atlas_cell(start, beta1s[ia], hs[ih], a, beta2, q2, eps, w_floor, norm_floor, burn, measure,
-                   tail_length, lam_thr, rec_thr, out[cell])
 
 
 @jit
@@ -411,37 +344,6 @@ def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measur
 def _ftle_scan_all(beta1s, h, start, a, beta2, q2, eps, w_floor, burn, measure, out):
     for e in prange(beta1s.shape[0]):
         out[e] = ftle_gallery_guard(start, beta1s[e], h, a, beta2, q2, eps, w_floor, burn, measure)
-
-
-@jit
-def ftle_windows(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, window, out):
-    """Consecutive-window leading FTLEs with the atlas guard (FMA-free).
-
-    Inputs
-    ------
-    start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor : as in ``atlas_cell``
-    burn   : G steps before the first window
-    window : G steps per window
-    out    : (count,) float64 output
-
-    Outputs
-    -------
-    out[w] = mean log growth per G step in window w; the tangent is carried
-    across windows. With burn = 12,000 and window = 8,000, out[0] equals the
-    atlas exponent of the same (h, beta1) bit for bit.
-    """
-    z = start.copy()
-    t = np.zeros(9)
-    t[0] = 1.0
-    for _k in range(burn):
-        adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, False)
-    for w in range(out.shape[0]):
-        acc = 0.0
-        for _k in range(window):
-            adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
-            norm, _reset = _guard_atlas(np.sqrt(_sum_squares(t)), t, norm_floor)
-            acc += np.log(norm)
-        out[w] = acc / window
 
 
 # ---------------------------------------------------------------------------
@@ -510,52 +412,6 @@ def _max_state_norm_clang(tail):
         if maxnorm < r:
             maxnorm = r
     return maxnorm
-
-
-@jit
-def atlas_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
-                     lam_thr, rec_thr, out):
-    """``atlas_cell`` with the legacy clang contraction (state and tangent norms fused, differences not).
-
-    Inputs
-    ------
-    As ``atlas_cell``.
-
-    Outputs
-    -------
-    As ``atlas_cell``. The recurrence differences, median, classification and
-    status are the shared FMA-free helpers (``_finish_cell``), as in the
-    legacy clang build, where those statements contain no fusible product.
-    """
-    z = start.copy()
-    t = np.zeros(9)
-    t[0] = 1.0
-    for _k in range(burn):
-        adam_step9_clang(z, t, beta1, h, a, beta2, q2, eps, w_floor, False)
-    tail = np.zeros((tail_length, 9))
-    acc = 0.0
-    resets = 0
-    for k in range(measure):
-        adam_step9_clang(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
-        norm, reset = _guard_atlas(np.sqrt(_sum_squares_clang(t)), t, norm_floor)
-        resets += reset
-        acc += np.log(norm)
-        if k >= measure - tail_length:
-            for j in range(9):
-                tail[k - (measure - tail_length), j] = z[j]
-    _finish_cell(acc, measure, z, tail, _max_state_norm_clang(tail), resets, lam_thr, rec_thr, out)
-
-
-@jit_parallel
-def _atlas_all_clang(hs, beta1s, start, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
-                     lam_thr, rec_thr, out):
-    nh = hs.shape[0]
-    ncell = beta1s.shape[0] * nh
-    for cell in prange(ncell):
-        ia = cell // nh
-        ih = cell - ia * nh
-        atlas_cell_clang(start, beta1s[ia], hs[ih], a, beta2, q2, eps, w_floor, norm_floor, burn, measure,
-                         tail_length, lam_thr, rec_thr, out[cell])
 
 
 @jit
@@ -641,7 +497,7 @@ def _arithmetic(fp_contract):
 
 @dataclass(frozen=True)
 class AdamAtlasOptions:
-    """Options of ``adam_atlas`` (defaults = the published atlas).
+    """Options of the Adam (h, beta1) atlas grid and cells (defaults = the published atlas).
 
     Fields
     ------
@@ -731,143 +587,6 @@ class AdamAtlasOptions:
         """
         n = self.beta1_intervals
         return np.array([self.beta1_max * k / n for k in range(n + 1)], dtype=np.float64)
-
-
-@dataclass(frozen=True)
-class AdamAtlasResult(ResultBase):
-    """Output of ``adam_atlas``.
-
-    Fields (besides ResultBase)
-    ------
-    h_grid, beta1_grid   learning rates (published order) and momenta
-    h, beta1             (n_cell,) parameters of each row (row = i_beta1 n_h + i_h)
-    ftle                 (n_cell,) leading FTLE per G step over ``measure`` steps
-    e1, e2               (n_cell,) recurrence errors
-    kind                 (n_cell,) int32 class 0..4 (module docstring), read-only
-    status               (n_cell,) int32 bits: 1 non-finite state or tail, 2 tangent reset, read-only
-    time_unit            'G step'
-    """
-
-    h_grid: np.ndarray = None
-    beta1_grid: np.ndarray = None
-    h: np.ndarray = None
-    beta1: np.ndarray = None
-    ftle: np.ndarray = None
-    e1: np.ndarray = None
-    e2: np.ndarray = None
-    kind: np.ndarray = None
-    status: np.ndarray = None
-    time_unit: str = "G step"
-
-    def counts(self):
-        """Number of cells per class.
-
-        Inputs
-        ------
-        None.
-
-        Outputs
-        -------
-        dict class (0..4) -> number of cells.
-        """
-        return {k: int(np.count_nonzero(self.kind == k)) for k in range(5)}
-
-    def diverged(self):
-        """Number of cells whose final state or stored tail is not finite (status bit 1).
-
-        Inputs
-        ------
-        None.
-
-        Outputs
-        -------
-        int.
-        """
-        return int(np.count_nonzero(self.status & STATUS_NONFINITE_STATE))
-
-    def kind_map(self):
-        """Class map with columns sorted by h (the plotting order).
-
-        Inputs
-        ------
-        None.
-
-        Outputs
-        -------
-        (h_sorted (n_h,), beta1_grid (n_beta1,), kind (n_beta1, n_h)).
-        """
-        nh = self.h_grid.shape[0]
-        kind = np.asarray(self.kind).reshape(self.beta1_grid.shape[0], nh)
-        order = np.argsort(self.h_grid)
-        return self.h_grid[order], self.beta1_grid, kind[:, order]
-
-    def cell(self, h, beta1):
-        """Row index of the sample with learning rate ``h`` and momentum ``beta1``.
-
-        Inputs
-        ------
-        h, beta1 : floats equal (bit for bit) to a grid value
-
-        Outputs
-        -------
-        int row; rmsprop_dynamics:adam_atlas:NoSuchCell when there is no unique match.
-        """
-        rows = np.flatnonzero((self.h == h) & (self.beta1 == beta1))
-        require(rows.size == 1, "rmsprop_dynamics:adam_atlas:NoSuchCell", f"no unique cell h={h}, beta1={beta1}")
-        return int(rows[0])
-
-    def legacy_bytes(self):
-        """Rows in the layout of the published atlas file.
-
-        Inputs
-        ------
-        None.
-
-        Outputs
-        -------
-        bytes of struct {h, a, ftle, e1, e2 (f8); kind, pad (i4)} per row (48 bytes);
-        the status column is not part of that layout.
-        """
-        rows = np.zeros(self.h.shape[0], dtype=ATLAS_ROW_DTYPE)
-        rows["h"], rows["a"], rows["ftle"] = self.h, self.beta1, self.ftle
-        rows["e1"], rows["e2"], rows["kind"] = self.e1, self.e2, self.kind
-        return rows.tobytes()
-
-
-def adam_atlas(a, options=AdamAtlasOptions(), threads=0):
-    """Classify autonomous-Adam orbits on the (h, beta1) grid (v1 data of Figure 17).
-
-    Inputs
-    ------
-    a       : (3,3) float64 Hessian (A_sym)
-    options : AdamAtlasOptions
-    threads : numba threads (0 = numba default; ``kernels._jit.numba_threads``)
-
-    Outputs
-    -------
-    AdamAtlasResult (schema 'rmsprop-adam-atlas-v1'), rows in published order,
-    with the per-cell ``status``. Raises rmsprop_dynamics:adam_atlas:NonFinite if
-    an exponent is not finite (a diverged orbit may still have a finite
-    exponent: see ``status`` and ``AdamAtlasResult.diverged``).
-    """
-    a = _hessian(a, "adam_atlas")
-    hs = options.h_grid()
-    beta1s = options.beta1_grid()
-    out = np.zeros((beta1s.shape[0] * hs.shape[0], 5))
-    kernel = _atlas_all if options.fp_contract == "off" else _atlas_all_clang
-    with numba_threads(threads):
-        kernel(hs, beta1s, np.array(options.start, dtype=np.float64), a, options.beta2, options.one_minus_beta2,
-               options.epsilon, options.w_floor, options.norm_floor, options.burn, options.measure, options.tail,
-               options.ftle_threshold, options.recurrence_threshold, out)
-    require(np.isfinite(out[:, 0]).all(), "rmsprop_dynamics:adam_atlas:NonFinite", "non-finite exponent")
-    h_rows = np.tile(hs, beta1s.shape[0])
-    beta1_rows = np.repeat(beta1s, hs.shape[0])
-    return AdamAtlasResult(
-        schema="rmsprop-adam-atlas-v1", map_convention=ADAM_MAP_CONVENTION, state_order=ADAM_STATE_ORDER,
-        arithmetic=_arithmetic(options.fp_contract),
-        h_grid=freeze(hs), beta1_grid=freeze(beta1s), h=freeze(h_rows), beta1=freeze(beta1_rows),
-        ftle=freeze(out[:, 0]), e1=freeze(out[:, 1]), e2=freeze(out[:, 2]),
-        kind=freeze(out[:, 3].astype(np.int32), dtype=None), status=freeze(out[:, 4].astype(np.int32), dtype=None))
 
 
 LEGACY_GALLERY_GROUPS = (
@@ -1198,46 +917,12 @@ def adam_ftle_scan(a, options=AdamFtleScanOptions(), threads=0):
                               h=float(options.h), burn=options.burn, measure=options.measure)
 
 
-def adam_ftle_windows(a, h, beta1, burn, window, count, start=ADAM_START, beta2=BETA,
-                      one_minus_beta2=ONE_MINUS_BETA_RUNTIME, epsilon=EPSILON, w_floor=1e-300,
-                      norm_floor=1e-300):
-    """Leading FTLE on ``count`` consecutive windows of ``window`` G steps after ``burn`` (FMA-free only).
-
-    Equations
-    ---------
-    lambda_w = (1/window) sum_{steps of window w} log|t| with the atlas norm
-    guard; the tangent vector is carried across windows (never reset).
-
-    Inputs
-    ------
-    a        : (3,3) float64 Hessian
-    h, beta1 : parameters
-    burn, window, count : ints (burn >= 0, window >= 1, count >= 1)
-    start, beta2, one_minus_beta2, epsilon, w_floor, norm_floor : as in AdamAtlasOptions
-
-    Outputs
-    -------
-    (count,) float64 window exponents per G step. With burn = 12,000 and
-    window = 8,000, entry 0 equals the exponent of the published atlas bit for bit.
-    The spread of the windows measures the finite-time fluctuation of an
-    8,000-step exponent.
-    """
-    a = _hessian(a, "adam_ftle")
-    require(burn >= 0 and window >= 1 and count >= 1, "rmsprop_dynamics:adam_ftle:BadWindow",
-            f"burn={burn}, window={window}, count={count}")
-    require(len(start) == 9, "rmsprop_dynamics:adam_ftle:BadStart", "start must have 9 entries")
-    out = np.zeros(int(count))
-    ftle_windows(np.array(start, dtype=np.float64), float(beta1), float(h), a, beta2, one_minus_beta2, epsilon,
-                 w_floor, norm_floor, int(burn), int(window), out)
-    return out
-
-
 def data_file(stem, fp_contract):
     """Data-contract file name of a shared Adam output for an arithmetic mode.
 
     Inputs
     ------
-    stem        : 'adam_gallery', 'adam_ftle_scan' or 'adam_atlas'
+    stem        : 'adam_gallery' or 'adam_ftle_scan'
     fp_contract : 'off' or 'legacy_clang'
 
     Outputs
@@ -1245,5 +930,5 @@ def data_file(stem, fp_contract):
     '<stem>.npz' for 'off' (the reference arithmetic), '<stem>_legacy_clang.npz' otherwise.
     """
     require(fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:adam:BadContract", f"fp_contract={fp_contract!r}")
-    require(stem in ("adam_gallery", "adam_ftle_scan", "adam_atlas"), "rmsprop_dynamics:adam:BadStem", f"stem={stem!r}")
+    require(stem in ("adam_gallery", "adam_ftle_scan"), "rmsprop_dynamics:adam:BadStem", f"stem={stem!r}")
     return f"{stem}.npz" if fp_contract == "off" else f"{stem}_{fp_contract}.npz"

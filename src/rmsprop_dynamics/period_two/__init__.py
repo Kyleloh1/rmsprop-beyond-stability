@@ -9,7 +9,6 @@ continuation   pseudo-arclength continuation in (X, kappa = 1/rho) with
                step control, fold refinement and unit-circle crossings
 corners        the four-corner experiment of Figure 2 (seeds, paths, markers, sheets)
 crossing       the primary orbit and its unit-modulus crossing h_c (Figure 4)
-requalify      re-evaluation of a stored branch table under another matrix
 
 All computations are binary64 floating-point diagnostics (REPRODUCIBLE_FLOATING_POINT).
 """

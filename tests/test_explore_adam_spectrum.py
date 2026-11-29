@@ -4,7 +4,7 @@
   pure-Python twin of the same arithmetic, and contains no fused multiply-add;
 * the d = 3 orbit equals the paper's FMA-free Adam kernel
   ``kernels.adam.adam_step9`` bit for bit, and the leading exponent agrees
-  with ``kernels.lyapunov_adam.adam_warmed_ftle`` started at the same iterate;
+  with a tangent run of ``adam_step9`` started at the same iterate;
 * at beta1 = 0 the X and W components of a step equal the RMSProp step;
 * the sum of the exponents equals the mean log|det DG_beta1|;
 * beta1 = 0, other dimensions and mismatched shapes are rejected;
@@ -25,7 +25,6 @@ import adam_spectrum_kernels as S  # noqa: E402
 import explore_adam_orbit as E  # noqa: E402
 import spectrum_kernels as R  # noqa: E402
 from rmsprop_dynamics.kernels.adam import adam_step9  # noqa: E402
-from rmsprop_dynamics.kernels.lyapunov_adam import adam_warmed_ftle  # noqa: E402
 from rmsprop_dynamics.kernels._jit import fma_instructions  # noqa: E402
 
 BETA2 = 0.98
@@ -125,6 +124,20 @@ def test_kernel_matches_twin_and_is_fma_free(d):
     assert fma_instructions(kernel) == [], kernel.__name__
 
 
+def _leading_exponent(z0, beta1, h, a, q, steps):
+    """Mean log growth of one tangent under ``adam_step9``, renormalized after every step."""
+    z, t = z0.copy(), np.zeros(9)
+    t[0] = 1.0
+    total = 0.0
+    for _ in range(steps):
+        adam_step9(z, t, beta1, h, a, BETA2, q, 1e-7, 1e-300, True)
+        norm = math.sqrt(float(np.dot(t, t)))
+        t /= norm
+        total += math.log(norm)
+    assert np.all(np.isfinite(z))
+    return total / steps
+
+
 @pytest.mark.parametrize("beta1", [0.01, 0.3])
 def test_d3_orbit_is_the_papers_and_leading_exponent_agrees(beta1):
     a, h, z0, _, _ = E.adam_paper_setting(3)
@@ -135,11 +148,9 @@ def test_d3_orbit_is_the_papers_and_leading_exponent_agrees(beta1):
     r = S.adam_lyapunov_spectrum(z0, a, h, beta1, 1000, 1001, blocks=1)
     assert np.array_equal(r["orbit"][0], z)
     measure = 20_000
-    out = np.empty(3)
-    adam_warmed_ftle(z, beta1, h, a, BETA2, q, 1e-7, 1e-300, 1e-300, 0, measure, out)
+    leading = _leading_exponent(z, beta1, h, a, q, measure)
     mine = S.adam_lyapunov_spectrum(z0, a, h, beta1, 1000, 1000 + measure, blocks=1)
-    assert out[1] == 0 and out[2] == 1.0
-    assert abs(mine["exponents"][0] - out[0]) <= 1e-10 * abs(out[0])
+    assert abs(mine["exponents"][0] - leading) <= 1e-10 * abs(leading)
 
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])

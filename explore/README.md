@@ -121,7 +121,7 @@ right as in the paper's kernels. `tests/test_explore_spectrum.py` checks that
 `tests/test_explore_adam_spectrum.py` checks the same for Adam: the five kernels
 against a pure-Python version, the d = 3 orbit bit for bit against the paper's
 FMA-free Adam kernel (`kernels.adam.adam_step9`), the leading exponent against
-`kernels.lyapunov_adam.adam_warmed_ftle` to 1e-10 relative, and, at beta1 = 0,
+a one-vector tangent run of `adam_step9` to 1e-10 relative, and, at beta1 = 0,
 the X and W components of a step against the RMSProp step.
 
 The explorer lives outside `src/` on purpose. The receipts of the paper's scripts

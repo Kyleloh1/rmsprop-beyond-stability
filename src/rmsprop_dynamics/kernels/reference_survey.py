@@ -25,7 +25,7 @@ Test oracles only; floating-point evaluation, no interval enclosure.
 import math
 from fractions import Fraction
 
-from .orientation import DBL_MIN, MEMORY_FLOOR
+from .orientation import MEMORY_FLOOR
 
 
 def _median(values):
@@ -117,100 +117,6 @@ def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=T
     else:
         code = 7
     return (lle, p1, p2, spread, scale, old_scale, md1, md2, float(code), 0.0)
-
-
-def guarded_jacobian_step(z, h, beta, q, eps, a, guard=DBL_MIN):
-    """Twin of ``orientation.guarded_jacobian_step``; returns (z_new, jac)."""
-    g = [a[i][0] * z[0] + a[i][1] * z[1] + a[i][2] * z[2] for i in range(3)]
-    jac = [[0.0] * 6 for _ in range(6)]
-    xn, wn = [0.0] * 3, [0.0] * 3
-    for i in range(3):
-        gi, wi = g[i], z[i + 3]
-        w = math.sqrt(beta * wi * wi + q * gi * gi)
-        den = w + eps / h
-        xn[i] = z[i] - gi / den
-        wn[i] = w
-        ws = guard if w < guard else w
-        b = q * gi / ws
-        cc = beta * wi / ws
-        for j in range(3):
-            jac[i][j] = (1.0 if i == j else 0.0) - (1.0 / den - gi * b / (den * den)) * a[i][j]
-            jac[i + 3][j] = b * a[i][j]
-        jac[i][i + 3] = gi * cc / (den * den)
-        jac[i + 3][i + 3] = cc
-    return xn + wn, jac
-
-
-def long_window_sample(a, z0, t0, h, beta, q, eps, burn, measure, m, nb, tangent_through_burn=True, guard=DBL_MIN):
-    """Twin of ``orientation.long_window_sample`` (finite orbits only); returns its ``out`` list."""
-    z = list(z0)
-    t = list(t0)
-    nt0 = 0.0
-    for v in t:
-        nt0 += v * v
-    nt0 = math.sqrt(nt0)
-    t = [v / nt0 for v in t]
-
-    def propagate(jac, t):
-        tn = []
-        nt = 0.0
-        for i in range(6):
-            v = 0.0
-            for l in range(6):
-                v += jac[i][l] * t[l]
-            tn.append(v)
-            nt += v * v
-        nt = math.sqrt(nt)
-        nt = guard if nt < guard else nt
-        return [v / nt for v in tn], nt
-
-    for k in range(burn):
-        if tangent_through_burn:
-            z, jac = guarded_jacobian_step(z, h, beta, q, eps, a, guard)
-            t, _ = propagate(jac, t)
-        else:
-            z, _ = guarded_jacobian_step(z, h, beta, q, eps, a, guard)
-    out = [0.0] * (4 + nb + 6 + 1)
-    s = bs = 0.0
-    bl = measure // nb
-    bi = 0
-    tail = []
-    for k in range(measure):
-        z, jac = guarded_jacobian_step(z, h, beta, q, eps, a, guard)
-        t, nt = propagate(jac, t)
-        lg = math.log(nt)
-        s += lg
-        bs += lg
-        if (k + 1) % bl == 0 and bi < nb:
-            out[4 + bi] = bs / bl
-            bi += 1
-            bs = 0.0
-        if k >= measure - m:
-            tail.append(list(z))
-    d1, d2 = [], []
-    scale = 1.0
-    for k in range(m):
-        nn = v1 = v2 = 0.0
-        for j in range(6):
-            v = tail[k][j]
-            nn += v * v
-            if k > 0:
-                v1 += (v - tail[k - 1][j]) * (v - tail[k - 1][j])
-            if k > 1:
-                v2 += (v - tail[k - 2][j]) * (v - tail[k - 2][j])
-        root = math.sqrt(nn)
-        scale = root if scale < root else scale
-        if k > 0:
-            d1.append(math.sqrt(v1))
-        if k > 1:
-            d2.append(math.sqrt(v2))
-    out[0] = s / measure
-    out[1] = _median(d1) / scale
-    out[2] = _median(d2) / scale
-    out[3] = scale
-    out[4 + nb:10 + nb] = z
-    out[-1] = 0.0
-    return out
 
 
 def atlas_cell(a, h, beta, eps, z0, t0, burn, measure, m, first_index=2, tau=1e-3, delta=1e-6, floor=MEMORY_FLOOR):

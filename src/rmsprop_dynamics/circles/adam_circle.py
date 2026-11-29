@@ -600,6 +600,44 @@ def offgrid_return_defect(k, delta, beta1, h, spec, nodes=151, offset=0.314):
     return float(np.max(np.abs(p - v)))
 
 
+def spatial_amplitude(k):
+    """Spatial amplitude of a circle grid (Table SM9 definition, on the grid nodes).
+
+    Inputs
+    ------
+    k : (M, 9) grid
+
+    Outputs
+    -------
+    float max_i (max_j X_i(theta_j) - min_j X_i(theta_j)), i = 1, 2, 3.
+    """
+    return float(np.max(np.ptp(np.asarray(k)[:, :3], axis=0)))
+
+
+def offgrid_defect(k, delta, beta1, h, spec, points=2048, offsets=(0.213, 0.417, 0.731)):
+    """Invariance error of P = G_{beta1}^2 on shifted phase grids (Table SM9 definition).
+
+    Inputs
+    ------
+    k, delta    : (M, 9) grid and return rotation (radians per P return)
+    beta1, h    : parameters;  spec : AdamMapSpec
+    points      : phases per pass (2048)
+    offsets     : phase offsets in grid units, one pass each ((0.213, 0.417, 0.731))
+
+    Outputs
+    -------
+    float max over passes of max_theta |P(K(theta)) - K(theta + delta)|,
+    theta = 2 pi (j + offset)/points, through the trigonometric interpolant.
+    """
+    worst = 0.0
+    for offset in offsets:
+        theta = 2.0 * np.pi * (np.arange(points) + offset) / points
+        u = interpolate(k, theta)
+        image = adam_step(adam_step(u, h, beta1, spec), h, beta1, spec)
+        worst = max(worst, float(np.max(np.abs(image - interpolate(k, theta + delta)))))
+    return worst
+
+
 def node_quality(k, delta, beta1, h, spec, options=AdamContinuationOptions()):
     """On-grid and off-grid invariance defects of one circle (the per-node acceptance quantities).
 

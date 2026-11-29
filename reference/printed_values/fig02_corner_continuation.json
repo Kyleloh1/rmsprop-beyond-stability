@@ -74,10 +74,6 @@
       "value": 1e-09,
       "why": "crossing located on the continued branch vs the audit root"
     },
-    "requalification_rtol": {
-      "value": 1e-12,
-      "why": "same stored points and arithmetic"
-    },
     "legacy_stall_rho_rtol": {
       "value": 1e-12,
       "why": "legacy step control rerun under A_sym vs A-B01"
@@ -319,7 +315,6 @@
         0,
         5954
       ]
-    },
-    "sign_flips_note": "NOT INDEPENDENT: computed by this repository's requalify_branch_table (the legacy heredoc printed these counts but did not save them); reported as info only."
+    }
   }
 }

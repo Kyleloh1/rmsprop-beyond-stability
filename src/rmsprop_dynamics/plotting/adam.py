@@ -426,36 +426,6 @@ def continuation_figure(curves, last, width=6.8, height=2.8, cmap_range=(.05, .8
     return fig
 
 
-def continued_circles_figure(branches, width=6.8, height=4.25, cmap_range=(.05, .85)):
-    """Fig. SM10: X and M projections of two continued branches.
-
-    Inputs
-    ------
-    branches : list of (h, [(u, v, beta1), ...]) per column
-    width, height, cmap_range : figure size and viridis range (original values)
-
-    Outputs
-    -------
-    matplotlib Figure.
-    """
-    import matplotlib.pyplot as plt
-    fig, axes = plt.subplots(2, 2, figsize=(width, height))
-    for col, (h, curves) in enumerate(branches):
-        colors = plt.cm.viridis(np.linspace(cmap_range[0], cmap_range[1], len(curves)))
-        for (u, v, beta1), color in zip(curves, colors):
-            for row, p, q in [(0, 0, 2), (1, 3, 5)]:
-                ax = axes[row, col]
-                ax.plot(u[:, p], u[:, q], c=color, lw=.9, label=fr"$\beta_1={beta1:.3f}$")
-                ax.plot(v[:, p], v[:, q], c=color, lw=.9)
-        for row in range(2):
-            axes[row, col].set_xlabel("$X_1$" if row == 0 else "$M_1$")
-            axes[row, col].set_ylabel("$X_3$" if row == 0 else "$M_3$")
-            if row == 0:
-                axes[row, col].set_title(fr"$h={h * 1e7:.4f}\times10^{{-7}}$", fontsize=8)
-    fig.subplots_adjust(left=.09, right=.98, top=.91, bottom=.11, wspace=.21, hspace=.32)
-    return fig
-
-
 # ---------------------------------------------------------------------------
 # shared step of the orbit-cloud gallery workflows
 # ---------------------------------------------------------------------------

@@ -16,6 +16,6 @@ The plot reads the A_sym pseudo-arclength path at the higher learning rate (bran
 
 ## Checks
 
-For each drawn circle and for the last circle on the path, the return defect under `P = G_beta1²` on a shifted grid (`offsets=(0.371,)` of `circles.adam_palc.offgrid_defect`) must be below `1e-10`. The learning rate and the `beta1` of the last circle must round to the caption values `7.80889203e-7` and `0.21550`. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
+For each drawn circle and for the last circle on the path, the return defect under `P = G_beta1²` on a shifted grid (`offsets=(0.371,)` of `circles.adam_circle.offgrid_defect`) must be below `1e-10`. The learning rate and the `beta1` of the last circle must round to the caption values `7.80889203e-7` and `0.21550`. The checks and their results are listed in [`docs/VERIFICATION_REPORT.md`](../../docs/VERIFICATION_REPORT.md).
 
 Evidence: REPRODUCIBLE_FLOATING_POINT. The end of the path near the period-two orbit is a numerical stop rule, and the limiting bifurcation is not resolved.
