@@ -65,8 +65,8 @@ also needs Poppler (`pdfinfo`, `pdftoppm`) and ImageMagick (`magick`).
 .venv/bin/python reproduce.py figures-compare   # paper and regenerated figures side by side
 ```
 
-The full run took 5.1 hours with six threads on an Apple M4, and the three
-parameter surveys account for 4.2 of them. Set `NUMBA_NUM_THREADS` to choose the
+The full run takes about 5.3 hours with six threads on an Apple M4, most of it
+in the three parameter surveys. Set `NUMBA_NUM_THREADS` to choose the
 number of threads.
 `reproduce.py run --quick` runs every computation with short windows in a few
 minutes, as an installation check. To regenerate one result, give the name of
@@ -89,6 +89,18 @@ to `outputs/<script>/`, and `verify` collects the records in
 pixel-identical to the printed ones at 110 dpi. The other nine show the same
 data with small differences in layout, because the printed versions were
 restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
+
+## Where to start
+
+To check the code against the paper, read these first.
+
+1. [`src/rmsprop_dynamics/model/maps.py`](src/rmsprop_dynamics/model/maps.py): the RMSProp map $G$ and its second iterate $P$.
+2. [`src/rmsprop_dynamics/model/adam.py`](src/rmsprop_dynamics/model/adam.py): the autonomous Adam map.
+3. [`scripts/circles_and_tori/fig05_four_circles.py`](scripts/circles_and_tori/fig05_four_circles.py): a typical figure script.
+4. [`scripts/surveys/fig10_h_beta_atlas.py`](scripts/surveys/fig10_h_beta_atlas.py): a parameter survey.
+
+The library in `src/` holds the methods these scripts call. A reader does not need
+`maintainers/`, `paper_map.toml` or `tests/` to follow a computation.
 
 ## Exploring other orbits
 
@@ -132,8 +144,14 @@ gives the files each script reads and writes. For the main text:
 ## Repository layout
 
 ```
-reproduce.py           runs the scripts, collects checks, compares figures
-paper_map.toml         figure and table -> script
+scripts/               one script per figure, table or shared computation;
+                       README.md lists what each one reads and writes
+  period_two/          large learning rates and the period-two branches
+  circles_and_tori/    invariant circles and tori, their normal exponents
+  routes_to_chaos/     bifurcation diagram, doubling sequences, chaotic orbits
+  surveys/             the (h, beta) and Hessian-orientation surveys
+  extensions/          dimensions two, four and five; learning-rate schedules
+  adam/                circles continued into Adam and the Adam survey
 src/rmsprop_dynamics/  the library
   model/               the RMSProp and Adam maps, the matrices, the exact model
   kernels/             compiled (Numba) trajectory, sweep and survey kernels
@@ -143,17 +161,13 @@ src/rmsprop_dynamics/  the library
   ensemble/            Lyapunov exponents along trajectories and over grids
   diagnostics/         classification rules and checks against printed values
   plotting/            figure styles
-scripts/               one script per figure, table or shared computation;
-                       README.md lists what each one reads and writes
-  period_two/          large learning rates and the period-two branches
-  circles_and_tori/    invariant circles and tori, their normal exponents
-  routes_to_chaos/     bifurcation diagram, doubling sequences, chaotic orbits
-  surveys/             the (h, beta) and Hessian-orientation surveys
-  extensions/          dimensions two, four and five; learning-rate schedules
-  adam/                circles continued into Adam and the Adam survey
-explore/               the orbit explorers for RMSProp and Adam (any d, h, start, window)
+reproduce.py           runs the scripts, collects checks, compares figures
 inputs/frozen/         saved inputs: initial guesses, grids, long runs, hashes
 reference/             the figures and numbers as printed in the paper
+explore/               the orbit explorers for RMSProp and Adam (any d, h, start, window)
+
+Supporting files a reader can skip:
+paper_map.toml         figure and table -> script, used by reproduce.py
 docs/                  conventions, references, verification report
 tests/                 unit and regression tests
 maintainers/           the generator of the survey kernels
