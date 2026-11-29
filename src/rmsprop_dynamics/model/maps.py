@@ -143,7 +143,10 @@ def rmsprop_step_original(x, v, h, a, beta=0.98, one_minus_beta=0.02, epsilon=1e
         g = A x,   v' = (beta v) + (q g) g,   x' = x - (h g)/(sqrt(v') + eps),   q = one_minus_beta.
 
     The defaults are the literals of Figures 13 and 14. In normalized coordinates x = h X, v = h^2 W^2.
+    Changing beta requires a matching one_minus_beta.
     """
+    require(abs(one_minus_beta - (1.0 - beta)) <= 1e-12, "rmsprop_dynamics:model:BadOneMinusBeta",
+            f"one_minus_beta={one_minus_beta!r} must be a binary64 value of 1-beta (beta={beta!r})")
     g = matvec(np.asarray(a, dtype=np.float64), x)
     v_new = beta * v + one_minus_beta * g * g
     return x - h * g / (np.sqrt(v_new) + epsilon), v_new

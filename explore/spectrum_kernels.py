@@ -284,14 +284,23 @@ def window_arrays(m, start, end, blocks, keep):
 
 
 def spectrum_result(d, h, start, end, block_sums, logdet_sums, orbit, stride, final_state, first_bad):
-    """Exponents, block exponents, sum check and D_KY from the sums of a kernel, as lyapunov_spectrum returns them."""
+    """Exponents, block exponents, sum check and D_KY from the sums of a kernel, as lyapunov_spectrum returns them.
+
+    After an early stop at iterate first_bad the sums hold the steps start..first_bad, and every mean divides by
+    the steps actually summed (``measured_steps``); a block with no summed step is NaN.
+    """
     blocks = block_sums.shape[0]
     length = (end - start) // blocks
+    first = start + length * np.arange(blocks)  # first iterate of each block
     sizes = np.full(blocks, float(length))
     sizes[-1] = (end - start) - length * (blocks - 1)
-    block_exponents = block_sums / sizes[:, None]
-    exponents = block_sums.sum(axis=0) / (end - start)
-    return dict(d=d, h=h, start=start, end=end, exponents=exponents, block_exponents=block_exponents,
-                sum_check=(float(exponents.sum()), float(logdet_sums.sum() / (end - start))),
+    measured = end - start if first_bad < 0 else first_bad - start + 1
+    sizes = np.clip(np.minimum(sizes, start + measured - first), 0, None)
+    with np.errstate(invalid="ignore", divide="ignore"):
+        block_exponents = np.where(sizes[:, None] > 0, block_sums / sizes[:, None], np.nan)
+    exponents = block_sums.sum(axis=0) / measured
+    return dict(d=d, h=h, start=start, end=end, measured_steps=int(measured), exponents=exponents,
+                block_exponents=block_exponents,
+                sum_check=(float(exponents.sum()), float(logdet_sums.sum() / measured)),
                 kaplan_yorke=kaplan_yorke(exponents) if first_bad < 0 else float("nan"),
                 orbit=orbit, stride=stride, final_state=final_state, first_bad=int(first_bad))

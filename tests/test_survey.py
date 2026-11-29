@@ -148,6 +148,7 @@ def test_block_sweep_matches_twin(model, d):
         assert result.ftle[row] == logs / 37
 
 
+@pytest.mark.reference_platform
 @pytest.mark.parametrize("d", [4, 5])
 def test_einsum_lane_matvec_matches_exact_twin(model, d):
     a = block_extension_matrix(model.a, d)
@@ -249,6 +250,7 @@ def test_no_fma_in_survey_kernels(model):
         assert fma_instructions(kernel) == [], kernel.__name__
 
 
+@pytest.mark.reference_platform
 def test_einsum_lane_matvec_contains_fma(model):
     """Positive control: the opt-in legacy-arithmetic kernel does contain fused multiply-adds."""
     BE.einsum_lane_matvec(np.eye(4), np.ones((2, 4)), np.empty((2, 4)))
@@ -257,6 +259,7 @@ def test_einsum_lane_matvec_contains_fma(model):
 
 # ---------------------------------------------------------------- matrices
 
+@pytest.mark.reference_platform
 def test_euler_grid_index_map():
     grid = EulerGrid()
     assert grid.size == 111_600
@@ -308,6 +311,7 @@ def test_a2_matrix_matches_printed_values():
     assert abs(stability_threshold(a) - 2.5e-7) <= 1e-12 * 2.5e-7
 
 
+@pytest.mark.reference_platform
 @pytest.mark.parametrize("d", [4, 5])
 def test_block_extension_matrix_matches_legacy(model, d):
     a = block_extension_matrix(model.a, d)
@@ -318,6 +322,7 @@ def test_block_extension_matrix_matches_legacy(model, d):
     assert np.array_equal(a[:3, :3], model.a)
 
 
+@pytest.mark.reference_platform
 def test_h_beta_grid_is_the_legacy_input():
     h, beta, cells = AT.h_beta_grid()
     assert (h.size, beta.size, cells.shape) == (196, 161, (31_556, 2))
@@ -377,6 +382,7 @@ def _euler_columns(matrices, options=OR.EulerSweepOptions()):
     return {name: out[:, j] for j, name in enumerate(names)}
 
 
+@pytest.mark.reference_platform
 def test_euler_first_samples_bitwise():
     """Full protocol (50,000 + 50,000 steps) on the first grid samples equals the saved columns."""
     ref = reference("fig09_hessian_orientation_atlas")["quick_first"]
@@ -385,6 +391,7 @@ def test_euler_first_samples_bitwise():
         assert sha256_array(columns[name]) == ref["column_sha256"][name], name
 
 
+@pytest.mark.reference_platform
 def test_euler_median_scale_reproduces_the_20260905_kernel():
     """recurrence_scale='median' gives the saved median-scale e1, e2, spread bit for bit."""
     ref = reference("fig09_hessian_orientation_atlas")["legacy_20260905_first"]
@@ -394,6 +401,7 @@ def test_euler_median_scale_reproduces_the_20260905_kernel():
         assert sha256_array(columns[name]) == ref["column_sha256"][name], name
 
 
+@pytest.mark.reference_platform
 def test_d2_portrait_bitwise():
     """The saved 600,000-step d = 2 portrait is reproduced bit for bit."""
     ref = reference("fig11_d2_coexistence")["legacy_portrait"]

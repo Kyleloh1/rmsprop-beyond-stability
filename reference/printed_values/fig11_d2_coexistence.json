@@ -1,7 +1,7 @@
 {
-  "_about": "Reference values of Figure 11 (fig:low-dimensional-bifurcation-clouds), built by build_reference_values_survey.py (a maintainer script, not distributed). CSV values have 17 significant digits, so parsing is exact.",
+  "_about": "Reference values of Figure 11, extracted from the authors' original computations. CSV values have 17 significant digits, so parsing is exact.",
   "printed": {
-    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1689-1729 (Section 7.3.1 and caption)",
+    "source": "earlier draft of Section 8.3 and the Figure 11 caption",
     "rho_count": 2259,
     "rho_range": [
       0.2,
@@ -36,7 +36,7 @@
     ]
   },
   "legacy_d2_sweep": {
-    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d2_xw.csv (low_dimensional_xw.cpp, clang++ -O3 -std=c++17 -ffp-contract=off)",
+    "source": "CSV output of the original d = 2 sweep (not distributed; clang++ -O3 -std=c++17 -ffp-contract=off)",
     "rho_sha256": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
     "h_sha256": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
     "shape": [
@@ -51,7 +51,7 @@
     "nonfinite_cloud": 0
   },
   "legacy_d1_sweep": {
-    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d1_xw.csv (low_dimensional_xw.cpp, clang++ -O3 -std=c++17 -ffp-contract=off)",
+    "source": "CSV output of the original d = 1 sweep (not distributed; clang++ -O3 -std=c++17 -ffp-contract=off)",
     "rho_sha256": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
     "h_sha256": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
     "shape": [
@@ -64,7 +64,7 @@
     "nonfinite_cloud": 0
   },
   "legacy_portrait": {
-    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/d2_portrait_xw.csv (low_dimensional_xw.cpp main)",
+    "source": "CSV output of the original d = 2 portrait (not distributed)",
     "step_first": 500001,
     "step_last": 600000,
     "states_sha256": "6d400dfc61d35e37ffd77cc74c6d49618406780b596f334450f53d48735ba5dd",
@@ -72,7 +72,7 @@
     "display_states_sha256": "c45e167c202c6af04996cd3f6f73ad3df27fd296a7a7215779418cf277880965"
   },
   "legacy_period2": {
-    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/figure14_coexistence_2026-09-12/period2.csv (period2.cpp; flags not recorded; the binary contains 11 FMA instructions)",
+    "source": "CSV output of the original period-two computation (not distributed; compiler flags not recorded; the binary contains 11 FMA instructions)",
     "states_sha256": "8e9da5ef36b765d75d2341906b0584d0982015d3d77880ea15bed494a065d4b7",
     "log_growth_sha256": "4cdd9390c5eb6bacc178a650119f3fc0fd116efa13439ecf63f88b9bf25571a8",
     "last_two_states_hex": [
@@ -91,7 +91,7 @@
     ]
   },
   "legacy_audit": {
-    "source": "RMSProp-Dynamics/a_current_draft_paper/reports/figure14_coexistence_2026-09-12/audit.json (figure.py; A from NumPy Q diag Q^T)",
+    "source": "audit receipt of the original Figure 11 computation (not distributed; A formed in NumPy as Q diag Q^T)",
     "h": 3.75e-06,
     "beta": 0.5,
     "epsilon": 1e-07,
@@ -162,10 +162,10 @@
   "paper_sweep": {
     "steps_G": 10505000,
     "measure_G": 10000000,
-    "source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Section SM3.3 (sec:survey-measurements, sampling for Figure 11(a): 10,505,000 iterates of G, FTLE over the last 10^7), revision of 2026-11-24",
+    "source": "Supplement Section SM3.4 (sampling for Figure 11(a): 10,505,000 iterates of G, FTLE over the last 10^7)",
     "table_burn_G": 500000,
     "table_measure_G": 10000000,
     "table_ftle": "4.912e-2",
-    "table_source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Table SM3 (tab:individual-lyapunov-values), RMSProp d = 2 row, revision of 2026-11-24"
+    "table_source": "Supplement Table SM3, RMSProp d = 2 row"
   }
 }

@@ -73,7 +73,6 @@ class CircleCorrectionResult(ResultBase):
     failure: str = ""  # '' or the reason Newton stopped early
 
     def pair(self, label=""):
-        """The corrected pair as a ``CirclePair``."""
         return CirclePair(self.k1, self.k2, self.omega, self.h, label)
 
     def summary(self):

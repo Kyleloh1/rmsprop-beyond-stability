@@ -29,13 +29,11 @@ class ProjectionResult(ResultBase):
     max_grid_distance_excess: float = None  # max(nearest-sample distance - distance)
 
     def diagnostics(self):
-        """Diagnostic dict."""
         return dict(max_stationarity=self.max_stationarity, max_grid_distance_excess=self.max_grid_distance_excess)
 
 
 @dataclass(frozen=True)
 class ProjectionOptions:
-    """Options of the projection."""
 
     grid: int = 32768  # resampled points per component for the k-d tree and splines
     newton_steps: int = 8  # Newton refinements of the phase

@@ -35,4 +35,5 @@ testpaths = ["tests"]
 addopts = "-ra"
 markers = [
     "slow: long-running regression checks (deselect with -m 'not slow')",
+    "reference_platform: compares with bits saved on macOS arm64; skipped on other platforms",
 ]

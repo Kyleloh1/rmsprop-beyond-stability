@@ -21,7 +21,7 @@ from ..errors import require
 
 TWO_PARAMETER_LABELS = ("origin", "period two", "invariant circles / tori", "chaotic dynamics", "other samples")
 SURVEY_LABELS = ("fixed point", "period two", "torus", "chaotic", "other")
-"""Class names of eq:survey-classification in code order (``classify_survey``)."""
+"""Class names of the classification rule (47) of the paper, in code order (``classify_survey``)."""
 SURVEY_TAU = 2e-4
 SURVEY_DELTA = 1e-6
 

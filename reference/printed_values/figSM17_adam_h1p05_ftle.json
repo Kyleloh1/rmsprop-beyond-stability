@@ -1,8 +1,8 @@
 {
-  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
+  "_comment": "Extracted from the authors' original computations.",
   "printed_beta1_star": "0.72203",
-  "printed_source": "a_current_draft_paper/overleaf_ready/supplemetary.tex line 182 (Figure S14 caption) (hard-coded as axvline(.72203) in the legacy plot)",
-  "legacy_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_h105_ftle.bin (FMA-contracted legacy build)",
+  "printed_source": "Figure SM17 caption (beta1 ~ 0.72203; the original plotting script draws the line at the same value)",
+  "legacy_source": "binary output of the original FTLE scan (not distributed; FMA-contracted build)",
   "legacy_sha256": "c7b77db682b87bb123a59f0e644d73d4ef38970ec1868bef8d7ca72d9b43de92",
   "legacy_beta1": [
     0.0,
@@ -177,7 +177,7 @@
     "last": 0.8,
     "burn": 30000,
     "measure": 20000,
-    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex line 182 (Figure S14 caption)"
+    "source": "Figure SM17 caption and Supplement Section SM8.2 (h = 1.05e-6; beta1 = 0, 0.01, ..., 0.80); discard and measure lengths of an earlier draft"
   },
   "paper_caption": {
     "h": 1.05e-06,
@@ -186,6 +186,6 @@
     "last": 0.8,
     "burn": 100000,
     "measure": 10000000,
-    "source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Section SM4 (sec:adam-trajectory-examples) and Figure SM17 (fig:supp-adam_fixed_h1p05_beta1_ftle), revision of 2026-11-24"
+    "source": "Supplement Section SM8.2 and Figure SM17"
   }
 }

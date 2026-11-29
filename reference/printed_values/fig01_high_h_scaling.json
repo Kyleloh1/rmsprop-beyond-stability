@@ -1,13 +1,13 @@
 {
   "paper_caption": {
-    "source": "Current SIADS journal main.tex, caption of fig:high-h-scaling",
+    "source": "Figure 1 caption",
     "burn_G": 100000,
     "observations": 10000,
     "observation_stride_G": 1,
     "quantile": 0.95
   },
   "legacy_arrays": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_high_h_scaling.npz (content sha256 of each array)",
+    "source": "arrays saved from the original computation (not distributed; content sha256 of each array)",
     "h": "9a5ace1496137876d548de2ceba4e022a0325a03ef7e86787501240361c113f3"
   },
   "legacy_figure_sha256": {
@@ -19,6 +19,6 @@
     "sha256": "f2b424375cead8dec53679d9c2a892a48833e35e24693b06cd0f8b6701262699",
     "replaced": "2026-09-30",
     "reason": "slope-one and slope-two reference lines drawn, as the caption states (D14)",
-    "producer": "the 2026-09-30 figure script (not distributed) (outputs/<workflow>/paper-2026-09-30)"
+    "producer": "figure script of 2026-09-30 (not included in this repository)"
   }
 }

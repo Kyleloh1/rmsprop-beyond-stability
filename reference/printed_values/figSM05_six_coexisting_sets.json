@@ -1,10 +1,10 @@
 {
   "h_hex": "0x1.1a3ba86837a39p-20",
-  "h_source": "supplemetary.tex line 82 caption of fig:six-coexisting-sets (h = 1.0514e-6 = constants.H_COMMON)",
+  "h_source": "Figure SM5 caption (h = 1.0514e-6 = constants.H_COMMON)",
   "set_counts": {
     "circle_pairs": 4,
     "torus_families": 2,
-    "source": "supplemetary.tex line 82: 'Four invariant-circle pairs and two invariant-torus families'"
+    "source": "Figure SM5 caption: 'Four period-two circles and two invariant tori coexist'"
   },
   "projections": [
     [
@@ -32,15 +32,15 @@
       5
     ]
   ],
-  "caption_source": "supplemetary.tex line 82 ('The six projections ... match Figure fig:same-plot-circles') and supplemetary.tex line 75 (X1-X2, X1-X3, X2-X3; W1-W2, W1-W3, W2-W3)",
+  "caption_source": "Figure SM5 caption ('We use the same six projections, axis bounds, and circle colors as in Figure SM4') and Figure SM4 caption (X1-X2, X1-X3, X2-X3; W1-W2, W1-W3, W2-W3)",
   "legacy_figure_sha256": "a8f8d713a954b4671013e7772c651b089155998022e574ce628aba0d4ce76fea",
-  "legacy_figure_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_six_sets_figure.json:figure_sha256 (equals reference/paper_figures/Multistability/six_sets_projections.pdf before 2026-09-30)",
+  "legacy_figure_source": "receipt of the original Figure SM5 computation (not distributed; figure_sha256, equal to the SHA-256 of reference/paper_figures/Multistability/six_sets_projections.pdf before its replacement on 2026-09-30)",
   "paper_asset_2026_09_30": {
     "asset": "reference/paper_figures/Multistability/six_sets_projections.pdf",
     "sha256": "e48d57dfce20b5bd7de9be3fa3e967de330631535ed88c8b687e1643f19bbc07",
     "replaced": "2026-09-30",
     "reason": "tori corrected under A_sym and both torus components drawn, as the caption states (D3)",
-    "producer": "the 2026-09-30 figure script (not distributed) (outputs/<workflow>/paper-2026-09-30)"
+    "producer": "figure script of 2026-09-30 (not included in this repository)"
   },
   "paper_figure": {
     "asset": "reference/paper_figures/Multistability/six_sets_projections.pdf",
@@ -82,7 +82,7 @@
         0.3309766408318777
       ]
     ],
-    "source": "submitted asset Multistability/six_sets_projections.pdf: axis limits (x0, x1, y0, y1) of the six panels as recorded by a_current_draft_paper/reports/figure_fixes_2026-11-18/sm3_sm4/replot_sm3_sm4.py (LIMITS), autoscaled from the A_sym circles",
+    "source": "submitted asset reference/paper_figures/Multistability/six_sets_projections.pdf: axis limits (x0, x1, y0, y1) of the six panels as recorded by the script that replotted the asset (not distributed), autoscaled from the A_sym circles",
     "torus_swatch_rgb": [
       [
         0.4470588235294118,
@@ -95,6 +95,6 @@
         0.19607843137254902
       ]
     ],
-    "swatch_source": "legend swatch colours (attracting, saddle) of the submitted asset, recorded in a_current_draft_paper/reports/figure_fixes_2026-11-18/sm3_sm4/v2/replot_run.json (torus_swatch_rgb)"
+    "swatch_source": "legend swatch colours (attracting, saddle) of the submitted asset, recorded by the replotting run (not distributed; torus_swatch_rgb)"
   }
 }

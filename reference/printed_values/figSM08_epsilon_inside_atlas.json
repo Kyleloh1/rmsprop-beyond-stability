@@ -1,7 +1,7 @@
 {
   "caption": {
-    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex lines 112-117 (caption of fig:epsilon-inside-bifurcation-atlas)",
-    "text_source": "a_current_draft_paper/overleaf_ready/supplemetary.tex line 111 (circles near rho_I = 2, chaos near rho_I = 4)",
+    "source": "Figure SM8 caption and the epsilon-inside comparison in Supplement Section SM5",
+    "text_source": "Supplement Section SM5, epsilon-inside comparison (circles near rho_I = 2, chaos near rho_I = 4)",
     "count": 9999,
     "jitter_amplitude": 1e-08,
     "burn_G": 50000,
@@ -12,15 +12,15 @@
     "text_chaos_rho": 4
   },
   "legacy_script": {
-    "plot_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/plot_asym_supplement_nonadam.py (HSTAR_I=2*np.sqrt(1e-7)/1.18)",
+    "plot_source": "original plotting script (not distributed; HSTAR_I=2*np.sqrt(1e-7)/1.18)",
     "h_star_inside": 0.0005359792644353186,
-    "sweep_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/code/asym_inside_sweep.cpp ((1-b2) with constexpr b2=.98)",
+    "sweep_source": "original C++ sweep of the epsilon-inside map (not distributed; (1-b2) with constexpr b2=.98)",
     "sweep_one_minus_beta": 0.020000000000000018,
-    "ftle_source": "RMSProp-Dynamics/comparison-experiments/run_comparison.py run_batch ((1.0 - BETA) at run time)",
+    "ftle_source": "original Python comparison script, function run_batch (not distributed; (1.0 - BETA) at run time)",
     "ftle_one_minus_beta": 0.020000000000000018
   },
   "legacy_receipt": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_supplement_nonadam_figure.json",
+    "source": "receipt of the original supplement figures (not distributed)",
     "inside_sweep_h_count": 9999,
     "inside_burn_G": 50000,
     "inside_plot_G": 150,

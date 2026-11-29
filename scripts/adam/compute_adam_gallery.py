@@ -44,7 +44,6 @@ PAPER_FTLE_SCAN = AdamFtleScanOptions(start=PAPER_ADAM_START, burn=paper_discard
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the gallery workflow."""
 
     gallery: AdamGalleryOptions = PAPER_GALLERY
     ftle_scan: AdamFtleScanOptions = PAPER_FTLE_SCAN

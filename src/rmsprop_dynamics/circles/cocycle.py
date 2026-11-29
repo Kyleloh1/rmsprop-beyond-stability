@@ -105,7 +105,6 @@ def birkhoff_weights(size):
 
 @dataclass(frozen=True)
 class NormalRateOptions:
-    """Options of ``normal_rates``."""
 
     phase: float = 0.0  # initial phase t_0 (radians)
     frame_seed: int = 2  # default_rng seed of the initial 5x5 frame
@@ -133,7 +132,6 @@ class NormalRatesResult(ResultBase):
     time_unit: str = "P return"
 
     def row(self, horizon):
-        """The row of a given horizon."""
         for r in self.rows:
             if r["horizon"] == horizon:
                 return r
@@ -212,8 +210,8 @@ class NormalRateTrialsResult(ResultBase):
         raise KeyError((horizon, phase))
 
     def all_counts(self, expected):
-        """True when every trial has sign counts equal to ``expected``."""
-        return all(s == dict(expected) for s in self.sign_counts)
+        """True when there is at least one trial and every trial has sign counts equal to ``expected``."""
+        return bool(self.sign_counts) and all(s == dict(expected) for s in self.sign_counts)
 
 
 def normal_rate_trials(k1, k2, omega, h, spec, phases, options=NormalRateOptions()):

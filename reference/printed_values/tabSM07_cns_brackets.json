@@ -1,6 +1,6 @@
 {
   "long_window": {
-    "source": "manuscript supplement.tex, Table SM7 (tab:asym-numerical-inventory), second to sixth doubling and first torus doubling of C_NS; main.tex Section 7.1 (sec:primary-circle); protocol of the Table SM8 caption (100,000 discarded, 10^7 measured P)",
+    "source": "Supplement Table SM7, second to sixth doubling and first torus doubling of C_NS; Section 7.1; protocol of the Table SM8 caption (100,000 discarded, 10^7 measured P)",
     "horizon_P": 10000000,
     "pull_P": 100000,
     "brackets": {

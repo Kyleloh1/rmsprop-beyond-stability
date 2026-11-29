@@ -160,3 +160,25 @@ def test_command_line(d, tmp_path):
         path = out / f"{name}{suffix}"
         assert path.is_file()
         path.unlink()
+
+
+def test_early_stop_means_use_the_measured_steps():
+    from spectrum_kernels import spectrum_result
+    sums = np.array([[3.0, -6.0], [0.0, 0.0]])
+    for end in (100, 1000):
+        r = spectrum_result(1, 1e-6, 0, end, sums.copy(), np.array([-3.0, 0.0]), np.zeros((0, 2)), 1,
+                            np.zeros(2), first_bad=29)
+        assert r["measured_steps"] == 30
+        np.testing.assert_allclose(r["exponents"], [0.1, -0.2])
+        assert np.isnan(r["block_exponents"][1]).all()
+
+
+def test_beta_without_matching_weight_and_mixed_starts_are_refused():
+    import types
+    from explore_orbit import memory_weight, no_mixed_start
+    assert memory_weight(0.98, None, 0.02) == 0.02
+    assert memory_weight(0.9, None, 0.02) is None
+    with pytest.raises(SystemExit):
+        memory_weight(0.9, 0.02, None)
+    with pytest.raises(SystemExit):
+        no_mixed_start(types.SimpleNamespace(x0=None, v0="9e-12", X0="2", W0=None), ("x0", "v0"), ("X0", "W0"))

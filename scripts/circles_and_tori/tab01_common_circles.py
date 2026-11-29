@@ -120,6 +120,6 @@ def run(options=None):
                        f"rounds to {format_rate_plain(r['rank2_mean'])}"))
     ctx.check(check_true("C_NS is the only circle with a positive leading rate",
                          [r["leading_rate"] > 0 for r in rows] == [True, False, False, False],
-                         "main.tex Section 7.2 (C0, C1, C2 attracting; C_NS a saddle)"))
+                         "Section 7.2 (C0, C1, C2 attracting; C_NS a saddle)"))
     ctx.note(rows=rows)
     return ctx.finish(model_binding(spec, model))

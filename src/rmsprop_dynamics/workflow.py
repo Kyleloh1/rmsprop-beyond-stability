@@ -190,9 +190,14 @@ class WorkflowContext:
                                    produced_by_current_sources=bool(current)))
 
     def reference(self):
-        """Contents of reference/printed_values/<id>.json ({} if absent)."""
+        """Contents of reference/printed_values/<id>.json ({} if absent); the file's hash goes in the receipt."""
         path = printed_values_file(self.paths, self.workflow_id)
-        return json.loads(path.read_text()) if path.is_file() else {}
+        if not path.is_file():
+            return {}
+        relative = str(path.relative_to(self.paths.root))
+        if all(i["path"] != relative for i in self.inputs):
+            self.inputs.append(dict(path=relative, sha256=sha256_file(path), bytes=path.stat().st_size))
+        return json.loads(path.read_text())
 
     # Writing declared outputs.
     def _output_path(self, folder, name):
@@ -335,14 +340,36 @@ def tree_digest(hashes):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def receipt_is_current(paths, receipt, workflow_file):
-    """(current, reason): whether a receipt passed all checks and matches the current sources and script."""
+def receipt_is_current(paths, receipt, workflow_file, folder=None):
+    """(current, reason): whether a receipt passed its checks and its sources, inputs and outputs are unchanged.
+
+    Inputs include the printed-values file and the files of upstream scripts. With ``folder``, the files listed
+    in its MANIFEST.sha256 must also be present and unchanged.
+    """
     if receipt.get("check_summary", {}).get("fail", 0):
-        return False, "upstream receipt has failed checks"
+        return False, "receipt has failed checks"
     if receipt.get("package_tree_sha256") != tree_digest(package_source_hashes(paths)):
-        return False, "package sources changed since the upstream run"
+        return False, "package sources changed since the run"
     if receipt.get("workflow_sha256") != sha256_file(workflow_file):
-        return False, "workflow file changed since the upstream run"
+        return False, "script changed since the run"
+    for i in receipt.get("inputs", []):
+        path = paths.root / i["path"]
+        if not path.is_file() or sha256_file(path) != i["sha256"]:
+            return False, f"input {i['path']} changed or missing"
+    for u in receipt.get("upstream", []):
+        manifest = paths.root / u["folder"] / "MANIFEST.sha256"
+        if not manifest.is_file() or sha256_file(manifest) != u["manifest_sha256"]:
+            return False, f"upstream {u['workflow_id']} was rerun or removed"
+        if not u.get("produced_by_current_sources", True):
+            return False, f"upstream {u['workflow_id']} was produced by other package sources"
+    if folder is not None:
+        manifest = folder / "MANIFEST.sha256"
+        if not manifest.is_file():
+            return False, "outputs missing"
+        for line in manifest.read_text().splitlines():
+            digest, name = line.split("  ", 1)
+            if not (folder / name).is_file() or sha256_file(folder / name) != digest:
+                return False, f"output {name} changed or missing"
     return True, "current"
 
 

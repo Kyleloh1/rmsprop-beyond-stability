@@ -84,9 +84,9 @@ def run(options=None):
         quality = node_quality(k, delta, beta1, h, spec, quality_options)
         records.append(dict(beta1=beta1, delta=delta, **quality))
         ctx.check(check_bound(f"beta1={beta1:g} on-grid invariance defect", quality["residual"],
-                              "continue_adam_circles.py TOL", upper=options.residual_bound),
+                              "tolerance of the original continuation code", upper=options.residual_bound),
                   check_bound(f"beta1={beta1:g} off-grid P defect", quality["offgrid_P_defect"],
-                              "plot_asym_adam_circles.py assertion", upper=options.defect_bound))
+                              "assertion of the original plotting script", upper=options.defect_bound))
         if options.quick:
             continue
         legacy = reference["legacy"][key]

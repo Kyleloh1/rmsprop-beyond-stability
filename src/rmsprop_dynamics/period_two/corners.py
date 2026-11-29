@@ -68,7 +68,6 @@ class CornerPath(ResultBase):
 
     @property
     def rho(self):
-        """rho of the ordered nodes."""
         return np.asarray(self.analysis.rho)[self.order]
 
     @property

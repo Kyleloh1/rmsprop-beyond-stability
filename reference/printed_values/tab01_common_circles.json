@@ -1,7 +1,7 @@
 {
-  "_comment": "Table 1 as printed in main.tex, written by build_reference_values_circles.py (a maintainer script, not distributed).",
+  "_comment": "Table 1 as printed in the paper.",
   "label": "tab:asym-common-circles",
-  "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1529-1532 (Table 1, tab:asym-common-circles, Section 6.2); investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 24",
+  "source": "Table 1; row of the original numerical audit",
   "printed_rows": {
     "C_NS": "$C_{\\mathrm{NS}}$ & $0.03369894$ & $+6.086\\times10^{-2}$\\\\",
     "C0": "$C_0$ & $-0.01226718$ & $-1.224\\times10^{-6}$\\\\",
@@ -24,6 +24,6 @@
     "pull": 100000,
     "horizon": 10000000,
     "phase": 0.0,
-    "source": "a_current_draft_paper/SIADS-version/journal/main.tex Table 1 (tab:asym-common-circles) and supplement.tex Table SM4 (tab:normal-lyapunov-settings: 100,000 discarded, 10^6 and 10^7 measured returns of P), revision of 2026-11-24"
+    "source": "Table 1 and Supplement Table SM4 (100,000 discarded, 10^6 and 10^7 measured returns of P)"
   }
 }

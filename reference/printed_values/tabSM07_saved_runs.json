@@ -17,7 +17,7 @@
     1.0539
   ],
   "long_window": {
-    "source": "manuscript supplement.tex, Table SM7 (tab:asym-numerical-inventory) row 'Second torus-doubling sequence' and Section SM4.2 (sec:supporting-section7) paragraph 'Second torus-doubling sequence'; main.tex Section 7.3 (sec:phase_locking_torus_doubling). rows, lead_cut_per_G: saved receipt and round51_second.py.",
+    "source": "Supplement Table SM7, row 'Second torus-doubling sequence', and Supplement Section SM4.2, paragraph 'Second torus-doubling sequence'; Section 7.3. rows, lead_cut_per_G: receipt and analysis script of the original 10^7-iteration runs (not distributed).",
     "protocol": {
       "measured_P": 10000000,
       "warm_P": 10000,

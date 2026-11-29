@@ -1,7 +1,7 @@
 {
   "source": "Table SM7 and SM4.2",
   "long_window": {
-    "source": "manuscript supplement.tex, Table SM7 (tab:asym-numerical-inventory) rows 'Torus doublings of C2' and 'Multi-start census', Section SM4.2 (sec:supporting-section7) paragraph 'Route to the first chaotic attractor'; main.tex Section 7.2 (sec:coexisting-circles). fit_events are the analysis windows of fit_doublings.py (route_to_first_chaos_2026-11-18) used by the 10^7-iteration runs.",
+    "source": "Supplement Table SM7, rows 'Torus doublings of C2' and 'Multi-start census', and Supplement Section SM4.2, paragraph 'Route to the first chaotic attractor'; Section 7.2. fit_events are the analysis windows of the original fitting script, used by the 10^7-iteration runs.",
     "protocol": {
       "measured_P": 10000000,
       "warm_P": 10000,
@@ -107,7 +107,7 @@
         6,
         1837
       ],
-      "totals_source": "saved receipt, investigations/lyapunov_uniform_10m_2026-11-24/README.md (updated window and sign rule)"
+      "totals_source": "sums of the per-rate class counts of the saved census inputs/saved/routes_to_chaos/c2_census_10m.json (updated window and sign rule)"
     }
   }
 }

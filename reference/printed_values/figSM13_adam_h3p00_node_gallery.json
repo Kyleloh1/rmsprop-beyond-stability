@@ -1,5 +1,5 @@
 {
-  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
+  "_comment": "Extracted from the authors' original computations.",
   "caption": {
     "h": 3e-06,
     "beta1s": [
@@ -17,9 +17,9 @@
     "burn": 100000,
     "measure": 240000,
     "kept": 50000,
-    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex line 148 (Figure S9 label; caption on the line before)"
+    "source": "Figure SM13 caption, Table SM10 and Supplement Section SM8.2"
   },
-  "panels_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_gallery.bin (FMA-contracted legacy build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array",
+  "panels_source": "binary output of the original Adam gallery computation (not distributed; FMA-contracted build): population mean/std of X1, X2 over the 50,000 stored states, bounding box, occupied cells of a 200 x 200 grid over the box, and the content SHA-256 of the (50000, 2) array",
   "occupancy_note": "occupancy = cells of a 200 x 200 grid over the legacy cloud's bounding box (box) occupied by the 50,000 stored legacy states (diagnostics.clouds.cloud_occupancy)",
   "panels": [
     {

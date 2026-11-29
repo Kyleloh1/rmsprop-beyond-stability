@@ -1,11 +1,11 @@
 {
   "text": {
-    "source": "main.tex Section 7.4 (sec:adaptive-learning-rate): reductions at k = 5474, 6764, 8048, 9326; stop reducing at h = 1e-5",
+    "source": "Section 8.4: reductions at k = 5474, 6764, 8048, 9326; stop reducing at h = 1e-5",
     "reduction_steps": [5474, 6764, 8048, 9326]
   },
   "legacy": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_loss_triggered_schedule.npz (content sha256 of arrays x and loss, computed with io.manifest.sha256_array)",
-    "receipt_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adaptive_figure.json:final_step",
+    "source": "arrays saved from the original computation (not distributed; content sha256 of arrays x and loss, computed with io.manifest.sha256_array)",
+    "receipt_source": "receipt of the original Figure 14 computation (not distributed), entry final_step",
     "final_step": 12326,
     "x_sha256": "a3d5abe0ebebae7e5b31ce702c44084eced6b5f24d3715956639cd54eace08c2",
     "loss_sha256": "75b6dc858607d9b53cc5b4d41e9336c9c4b8f105fe9957b8dfb12e70cf3afc84"

@@ -80,14 +80,19 @@ def caption_stability_checks(ctx, caption):
     attracting, saddle = caption["expected_sign_counts"]["attracting"], caption["expected_sign_counts"]["saddle"]
     checks = []
     for name in caption["attracting"]:
-        tracked = all(c["matched_start"] for r in basin["rows"] if r["source_circle"] == name for c in r["checks"])
+        starts = [c["matched_start"] for r in basin["rows"] if r["source_circle"] == name for c in r["checks"]]
+        # An empty list of trials or basin starts fails instead of passing vacuously.
+        ok = bool(counts.get(name)) and bool(starts) and all(c == attracting for c in counts[name]) and all(starts)
         checks.append(check_true(f"{name}: sign counts {attracting} in every trial and nearby starts tracked",
-                                 all(c == attracting for c in counts[name]) and tracked, caption["source"],
-                                 note=f"counts {counts[name]} at threshold {thresholds[name]} per P"))
+                                 ok, caption["source"],
+                                 note=f"{len(counts.get(name, []))} trials, counts {counts.get(name)} at threshold "
+                                      f"{thresholds.get(name)} per P; {len(starts)} basin starts"))
     name = caption["saddle"]
+    ok = bool(counts.get(name)) and all(c == saddle for c in counts[name])
     checks.append(check_true(f"{name}: sign counts {saddle} in every trial (one unstable normal direction)",
-                             all(c == saddle for c in counts[name]), caption["source"],
-                             note=f"counts {counts[name]} at threshold {thresholds[name]} per P"))
+                             ok, caption["source"],
+                             note=f"{len(counts.get(name, []))} trials, counts {counts.get(name)} at threshold "
+                                  f"{thresholds.get(name)} per P"))
     return checks
 
 

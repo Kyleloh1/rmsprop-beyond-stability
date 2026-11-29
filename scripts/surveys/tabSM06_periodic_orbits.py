@@ -145,7 +145,7 @@ def run(options=None):
     _write_table(ctx, table)
     ctx.save_json("shooting_summary.json", dict(rows=table,
                                                 details=summary, time_unit="G step (G_beta1 step for Adam)",
-                                                residual="||R_p||_inf, supplement eq:multiple-shooting-residual"))
+                                                residual="||R_p||_inf, supplement equation (SM5)"))
     ctx.note(residuals={r["id"]: r["residual"] for r in table},
              min_divisor_separation={r["id"]: r["min_divisor_separation"] for r in table})
     return ctx.finish(model_binding(a_sym_spec(model, "runtime"), model))

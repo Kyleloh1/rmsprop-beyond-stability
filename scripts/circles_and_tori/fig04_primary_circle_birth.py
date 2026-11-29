@@ -38,8 +38,8 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {"primary_circle_birth.pdf": "Bif-Analysis-Images/primary_circle_birth.pdf"}
 
-SECTION = "main.tex Section 7.1"
-CAPTION = "caption fig:primary-crossing-composite"
+SECTION = "Section 7.1"
+CAPTION = "Figure 4 caption"
 
 
 @dataclass(frozen=True)

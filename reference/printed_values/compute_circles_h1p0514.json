@@ -1,8 +1,8 @@
 {
- "_comment": "Reference values for workflows/circles_and_tori/circles_h1p0514, written by build_reference_values_circles.py (a maintainer script, not distributed). The workflow never reads the legacy project.",
+ "_comment": "Reference values for scripts/circles_and_tori/compute_circles_h1p0514.py, extracted from the authors' original computations. The workflow never reads those files.",
  "legacy_circles": {
   "C_NS": {
-   "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_h10514.npz",
+   "source": "Fourier arrays of the original A_sym circle C_NS (not distributed)",
    "file_sha256": "2848b1835e1d69dd03dbfee9a36d4e416201a9223a1357fe1bb8c723909600bf",
    "nodes": 384,
    "omega": 0.10586833242086448,
@@ -325,10 +325,10 @@
     "direct_point_exchange": 5.995204332975845e-15,
     "direct_point_return": 7.549516567451064e-15
    },
-   "receipt": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_four_circle_figure.json"
+   "receipt": "receipt of the original Figure 5 computation (not distributed)"
   },
   "C0": {
-   "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h10514.npz",
+   "source": "Fourier arrays of the original A_sym circle C0 (not distributed)",
    "file_sha256": "56888fa9cea491fe4bcaa180ab65f764affbd06556711529b9e4c04107fc74ed",
    "nodes": 384,
    "omega": -0.03853846841140576,
@@ -651,10 +651,10 @@
     "direct_point_exchange": 3.164135620181696e-15,
     "direct_point_return": 3.552713678800501e-15
    },
-   "receipt": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_three_circle_invariance.json"
+   "receipt": "receipt of the original invariance checks of C0, C1 and C2 (not distributed)"
   },
   "C1": {
-   "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C1_h10514.npz",
+   "source": "Fourier arrays of the original A_sym circle C1 (not distributed)",
    "file_sha256": "92405ba0d3add4534294f4a9841bd130f8e4d83a304c72cec34fb70696406754",
    "nodes": 2048,
    "omega": 0.007695574108776327,
@@ -977,10 +977,10 @@
     "direct_point_exchange": 1.0658141036401503e-14,
     "direct_point_return": 1.4765966227514582e-14
    },
-   "receipt": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_three_circle_invariance.json"
+   "receipt": "receipt of the original invariance checks of C0, C1 and C2 (not distributed)"
   },
   "C2": {
-   "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_h10514.npz",
+   "source": "Fourier arrays of the original A_sym circle C2 (not distributed)",
    "file_sha256": "7b480e23facfbff8be23c918f5b8b805fb4e3b3b6e0665b785cbe3b484dfb1fb",
    "nodes": 2048,
    "omega": 0.008659577594267978,
@@ -1303,11 +1303,11 @@
     "direct_point_exchange": 9.325873406851315e-15,
     "direct_point_return": 1.326716514427062e-14
    },
-   "receipt": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_three_circle_invariance.json"
+   "receipt": "receipt of the original invariance checks of C0, C1 and C2 (not distributed)"
   }
  },
  "legacy_basin_screen": {
-  "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_three_circle_basin_screen.json",
+  "source": "receipt of the original basin screen of C0, C1 and C2 (not distributed)",
   "starts": [
    [
     0.12192571733592117,
@@ -1479,29 +1479,29 @@
   "h": {
    "value": "1.0514e-6",
    "hex": "0x1.1a3ba86837a39p-20",
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1524 (Table 1)"
+   "source": "Table 1"
   },
   "independent_offgrid_bound": {
    "value": 3e-14,
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1358 (Section 6, numerical continuation)"
+   "source": "earlier draft of Section 6.2 (off-grid bound 3e-14); Supplement Table SM1 gives the current invariance errors"
   },
   "offgrid_P_defect_bound": {
    "value": 3e-14,
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1514 (Section 6.2)"
+   "source": "earlier draft of Section 7.2 (off-grid P defect bound 3e-14); Supplement Table SM1 gives the current invariance errors"
   },
   "rho_P": {
    "C_NS": "0.03369894",
    "C0": "-0.01226718",
    "C1": "0.00244958",
    "C2": "0.00275643",
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1524 (Table 1)"
+   "source": "Table 1"
   },
   "leading_normal_rate": {
    "C_NS": "+6.086e-2",
    "C0": "-1.224e-6",
    "C1": "-2.698e-5",
    "C2": "-4.071e-4",
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1524 (Table 1); per P return"
+   "source": "Table 1; per P return"
   },
   "expected_sign_counts": {
    "C_NS": {
@@ -1520,12 +1520,12 @@
     "positive": 0,
     "negative": 5
    },
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1543 (Figure 5 caption: C_NS one unstable normal direction, C0-C2 attracting); investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 23 (C_NS one positive normal rate)"
+   "source": "Figure 5 caption (one unstable normal direction for C_NS; C0, C1, C2 attracting); original numerical audit (C_NS has one positive normal rate)"
   },
   "basin_returns": {
    "value": 5000000,
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1517 (Section 6.2)"
+   "source": "Section 7.2 (five million iterations of P)"
   }
  },
- "C_NS_rate_provenance": "The C_NS rate +6.086e-2 was computed in the legacy project by an unsaved heredoc AF.normal_rates(K1,K2,omega,h,horizons=(65536,131072)) with phase 0, frame seed 2, grid 16384; only the printed Table 1 value (and the audit row investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 24) is available as a reference."
+ "C_NS_rate_provenance": "The C_NS rate +6.086e-2 was first computed by a calculation that was not saved, AF.normal_rates(K1,K2,omega,h,horizons=(65536,131072)) with phase 0, frame seed 2, grid 16384; only the value printed in Table 1 (and the corresponding row of the original numerical audit) is available as a reference."
 }

@@ -1,7 +1,7 @@
 {
- "_comment": "Reference values for workflows/circles_and_tori/primary_circles, written by build_reference_values_circles.py (a maintainer script, not distributed). The workflow never reads the legacy project.",
+ "_comment": "Reference values for scripts/circles_and_tori/compute_primary_circles.py, extracted from the authors' original computations. The workflow never reads those files.",
  "legacy_primary_birth": {
-  "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_primary_birth_figure.json",
+  "source": "receipt of the original Figure 4 computation (not distributed)",
   "note": "The legacy script plot_asym_primary_birth.py only evaluated the A_old PALC records under A_sym (512 phases, offset 0.213); it did not solve them.",
   "record_A_sym_exchange_defect": {
    "D-0003": 4.3520742565306136e-14,
@@ -30,28 +30,28 @@
   "h_c": {
    "printed": "5.5222246e-7",
    "value": 5.52222459685552e-07,
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1491 (Section 6.1, printed value); investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 21 (full-precision value)"
+   "source": "Section 7.1 (printed value); original numerical audit (full-precision value)"
   },
   "modulus_low": {
    "h": 5.4946134739e-07,
    "h_printed": "5.4946135e-7",
    "printed": "0.9991767",
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1492 (Section 6.1)"
+   "source": "earlier draft of Section 7.1"
   },
   "modulus_high": {
    "h": 5.579260172307548e-07,
    "h_printed": "5.5792602e-7",
    "printed": "1.0016684",
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1493 (Section 6.1)"
+   "source": "earlier draft of Section 7.1"
   },
   "figure4_defect_bound": {
    "value": 5e-14,
    "phases": 512,
    "offset": 0.213,
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1505 (Figure 4 caption); investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 22; legacy check: 512 phases, offset 0.213"
+   "source": "earlier draft of the Figure 4 caption; Supplement Section SM3.2 (invariance error below 5e-14); original check: 512 phases, offset 0.213"
   },
   "C_NS_attracting": {
-   "source": "a_current_draft_paper/overleaf_ready/main.tex line 1493 (Section 6.1)"
+   "source": "earlier draft of Section 7.1"
   }
  }
 }

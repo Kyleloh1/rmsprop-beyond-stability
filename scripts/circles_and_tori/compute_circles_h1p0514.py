@@ -305,7 +305,8 @@ def _basin_screen(ctx, options, spec, h, pairs, reference):
         h_hex=h.hex(), random_generator=f"numpy.default_rng({options.basin_seed})",
         displacement_norm=options.basin_amplitude, starts=starts.tolist(), window=options.basin_window,
         stride=options.basin_stride, distance_bounds=dict((k, list(v)) for k, v in options.basin_bounds), rows=rows))
-    matched = all(c["matched_start"] for r in rows for c in r["checks"])
+    starts = [c["matched_start"] for r in rows for c in r["checks"]]
+    matched = bool(starts) and all(starts)
     ctx.check(check_true("basin screen: every start stays nearest its source circle at every checkpoint", matched,
                          paper["basin_returns"]["source"], mode="exact"))
     bounds = dict(options.basin_bounds)

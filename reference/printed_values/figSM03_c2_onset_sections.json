@@ -1,5 +1,5 @@
 {
-  "source": "manuscript supplement.tex, Figure SM3 (fig:c2-onset-sections): caption and panel titles of journal figures/Bif-Analysis-Images/c2_onset_sections.pdf; section extract and point counts from round51_draw_c2.py on round 51 carry_S4.npz (SHA-256 989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d)",
+  "source": "Figure SM3 caption and the panel titles of reference/paper_figures/Bif-Analysis-Images/c2_onset_sections.pdf; section extract and point counts of chain S4, saved as inputs/saved/routes_to_chaos/c2_onset_sections_S4.npz (extracted from the original array with SHA-256 989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d)",
   "titles": [
     "1.05306",
     "1.053092",

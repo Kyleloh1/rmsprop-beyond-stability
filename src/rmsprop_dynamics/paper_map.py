@@ -12,7 +12,6 @@ from .errors import require
 
 @dataclass(frozen=True)
 class PaperFigure:
-    """One figure of the paper."""
 
     number: str  # '1'..'16' (main text) or 'SM1'..'SM17' (supplement)
     label: str  # LaTeX label
@@ -23,7 +22,6 @@ class PaperFigure:
 
 @dataclass(frozen=True)
 class PaperTable:
-    """One table of the paper."""
 
     number: str  # '1' or 'SM1'..'SM10'
     label: str

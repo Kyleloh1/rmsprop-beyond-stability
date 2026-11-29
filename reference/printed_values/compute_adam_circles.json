@@ -1,7 +1,7 @@
 {
-  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed); the workflow never reads the legacy project.",
+  "_comment": "Extracted from the authors' original computations; the workflow never reads those files.",
   "A_0055": {
-    "source": "RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation.{npz,csv} and adam_circle_continuation_summary.json (legacy A_old-seeded branch, A_old map; rechecked under A_sym in A_sym_adam_circle_figure.json)",
+    "source": "arrays and summary of the original Adam circle continuation (not distributed; branch seeded from A_old circles and computed with the A_old map; rechecked under A_sym in the original figure receipt)",
     "source_npz_sha256": "a73ef4ea43e23c07fa2cf5a7058bc00a2c55e6d43f7c5644b4a066a37245cf3e",
     "h": 7.808892030379195e-07,
     "node_count": 15,
@@ -95,7 +95,7 @@
     ]
   },
   "A_0011": {
-    "source": "RMSProp-Dynamics/remaining-experiments/adam/numerical/data/adam_circle_continuation_seed10.{npz,csv} and adam_circle_continuation_seed10_summary.json (legacy A_old-seeded branch, A_old map; rechecked under A_sym in A_sym_adam_circle_figure.json)",
+    "source": "arrays and summary of the original Adam circle continuation from seed 10 (not distributed; branch seeded from A_old circles and computed with the A_old map; rechecked under A_sym in the original figure receipt)",
     "source_npz_sha256": "af47f34ac57a67d5cdbdd7169481553111e285554452d4390b657996da25fa2c",
     "h": 6.302610510821272e-07,
     "node_count": 8,
@@ -161,10 +161,10 @@
       "6.3026e-7",
       "7.8089e-7"
     ],
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1859 (Section 8 text); a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption); a_current_draft_paper/overleaf_ready/main.tex line 1864 (Figure 17 caption); a_current_draft_paper/overleaf_ready/supplemetary.tex line 161 (Figure S11 caption)"
+    "source": "earlier draft of Section 9 (endpoint beta1) and of the Figure 16 caption; Figure 15 caption; Figure SM10 caption"
   },
   "small": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_small_momentum_circles.npz (K0 = legacy A_old node 0; K001, K002 corrected under A_sym from interpolated A_old nodes)",
+    "source": "Fourier arrays of the original small-momentum circles (not distributed; K0 is the original A_old node 0; K001 and K002 were corrected under A_sym from interpolated A_old nodes)",
     "source_sha256": "ecfe3e2c56cc7b0de6f1b0ad2d5b0870f7ff6bd0ccead6f948b92cf37c8a641e",
     "h": 7.808892030379195e-07,
     "note": "phase-invariant summaries: zero Fourier mode (mean) and rms of the non-constant modes per coordinate (X1..W3), and delta",
@@ -255,6 +255,6 @@
         "offgrid_P_defect": 2.149286859598476e-10
       }
     ],
-    "corrections_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_circle_figure.json:small_momentum_corrections (Newton iterations and A_sym off-grid P defects of the beta1 = 0.01, 0.02 corrections)"
+    "corrections_source": "receipt of the original Adam circle figure (not distributed), entry small_momentum_corrections (Newton iterations and A_sym off-grid P defects of the beta1 = 0.01, 0.02 corrections)"
   }
 }

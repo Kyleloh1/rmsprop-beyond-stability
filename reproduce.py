@@ -126,7 +126,7 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
         is_target = workflow_id in ids
         if not is_target and receipt_path.is_file() and not force_deps:
             current, reason = receipt_is_current(paths, json.loads(receipt_path.read_text()),
-                                                 Path(module.__file__))
+                                                 Path(module.__file__), receipt_path.parent)
             if current:
                 print(f"[skip] {workflow_id}: upstream output is current")
                 continue
@@ -167,8 +167,6 @@ def verify(modules, quick):
     missing = []
     stale = []
     invalid_outputs = []
-    from rmsprop_dynamics.workflow import package_source_hashes, tree_digest
-    current_tree = tree_digest(package_source_hashes(paths))
     totals = dict(pass_=0, fail=0, warn=0, info=0)
     for workflow_id, module in modules.items():
         receipt_path = output_folder(paths, workflow_id, quick) / "receipt.json"
@@ -176,19 +174,9 @@ def verify(modules, quick):
             missing.append(workflow_id)
             continue
         receipt = json.loads(receipt_path.read_text())
-        current_sources = (receipt.get("package_tree_sha256") == current_tree
-                           and receipt.get("workflow_sha256") == sha256_file(Path(module.__file__)))
-        upstream_current = all(
-            (paths.root / u["folder"] / "MANIFEST.sha256").is_file()
-            and sha256_file(paths.root / u["folder"] / "MANIFEST.sha256") == u["manifest_sha256"]
-            and u.get("produced_by_current_sources", True)
-            for u in receipt.get("upstream", [])
-        )
-        inputs_current = all(
-            (paths.root / i["path"]).is_file() and sha256_file(paths.root / i["path"]) == i["sha256"]
-            for i in receipt.get("inputs", [])
-        )
-        if not (current_sources and upstream_current and inputs_current):
+        # Stale when the sources, the script, an input (printed values included) or an upstream changed.
+        current, _ = receipt_is_current(paths, {**receipt, "check_summary": {}}, Path(module.__file__))
+        if not current:
             stale.append(workflow_id)
         folder = receipt_path.parent
         manifest = folder / "MANIFEST.sha256"

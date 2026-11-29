@@ -45,7 +45,6 @@ class FixedRateOptions:
 
 @dataclass(frozen=True)
 class OriginalTrajectoryResult(ResultBase):
-    """Trajectory in original coordinates."""
 
     x: np.ndarray = None  # (n+1, d) iterates x_0..x_n
     loss: np.ndarray = None  # (n+1,) L(x_k)

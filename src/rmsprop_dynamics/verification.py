@@ -19,13 +19,19 @@ non-decisive check does not hold, either because another recorded check decides 
 bitwise comparison with an array saved by FMA-contracting arithmetic, decided by a statistical
 check) or because of a documented discrepancy between the paper's wording and the computation;
 the note says which. Comparisons are in binary64 and NaN never passes.
+
+The saved hashes were made on macOS arm64 (REFERENCE_PLATFORM). Elsewhere the system math library
+can change the last bits of a result, so there a hash mismatch is a 'warn' and the other checks decide.
 """
 
+import platform
 from dataclasses import asdict, dataclass
 
 import numpy as np
 
 from .errors import require
+
+REFERENCE_PLATFORM = ("Darwin", "arm64")  # (platform.system(), platform.machine()) of the saved hashes
 
 
 @dataclass(frozen=True)
@@ -119,12 +125,19 @@ def check_bound(key, value, source, lower=None, upper=None, mode="bound", note="
 def check_bitwise(key, sha, reference_sha, source, decisive=True, note=""):
     """Compare two content hashes.
 
-    With ``decisive=False`` a mismatch is a 'warn'; say in ``note`` which check decides.
+    With ``decisive=False``, or on a platform other than REFERENCE_PLATFORM, a mismatch is a 'warn';
+    say in ``note`` which check decides.
     """
+    here = (platform.system(), platform.machine())
     if sha == reference_sha:
         status = "pass"
+    elif decisive and here == REFERENCE_PLATFORM:
+        status = "fail"
     else:
-        status = "fail" if decisive else "warn"
+        status = "warn"
+        if here != REFERENCE_PLATFORM:
+            note = (f"{note}; " if note else "") + (f"hash saved on {REFERENCE_PLATFORM[0]} {REFERENCE_PLATFORM[1]},"
+                                                    f" run on {here[0]} {here[1]}")
     return Check(key, sha, reference_sha, source, "bitwise", None, status, note)
 
 

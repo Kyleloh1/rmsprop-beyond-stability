@@ -1,7 +1,7 @@
 {
-  "_comment": "Supplement Table SM6 (tab:survey-periodic-shooting) and the private multiple-shooting records it was typed from. Written by hand from the submitted supplement.tex and the private arrays named below.",
+  "_comment": "Supplement Table SM6 and the multiple-shooting records of the original computation that it was typed from. Written by hand from the supplement and the original arrays named below (not distributed).",
   "printed": {
-    "source": "manuscript supplement.tex, Table SM6 (tab:survey-periodic-shooting), Section SM3.7 (sec:higher-period-motion)",
+    "source": "Supplement Table SM6 and Section SM3.7",
     "columns": ["map", "h/1e-6", "beta or beta1", "period", "error"],
     "rows": [
       {"id": "R-29376", "map": "RMSProp", "h_1e6": "2.652604167", "parameter": "0.93031875", "period": 108, "error": "5.55e-16"},
@@ -11,28 +11,28 @@
       {"id": "A-25672", "map": "Adam", "h_1e6": "2.150520833", "parameter": "0.65500000", "period": 7077, "error": "3.89e-16"}
     ],
     "magenta_rows": ["R-29376", "R-29346"],
-    "magenta_source": "manuscript supplement.tex, Section SM3.7: the first two rows are the magenta samples of Figure 10 (main.tex, caption of fig:rmsprop-h-beta-diagram)"
+    "magenta_source": "Supplement Section SM3.7: the first two rows are the magenta samples of Figure 10 (Figure 10 caption)"
   },
   "survey_cells": {
-    "source": "row index of the RMSProp (h, beta) grid (kernels.atlases.h_beta_grid, beta-major) and of the Adam (h, beta1) grid (kernels.adam.AdamAtlasOptions, legacy row order); the identifiers R-<index> and A-<index> of the private records a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/multiple_shooting_checks.json",
+    "source": "row index of the RMSProp (h, beta) grid (kernels.atlases.h_beta_grid, beta-major) and of the Adam (h, beta1) grid (kernels.adam.AdamAtlasOptions, original row order); the identifiers R-<index> and A-<index> of the original multiple-shooting records (not distributed)",
     "R-29376": 29376, "R-29375": 29375, "R-29346": 29346, "R-29523": 29523, "A-17042": 17042, "A-25672": 25672
   },
   "residual_bound": {
     "value": 2e-15,
-    "source": "upper bound for ||R_p||_inf after the Newton correction, in the 1e-15 range: the printed errors lie between 3.89e-16 and 8.88e-16 (manuscript supplement.tex, Table SM6), i.e. a few units in the last place of states of size one; the exact digits depend on the operation order of the residual evaluation and are not compared"
+    "source": "upper bound for ||R_p||_inf after the Newton correction, in the 1e-15 range: the printed errors lie between 3.89e-16 and 8.88e-16 (Supplement Table SM6), i.e. a few units in the last place of states of size one; the exact digits depend on the operation order of the residual evaluation and are not compared"
   },
   "divisor_separation_lower": {
     "value": 1e-6,
-    "source": "lower bound for S_d = max_j |z_{j+d} - z_j|_inf over every proper divisor d of p; 1e-6 is the recurrence threshold delta of eq:survey-classification (manuscript main.tex, Section 6.3.2). A cycle of exact period d would give S_d at rounding level"
+    "source": "lower bound for S_d = max_j |z_{j+d} - z_j|_inf over every proper divisor d of p; 1e-6 is the recurrence threshold delta of the classification rule (47) (Section 6.3.2). A cycle of exact period d would give S_d at rounding level"
   },
   "seed_correction_bound": {
     "value": 1e-8,
     "source": "upper bound for the total Newton correction |refined - seed|_inf; the forward-iterated seeds close to within 1e-11 (seed closure errors recorded in the receipt), so a larger correction would mean that Newton left the seeded orbit"
   },
   "private_orbits": {
-    "source": "a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/<id>_multiple_shooting.npz, array 'nodes' (the refined cycles of the producing script check_multiple_shooting.py, binary64, A_sym from inputs/saved/model/exact_model.json). Statistics invariant under a phase shift and under the symmetry (X, M, W) -> (-X, -M, W) of both maps: the cycle means of W_1..W_3 and the maxima of |X_1|..|X_3|",
+    "source": "refined cycles of the original multiple-shooting computation, array 'nodes' of each record (not distributed; binary64, A_sym from inputs/saved/model/exact_model.json). Statistics invariant under a phase shift and under the symmetry (X, M, W) -> (-X, -M, W) of both maps: the cycle means of W_1..W_3 and the maxima of |X_1|..|X_3|",
     "tolerance": 1e-10,
-    "tolerance_source": "the private nodes differ from their own decimal cycles by up to 2.4e-10 before correction and agree with the cycles recomputed here to about 1e-11 after phase alignment (2026-11-18 check); 1e-10 separates the same orbit from any other orbit of the grid cell",
+    "tolerance_source": "the original nodes differ from their own decimal cycles by up to 2.4e-10 before correction and agree with the cycles recomputed here to about 1e-11 after phase alignment; 1e-10 separates the same orbit from any other orbit of the grid cell",
     "R-29376": {"sha256": "1b871bae724e12266411d2373e8627d17b59e47b5cb697e5de1e67a3e7035fd3", "period": 108,
                 "w_mean": [0.34460040033467054, 0.6169449286922112, 0.33105935776531453],
                 "x_absmax": [1.2111950753575342, 0.6859307451357255, 0.7120899280442892]},
@@ -53,7 +53,7 @@
                 "x_absmax": [0.21970905769897248, 0.30082148428448446, 0.20103872843537263]}
   },
   "private_residuals": {
-    "source": "a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/multiple_shooting_checks.json, final entry of multiple_shooting_residuals (the printed error column; residual evaluated with NumPy A @ X)",
+    "source": "receipt of the original multiple-shooting computation (not distributed), final entry of multiple_shooting_residuals (the printed error column; residual evaluated with NumPy A @ X)",
     "R-29376": 6.661338147750939e-16, "R-29375": 6.661338147750939e-16, "R-29346": 8.881784197001252e-16,
     "R-29523": 7.771561172376096e-16, "A-17042": 7.771561172376096e-16, "A-25672": 3.885780586188048e-16
   }

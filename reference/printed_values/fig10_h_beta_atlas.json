@@ -1,7 +1,7 @@
 {
-  "_about": "Reference values of Figure 10 (fig:rmsprop-h-beta-diagram), built by build_reference_values_survey.py (a maintainer script, not distributed).",
+  "_about": "Reference values of Figure 10, extracted from the authors' original computations.",
   "printed": {
-    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1656-1676 (Section 7.2 and caption), 1395-1403 (eq:two-parameter-classification, m = 128)",
+    "source": "earlier draft of Section 8.2, the Figure 10 caption and the classification rule (now (47)), with m = 128",
     "counts": {
       "origin": 800,
       "period two": 28045,
@@ -40,7 +40,7 @@
     ]
   },
   "paper_printed": {
-    "source": "SIADS-version/journal/main.tex Section 8.2 (sec:beta-survey) and the Figure 10 caption; eq:survey-classification (Section 6.3.2); supplement Section SM3.4 and Table SM2",
+    "source": "Section 8.2 and the Figure 10 caption; classification rule (47) of Section 6.3.2; Supplement Section SM3.4 and Table SM2",
     "note": "Values of the current manuscript. reproduce.py run checks the counts in diagnostics.paper_survey (EXPECTED['R']). The 'printed' block holds the 2026-09-30 values; no check reads it.",
     "counts": {
       "origin": 805,
@@ -69,8 +69,8 @@
     "portrait_keep": 20000
   },
   "legacy_output": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h_beta_atlas_output.bin (asym_h_beta_atlas.cpp; flags not recorded)",
-    "input_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h_beta_atlas_input.bin (grid built by an unsaved heredoc)",
+    "source": "binary output of the original (h, beta) atlas computation (not distributed; compiler flags not recorded)",
+    "input_source": "binary input grid of the original atlas computation (not distributed; the code that built the grid was not saved)",
     "input_bin_sha256": "e35fa91d94da0ad3880d9c884b95bb18bfe6fca4e6504e044a3ceed3f660c430",
     "output_bin_sha256": "03a0f8088f0a28ab50e529b353e321099038255e69557acde4905a6efcf7350f",
     "grid_h_sha256": "32b94795cfc5014f9686d84c7c15e89f9da00168f5b903b9e0c32bab7f3946e4",
@@ -93,7 +93,7 @@
     "stopped_cells_note": "kind 4 with FTLE exactly 0: the legacy 'bad' marker (all are tangent underflow)"
   },
   "legacy_receipt": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h_beta_atlas_figure.json",
+    "source": "receipt of the original Figure 10 computation (not distributed)",
     "h_count": 196,
     "beta_count": 161,
     "burn_G": 12000,
@@ -140,7 +140,7 @@
     "figure_sha256": "ec65f9df3e071edcaeae1cf184e3fc65b2d8af7f349ed701fd85d73ab9488122"
   },
   "legacy_portraits": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h_beta_portraits.npz (plot_asym_h_beta_atlas.py:orbit, NumPy A @ x)",
+    "source": "portrait arrays of the original figure script (not distributed; orbits computed with NumPy A @ x)",
     "sha256": {
       "A": "ac2878215ad33205d1732578c89f25ededaad1b676911c540825bcf4baa42d9b",
       "B": "22e75f62688fefc08dbf41d95ac01611c68e90c3b56217624b951311f6df731f",
@@ -209,13 +209,13 @@
   },
   "h_star": {
     "value": 1.694915254237288e-07,
-    "source": "plot_asym_h_beta_atlas.py HSTAR = 2e-7/1.18; main.tex line 1343 h_* ~ 1.69491525423729e-7"
+    "source": "original plotting script (HSTAR = 2e-7/1.18); Section 6.1 (h_* ~ 1.6949e-7)"
   },
   "paper_asset_2026_09_30": {
     "asset": "reference/paper_figures/Parameter-Survey/rmsprop_h_beta_atlas.pdf",
     "sha256": "3d6d9f27a20e6e3288aa879d0bde9ad0a642790c487989a0594e238efe21252a",
     "replaced": "2026-09-30",
     "reason": "orbit clouds drawn in one colour instead of alternating parity colours; plotted data unchanged",
-    "producer": "the 2026-09-30 figure script (not distributed) (outputs/<workflow>/paper-2026-09-30)"
+    "producer": "figure script of 2026-09-30 (not included in this repository)"
   }
 }

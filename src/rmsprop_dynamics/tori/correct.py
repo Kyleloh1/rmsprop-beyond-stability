@@ -113,7 +113,6 @@ class TorusNewtonOperator:
 
 @dataclass(frozen=True)
 class TorusCorrectionOptions:
-    """Options of ``correct_torus``."""
 
     max_iterations: int = 15  # Newton iterations
     tolerance: float = 1e-11  # max-norm residual to stop at; the saved common-h solve used 1e-12

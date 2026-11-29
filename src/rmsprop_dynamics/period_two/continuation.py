@@ -303,7 +303,6 @@ class PalcPath(ResultBase):
 
     @property
     def size(self):
-        """Number of points."""
         return len(self.kappa)
 
 

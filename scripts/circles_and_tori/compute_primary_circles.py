@@ -212,7 +212,7 @@ def _route_b(ctx, options, spec, route_a, record, legacy, paper):
         ctx.check(check_rounds_to(f"period-two leading modulus at h = {label['h_printed']}",
                                   orbits.leading_modulus[i], label["printed"], label["source"]),
                   check_bound(f"period-two exchange defect at h = {label['h_printed']}", orbits.exchange_residual[i],
-                              "legacy assertion (plot_asym_primary_birth.py)", upper=options.orbit_defect_bound))
+                              "assertion of the original plotting script", upper=options.orbit_defect_bound))
     ctx.check(check_rounds_to("h_c (period_two.crossing.primary_crossing)", h_c, paper["h_c"]["printed"],
                               paper["h_c"]["source"]),
               check_close("h_c vs the audit value", h_c, paper["h_c"]["value"], paper["h_c"]["source"],

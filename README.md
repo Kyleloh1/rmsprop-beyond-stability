@@ -22,6 +22,23 @@ paper can be regenerated from this repository.
 </p>
 <p align="center"><em>Figure SM9: chaotic attractors at six learning rates, with their leading Lyapunov exponents.</em></p>
 
+## Where to start
+
+Each figure, table and number in the text has one script in `scripts/`, named
+after it (`fig05_four_circles.py` makes Figure 5). To check the code against the
+paper, read these first.
+
+1. [`src/rmsprop_dynamics/model/maps.py`](src/rmsprop_dynamics/model/maps.py): the RMSProp map $G$ and its second iterate $P$.
+2. [`src/rmsprop_dynamics/model/adam.py`](src/rmsprop_dynamics/model/adam.py): the autonomous Adam map.
+3. [`scripts/circles_and_tori/fig05_four_circles.py`](scripts/circles_and_tori/fig05_four_circles.py): a typical figure script.
+4. [`scripts/surveys/fig10_h_beta_atlas.py`](scripts/surveys/fig10_h_beta_atlas.py): a parameter survey.
+
+The scripts call the library in `src/rmsprop_dynamics/`. Saved inputs are in
+`inputs/saved/`, and the figures and numbers as printed in the paper are in
+`reference/`. [`scripts/README.md`](scripts/README.md) lists every script with the
+files it reads and writes. The orbit explorers are in `explore/`. A reader does not
+need `maintainers/`, `paper_map.toml` or `tests/` to follow a computation.
+
 ## The map
 
 For the loss $L(x)=\tfrac12 x^\top A x$ with $A$ symmetric positive definite,
@@ -73,11 +90,11 @@ minutes, as an installation check. To regenerate one result, give the name of
 its script, or the start of the name, for example
 
 ```bash
-.venv/bin/python reproduce.py run fig10            # Figure 10 and the scripts it reads from
+.venv/bin/python reproduce.py run fig01 --quick    # Figure 1 with short windows, in seconds
+.venv/bin/python reproduce.py run fig05            # Figure 5 and the scripts it reads from, about 5 minutes
 ```
 
-Each figure, table and shared computation has one script in `scripts/`, named
-after the paper item it produces. A script lists the files it reads in
+A script lists the files it reads in
 `INPUTS` and the files it writes in `OUTPUTS` at its top, and
 [`scripts/README.md`](scripts/README.md) collects these lists for every script.
 A script writes its data, figures and a record of its checks (`receipt.json`)
@@ -90,17 +107,9 @@ pixel-identical to the printed ones at 110 dpi. The other nine show the same
 data with small differences in layout, because the printed versions were
 restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
 
-## Where to start
-
-To check the code against the paper, read these first.
-
-1. [`src/rmsprop_dynamics/model/maps.py`](src/rmsprop_dynamics/model/maps.py): the RMSProp map $G$ and its second iterate $P$.
-2. [`src/rmsprop_dynamics/model/adam.py`](src/rmsprop_dynamics/model/adam.py): the autonomous Adam map.
-3. [`scripts/circles_and_tori/fig05_four_circles.py`](scripts/circles_and_tori/fig05_four_circles.py): a typical figure script.
-4. [`scripts/surveys/fig10_h_beta_atlas.py`](scripts/surveys/fig10_h_beta_atlas.py): a parameter survey.
-
-The library in `src/` holds the methods these scripts call. A reader does not need
-`maintainers/`, `paper_map.toml` or `tests/` to follow a computation.
+The saved content hashes were made on macOS on Apple silicon. On another system the
+math library can change the last bits of a result. There a hash mismatch is reported
+as a warning, and the checks with stated tolerances decide.
 
 ## Exploring other orbits
 
@@ -140,38 +149,6 @@ gives the files each script reads and writes. For the main text:
 | Figures 15, 16 | `fig15_adam_small_momentum_circles`, `fig16_adam_circle_continuation` | circles continued into Adam |
 | Figure 17 | `fig17_adam_h_beta1_atlas` | survey over $(h,\beta_1)$ for Adam |
 | Table 1 | `tab01_common_circles` | invariant circles at $h=1.0514\times10^{-6}$ |
-
-## Repository layout
-
-```
-scripts/               one script per figure, table or shared computation;
-                       README.md lists what each one reads and writes
-  period_two/          large learning rates and the period-two branches
-  circles_and_tori/    invariant circles and tori, their normal exponents
-  routes_to_chaos/     bifurcation diagram, doubling sequences, chaotic orbits
-  surveys/             the (h, beta) and Hessian-orientation surveys
-  extensions/          dimensions two, four and five; learning-rate schedules
-  adam/                circles continued into Adam and the Adam survey
-src/rmsprop_dynamics/  the library
-  model/               the RMSProp and Adam maps, the matrices, the exact model
-  kernels/             compiled (Numba) trajectory, sweep and survey kernels
-  period_two/          period-two orbits near threshold and from the corners
-  circles/, tori/      Fourier parameterization, Newton's method, continuation,
-                       normal bundles and normal Lyapunov exponents
-  ensemble/            Lyapunov exponents along trajectories and over grids
-  diagnostics/         classification rules and checks against printed values
-  plotting/            figure styles
-reproduce.py           runs the scripts, collects checks, compares figures
-inputs/saved/         saved inputs: initial guesses, grids, long runs, hashes
-reference/             the figures and numbers as printed in the paper
-explore/               the orbit explorers for RMSProp and Adam (any d, h, start, window)
-
-Supporting files a reader can skip:
-paper_map.toml         figure and table -> script, used by reproduce.py
-docs/                  conventions, references, verification report
-tests/                 unit and regression tests
-maintainers/           the generator of the survey kernels
-```
 
 ## Numerical notes
 

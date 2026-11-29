@@ -1,7 +1,7 @@
 {
-  "_about": "Reference values of Figure 12 (fig:higher-dimensional-bifurcations), built by build_reference_values_survey.py (a maintainer script, not distributed).",
+  "_about": "Reference values of Figure 12, extracted from the authors' original computations.",
   "printed": {
-    "source": "a_current_draft_paper/overleaf_ready/main.tex lines 1732-1753 (Section 7.3.2 and caption)",
+    "source": "earlier draft of Section 8.3 and the Figure 12 caption",
     "eta": 0.1,
     "beta": 0.98,
     "epsilon": 1e-07,
@@ -17,7 +17,7 @@
     }
   },
   "legacy_receipt": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_d4_d5_figure.json",
+    "source": "receipt of the original Figure 12 computation (not distributed)",
     "h_count_each": 621,
     "burn_G": 55000,
     "measure_G": 20000,
@@ -28,7 +28,7 @@
       "d5": 1.6812882895893476e-07
     }
   },
-  "legacy_data_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_d4_bifurcation.npz and A_sym_d5_bifurcation.npz (plot_asym_d4_d5.py; np.einsum with two-lane NEON fused multiply-add)",
+  "legacy_data_source": "arrays of the original d = 4 and d = 5 bifurcation computations (not distributed; np.einsum with two-lane NEON fused multiply-add)",
   "legacy_d4": {
     "A_hex": [
       [
@@ -97,7 +97,7 @@
     ]
   },
   "paper_window": {
-    "source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Section SM7 (sec:coupled-extensions: 100,000 discarded and 10^7 measured iterates of G) and Table SM3 (tab:individual-lyapunov-values), revision of 2026-11-24",
+    "source": "Supplement Section SM7 (100,000 discarded and 10^7 measured iterates of G) and Table SM3",
     "burn_G": 100000,
     "measure_G": 10000000,
     "ftle": {

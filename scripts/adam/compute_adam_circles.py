@@ -104,14 +104,14 @@ def run(options=None):
         ctx.check(check_equal(f"{stem} learning rate", pair.h, legacy["h"],
                               f"legacy branch h (record h of {stem}); upstream compute_primary_circles", mode="exact"),
                   check_bound(f"{stem} lifted-seed invariance defect at beta1=0", seed_residual,
-                              "lift of main.tex Section 9.1", upper=options.lift_bound,
+                              "lift of Section 9.1", upper=options.lift_bound,
                               note="max |P_0(Kt(theta_j)) - Kt(theta_j + 2 omega)| on the grid"),
-                  check_bound(f"{stem} lift identity G_0(Kt1) = Kt2(.+omega)", identity, "main.tex Section 9.1 display",
+                  check_bound(f"{stem} lift identity G_0(Kt1) = Kt2(.+omega)", identity, "Section 9.1 display",
                               upper=options.lift_bound),
                   check_bound(f"{stem} max node invariance defect", branch.residual,
-                              "continue_adam_circles.py TOL", upper=options.residual_bound),
+                              "tolerance of the original continuation code", upper=options.residual_bound),
                   check_bound(f"{stem} max off-grid P defect", max(n["offgrid_P_defect"] for n in branch.nodes),
-                              "plot_asym_adam_circles.py assertion", upper=options.defect_bound),
+                              "assertion of the original plotting script", upper=options.defect_bound),
                   check_true(f"{stem} ended by a stop rule (converged, not a solver failure)", branch.converged,
                              "AdamCircleBranch.converged", mode="exact"),
                   check_equal(f"{stem} stop rule", branch.stop, STOP_COLLAPSE, "legacy summary breakdown reason",
@@ -149,12 +149,12 @@ def run(options=None):
         tag = f"{int(round(target * 100)):03d}"
         arrays[f"K{tag}"] = result.k
         arrays[f"delta{tag}"] = np.float64(result.delta)
-        ctx.check(check_true(f"beta1={target:g} correction converged", result.converged, "plot_asym_adam_circles.py",
+        ctx.check(check_true(f"beta1={target:g} correction converged", result.converged, "original plotting script",
                              mode="exact", note=f"{result.iterations} Newton steps"),
                   check_bound(f"beta1={target:g} invariance defect", item["newton_residual_max"],
-                              "continue_adam_circles.py TOL", upper=options.residual_bound),
+                              "tolerance of the original continuation code", upper=options.residual_bound),
                   check_bound(f"beta1={target:g} off-grid P defect", item["offgrid_P_defect"],
-                              "plot_asym_adam_circles.py assertion", upper=options.defect_bound))
+                              "assertion of the original plotting script", upper=options.defect_bound))
         if not options.quick:
             legacy_small = reference["small"][f"K{tag}"]
             summary = geometry_summary(result.k)

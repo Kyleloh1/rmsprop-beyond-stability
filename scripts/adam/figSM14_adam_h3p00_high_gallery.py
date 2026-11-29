@@ -28,7 +28,7 @@ OUTPUTS = (
     "outputs/figSM14_adam_h3p00_high_gallery/figures/adam_fixed_h3p00_beta1_high_gallery.pdf",
 )
 PAPER_FIGURES = {"adam_fixed_h3p00_beta1_high_gallery.pdf": "Adam/adam_fixed_h3p00_beta1_high_gallery.pdf"}
-CAPTION = "manuscript supplement.tex, caption of Figure SM14 (fig:adam_fixed_h3p00_beta1_high_gallery)"
+CAPTION = "Figure SM14 caption"
 
 
 @dataclass(frozen=True)

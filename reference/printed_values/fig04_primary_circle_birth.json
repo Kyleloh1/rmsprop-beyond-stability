@@ -14,7 +14,7 @@
       "5.4946135e-7",
       "5.5792602e-7"
     ],
-    "source": "legacy plot_asym_primary_birth.py H; a_current_draft_paper/main.tex lines 1374 and 1387 (Section 6.1 text and caption fig:primary-crossing-composite)"
+    "source": "h values of the original plotting script; earlier draft of the Section 7.1 text and the Figure 4 caption"
   },
   "orbit_x0": {
     "value": [
@@ -34,14 +34,14 @@
       "0.9991767",
       "1.0016684"
     ],
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_primary_birth_figure.json (sha256 0b7007d4b403b1323a08db397967f3ea6cef28f647a41f4655631102dff0829a); a_current_draft_paper/main.tex line 1374"
+    "source": "receipt of the original Figure 4 computation (not distributed; sha256 0b7007d4b403b1323a08db397967f3ea6cef28f647a41f4655631102dff0829a); earlier draft of Section 7.1"
   },
   "primary_crossing": {
     "h_c": 5.52222459685552e-07,
     "printed_section_6_1": "5.5222246e-7",
     "printed_appendix_units_1e-6": "0.55222246",
-    "provenance": "PRINTED in the legacy audit (not recomputed here): RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 21: 'The primary period-two conjugate multiplier modulus is 0.9991766536 at h = 5.4946134739e-7 and 1.0016684244 at h = 5.5792601723e-7. Solving modulus = 1 on the A_sym branch gives h_c = 5.52222459685552e-7.'. The unsaved heredoc that produced it (.specstory/history/2026-09-28_02-27-26Z-can-you-conduct-a.md near line 6480) is reconstructed as rmsprop_dynamics.period_two.crossing.primary_crossing; its printed output is not in the transcript.",
-    "source": "a_current_draft_paper/main.tex lines 1373 (Section 6.1) and 1815 (Appendix A event table)"
+    "provenance": "Printed in the original numerical audit (not recomputed here): 'The primary period-two conjugate multiplier modulus is 0.9991766536 at h = 5.4946134739e-7 and 1.0016684244 at h = 5.5792601723e-7. Solving modulus = 1 on the A_sym branch gives h_c = 5.52222459685552e-7.' The calculation that produced it was not saved; it is reconstructed as rmsprop_dynamics.period_two.crossing.primary_crossing, and its printed output was not recorded.",
+    "source": "Section 7.1 (h_c = 5.5222246e-7) and Supplement Table SM7 (0.55222246 in units of 10^-6)"
   },
   "orbit_gates": {
     "gradient_residual": 2e-14,
@@ -50,7 +50,7 @@
   },
   "circles": {
     "caption_exchange_defect_bound": 5e-14,
-    "caption_source": "a_current_draft_paper/main.tex line 1387 ('off-grid exchange defects below 5 x 10^-14')",
+    "caption_source": "earlier draft of the Figure 4 caption ('off-grid exchange defects below 5 x 10^-14'); Supplement Section SM3.2 now states an invariance error below 5e-14 for this circle",
     "legacy_gate": 1e-11,
     "legacy_receipt": {
       "D-0003": {
@@ -98,6 +98,6 @@
     "sha256": "5702df874a4c10c31ad007a941303bcdba7240dabc475e74025773c59f80594e",
     "replaced": "2026-09-30",
     "reason": "circles solved under A_sym (the legacy figure evaluated A_old records under A_sym)",
-    "producer": "the 2026-09-30 figure script (not distributed) (outputs/<workflow>/paper-2026-09-30)"
+    "producer": "figure script of 2026-09-30 (not included in this repository)"
   }
 }

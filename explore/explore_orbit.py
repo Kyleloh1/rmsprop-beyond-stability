@@ -63,6 +63,30 @@ def _floats(text, n, name):
     return np.array(values)
 
 
+def memory_weight(beta, given, preset, default_beta=0.98):
+    """The value used for 1 - beta: ``given`` if set (it must equal 1 - beta), the preset at the default beta,
+    else None for 1.0 - beta at run time."""
+    if given is not None:
+        if abs(given - (1.0 - beta)) > 1e-12:
+            raise SystemExit(f"the value for 1 - beta, {given}, does not match beta = {beta}")
+        return given
+    return preset if beta == default_beta else None
+
+
+def no_mixed_start(args, physical, normalized):
+    """Refuse a start given partly in physical and partly in normalized coordinates."""
+    if any(getattr(args, n) for n in physical) and any(getattr(args, n) for n in normalized):
+        raise SystemExit("give the initial state either in physical (" + ", ".join("--" + n for n in physical)
+                         + ") or in normalized coordinates (" + ", ".join("--" + n for n in normalized) + "), not both")
+
+
+def settings_tag(**values):
+    """Eight hex digits of a hash of the run settings, so that runs with different settings get different files."""
+    import hashlib
+    text = repr(sorted((k, np.asarray(v).tolist() if isinstance(v, np.ndarray) else v) for k, v in values.items()))
+    return hashlib.sha256(text.encode()).hexdigest()[:8]
+
+
 def coordinate_labels(d):
     """Labels X1..Xd, W1..Wd of the state coordinates."""
     return [f"X{i + 1}" for i in range(d)] + [f"W{i + 1}" for i in range(d)]
@@ -99,8 +123,8 @@ def main(argv=None):
         label = "A from --matrix"
     if args.h is not None:
         h = args.h
-    if args.one_minus_beta is not None:
-        q = args.one_minus_beta
+    q = memory_weight(args.beta, args.one_minus_beta, q)
+    no_mixed_start(args, ("x0", "v0"), ("X0", "W0"))
     if args.x0 or args.v0:
         x = _floats(args.x0, d, "--x0") if args.x0 else z0[:d] * h
         v = _floats(args.v0, d, "--v0") if args.v0 else np.zeros(d)
@@ -122,16 +146,24 @@ def main(argv=None):
     r = lyapunov_spectrum(z0, a, h, args.start, args.end, beta=args.beta, one_minus_beta=q,
                           epsilon=args.epsilon, blocks=args.blocks, keep=args.keep)
     report(r, "G")
-    name = args.name or f"d{d}_h{h:.6g}_{args.start}-{args.end}"
+    tag = settings_tag(a=a, h=h, beta=args.beta, q=q, epsilon=args.epsilon, z0=z0, blocks=args.blocks, keep=args.keep)
+    name = args.name or f"d{d}_h{h:.6g}_{args.start}-{args.end}_{tag}"
     save_and_plot(r, names, plot, name, f"d = {d}, h = {h:.6g}", "G", not args.no_show,
                   a=a, h=h, beta=args.beta, epsilon=args.epsilon, z0=z0)
     return 0
 
 
-def describe_rates(a, h, epsilon):
-    """lambda_max of ``a`` and h relative to the threshold h_* = 2 eps / lambda_max, as text."""
+def describe_rates(a, h, epsilon, beta1=None):
+    """lambda_max of ``a`` and h relative to the stability threshold of the origin, as text.
+
+    The threshold is h_* = 2 eps / lambda_max for RMSProp and h_*(beta1) = 2 eps (1 + beta1)/((1 - beta1)
+    lambda_max) for Adam.
+    """
     lam_max = float(np.linalg.eigvalsh(a).max())
-    return f"lambda_max = {lam_max:.6g}, h = {h:.6g} (h/h_* = {h * lam_max / (2 * epsilon):.4g})"
+    if beta1 is None:
+        return f"lambda_max = {lam_max:.6g}, h = {h:.6g} (h/h_* = {h * lam_max / (2 * epsilon):.4g})"
+    threshold = 2 * epsilon * (1 + beta1) / ((1 - beta1) * lam_max)
+    return f"lambda_max = {lam_max:.6g}, h = {h:.6g} (h/h_*(beta1) = {h / threshold:.4g}, Adam threshold)"
 
 
 def report(r, step):
@@ -142,8 +174,9 @@ def report(r, step):
     """
     if r["first_bad"] >= 0:
         print(f"warning: non-finite value at iterate {r['first_bad']:,} (the orbit probably reached the origin, "
-              f"where W underflows and the Jacobian is singular); the estimates below stop there")
-    lo, hi = r["block_exponents"].min(axis=0), r["block_exponents"].max(axis=0)
+              f"where W underflows and the Jacobian is singular); the estimates below are means over the "
+              f"{r['measured_steps']:,} steps up to and including the stop, and D_KY is not computed")
+    lo, hi = np.nanmin(r["block_exponents"], axis=0), np.nanmax(r["block_exponents"], axis=0)
     print(f"\nLyapunov exponents per {step} step (mean over the window; min and max over the blocks):")
     for j, (m, l, u) in enumerate(zip(r["exponents"], lo, hi), 1):
         print(f"  lambda_{j:<2d} = {m: .6e}   [{l: .3e}, {u: .3e}]")
@@ -171,14 +204,15 @@ def save_and_plot(r, names, plot, name, title, step, show, **saved):
     """
     out = ROOT / "outputs" / "explore"
     out.mkdir(parents=True, exist_ok=True)
-    np.savez(out / f"{name}.npz", start=r["start"], end=r["end"], stride=r["stride"], orbit=r["orbit"],
+    np.savez(out / f"{name}.npz", start=r["start"], end=r["end"], measured_steps=r["measured_steps"],
+             first_bad=r["first_bad"], stride=r["stride"], orbit=r["orbit"],
              exponents=r["exponents"], block_exponents=r["block_exponents"], kaplan_yorke=r["kaplan_yorke"],
              **saved)
     import matplotlib
     if not show:
         matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    lo, hi = r["block_exponents"].min(axis=0), r["block_exponents"].max(axis=0)
+    lo, hi = np.nanmin(r["block_exponents"], axis=0), np.nanmax(r["block_exponents"], axis=0)
     fig = plt.figure(figsize=(10, 4.2))
     idx = [names.index(c) for c in plot]
     orbit = r["orbit"]

@@ -98,8 +98,8 @@ experiments.
 
 The Figure SM17 reproduction uses the fused arithmetic of the manuscript
 asset. At beta1 = 0.76 the stable trajectory has subnormal spatial and
-momentum coordinates after burn-in. The measured rate is about -0.0404
-with contraction and -0.13725 without it. The unfused replay agrees with
+momentum coordinates after burn-in. The measured rate per step of G_beta1 is about
+-0.0202 with contraction and -0.1372 without it. The unfused replay agrees with
 the spatial-momentum decay rate across all eight sampled stable momenta.
 The Figure SM17 caption and the verification report flag the rounding-sensitive
 sample. Its estimate remains negative and the point is shown in the regenerated figure.

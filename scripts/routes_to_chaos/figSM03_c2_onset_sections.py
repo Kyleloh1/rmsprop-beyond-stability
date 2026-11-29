@@ -110,7 +110,7 @@ def run(options=None):
     for ax in axes[:, 0]:
         ax.set_ylabel(r"$W_3$")
     fig.tight_layout()
-    ctx.check(check_equal("Points drawn per panel", shown, ref["points_per_panel"], "round51_draw_c2.py rendering"))
+    ctx.check(check_equal("Points drawn per panel", shown, ref["points_per_panel"], "rendering by the original figure script"))
     ctx.save_npz("c2_onset_sections.npz", h=h[list(options.picks)], **plotted)
     path = ctx.save_figure(fig, "c2_onset_sections.pdf")
     if options.style == "paper":

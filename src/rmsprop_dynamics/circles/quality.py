@@ -27,7 +27,6 @@ QUALITY_OFFSETS = (float(np.sqrt(2) / 10), 0.371, float((np.sqrt(5) - 1) / 2))
 
 @dataclass(frozen=True)
 class QualityOptions:
-    """Options of ``circle_quality``."""
 
     min_test_nodes: int = 2048  # m = max(min_test_nodes, 4 M)
     test_nodes: object = None  # explicit m overriding the rule above
@@ -44,7 +43,6 @@ class QualityOptions:
 
 @dataclass(frozen=True)
 class CircleQualityResult(ResultBase):
-    """Output of ``circle_quality``."""
 
     offgrid: float = None  # max exchange defect over the offsets
     offgrid_each: tuple = ()  # exchange defect per offset

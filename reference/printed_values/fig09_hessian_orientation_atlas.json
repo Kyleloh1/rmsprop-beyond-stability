@@ -1,7 +1,7 @@
 {
- "_about": "Reference values of Figure 9 (fig:euler-sweep-classification), built by build_reference_values_survey.py (a maintainer script, not distributed). Content hashes: SHA-256 of raw little-endian float64/int64 bytes.",
+ "_about": "Reference values of Figure 9, extracted from the authors' original computations. Content hashes: SHA-256 of raw little-endian float64/int64 bytes.",
  "printed": {
-  "source": "manuscript main.tex, Section 8.1 (sec:angle-survey), eq:canonical-initial-state, eq:survey-classification and the survey protocol after it, Section 6 (m = 1,024 for the orientation survey); supplement Table SM2 (tab:survey-settings, grid)",
+  "source": "Section 8.1, initial state (40), classification rule (47) and the survey protocol after it, Section 6 (m = 1,024 for the orientation survey); Supplement Table SM2 (grid)",
   "total": 111600,
   "h": 3e-06,
   "grid_step_deg": 6,
@@ -34,7 +34,7 @@
   ]
  },
  "legacy_sweep": {
-  "source": "RMSProp-Dynamics/a_current_draft_paper/reports/euler_norm_2026-09-11/euler_max_norm.csv (clang++ -O3 -std=c++17 -ffp-contract=off; no FMA)",
+  "source": "CSV output of the original orientation sweep (not distributed; clang++ -O3 -std=c++17 -ffp-contract=off; no FMA)",
   "column_sha256": {
    "lle": "7730c98569ceb4b9063ada1c494ec7cc9f49c054288b2e157703980f164d4c2f",
    "e1": "34d4863842cb1d8fbe433fda001bd3660b0c79f137693688aae6c1f3c670d8c3",
@@ -52,11 +52,11 @@
    "chaos": 2309,
    "invariant-circle": 6043
   },
-  "eq_code_source": "RMSProp-Dynamics/a_current_draft_paper/reports/euler_norm_2026-09-11/euler_max_norm_classified.csv (column classification)",
+  "eq_code_source": "classified CSV output of the original orientation sweep (not distributed; column classification)",
   "eq_code_sha256": "c1fbca7d6791864b9094cd29a3535735c50adce6b93b0942b29d4e8648de03a5"
  },
  "quick_first": {
-  "source": "RMSProp-Dynamics/a_current_draft_paper/reports/euler_norm_2026-09-11/euler_max_norm.csv, rows 0..59",
+  "source": "CSV output of the original orientation sweep (not distributed), rows 0..59",
   "rows": 60,
   "column_sha256": {
    "lle": "9a12a298a0abf2aed521db28e02c62ba16f0e90db0479e380c4f3f3d7d98ddca",
@@ -70,7 +70,7 @@
   }
  },
  "legacy_20260905_first": {
-  "source": "RMSProp-Dynamics/a_current_draft_paper/reports/advisor_revision_2026-09-05/euler_50000.csv, rows 0..59 (median-norm scale; clang++ -O3 -std=c++17 -ffp-contract=off)",
+  "source": "CSV output of an earlier orientation sweep (not distributed), rows 0..59 (median-norm scale; clang++ -O3 -std=c++17 -ffp-contract=off)",
   "rows": 60,
   "column_sha256": {
    "lle": "9a12a298a0abf2aed521db28e02c62ba16f0e90db0479e380c4f3f3d7d98ddca",
@@ -80,7 +80,7 @@
   }
  },
  "legacy_audit": {
-  "source": "RMSProp-Dynamics/a_current_draft_paper/reports/euler_norm_2026-09-11/audit.json",
+  "source": "audit receipt of the original orientation sweep (not distributed)",
   "denominator_changed_count": 48745,
   "maximum_denominator_ratio": 2.2427572912270795
  },
@@ -91,8 +91,8 @@
    "burn_G": 5000000,
    "measure_G": 1048576
   },
-  "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1645 ('With 5x10^6 discarded and 2^20 measured one-step iterates, 15 of a random subset of 231 positive-FTLE samples move to the near-zero-FTLE class.')",
-  "legacy_source": "RMSProp-Dynamics/investigations/atlas_transients_2026-09-26/data/check_fig12.json (atlas_check.py 'fig12' = Figure 9; atlas_long.cpp built with -O3 -fno-fast-math -ffp-contract=off)",
+  "printed_source": "earlier draft of Section 8.1 ('With 5x10^6 discarded and 2^20 measured one-step iterates, 15 of a random subset of 231 positive-FTLE samples move to the near-zero-FTLE class.')",
+  "legacy_source": "receipt of the original transient check (not distributed; built with -O3 -fno-fast-math -ffp-contract=off)",
   "seed": [
    20260926,
    12

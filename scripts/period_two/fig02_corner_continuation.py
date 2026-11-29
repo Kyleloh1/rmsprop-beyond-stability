@@ -42,8 +42,8 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {"corner_seeded_continuation.pdf": "Per-2-Images/corner_seeded_continuation.pdf"}
 
-TEXT = "main.tex Section 6.4.2 (sec:period_two_corner_experiment)"
-CAPTION = "caption fig:period_two_case_A_corner_paths"
+TEXT = "Section 6.4.2"
+CAPTION = "Figure 2 caption"
 MARKER_STYLE = MappingProxyType({"full_corner": "d", "fold": "o", "threshold": "s", "unresolved": "x",
                                  "support_boundary": "^"})
 
@@ -178,7 +178,7 @@ def run(options=None):
         check_equal("corner classes", [c.sign_text for c in result.classes],
                     reference["printed_corner_classes"]["value"], reference["printed_corner_classes"]["source"],
                     mode="exact"),
-        check_true("all four corners admissible", all(c.status == "admissible" for c in result.classes), TEXT),
+        check_true("all four corners admissible", len(result.classes) == 4 and all(c.status == "admissible" for c in result.classes), TEXT),
     )
     for cls in result.classes:
         ctx.check(check_close(f"{cls.label} admissibility margin min s*(As)", float(np.min(cls.margins)),
@@ -253,7 +253,7 @@ def run(options=None):
                  "legacy corner_stability_transitions.csv: 'complex conjugate pair crosses the unit circle'"),
             check_close("s4 crossing h = rho h_* vs primary crossing h_c", crossing["h"], pc["value"], pc["source"],
                         rtol=tol["h_c_rtol"]),
-            check_rounds_to("s4 crossing h", crossing["h"], pc["printed"], "main.tex Section 7.1 (h_c)"),
+            check_rounds_to("s4 crossing h", crossing["h"], pc["printed"], "Section 7.1 (h_c)"),
             check_close("s4 crossing rho vs legacy interpolated A_old estimate", rho_ns,
                         legacy["published_paths"]["s4"]["unit_circle_crossing_rho"],
                         "legacy corner_stability_transitions.csv (interpolated)", atol=tol["legacy_crossing_atol"]))

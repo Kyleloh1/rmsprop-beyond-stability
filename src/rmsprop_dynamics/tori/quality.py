@@ -21,7 +21,6 @@ from .invariance import invariance_defect, torus_return, validate_torus
 
 @dataclass(frozen=True)
 class TorusQualityOptions:
-    """Options of ``torus_quality``."""
 
     grid_rules: tuple = (((2, 1), (2, 1)), ((3, 0), (3, 0)))  # test grid (a1 n1 + b1, a2 n2 + b2) per rule
     offsets: tuple = ((0.371, 0.237), (0.1414, 0.618))  # phase offsets (radians) applied to each resampled field
@@ -39,7 +38,6 @@ class TorusQualityOptions:
 
 @dataclass(frozen=True)
 class TorusQualityResult(ResultBase):
-    """Output of ``torus_quality``."""
 
     shape: tuple = ()  # (n1, n2) of the computational grid
     h: float = 0.0

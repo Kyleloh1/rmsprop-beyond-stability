@@ -1,13 +1,13 @@
 {
   "h_hex": "0x1.1a3ba86837a39p-20",
-  "h_source": "supplement.tex, caption of fig:saddle-torus-c0 (h = 1.0514e-6 = constants.H_COMMON)",
+  "h_source": "Figure SM6 caption (h = 1.0514e-6 = constants.H_COMMON)",
   "section_cut": "0.18905212",
-  "caption_source": "supplement.tex, caption of fig:saddle-torus-c0 (2026-11-23): 'Both lower panels show the same window of the section $X_1=0.18905212$ in the $W_1$--$W_3$ plane. In this window, the torus section is a closed curve, and $C_0$ crosses the section at one point inside it.'",
+  "caption_source": "Figure SM6 caption: 'Both lower panels show the same window of the section X1 = 0.18905212 in the W1--W3 plane. In this window, the torus section is a closed curve, and C0 crosses the section at one point inside it.'",
   "inset_coordinates": [
     3,
     5
   ],
-  "inset_coordinates_source": "supplement.tex, caption of fig:saddle-torus-c0 ('in the W1--W3 plane')",
+  "inset_coordinates_source": "Figure SM6 caption ('in the W1--W3 plane')",
   "legacy_circle_section_point": [
     0.1890521206575726,
     -0.3080365403419096,
@@ -16,7 +16,7 @@
     0.5758872984600508,
     0.28176369679029023
   ],
-  "legacy_source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_saddle_torus_c0_figure.json:circle_section_point (A_sym C0, cut from the A_old attracting field)",
+  "legacy_source": "receipt of the original Figure SM6 computation (not distributed; circle_section_point: A_sym C0, cut from the A_old attracting field)",
   "legacy_figure_sha256": "191405906e9aef600ba5892ebc59d5f0b86b46692d08981625499b0b265e0cf2",
   "legacy_figure_source": "A_sym_h10514_saddle_torus_c0_figure.json:figure_sha256 (equals reference/paper_figures/Multistability/saddle_torus_c0.pdf before 2026-09-30)",
   "paper_asset_2026_09_30": {
@@ -24,6 +24,6 @@
     "sha256": "1beb4062cb1cd8e0e805c092a6132887c4ae4ee4b277512dda1aca8ddcb9d5fa",
     "replaced": "2026-09-30",
     "reason": "saddle torus Newton-Krylov corrected under A_sym (legacy: A_old field checked under A_sym)",
-    "producer": "the 2026-09-30 figure script (not distributed) (outputs/<workflow>/paper-2026-09-30)"
+    "producer": "figure script of 2026-09-30 (not included in this repository)"
   }
 }

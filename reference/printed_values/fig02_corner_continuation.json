@@ -3,11 +3,11 @@
     "s1": "2.18839",
     "s2": "13.35115",
     "s3": "4.41042",
-    "source": "a_current_draft_paper/main.tex line 1329 (Section 5.3.2): 's_1, s_2, s_3 encounter fold bifurcations at rho ~ 2.18839, 13.35115, 4.41042'"
+    "source": "Section 6.4.2: 's_1, s_2 and s_3 each reverse direction in rho at a fold bifurcation, at rho ~ 2.18839, 13.35115 and 4.41042'"
   },
   "printed_h_star": {
     "value": "1.6949e-7",
-    "source": "a_current_draft_paper/main.tex line 1306 (Section 5.3)"
+    "source": "Section 6.1 (h_* ~ 1.6949e-7)"
   },
   "legacy_settings": {
     "seed_kappas": [
@@ -29,12 +29,12 @@
       "+-+",
       "+--"
     ],
-    "source": "a_current_draft_paper/main.tex line 1327 (Section 5.3.2)"
+    "source": "Section 6.4.2"
   },
   "primary_crossing_h_c": {
     "value": 5.52222459685552e-07,
     "printed": "5.5222246e-7",
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 21 ('The primary period-two conjugate multiplier modulus is 0.9991766536 at h = 5.4946134739e-7 and 1.0016684244 at h = 5.5792601723e-7. Solving modulus = 1 on the A_sym branch gives h_c = 5.52222459685552e-7.'): digits printed in the legacy audit, independent of this repository; printed value a_current_draft_paper/main.tex line 1373. The s4 path crosses the unit circle at the same orbit."
+    "source": "original numerical audit (not distributed): 'The primary period-two conjugate multiplier modulus is 0.9991766536 at h = 5.4946134739e-7 and 1.0016684244 at h = 5.5792601723e-7. Solving modulus = 1 on the A_sym branch gives h_c = 5.52222459685552e-7.' These digits were printed independently of this repository; Section 7.1 prints h_c = 5.5222246e-7. The s4 path crosses the unit circle at the same orbit."
   },
   "check_tolerances": {
     "seed_error_ratio": {
@@ -80,7 +80,7 @@
     }
   },
   "legacy_A_old": {
-    "note": "Legacy 'case A' of the period-two synthesis used the A_old Euler matrix (angles 60,-60,-143.5 deg, eigenvalues 0.5,0.8,1.18); |A_sym - A_old| <= 2.8e-17 entrywise. Extracted by build_reference_values_period_two.py (a maintainer script, not distributed) from RMSProp-Dynamics/paper_empirical_bifurcation/derived_data/period_two_synthesis/*.csv; never read at run time.",
+    "note": "The original 'case A' of the period-two synthesis used the A_old Euler matrix (angles 60,-60,-143.5 deg, eigenvalues 0.5,0.8,1.18); |A_sym - A_old| <= 2.8e-17 entrywise. Extracted from the CSV files of the original period-two synthesis (not distributed); never read at run time.",
     "source_sha256": {
       "corner_admissibility.csv": "f1c64b6882774e289df939ac046a8b395a0f78c404eab55690c0d21b548e5d4c",
       "event_table.csv": "f548d9f3f7a70c38ad83dff51b53a970b181bdfa1f53a5cd77a5cea308ddffaa",
@@ -293,7 +293,7 @@
     }
   },
   "requalification": {
-    "note": "Legacy receipt RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_period_two_figure_requalification.json (keys case_A_rows, max_reduced_residual, p99_reduced_residual, max_spectral_radius_change, p99_spectral_radius_change), rounded in RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/MANUSCRIPT_NUMERICAL_AUDIT_2026-09-28.md line 18. The legacy 'max_reduced_residual' is the gradient-form residual.",
+    "note": "Receipt of the original requalification of the period-two figure (not distributed; keys case_A_rows, max_reduced_residual, p99_reduced_residual, max_spectral_radius_change, p99_spectral_radius_change), rounded in the original numerical audit. The original 'max_reduced_residual' is the gradient-form residual.",
     "audit_text": "The corner figure's saved Case-A branch coordinates were evaluated under A_sym: 5,954 rows, maximum reduced residual 5.70e-10, 99th percentile 7.65e-12. The 99th percentile Floquet-radius change is 7.89e-13. Displayed geometry and rounded folds remain unchanged at plot resolution.",
     "receipt_sha256": "e28eed048f9b7ceae760a50d91a1b96ad6afe5fdc1f290ab5af6b3df94937428",
     "source_sha256": "7c068f58caefd50c724ccfae7b96d0ac30db158cc7c665ae6a2378838ad50b6d",

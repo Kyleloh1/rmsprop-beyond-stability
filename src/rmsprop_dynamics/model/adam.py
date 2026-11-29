@@ -45,7 +45,9 @@ class AdamMapSpec:
         require(np.all(np.isfinite(a)) and np.array_equal(a, a.T), "rmsprop_dynamics:adam:BadMatrix",
                 "A must be finite and symmetric")
         require(0.0 <= self.beta2 < 1.0, "rmsprop_dynamics:adam:BadBeta2", f"beta2={self.beta2}")
-        require(self.one_minus_beta2 > 0, "rmsprop_dynamics:adam:BadBeta2", f"1-beta2={self.one_minus_beta2}")
+        require(self.one_minus_beta2 > 0 and abs(self.one_minus_beta2 - (1.0 - self.beta2)) <= 1e-12,
+                "rmsprop_dynamics:adam:BadBeta2",
+                f"one_minus_beta2={self.one_minus_beta2!r} must be a binary64 value of 1-beta2 (beta2={self.beta2!r})")
         require(self.epsilon > 0, "rmsprop_dynamics:adam:BadEpsilon", f"epsilon={self.epsilon}")
         a.setflags(write=False)
         object.__setattr__(self, "a", a)

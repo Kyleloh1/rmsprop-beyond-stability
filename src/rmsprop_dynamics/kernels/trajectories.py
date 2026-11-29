@@ -201,7 +201,6 @@ class TrajectoryWindowOptions:
 
 @dataclass(frozen=True)
 class TrajectoryWindowResult(ResultBase):
-    """Output of ``trajectory_windows``."""
 
     starts: np.ndarray = None
     h: np.ndarray = None

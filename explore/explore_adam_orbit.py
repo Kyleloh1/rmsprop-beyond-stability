@@ -28,7 +28,8 @@ sys.path.insert(0, str(ROOT / "explore"))
 
 from rmsprop_dynamics.constants import PAPER_ADAM_START  # noqa: E402
 from adam_spectrum_kernels import adam_lyapunov_spectrum  # noqa: E402
-from explore_orbit import _floats, describe_rates, paper_setting, plot_coordinates, report, save_and_plot  # noqa: E402
+from explore_orbit import (_floats, describe_rates, memory_weight, no_mixed_start, paper_setting,  # noqa: E402
+                           plot_coordinates, report, save_and_plot, settings_tag)
 
 TABLE_SM3_H = 1.92e-6
 
@@ -87,8 +88,8 @@ def main(argv=None):
         label = "A from --matrix"
     if args.h is not None:
         h = args.h
-    if args.one_minus_beta2 is not None:
-        q = args.one_minus_beta2
+    q = memory_weight(args.beta2, args.one_minus_beta2, q)
+    no_mixed_start(args, ("x0", "m0", "v0"), ("X0", "M0", "W0"))
     if args.x0 or args.m0 or args.v0:
         x = _floats(args.x0, d, "--x0") if args.x0 else z0[:d] * h
         m = _floats(args.m0, d, "--m0") if args.m0 else np.zeros(d)
@@ -104,14 +105,16 @@ def main(argv=None):
 
     names = coordinate_labels(d)
     plot = plot_coordinates(args.plot, names, "X1,M1" if d == 1 else "X1,X2")
-    print(f"Adam, d = {d}, {label}, {describe_rates(a, h, args.epsilon)}, beta1 = {args.beta1}, "
+    print(f"Adam, d = {d}, {label}, {describe_rates(a, h, args.epsilon, args.beta1)}, beta1 = {args.beta1}, "
           f"beta2 = {args.beta2}, 1-beta2 = {'1.0 - beta2' if q is None else q}, epsilon = {args.epsilon}")
     print(f"initial state {names} = {np.array2string(z0, precision=6)}")
     print(f"discard {args.start:,} iterates, measure {args.end - args.start:,}")
     r = adam_lyapunov_spectrum(z0, a, h, args.beta1, args.start, args.end, beta2=args.beta2, one_minus_beta2=q,
                                epsilon=args.epsilon, blocks=args.blocks, keep=args.keep)
     report(r, "G_beta1")
-    name = args.name or f"adam_d{d}_h{h:.6g}_b1{args.beta1:g}_{args.start}-{args.end}"
+    tag = settings_tag(a=a, h=h, beta1=args.beta1, beta2=args.beta2, q=q, epsilon=args.epsilon, z0=z0,
+                       blocks=args.blocks, keep=args.keep)
+    name = args.name or f"adam_d{d}_h{h:.6g}_b1{args.beta1:g}_{args.start}-{args.end}_{tag}"
     save_and_plot(r, names, plot, name, f"Adam, d = {d}, h = {h:.6g}, beta1 = {args.beta1:g}", "G_beta1",
                   not args.no_show, a=a, h=h, beta1=args.beta1, beta2=args.beta2, epsilon=args.epsilon, z0=z0)
     return 0

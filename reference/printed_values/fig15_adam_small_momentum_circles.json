@@ -1,8 +1,8 @@
 {
-  "_comment": "Written by build_reference_values_adam.py (a maintainer script, not distributed).",
+  "_comment": "Extracted from the authors' original computations.",
   "printed_h": "7.80889203e-7",
-  "printed_source": "a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption)",
-  "legacy_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_small_momentum_circles.npz (K0 = legacy A_old node 0; K001, K002 corrected under A_sym from interpolated A_old nodes)",
+  "printed_source": "Figure 15 caption",
+  "legacy_source": "Fourier arrays of the original small-momentum circles (not distributed; K0 is the original A_old node 0; K001 and K002 were corrected under A_sym from interpolated A_old nodes)",
   "legacy_note": "phase-invariant summaries per coordinate X1..W3: mean = zero Fourier mode, rms = sqrt of the energy of the non-constant modes; delta in radians per P return",
   "legacy": {
     "K0": {
@@ -85,13 +85,13 @@
     "K001": 3.542093840458449e-10,
     "K002": 2.149286859598476e-10
   },
-  "legacy_offgrid_source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_adam_circle_figure.json:small_momentum_corrections (Newton iterations and A_sym off-grid P defects of the beta1 = 0.01, 0.02 corrections)",
+  "legacy_offgrid_source": "receipt of the original Adam circle figure (not distributed), entry small_momentum_corrections (Newton iterations and A_sym off-grid P defects of the beta1 = 0.01, 0.02 corrections)",
   "caption": {
     "beta1s": [
       0.0,
       0.01,
       0.02
     ],
-    "source": "a_current_draft_paper/overleaf_ready/main.tex line 1849 (Figure 15 caption)"
+    "source": "Figure 15 caption"
   }
 }

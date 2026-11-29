@@ -124,7 +124,8 @@ def _long_window_first_sign_change(ctx, ref):
         ctx.check(check_rounds_to("Sampled bracket, lower (10^6 h)", h[i] * 1e6, first["sampled"][0], source),
                   check_rounds_to("Sampled bracket, upper (10^6 h)", h[i + 1] * 1e6, first["sampled"][1], source))
     refined = crossing["refined"]
-    ctx.check(check_true("Every secant circle converged", all(row["converged"] for row in refined), source),
+    ctx.check(check_true("Every secant circle converged", bool(refined) and all(row["converged"] for row in refined),
+                         source),
               check_true("Every secant circle passes the residual gate",
                          all(row["residual"] <= first["max_residual"] for row in refined),
                          "circles.quality.solve_and_verify default gate"))

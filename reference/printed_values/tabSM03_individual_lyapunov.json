@@ -1,5 +1,5 @@
 {
-  "_paper_source": "a_current_draft_paper/SIADS-version/journal/supplement.tex Table SM3 (tab:individual-lyapunov-values), revision of 2026-11-24; the 'paper' entry holds the discarded and measured counts and the printed rate of each row",
+  "_paper_source": "Supplement Table SM3; the 'paper' entry holds the discarded and measured counts and the printed rate of each row",
   "paper": {
     "RMSProp d=3": [
       250000,

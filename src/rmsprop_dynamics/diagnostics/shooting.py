@@ -42,7 +42,6 @@ class ShootingOptions:
 
 @dataclass(frozen=True)
 class CycleResult:
-    """Output of refine_cycle."""
 
     states: np.ndarray  # (p, n) refined consecutive states
     period: int  # p, in G steps

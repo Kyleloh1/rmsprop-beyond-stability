@@ -195,7 +195,6 @@ def continue_in_h(first, second, h_values, spec, options=CircleCorrectionOptions
 
 @dataclass(frozen=True)
 class AmplitudeContinuationResult(ResultBase):
-    """Output of ``continue_in_amplitude``."""
 
     chain: tuple = ()  # AmplitudeCorrectionResults, the two inputs first
     reached_stop_h: object = None  # None when no stop_h was given

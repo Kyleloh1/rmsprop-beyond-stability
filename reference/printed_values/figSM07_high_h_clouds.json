@@ -1,6 +1,6 @@
 {
   "caption": {
-    "source": "a_current_draft_paper/overleaf_ready/supplemetary.tex lines 102-107 (caption of fig:high-h-clouds)",
+    "source": "Figure SM7 caption",
     "h": [
       2.4e-06,
       6.654e-06,
@@ -15,21 +15,21 @@
     "burn_G": 100000
   },
   "legacy_kernel": {
-    "source": "RMSProp-Dynamics/investigations/empirical_stages_A_F_2026-09-05/code/kernel.cpp: trajectories() (w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000)",
+    "source": "original C++ kernel, function trajectories() (not distributed; w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000)",
     "one_minus_beta": 0.020000000000000018,
     "qr_warm": 2048,
     "qr_measure": 10000,
     "qr_blocks": 5
   },
   "legacy_receipt": {
-    "source": "RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_supplement_nonadam_figure.json",
+    "source": "receipt of the original supplement figures (not distributed)",
     "high_h_burn_G": 100000,
     "high_h_measure_G": 50000,
     "figure_sha256": "e8c4e85d9d0c75a135096f2d47a167ed0c0d8f2b59c3a3aa3f28a5d1bf1c346d"
   },
   "note": "The legacy script saved no orbit arrays for this figure, so no bitwise array check is possible.",
   "submitted_figure": {
-    "source": "manuscript supplement.tex, Figure SM6 (fig:high-h-clouds), asset high-h/high_h_normalized_clouds.pdf (page size)",
+    "source": "Figure SM7, asset reference/paper_figures/high-h/high_h_normalized_clouds.pdf (page size)",
     "page_pt": [
       420.728,
       235.44
