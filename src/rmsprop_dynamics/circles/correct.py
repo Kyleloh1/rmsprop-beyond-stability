@@ -1,67 +1,19 @@
-"""Newton correction of an invariant-circle pair (K1, K2) exchanged by G.
+"""Newton correction of an invariant-circle pair (K1, K2) exchanged by G, at fixed h.
 
-Equations
----------
-Unknowns: the grid values K1, K2 (each (M, 6) on theta_j = 2 pi j / M) and
-the rotation omega. With S_omega the spectral shift (S_omega K)(theta) =
-K(theta + omega), the 12 M + 1 equations are
+The unknowns are the (M, 6) grids K1, K2 and the rotation omega; the 12 M + 1 equations are
+    G(K1) - S_omega K2 = 0,   G(K2) - S_omega K1 = 0,   <K1(theta_0) - v0, eta> = 0,
+with S_omega the spectral shift K(theta) -> K(theta + omega). Each component is then invariant under
+P = G o G with rotation number rho_P = omega / pi per P return. By default v0 = K1_seed(theta_0) and eta is
+the unit seed tangent there. Jacobian rows and columns are ordered node-major, state-minor.
 
-    R1 = G(K1) - S_omega K2 = 0                      (6 M equations)
-    R2 = G(K2) - S_omega K1 = 0                      (6 M equations)
-    phi = < K1(theta_0) - v0 , eta > = 0             (phase condition)
-
-where v0 and eta (a unit vector) fix the phase of the parametrization. By
-default v0 = K1_seed(theta_0) and
-eta = dK1_seed/dtheta(theta_0) / |dK1_seed/dtheta(theta_0)|.
-
-Newton's method with the dense Jacobian
-
-    [ DG(K1)       -S_omega      -dS_omega K2/domega ]
-    [ -S_omega      DG(K2)       -dS_omega K1/domega ]
-    [ eta^T e_0     0             0                  ]
-
-(S_omega acts on each state column; rows ordered theta-major, state-minor)
-and a damped update: the step length starts at 1 and is halved (at most
-``max_halvings`` times) until every memory coordinate W of the trial pair is
-positive AND the max-norm residual of the trial pair (including the phase
-equation) is strictly lower than the current one. The iteration stops with
-success when the max-norm residual of all 12 M + 1 equations is below
-``tolerance`` (defaults: 2e-11, 18 iterations).
-
-The omega column is -S_omega applied to the real grid derivative dK/dtheta.
-For even M this drops the imaginary Nyquist term, so the column is inexact
-there. This affects the Newton convergence rate only, never the equations
-that are solved.
-
-Linear algebra
---------------
-The dense system is solved by an in-place LU of J^T
-(``scipy.linalg.lu_factor(J.T, overwrite_a=True)`` followed by
-``lu_solve(..., trans=1)``). J^T is a
-Fortran-ordered view of the C-ordered J, so LAPACK factors it without a copy
-and the peak memory is one (12M+1)^2 float64 matrix (about 4.8 GB at
-M = 2048). ``linear_solver='numpy'`` uses ``numpy.linalg.solve`` (a copy), as
-the saved runs did for M < 1536.
-
-Conventions
------------
-* State order X1, X2, X3, W1, W2, W3; code name F == paper name G; P = G o G.
-* The pair satisfies G(K1(t)) = K2(t + omega), G(K2(t)) = K1(t + omega);
-  rho_P = omega / pi per P return.
-* Grid coefficients in NumPy FFT order (see circles.fourier).
-
-Arithmetic
-----------
-binary64. G and DG are ``model.maps.rmsprop_step`` / ``rmsprop_jacobian``
-(explicit left-to-right sums for A X). The saved checkpoints were computed
-with A X evaluated through BLAS (``X @ A.T``), so corrected circles agree
-with them to rounding level, not bit for bit. Dense LU through the platform LAPACK.
-
-Not claimed
------------
-Floating-point Newton iteration only. A small residual is not an interval
-enclosure of an invariant circle; no existence, uniqueness or normal
-hyperbolicity statement is made.
+The Newton step is damped: its length starts at 1 and is halved until every memory coordinate W of the
+trial pair is positive and the max-norm residual of all 12 M + 1 equations decreases strictly. The omega
+column uses the real grid derivative, which drops the Nyquist term for even M; this slows convergence but
+does not change the equations solved. The default linear solver factors J^T in place
+(``lu_factor(J.T, overwrite_a=True)``, then ``lu_solve(..., trans=1)``), so the peak memory is one
+(12M+1)^2 float64 matrix (about 4.8 GB at M = 2048); ``'numpy'`` copies, as the saved runs did for M < 1536.
+G and DG are those of model.maps with explicit sums for A X; the saved checkpoints used BLAS for A X, so
+corrected circles agree with them to rounding level, not bit for bit.
 """
 
 from dataclasses import dataclass
@@ -79,28 +31,14 @@ from . import fourier
 
 @dataclass(frozen=True)
 class CircleCorrectionOptions:
-    """Options of ``correct_circle_pair``.
+    """Options of ``correct_circle_pair``."""
 
-    Fields
-    ------
-    tolerance         success when the max-norm residual of all 12M+1
-                      equations is below this value (2e-11)
-    max_iterations    Newton iterations (18)
-    max_halvings      step halvings in the damped line search (25)
-    nodes             None keeps the seed grid; an integer first resamples
-                      the seed to this many nodes with scipy.signal.resample
-    linear_solver     'lu_inplace' (in-place LU of J^T, default) or 'numpy'
-    raise_on_failure  raise rmsprop_dynamics:circles:CorrectorFailed when Newton
-                      does not converge (default); False
-                      returns the unconverged result with converged=False
-    """
-
-    tolerance: float = 2e-11
-    max_iterations: int = 18
-    max_halvings: int = 25
-    nodes: object = None
-    linear_solver: str = "lu_inplace"
-    raise_on_failure: bool = True
+    tolerance: float = 2e-11  # success when the max-norm residual of all 12M+1 equations is below this
+    max_iterations: int = 18  # Newton iterations
+    max_halvings: int = 25  # step halvings in the line search
+    nodes: object = None  # None keeps the seed grid; an integer first resamples the seed
+    linear_solver: str = "lu_inplace"  # 'lu_inplace' (in-place LU of J^T) or 'numpy'
+    raise_on_failure: bool = True  # False returns an unconverged result instead
 
     def __post_init__(self):
         require(self.tolerance > 0, "rmsprop_dynamics:circles:BadTolerance", f"tolerance={self.tolerance}")
@@ -116,45 +54,30 @@ class CircleCorrectionOptions:
 
 @dataclass(frozen=True)
 class CircleCorrectionResult(ResultBase):
-    """Output of ``correct_circle_pair`` (schema 'rmsprop-circle-correction-v1').
+    """Output of ``correct_circle_pair``.
 
-    Fields (besides ResultBase)
-    ------
-    k1, k2            (M,6) corrected grid values (read-only)
-    omega             corrected rotation (radians; rho_P = omega/pi)
-    h                 learning rate of the equations
-    nodes             M
-    iterations        Newton steps taken (0 = the seed already met the tolerance)
-    initial_residual  max-norm residual of the seed (all 12M+1 equations)
-    residual          final max-norm residual of all 12M+1 equations
-                      (ResultBase field; it includes the phase row also on the
-                      iteration-cap path, where the saved runs omitted it)
-    converged         True when residual < tolerance
-    phase_anchor      v0 (6,)
-    phase_direction   eta (6,), unit vector
-    linear_solver     solver actually used
-    failure           '' or the reason Newton stopped early
-    history           per-iteration 'residual' and 'step_length' entries
+    ``residual`` is the max-norm of all 12M+1 equations, including the phase row also when the iteration cap is
+    reached (the saved runs omitted it there); ``history`` holds per-iteration 'residual' and 'step_length'.
     """
 
-    k1: np.ndarray = None
+    k1: np.ndarray = None  # (M, 6) corrected grids (read-only)
     k2: np.ndarray = None
-    omega: float = None
-    h: float = None
-    nodes: int = None
-    iterations: int = None
-    initial_residual: float = None
-    phase_anchor: np.ndarray = None
-    phase_direction: np.ndarray = None
-    linear_solver: str = ""
-    failure: str = ""
+    omega: float = None  # corrected rotation (radians); rho_P = omega / pi
+    h: float = None  # learning rate of the equations
+    nodes: int = None  # M
+    iterations: int = None  # Newton steps taken (0 = the seed already met the tolerance)
+    initial_residual: float = None  # max-norm residual of the seed
+    phase_anchor: np.ndarray = None  # v0 (6,)
+    phase_direction: np.ndarray = None  # eta (6,), unit vector
+    linear_solver: str = ""  # solver actually used
+    failure: str = ""  # '' or the reason Newton stopped early
 
     def pair(self, label=""):
         """The corrected pair as a ``CirclePair``."""
         return CirclePair(self.k1, self.k2, self.omega, self.h, label)
 
     def summary(self):
-        """JSON-friendly summary (no arrays)."""
+        """JSON-friendly summary without arrays."""
         return dict(schema=self.schema, nodes=self.nodes, h=self.h, h_hex=float(self.h).hex(),
                     omega=self.omega, rho_P=self.omega / np.pi, iterations=self.iterations,
                     initial_residual=self.initial_residual, residual=self.residual,
@@ -163,23 +86,7 @@ class CircleCorrectionResult(ResultBase):
 
 
 def circle_pair_residual(k1, k2, omega, h, spec):
-    """Invariance residuals of a circle pair.
-
-    Equations
-    ---------
-    R1 = G(K1) - S_omega K2,  R2 = G(K2) - S_omega K1   (spectral shift)
-
-    Inputs
-    ------
-    k1, k2 : (M,6) grid values on theta_j = 2 pi j / M
-    omega  : rotation (radians)
-    h      : learning rate
-    spec   : RMSPropMapSpec
-
-    Outputs
-    -------
-    (R1, R2), each (M,6).
-    """
+    """Invariance residuals (G(K1) - S_omega K2, G(K2) - S_omega K1) of (M, 6) grids, each (M, 6)."""
     r1 = rmsprop_step(k1, h, spec) - fourier.spectral_shift(k2, omega)
     r2 = rmsprop_step(k2, h, spec) - fourier.spectral_shift(k1, omega)
     return r1, r2
@@ -190,18 +97,10 @@ def _phase_value(k1, anchor, direction):
 
 
 def circle_pair_jacobian(k1, k2, omega, h, spec, direction):
-    """Dense Jacobian of (R1, R2, phi) with respect to (K1, K2, omega).
+    """Dense (12M+1, 12M+1) Jacobian of the pair and phase equations in (K1, K2, omega).
 
-    Inputs
-    ------
-    k1, k2, omega, h, spec : as in ``circle_pair_residual``
-    direction : (6,) phase direction eta
-
-    Outputs
-    -------
-    (12M+1, 12M+1) C-ordered float64 array. Row/column index of state
-    coordinate a at node j of K1 is 6 j + a, of K2 is 6M + 6 j + a; the last
-    column is d/domega and the last row the phase condition.
+    State coordinate a at node j has index 6 j + a in K1 and 6 M + 6 j + a in K2; the last column is d/domega
+    and the last row the phase condition with direction ``direction`` (6,).
     """
     m = k1.shape[0]
     n = 12 * m
@@ -233,42 +132,17 @@ def _solve(jac, rhs, solver):
 
 
 def default_phase_condition(k1):
-    """Default phase anchor of the corrector.
-
-    Inputs
-    ------
-    k1 : (M,6) grid values of the seed component K1
-
-    Outputs
-    -------
-    (v0, eta): v0 = K1(theta_0) (6,) and eta = K1'(theta_0)/|K1'(theta_0)| (6,),
-    with the spectral derivative of ``fourier.spectral_derivative``.
-    """
+    """Default phase anchor v0 = K1(theta_0) and unit spectral tangent eta = K1'(theta_0) / |K1'(theta_0)|."""
     eta = fourier.spectral_derivative(k1)[0]
     return np.array(k1[0], dtype=float), eta / np.linalg.norm(eta)
 
 
 def correct_circle_pair(k1, k2, omega, h, spec, options=CircleCorrectionOptions(), anchor=None,
                         direction=None):
-    """Damped Newton correction of a circle pair at fixed h (module docstring).
+    """Damped Newton correction of a circle pair at fixed h (see the module docstring).
 
-    Inputs
-    ------
-    k1, k2    : (M,6) seed grid values on theta_j = 2 pi j / M
-    omega     : seed rotation (radians)
-    h         : learning rate (fixed)
-    spec      : RMSPropMapSpec (placement 'outside')
-    options   : CircleCorrectionOptions
-    anchor    : (6,) phase anchor v0, or None for the default K1(theta_0)
-    direction : (6,) phase direction eta, or None for the default unit tangent
-                of the (resampled) seed at theta_0
-
-    Outputs
-    -------
-    CircleCorrectionResult. Raises rmsprop_dynamics:circles:CorrectorFailed when
-    Newton fails and options.raise_on_failure is True.
-
-    Conventions, arithmetic, not claimed: see module docstring.
+    ``anchor`` and ``direction`` default to ``default_phase_condition`` of the (resampled) seed. Raises
+    rmsprop_dynamics:circles:CorrectorFailed when Newton fails and options.raise_on_failure is True.
     """
     require(isinstance(spec, RMSPropMapSpec) and spec.placement == "outside",
             "rmsprop_dynamics:circles:BadSpec", "spec must be an epsilon-outside RMSPropMapSpec")

@@ -1,56 +1,19 @@
-"""Autonomous Adam map G_{beta1} with the exact A_sym gradient (Section 9).
+"""The autonomous Adam map G_{beta1} without bias correction, and its Jacobians (Section 9).
 
-This is the single NumPy implementation of the scaled autonomous Adam map used
-by the Adam circle solver (``rmsprop_dynamics.circles.adam_circle``). The numba
-kernels in ``rmsprop_dynamics.kernels.adam`` re-implement the same formulas in
-scalar form; tests check that the one-step values agree bit for bit.
+With X = x/h, M = m/h, W = sqrt(v)/h and c = eps/h, componentwise,
 
-Equations (Section 9, scaled variables X = x/h, M = m/h, W = sqrt(v)/h)
---------------------------------------------------------------------
-    g   = A X                                       (explicit left-to-right sums)
-    M'  = (beta1 M) + ((1-beta1) g)
-    W'  = sqrt( ((beta2 W) W) + ((q2 g) g) )       componentwise, q2 = 1-beta2
-    den = W' + eps/h
-    X'  = X - M'/den
-    G_{beta1}(X, M, W) = (X', M', W')
+    g = A X,   M' = (beta1 M) + ((1 - beta1) g),   W' = sqrt((beta2 W) W + (q2 g) g),
+    X' = X - M'/(W' + c),   q2 = 1 - beta2,
 
-At beta1 = 0 the momentum update is M' = A X and eliminating M gives the
-normalized RMSProp map G with beta = beta2 (``model.maps``).
+and G_{beta1}(X, M, W) = (X', M', W'). At beta1 = 0 eliminating M gives the RMSProp map
+of ``model.maps`` with beta = beta2. P = G o G, and the code name F is the paper's G_{beta1}.
 
-Jacobian DG (rows = outputs (X', M', W'), columns = inputs (X, M, W))
---------------------------------------------------------------------
-    b_i   = (q2 g_i)/W'_i          c_i = (beta2 W_i)/W'_i
-    r_i   = M'_i/(den_i den_i)
-    dX'_i/dX_j = (delta_ij - (1/den_i)((1-beta1) A_ij)) + r_i (b_i A_ij)
-    dX'_i/dM_i = -(1/den_i) beta1
-    dX'_i/dW_i = r_i c_i
-    dM'_i/dX_j = (1-beta1) A_ij         dM'_i/dM_i = beta1
-    dW'_i/dX_j = b_i A_ij               dW'_i/dW_i = c_i
-
-Parameter derivative (the dG/dbeta1 column used by pseudo-arclength continuation)
--------------------------------------------------------------------------------
-    dM'/dbeta1 = M - g,   dX'/dbeta1 = -(M - g)/den,   dW'/dbeta1 = 0
-
-Return map P = G o G:  DP = DG(G(z)) DG(z),  dP/dbeta1 = DG(G(z)) dG/dbeta1(z) + dG/dbeta1(G(z)).
-
-Conventions
------------
-* State order (X1, X2, X3, M1, M2, M3, W1, W2, W3); inputs may be one state
-  (9,) or a batch (m, 9); outputs match.
-* The code name F equals the paper's G_{beta1}; P = G o G.
-* Exponents, rotations and iteration counts in callers state whether they are
-  per G step or per P return.
-
-Arithmetic
-----------
-binary64; the operation order above is that of the published Adam atlas
-and of the published Adam circle continuation; A X is summed left to right
-(``maps.matvec``), never through BLAS. 1-beta1 is evaluated at run time and
-1-beta2 defaults to the run-time value 1.0-0.98 (as in both computations).
-
-Not claimed
------------
-Floating-point evaluation only; no interval enclosure.
+The state order is (X1, X2, X3, M1, M2, M3, W1, W2, W3); functions take one state (9,)
+or a batch (m, 9). Binary64 in the operation order above, which is that of the published
+Adam atlas and circle continuation; A X uses ``maps.matvec``. 1 - beta1 is evaluated at
+run time, and 1 - beta2 defaults to the run-time value 1.0 - 0.98 used by both computations.
+The numba kernels in ``rmsprop_dynamics.kernels.adam`` repeat these formulas; tests check
+that one-step values agree bit for bit.
 """
 
 from dataclasses import dataclass
@@ -63,28 +26,18 @@ from .maps import matvec
 
 ADAM_MAP_CONVENTION = (
     "G_beta1(X,M,W): g=A X, M'=beta1 M+(1-beta1) g, W'=sqrt(beta2 W*W+(1-beta2) g*g), "
-    "X'=X-M'/(W'+eps/h); code name F == paper name G_beta1; P = G o G")
+    "X'=X-M'/(W'+eps/h); P = G o G")
 
 
 @dataclass(frozen=True)
 class AdamMapSpec:
-    """Fixed parameters of the autonomous Adam map (h and beta1 are passed per call).
+    """Fixed parameters of the autonomous Adam map; h and beta1 are passed with each call."""
 
-    Fields
-    ------
-    a                (3,3) float64 symmetric positive-definite Hessian
-    beta2            second-moment decay (0.98)
-    one_minus_beta2  binary64 value used for 1-beta2 (default: 1.0-0.98 at run
-                     time, 0x1.47ae147ae1480p-6, as in the published Adam arrays)
-    epsilon          regularizer (1e-7)
-    label            human-readable name recorded in receipts
-    """
-
-    a: np.ndarray
+    a: np.ndarray  # (3,3) symmetric positive-definite Hessian
     beta2: float = BETA
-    one_minus_beta2: float = ONE_MINUS_BETA_RUNTIME
+    one_minus_beta2: float = ONE_MINUS_BETA_RUNTIME  # binary64 value used for 1-beta2; default 1.0-0.98 at run time
     epsilon: float = EPSILON
-    label: str = "A_sym autonomous Adam"
+    label: str = "A_sym autonomous Adam"  # name recorded in receipts
 
     def __post_init__(self):
         a = np.array(self.a, dtype=np.float64, copy=True)
@@ -107,17 +60,10 @@ class AdamMapSpec:
 
 
 def adam_sym_spec(model, one_minus_beta2="runtime"):
-    """The ``AdamMapSpec`` of A_sym (beta2 = 0.98, eps = 1e-7).
+    """The ``AdamMapSpec`` of A_sym with beta2 = 0.98 and eps = 1e-7.
 
-    Inputs
-    ------
-    model           : ExactModelSpec from ``model.spec.load_exact_model``
-    one_minus_beta2 : 'runtime' (1.0-0.98 = 0x1.47ae147ae1480p-6, the value of the
-                      published Adam arrays; default) or 'literal' (the literal 0.02)
-
-    Outputs
-    -------
-    AdamMapSpec with a = A_sym, beta2, one_minus_beta2 and epsilon of the model.
+    ``one_minus_beta2`` is 'runtime' (1.0-0.98 = 0x1.47ae147ae1480p-6, the value of the
+    published Adam arrays) or 'literal' (0.02).
     """
     require(one_minus_beta2 in ("runtime", "literal"), "rmsprop_dynamics:adam:BadOneMinusBeta",
             f"one_minus_beta2={one_minus_beta2!r}")
@@ -140,18 +86,9 @@ def _check(h, beta1, spec):
 
 
 def adam_step(z, h, beta1, spec):
-    """One step of the autonomous Adam map G_{beta1}.
+    """One step of G_{beta1}; the output has the shape of z.
 
-    Inputs
-    ------
-    z     : (9,) or (m, 9) float64 states (X1..X3, M1..M3, W1..W3)
-    h     : float > 0, learning rate
-    beta1 : float, momentum parameter (continuation may probe slightly below 0)
-    spec  : AdamMapSpec
-
-    Outputs
-    -------
-    Array shaped like ``z`` holding G_{beta1}(z) (module docstring equations).
+    Continuation may probe beta1 slightly below 0.
     """
     _check(h, beta1, spec)
     x, m, w = _split(z)
@@ -163,17 +100,17 @@ def adam_step(z, h, beta1, spec):
 
 
 def adam_jacobian(z, h, beta1, spec):
-    """Jacobian DG_{beta1}(z) and the parameter column dG/dbeta1.
+    """Jacobian DG_{beta1}(z) and the parameter column dG/dbeta1, as (jac, dbeta1).
 
-    Inputs
-    ------
-    z, h, beta1, spec : as in ``adam_step``; every W'_i must be positive
-
-    Outputs
-    -------
-    (jac, dbeta1) with jac of shape (9,9) or (m,9,9) (rows = outputs, columns =
-    inputs, module docstring formulas and operation order) and dbeta1 shaped
-    like ``z``.
+    jac has shape (9,9) or (m,9,9), rows outputs (X', M', W') and columns inputs; dbeta1 has
+    the shape of z. With den = W' + eps/h, b_i = (q2 g_i)/W'_i, c_i = (beta2 W_i)/W'_i and
+    r_i = M'_i/(den_i den_i), in this operation order,
+        dX'_i/dX_j = (delta_ij - (1/den_i)((1-beta1) A_ij)) + r_i (b_i A_ij),
+        dX'_i/dM_i = -(1/den_i) beta1,   dX'_i/dW_i = r_i c_i,
+        dM'_i/dX_j = (1-beta1) A_ij,     dM'_i/dM_i = beta1,
+        dW'_i/dX_j = b_i A_ij,           dW'_i/dW_i = c_i,
+        dM'/dbeta1 = M - g,   dX'/dbeta1 = -(M - g)/den,   dW'/dbeta1 = 0.
+    Every W'_i must be positive.
     """
     _check(h, beta1, spec)
     x, m, w = _split(z)
@@ -206,16 +143,9 @@ def adam_jacobian(z, h, beta1, spec):
 
 
 def adam_return_with_derivatives(z, h, beta1, spec):
-    """P(z), DP(z) and dP/dbeta1 for a batch of states.
+    """P(z), DP(z) and dP/dbeta1 for a batch z of shape (m, 9).
 
-    Inputs
-    ------
-    z : (m, 9) float64 states; h, beta1, spec as in ``adam_step``
-
-    Outputs
-    -------
-    (image (m,9), jac (m,9,9), dbeta1 (m,9)) with
-    jac = DG(G(z)) DG(z) and dbeta1 = DG(G(z)) dG/dbeta1(z) + dG/dbeta1(G(z)).
+    DP = DG(G(z)) DG(z) and dP/dbeta1 = DG(G(z)) dG/dbeta1(z) + dG/dbeta1(G(z)).
     """
     z = np.atleast_2d(np.asarray(z, dtype=np.float64))
     j1, a1 = adam_jacobian(z, h, beta1, spec)
@@ -228,32 +158,13 @@ def adam_return_with_derivatives(z, h, beta1, spec):
 
 
 def origin_threshold_beta1(h, lambda_max, epsilon=EPSILON):
-    """Momentum at which h equals the linear stability boundary of the origin.
+    """Momentum beta1* at which h lies on the linear stability boundary of the origin.
 
-    Equations
-    ---------
-    The linear stability boundary of the origin for epsilon-outside Adam
-    without bias correction (derived in supplement Section SM9.6 for
-    0 <= beta1 < 1; the dashed curve of Figure 17) is
-
-        h = 2 eps (1 + beta1) / ((1 - beta1) lambda_max).
-
-    Bock and Weiss (Corollary III.5) prove local exponential convergence
-    below this boundary for 0 < beta1 < 1.
-
-    Solving for beta1 at fixed h gives
-
-        beta1* = (h lambda_max - 2 eps) / (h lambda_max + 2 eps).
-
-    Inputs
-    ------
-    h          : learning rate
-    lambda_max : largest eigenvalue of A
-    epsilon    : regularizer
-
-    Outputs
-    -------
-    float beta1* (supplementary Fig. SM17 prints 0.72203 at h = 1.05e-6).
+    The boundary for epsilon-outside Adam, derived in Section SM9.6 and drawn dashed in
+    Figure 17, is h = 2 eps (1 + beta1)/((1 - beta1) lambda_max); Bock and Weiss
+    (Corollary III.5) prove local exponential convergence below it for 0 < beta1 < 1.
+    Solving for beta1 gives beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps);
+    Figure SM17 prints 0.72203 at h = 1.05e-6.
     """
     require(h > 0 and lambda_max > 0, "rmsprop_dynamics:adam:BadThreshold", "h and lambda_max must be positive")
     product = h * lambda_max
@@ -261,22 +172,10 @@ def origin_threshold_beta1(h, lambda_max, epsilon=EPSILON):
 
 
 def origin_threshold_h(beta1, lambda_max, epsilon=EPSILON):
-    """The linear stability boundary h(beta1) of the origin (Figure 17 dashed curve).
+    """The linear stability boundary h(beta1) of the origin, the dashed curve of Figure 17.
 
-    Equations
-    ---------
-    h(beta1) = ((2 eps) (1 + beta1)) / ((1 - beta1) lambda_max), the operation
-    order of the published figure, ``2e-7*(1+beta1)/((1-beta1)*1.18)``.
-
-    Inputs
-    ------
-    beta1      : scalar or array of momenta
-    lambda_max : largest eigenvalue of A (the published figure used the literal 1.18)
-    epsilon    : regularizer (1e-7)
-
-    Outputs
-    -------
-    float64 array shaped like ``beta1``.
+    Evaluated as ((2 eps)(1 + beta1))/((1 - beta1) lambda_max), the operation order of the
+    published figure, which used lambda_max = 1.18.
     """
     beta1 = np.asarray(beta1, dtype=np.float64)
     return 2.0 * epsilon * (1 + beta1) / ((1 - beta1) * lambda_max)

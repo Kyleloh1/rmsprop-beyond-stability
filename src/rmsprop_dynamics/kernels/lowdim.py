@@ -1,60 +1,21 @@
-"""Low-dimensional (d = 1, 2) RMSProp kernels of Figure 11: rho sweeps, portrait and period-two orbit.
+"""Low-dimensional (d = 1, 2) RMSProp kernels of Figure 11: rho sweeps, the portrait and the period-two orbit.
 
-numba kernels for
+State (X_1..X_d, W_1..W_d); FTLEs are per G step. The step with tangent is
+``kernels.orientation.tangent_step`` with c = eps/h passed directly and q = 1.0 - beta evaluated at
+run time; its state part equals ``model.maps.rmsprop_step``. Arithmetic is FMA-free binary64 and keeps
+subnormals (the published sweep has subnormal X_1 near rho = 0.2).
 
-* the rho sweeps, their start states and the d = 2 portrait. The C++
-  program behind the published sweeps was built with
-  ``clang++ -O3 -std=c++17 -ffp-contract=off``, so bitwise agreement is
-  expected and verified;
-* the orange period-two orbit of panel (b). The build flags of the program
-  behind the published orbit were not recorded and its binary contains 11
-  fused multiply-add instructions, so that build contracted some products;
-  bitwise agreement with this FMA-free kernel is not expected and a
-  tolerance check on the converged period-two nodes decides.
-
-Equations
----------
-The one-step map with tangent is ``kernels.orientation.tangent_step`` (the
-same template ``step<N>`` as the Euler kernel), with c = eps/h passed
-directly and 1-beta = ``1.0 - beta`` evaluated at run time.
-The state part equals ``model.maps.rmsprop_step`` (tested).
-
-Constants (see ``constants.py``):
-
-* sweep: c = eps/h with h = rho h_*, h_* = 2.5e-7 (a literal; equal to
-  2 eps / lambda_max(A_2) to rounding), rho_k = 0.2 + (29.8 k)/(n-1),
-  k = 0..n-1, n = 2259;
-* d = 2 portrait (purple, panel (b)): c = 1e-7/3.75e-6 = C_D2_PORTRAIT;
-* period-two orbit (orange, panel (b)): c = 1/37.5 = C_PERIOD2.
-These two binary64 values differ by one ulp.
-
-Initial data (``initial<N>``), with c = eps/h, right-hand side b = (0.3, 0.4)
-and memory start w_0 = 0.2:
+The sweep uses h = rho h_* with the literal h_* = 2.5e-7 and rho_k = 0.2 + (29.8 k)/(n-1), n = 2259.
+The d = 2 portrait uses c = 1e-7/3.75e-6 = C_D2_PORTRAIT and the period-two orbit c = 1/37.5 =
+C_PERIOD2; these two binary64 values differ by one ulp. Start states, with b = (0.3, 0.4) and w_0 = 0.2:
 
     d = 1:  X_0 = (c b_0)/A_00,  W_0 = c w_0
-    d = 2:  det = A_00 A_11 - A_01 A_10
-            X_0 = ( c ((A_11 b_0) - (A_01 b_1)) )/det
-            X_1 = ( c (((-A_10) b_0) + (A_00 b_1)) )/det,   W_i = c w_0
+    d = 2:  det = A_00 A_11 - A_01 A_10,  X_0 = (c ((A_11 b_0) - (A_01 b_1)))/det,
+            X_1 = (c (((-A_10) b_0) + (A_00 b_1)))/det,  W_i = c w_0
 
-Tangent: every entry 1/sqrt(2d) (sweep) or 0.5 (portrait, period two).
-
-Period-two multipliers: eigenvalues of DP(P_1) = DG(P_2) DG(P_1) from
-``model.maps.rmsprop_return_jacobian`` with a map specification whose eps/h
-equals c exactly (epsilon = c, h = 1).
-
-Conventions
------------
-One-step map G; FTLE per G step; state (X_1..X_d, W_1..W_d).
-
-Arithmetic
-----------
-binary64, no FMA; subnormal numbers are kept (the published sweep contains
-subnormal X_1 values near rho = 0.2).
-
-Not claimed
------------
-Floating-point orbits and finite-time exponents; the coexistence of a
-period-two orbit and a chaotic-looking set is a numerical observation.
+The C++ program behind the published sweeps was built with -ffp-contract=off, and these kernels
+match it bit for bit. The binary behind the published period-two orbit contains fused multiply-adds,
+so that orbit is checked to a tolerance on its converged nodes.
 """
 
 import math
@@ -84,21 +45,7 @@ def _one_minus_beta(beta, one_minus_beta):
 
 
 def lowdim_initial(a, h, epsilon=EPSILON, x_rhs=(0.3, 0.4), w_start=0.2):
-    """Initial state of ``initial<N>`` for d = 1 or 2.
-
-    Inputs
-    ------
-    a       : (1,1) or (2,2) float64 Hessian
-    h       : learning rate > 0
-    epsilon : regularizer (1e-7); c = epsilon/h
-    x_rhs   : right-hand side b = (0.3, 0.4) (only b_0 is used for d = 1)
-    w_start : memory start w_0 = 0.2 (scaled by c)
-
-    Outputs
-    -------
-    (2d,) float64 state (X_1..X_d, W_1..W_d) = (c A^{-1} b, c w_0) in the
-    operation order of the module docstring.
-    """
+    """Start state (2d,) = (c A^{-1} b, c w_0), c = epsilon/h, in the operation order of the module docstring."""
     a = np.asarray(a, dtype=np.float64)
     n = a.shape[0]
     require(n in (1, 2) and a.shape == (n, n), "rmsprop_dynamics:lowdim:WrongShape", "a must be 1x1 or 2x2")
@@ -118,21 +65,9 @@ def lowdim_initial(a, h, epsilon=EPSILON, x_rhs=(0.3, 0.4), w_start=0.2):
 
 @jit
 def lowdim_sample(a, z0, t0, beta, q, c, floor, steps, measure, cloud_length, cloud):
-    """One sweep sample of ``sweep<N>``.
+    """One sweep sample: returns the FTLE per G step over the final ``measure`` of ``steps`` steps.
 
-    Inputs
-    ------
-    a                 : (d,d) float64 Hessian, d = 1 or 2
-    z0, t0            : (2d,) start state and tangent
-    beta, q, c, floor : map constants (see ``orientation.tangent_step``)
-    steps             : total G steps (525,000)
-    measure           : final steps averaged for the FTLE (20,000)
-    cloud_length      : final X_1 values kept (160)
-    cloud             : (cloud_length,) float64, overwritten
-
-    Outputs
-    -------
-    float FTLE per G step; ``cloud`` holds X_1 after the final steps.
+    ``z0`` and ``t0`` are (2d,); ``cloud`` (cloud_length,) receives X_1 after the final steps.
     """
     dim = z0.shape[0]
     z = z0.copy()
@@ -161,20 +96,8 @@ def _sweep_all(a, starts, t0, beta, q, cs, floor, steps, measure, cloud_length, 
 def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growth):
     """Iterate G with the tangent and record the states and log growths.
 
-    Inputs
-    ------
-    a                 : (d,d) float64 Hessian
-    z0, t0            : (2d,) start state and tangent
-    beta, q, c, floor : map constants (see ``orientation.tangent_step``)
-    steps             : total G steps
-    record_from       : number of unrecorded steps
-    states            : (steps - record_from, 2d) float64, overwritten
-    growth            : (steps - record_from,) float64, overwritten
-
-    Outputs
-    -------
-    None; row r of ``states``/``growth`` is the state and log growth after
-    step record_from + r + 1.
+    Row r of ``states`` (steps - record_from, 2d) and ``growth`` (steps - record_from,) is the state and
+    log growth after step record_from + r + 1.
     """
     dim = z0.shape[0]
     z = z0.copy()
@@ -191,36 +114,20 @@ def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growt
 
 @dataclass(frozen=True)
 class RhoSweepOptions:
-    """Options of ``rho_sweep`` (defaults = the published sweeps of Figure 11).
+    """Options of ``rho_sweep``; the defaults are those of the published sweeps of Figure 11."""
 
-    Fields
-    ------
-    count           number of rho values n (2,259)
-    rho_start       first rho (0.2)
-    rho_span        rho range (29.8); rho_k = rho_start + (rho_span k)/(n-1)
-    h_star          h = rho h_star with the literal h_star = 2.5e-7 (= 2 eps / 0.8)
-    epsilon         1e-7; c = epsilon/h
-    steps           G steps per sample (525,000)
-    measure         final steps averaged for the FTLE (20,000)
-    cloud           final X_1 values kept (160)
-    x_rhs           right-hand side b = (0.3, 0.4) of the start X = (eps/h) A^{-1} b
-    w_start         memory start w_0 = 0.2 (scaled by eps/h)
-    one_minus_beta  binary64 1-beta; None = ``1.0 - beta`` at run time (as in the published sweeps)
-    memory_floor    lower bound of W' in the tangent division (MEMORY_FLOOR = 1e-300)
-    """
-
-    count: int = 2259
+    count: int = 2259  # number of rho values n
     rho_start: float = 0.2
-    rho_span: float = 29.8
-    h_star: float = 2.5e-7
+    rho_span: float = 29.8  # rho_k = rho_start + (rho_span k)/(n-1)
+    h_star: float = 2.5e-7  # h = rho h_star; the literal 2.5e-7 is 2 eps/0.8
     epsilon: float = EPSILON
-    steps: int = 525_000
-    measure: int = 20_000
-    cloud: int = 160
-    x_rhs: tuple = (0.3, 0.4)
-    w_start: float = 0.2
-    one_minus_beta: object = None
-    memory_floor: float = MEMORY_FLOOR
+    steps: int = 525_000  # G steps per sample
+    measure: int = 20_000  # final steps averaged for the FTLE
+    cloud: int = 160  # final X_1 values kept
+    x_rhs: tuple = (0.3, 0.4)  # b in the start X = (eps/h) A^{-1} b
+    w_start: float = 0.2  # memory start w_0, scaled by eps/h
+    one_minus_beta: object = None  # binary64 1-beta; None means 1.0 - beta at run time, as in the published sweeps
+    memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
 
     def __post_init__(self):
         require(self.count >= 2, "rmsprop_dynamics:lowdim:BadCount", f"count={self.count}")
@@ -230,49 +137,27 @@ class RhoSweepOptions:
                 "h_star, epsilon and memory_floor must be positive")
 
     def rho(self):
-        """(count,) rho values in the operation order (rho_start + (rho_span k)/(count-1))."""
+        """(count,) rho values rho_start + (rho_span k)/(count-1), in this operation order."""
         return np.array([self.rho_start + self.rho_span * k / (self.count - 1) for k in range(self.count)])
 
 
 @dataclass(frozen=True)
 class RhoSweepResult(ResultBase):
-    """Output of ``rho_sweep``.
-
-    Fields (besides ResultBase)
-    ------
-    rho, h     (n,) normalized and actual learning rates
-    lle        (n,) leading FTLE per G step over the final ``measure`` steps
-    cloud      (n, cloud) final X_1 values
-    status     (n,) int64: 0 finite FTLE and cloud, 2 non-finite (an orbit whose
-               memory underflows to exact zero inside the measured window gives a
-               NaN FTLE; callers check the count)
-    time_unit  'G step'
-    """
+    """Output of ``rho_sweep``."""
 
     rho: np.ndarray = None
-    h: np.ndarray = None
-    lle: np.ndarray = None
-    cloud: np.ndarray = None
-    status: np.ndarray = None
+    h: np.ndarray = None  # (n,) learning rates; rho holds h/h_star
+    lle: np.ndarray = None  # (n,) leading FTLE per G step over the final ``measure`` steps
+    cloud: np.ndarray = None  # (n, cloud) final X_1 values
+    status: np.ndarray = None  # (n,) 0 finite, 2 non-finite (memory reaching exact zero gives a NaN FTLE)
     time_unit: str = "G step"
 
 
 def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
     """Bifurcation sweep in rho = h/h_* for d = 1 or 2 (Figure 11(a) for d = 2).
 
-    Inputs
-    ------
-    a      : (1,1) or (2,2) float64 Hessian (A_2 of ``model.matrices.a2_matrix`` or [[0.8]])
-    beta   : memory decay (0.5 for d = 2, 0.98 for d = 1)
-    options: RhoSweepOptions
-    threads: numba threads (0 = numba default)
-
-    Outputs
-    -------
-    RhoSweepResult (schema 'rmsprop-rho-sweep-v1', state_order X1..Xd, W1..Wd)
-    with a status column (0 finite, 2 non-finite). With the default lengths
-    every sample is finite and the arrays equal the columns of the published
-    d = 2 and d = 1 sweeps bit for bit.
+    ``a`` is A_2 of ``model.matrices.a2_matrix`` or [[0.8]]; beta is 0.5 for d = 2 and 0.98 for d = 1.
+    With the default lengths every sample is finite and the arrays equal the published sweeps bit for bit.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     n = a.shape[0]
@@ -296,19 +181,11 @@ def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
 
 @dataclass(frozen=True)
 class OrbitRecord(ResultBase):
-    """Recorded orbit segment of ``record_orbit``.
+    """Orbit segment recorded by ``record_orbit``."""
 
-    Fields (besides ResultBase)
-    ------
-    step        (r,) int64 one-based G-step numbers of the recorded states
-    states      (r, 2d) states after those steps (state_order X1..Xd, W1..Wd)
-    log_growth  (r,) tangent log growth of those steps
-    time_unit   'G step'
-    """
-
-    step: np.ndarray = None
-    states: np.ndarray = None
-    log_growth: np.ndarray = None
+    step: np.ndarray = None  # (r,) one-based G-step numbers of the recorded states
+    states: np.ndarray = None  # (r, 2d) states after those steps
+    log_growth: np.ndarray = None  # (r,) tangent log growth of those steps
     time_unit: str = "G step"
 
 
@@ -316,22 +193,9 @@ def record_orbit(a, z0, beta, c, steps, record_from, tangent_value=0.5, one_minu
                  floor=MEMORY_FLOOR):
     """Iterate G with the tangent and record the states after steps record_from+1..steps.
 
-    Inputs
-    ------
-    a              : (d,d) float64 square Hessian
-    z0             : (2d,) start state
-    beta           : memory decay
-    c              : eps/h used in the denominator (C_D2_PORTRAIT or C_PERIOD2 for Figure 11)
-    steps          : total G steps
-    record_from    : number of unrecorded steps
-    tangent_value  : every tangent entry at the start (0.5 for both orbits of Figure 11)
-    one_minus_beta : binary64 1-beta; None = ``1.0 - beta`` at run time
-    floor          : lower bound of W' in the tangent division (MEMORY_FLOOR)
-
-    Outputs
-    -------
-    OrbitRecord (schema 'rmsprop-orbit-record-v1'); raises
-    rmsprop_dynamics:lowdim:NonFinite on a non-finite state or growth.
+    ``c`` is the eps/h of the denominator (C_D2_PORTRAIT or C_PERIOD2 in Figure 11) and every tangent
+    entry starts at ``tangent_value``. Raises rmsprop_dynamics:lowdim:NonFinite on a non-finite state
+    or growth.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.ndim == 2 and a.shape[0] == a.shape[1], "rmsprop_dynamics:lowdim:WrongShape", "a must be square")
@@ -352,27 +216,11 @@ def record_orbit(a, z0, beta, c, steps, record_from, tangent_value=0.5, one_minu
 
 
 def period_two_multipliers(p1, a, beta, c, one_minus_beta=None):
-    """Floquet multipliers of a period-two orbit, eigenvalues of DP(P_1) = DG(G(P_1)) DG(P_1).
+    """Floquet multipliers of a period-two orbit, the eigenvalues of DG(G(P_1)) DG(P_1), by decreasing modulus.
 
-    Inputs
-    ------
-    p1             : (2d,) float64 point P_1 of the orbit
-    a              : (d,d) float64 Hessian
-    beta           : memory decay
-    c              : eps/h of the orbit's map (C_PERIOD2 for the orange orbit)
-    one_minus_beta : binary64 1-beta; None = ``1.0 - beta`` at run time
-
-    Outputs
-    -------
-    (2d,) complex128 eigenvalues sorted by decreasing modulus.
-
-    Arithmetic
-    ----------
-    DP from ``model.maps.rmsprop_return_jacobian`` with epsilon = c and h = 1,
-    so eps/h equals c exactly (the Jacobian depends on eps and h only through
-    eps/h); eigenvalues from ``numpy.linalg.eigvals`` (LAPACK). The saved
-    radius was computed with A = Q diag Q^T formed by NumPy, so it agrees with
-    this one to rounding level only.
+    DP comes from ``model.maps.rmsprop_return_jacobian`` with epsilon = c and h = 1, so that eps/h is c
+    exactly. The saved radius was computed with A = Q diag Q^T formed by NumPy and agrees with this one
+    only to rounding.
     """
     q = _one_minus_beta(beta, one_minus_beta)
     spec = RMSPropMapSpec(a=a, beta=float(beta), one_minus_beta=q, epsilon=float(c), label="A_2 period two")

@@ -1,41 +1,17 @@
-"""Original-coordinate RMSProp trajectories with fixed and loss-triggered learning rates.
+"""RMSProp in original coordinates with a fixed or a loss-triggered learning rate (Figures 13, 14).
 
-Used by Figures 13 and 14 (Section 8.4, adaptive learning rates).
+The step is ``model.maps.rmsprop_step_original`` and the loss is L(x) = x^T A x / 2. The
+schedule of Section 8.4 uses the trailing mean Lbar_k of the last N = 300 losses and calls k
+a plateau when |Lbar_k - Lbar_{k-N}| <= rel_tol max(Lbar_k, Lbar_{k-N}). After ``consecutive``
+plateau updates in a row h is divided by ``factor``; the counter then restarts and
+``min_since`` new losses are collected before the next test. No reduction is made once
+h <= h_floor, and the run stops ``tail_after_last_cut`` updates after the last reduction.
 
-Equations
----------
-Original coordinates, objective L(x) = x^T A x / 2, gradient g = A x:
-
-    v_{k+1} = beta v_k + q g_k g_k                 (q = one_minus_beta)
-    x_{k+1} = x_k - h g_k / (sqrt(v_{k+1}) + eps)
-
-Loss-triggered schedule (Section 8.4 text): with window N = 300,
-
-    Lbar_k = mean(L(x_{k-N+1}), ..., L(x_k)),
-    plateau at k if |Lbar_k - Lbar_{k-N}| <= rel_tol * max(Lbar_k, Lbar_{k-N}).
-
-When the plateau test holds for ``consecutive`` updates in a row, h is divided
-by ``factor``; after each reduction the counter restarts and ``min_since`` new
-losses are collected before testing again. Reductions stop at ``h_floor``; the
-run stops ``tail_after_last_cut`` updates after the last reduction.
-
-Conventions
------------
-Step k = 0 is the initial state; arrays have one row per iterate.
-
-Arithmetic
-----------
-binary64; the gradient A x is summed left to right (``maps.matvec``), which
-reproduces the saved trajectories bit for bit. The
-loss has two options: 'explicit' (default, left-to-right sums, portable) and
-'numpy_matmul' (the expression ``0.5 * x @ A @ x``, whose rounding
-depends on the BLAS library; on the pinned platform it reproduces the saved
-loss arrays bit for bit). The two differ in the last bit for some iterates;
-the schedule's reduction steps are the same with both.
-
-Not claimed
------------
-Floating-point trajectories only.
+Arrays have one row per iterate, starting with the initial state. The gradient uses
+``maps.matvec`` and reproduces the saved trajectories bit for bit. The loss is either
+'explicit' (left-to-right sums, portable, the default) or 'numpy_matmul' (``0.5 * x @ A @ x``,
+whose rounding depends on BLAS; on the pinned platform it reproduces the saved loss arrays).
+The two differ in the last bit for some iterates but give the same reduction steps.
 """
 
 from dataclasses import dataclass
@@ -51,24 +27,14 @@ ORIGINAL_STATE_ORDER = ("x1", "x2", "x3")
 
 @dataclass(frozen=True)
 class FixedRateOptions:
-    """Options of ``fixed_rate_trajectory``.
-
-    Fields (defaults = the values of Figure 13)
-    ------
-    h             learning rate (0.1)
-    steps         number of updates (50,000)
-    beta          0.98
-    one_minus_beta the literal 0.02
-    epsilon       1e-7
-    loss_rounding 'explicit' (default) or 'numpy_matmul' (see module docstring)
-    """
+    """Options of ``fixed_rate_trajectory``; the defaults are those of Figure 13."""
 
     h: float = 0.1
-    steps: int = 50_000
+    steps: int = 50_000  # number of updates
     beta: float = 0.98
     one_minus_beta: float = 0.02
     epsilon: float = 1e-7
-    loss_rounding: str = "explicit"
+    loss_rounding: str = "explicit"  # 'explicit' or 'numpy_matmul' (module docstring)
 
     def __post_init__(self):
         require(self.h > 0, "rmsprop_dynamics:adaptive:BadRate", f"h={self.h}")
@@ -79,20 +45,12 @@ class FixedRateOptions:
 
 @dataclass(frozen=True)
 class OriginalTrajectoryResult(ResultBase):
-    """Trajectory in original coordinates.
+    """Trajectory in original coordinates."""
 
-    Fields (besides ResultBase)
-    ------
-    x        (n+1, d) iterates x_0..x_n
-    loss     (n+1,) L(x_k) = x_k^T A x_k / 2
-    h        (n+1,) learning rate used to produce x_k (h[0] = initial rate)
-    cuts     tuple of iterate indices k at which h was divided (schedule only)
-    """
-
-    x: np.ndarray = None
-    loss: np.ndarray = None
-    h: np.ndarray = None
-    cuts: tuple = ()
+    x: np.ndarray = None  # (n+1, d) iterates x_0..x_n
+    loss: np.ndarray = None  # (n+1,) L(x_k)
+    h: np.ndarray = None  # (n+1,) rate that produced x_k; h[0] is the initial rate
+    cuts: tuple = ()  # iterates k at which h was divided (schedule only)
 
 
 LOSS_ROUNDINGS = ("explicit", "numpy_matmul")
@@ -101,17 +59,8 @@ LOSS_ROUNDINGS = ("explicit", "numpy_matmul")
 def loss_value(a, x, rounding="explicit"):
     """Loss L(x) = x^T A x / 2.
 
-    Inputs
-    ------
-    a        : (d,d) Hessian
-    x        : (d,) parameters
-    rounding : 'explicit' computes sum_j ((0.5 x) A)_j x_j with left-to-right
-               sums (portable); 'numpy_matmul' evaluates the
-               expression ``0.5 * x @ a @ x`` through NumPy/BLAS
-
-    Outputs
-    -------
-    float
+    'explicit' computes sum_j ((0.5 x) A)_j x_j with left-to-right sums; 'numpy_matmul'
+    evaluates ``0.5 * x @ a @ x`` through NumPy and BLAS.
     """
     if rounding == "numpy_matmul":
         return float(0.5 * x @ a @ x)
@@ -128,18 +77,7 @@ def loss_value(a, x, rounding="explicit"):
 
 
 def fixed_rate_trajectory(a, x0, v0, options=FixedRateOptions()):
-    """Iterate RMSProp at a fixed learning rate in original coordinates.
-
-    Inputs
-    ------
-    a : (d,d) float64 Hessian
-    x0, v0 : (d,) float64 initial parameters and second moment
-    options : FixedRateOptions
-
-    Outputs
-    -------
-    OriginalTrajectoryResult with schema 'rmsprop-original-fixed-rate-v1'.
-    """
+    """Iterate RMSProp at the fixed rate ``options.h`` from (x0, v0)."""
     a = np.asarray(a, dtype=float)
     x = np.array(x0, dtype=float)
     v = np.array(v0, dtype=float)
@@ -161,34 +99,18 @@ def fixed_rate_trajectory(a, x0, v0, options=FixedRateOptions()):
 
 @dataclass(frozen=True)
 class ScheduleOptions:
-    """Options of ``loss_triggered_schedule`` (defaults = Section 8.4 text).
-
-    Fields
-    ------
-    h0                 initial learning rate (0.1)
-    factor             divide h by this at each reduction (10)
-    window             averaging window N (300)
-    rel_tol            plateau tolerance (0.10)
-    consecutive        plateau must hold this many updates in a row (300)
-    min_since          losses collected after a reduction before testing (600)
-    h_floor            no reduction once h <= h_floor (1e-5)
-    cuts               number of reductions expected (4)
-    tail_after_last_cut updates performed after the last reduction (3,000)
-    max_steps          hard cap: at most max_steps - 1 = 19,999 updates (the loop
-                       ``range(1, 20000)``)
-    beta, one_minus_beta, epsilon, loss_rounding  as in FixedRateOptions
-    """
+    """Options of ``loss_triggered_schedule``; the defaults are those of Section 8.4."""
 
     h0: float = 0.1
-    factor: float = 10.0
-    window: int = 300
-    rel_tol: float = 0.10
-    consecutive: int = 300
-    min_since: int = 600
-    h_floor: float = 1e-5
-    cuts: int = 4
-    tail_after_last_cut: int = 3000
-    max_steps: int = 20_000
+    factor: float = 10.0  # h is divided by this at each reduction
+    window: int = 300  # averaging window N
+    rel_tol: float = 0.10  # plateau tolerance
+    consecutive: int = 300  # plateau updates in a row needed for a reduction
+    min_since: int = 600  # losses collected after a reduction before testing again
+    h_floor: float = 1e-5  # no reduction once h <= h_floor
+    cuts: int = 4  # number of reductions expected
+    tail_after_last_cut: int = 3000  # updates performed after the last reduction
+    max_steps: int = 20_000  # at most max_steps - 1 updates
     beta: float = 0.98
     one_minus_beta: float = 0.02
     epsilon: float = 1e-7
@@ -206,17 +128,10 @@ class ScheduleOptions:
 
 
 def loss_triggered_schedule(a, x0, v0, options=ScheduleOptions()):
-    """Run RMSProp and divide h by ``factor`` at loss plateaus.
+    """Run RMSProp from (x0, v0) and divide h by ``factor`` at loss plateaus.
 
-    Inputs
-    ------
-    a : (d,d) Hessian;  x0, v0 : (d,) initial state;  options : ScheduleOptions
-
-    Outputs
-    -------
-    OriginalTrajectoryResult with schema 'rmsprop-loss-triggered-schedule-v1';
-    ``cuts`` lists the iterates k at which h was reduced and ``converged`` is
-    True when exactly ``options.cuts`` reductions occurred.
+    ``cuts`` of the result lists the iterates at which h was reduced; ``converged`` is True when
+    exactly ``options.cuts`` reductions occurred.
     """
     a = np.asarray(a, dtype=float)
     x = np.array(x0, dtype=float)
@@ -257,16 +172,6 @@ def loss_triggered_schedule(a, x0, v0, options=ScheduleOptions()):
 
 
 def trailing_mean(values, window):
-    """Trailing mean of the latest ``window`` values.
-
-    Inputs
-    ------
-    values : (n,) numbers;  window : int >= 1
-
-    Outputs
-    -------
-    (n - window + 1,) array; entry k is the mean of values[k .. k+window-1],
-    i.e. the trailing mean at iterate k + window - 1 (``np.convolve`` 'valid').
-    """
+    """Means of ``window`` consecutive values; entry k is the trailing mean at iterate k + window - 1."""
     return np.convolve(np.asarray(values, dtype=float), np.ones(window) / window, mode="valid")
 

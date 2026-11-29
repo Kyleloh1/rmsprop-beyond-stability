@@ -1,62 +1,12 @@
-"""Figure SM8: sequential bifurcation diagram of the epsilon-inside map.
+"""Figure SM8: carried bifurcation diagram of the epsilon-inside map.
 
-Paper
------
-supplement.tex, label ``fig:epsilon-inside-bifurcation-atlas``, asset
-``Parameter-Survey/epsilon_inside_bifurcation_atlas.pdf``. Caption: 9,999
-sampled parameters on a raw-h axis beginning at zero, h_{*,I} =
-2 sqrt(eps)/lambda_max marked; each parameter continues from the preceding
-final state with a deterministic perturbation of amplitude 1e-8, discards
-50,000 one-step iterates and plots the next 150 values of X_1. The text
-(line 111) says the sweep shows invariant circles near rho_I = 2 and chaotic
-dynamics near rho_I = 4, with rho_I = h/h_{*,I}.
-
-Computation
------------
-``kernels.sweeps.inside_sweep``: h_i = (0.006 i)/9998, i = 0..9998. One
-state starts at X = 1e-8 in every coordinate, W = 0, and is carried through
-the rows; X_j += 1e-8 sin((i+1)(j+1)) before row i; then 50,150 steps of
-
-    g = A X,  W' = sqrt(b2 W*W + (1-b2) g*g),
-    X' = X - g/sqrt(W'*W' + eps/h^2)          (X' = X at h = 0),
-
-with A = A_sym, b2 = 0.98, 1-b2 = 1.0-0.98, eps = 1e-7, keeping X_1 of the
-last 150 steps. The sweep runs twice: FMA-free, and with the four fused
-multiply-adds that clang emitted for the published sweep
-(``fp_contract='legacy_clang'``). The figure draws the legacy-arithmetic
-sweep (``figure_sweep='legacy_clang'``); both sweeps are saved.
-
-Supplementary diagnostics of the text's rho_I statements (new A_sym
-computations), recorded in data/inside_summary.json: the rho_I at which the
-FMA-free sweep's period-two defect max_k |X_1(k+2) - X_1(k)| first exceeds
-1e-6 (circle onset), and leading FTLEs (``ensemble.batch_ftle``, inside
-lanes, from X = (0.3, 0.4, -0.3), W = 0, 50,000 + 20,000 steps) on
-rho_I = 1.5, 1.6, ..., 5.1 with the first near-neutral and the first
-positive-block-robust lane.
-
-Checks
-------
-The grid count, perturbation amplitude, step counts and first h are compared
-with the caption, and h_{*,I} and the two values of 1-beta with the values of
-the published sweep; the sweep must be finite. The
-full run compares the arrays of data/inside_sweep_legacy_clang.npz and
-data/inside_ftle.npz bit for bit with the content hashes of the zero-memory
-manuscript run of 2026-11-18 (``diagnostics.zero_memory_checks``).
-Evidence: REPRODUCIBLE_FLOATING_POINT; positive finite-time exponents are not
-a proof of chaos.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/inside_sweep.npz        h (9999,), x1 (9999,150), final_state (FMA-free sweep)
-data/A_sym_inside_sweep.bin  the FMA-free sweep in the binary (h, X_1) layout of the published sweep
-data/inside_sweep_legacy_clang.npz  the legacy-arithmetic sweep (h, x1, final_state)
-data/inside_ftle.npz         rho, h, largest_le, block_min_le, classification
-data/inside_summary.json
-figures/epsilon_inside_bifurcation_atlas.pdf
+kernels.sweeps.inside_sweep carries one state, from X = 1e-8 (1, 1, 1), W = 0, through the 9,999 learning
+rates h_i = 0.006 i/9998; before row i it adds 1e-8 sin((i+1)(j+1)) to X_j, then takes 50,150 steps and keeps
+X_1 of the last 150. The sweep runs twice, FMA-free and with the four fused multiply-adds clang emitted for
+the published sweep (fp_contract='legacy_clang'); the figure draws the latter, which reproduces the published
+arrays bit for bit. Diagnostics of the text's statements in rho_I = h/h_{*,I} are also recorded: the circle
+onset, where the period-two defect of the FMA-free sweep first exceeds 1e-6, and leading FTLEs on
+rho_I = 1.5, 1.6, ..., 5.1.
 """
 
 from dataclasses import dataclass, replace
@@ -76,7 +26,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM08_epsilon_inside_atlas"
 TITLE = "Figure SM8: epsilon-inside sequential bifurcation diagram"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
     "inputs/frozen/model/exact_model.json",
@@ -94,64 +43,36 @@ PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsil
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM8 workflow (defaults = the manuscript figure).
-
-    The layout is that of the published figure, which draws the legacy-arithmetic sweep
-    at 8.2 x 6.2 in with math-text tick labels.
-
-    Fields
-    ------
-    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
-    sweep              InsideSweepOptions (9,999 rates in [0, 0.006], 50,000 + 150 steps,
-                       jitter 1e-8, start 1e-8, fp_contract 'off'; 1-beta = sweep.one_minus_beta,
-                       (1-b2) = 1.0-0.98 at run time); run() sets W_0 = 0
-    h_star_inside      h_{*,I} = 2 sqrt(1e-7)/1.18 (constants.H_STAR_INSIDE)
-    onset_rho_min      the circle-onset scan starts above this rho_I (1.2)
-    onset_threshold    period-two defect marking the onset (1e-6)
-    ftle_rho           (start, stop, count) of the FTLE rho_I grid (1.5, 5.1, 37)
-    ftle               BatchFTLEOptions of the FTLE diagnostic (run_batch defaults; 1-beta =
-                       ftle.one_minus_beta, 1.0-0.98 at run time)
-    quick_stop         quick mode: rows of the sweep prefix (600)
-    quick_ftle_burn, quick_ftle_measure, quick_ftle_tail   quick-mode FTLE steps (5,000, 2,000, 128)
-    panels             (axis, lower, upper, title) of the three panels
-    figsize, dpi       (8.2, 6.2), 350
-    grid_spacing       (hspace, wspace) = (0.38, 0.24)
-    colour, marker_size, alpha   ('#145a87', 0.07, 0.25)
-    ylims              y-limits of the three panels: the limits Matplotlib autoscaled for the
-                       published figure from the FMA-contracted sweep; None = autoscale
-    threshold_style    (colour, linestyle, linewidth) of the h_{*,I} line ('#D55E00', '--', 0.8)
-    subplots_adjust    (left, right, top, bottom) = (.085, .985, .96, .09)
-    figure_sweep       sweep drawn in the figure: 'legacy_clang' (the legacy-arithmetic sweep;
-                       default) or 'fma_free'; the checks are the same either way
-    math_text_ticks    typeset linear tick labels as math text (True)
-    """
+    """Options of the Figure SM8 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
+    # 9,999 rates in [0, 0.006], 50,000 + 150 steps, jitter 1e-8, start 1e-8, fp_contract 'off'
     sweep: InsideSweepOptions = InsideSweepOptions()
-    h_star_inside: float = H_STAR_INSIDE
-    onset_rho_min: float = 1.2
-    onset_threshold: float = 1e-6
-    ftle_rho: tuple = (1.5, 5.1, 37)
-    ftle: BatchFTLEOptions = BatchFTLEOptions()
-    quick_stop: int = 600
-    quick_ftle_burn: int = 5000
+    h_star_inside: float = H_STAR_INSIDE  # h_{*,I} = 2 sqrt(1e-7)/1.18
+    onset_rho_min: float = 1.2  # the circle-onset scan starts above this rho_I
+    onset_threshold: float = 1e-6  # period-two defect marking the onset
+    ftle_rho: tuple = (1.5, 5.1, 37)  # (start, stop, count) of the FTLE rho_I grid
+    ftle: BatchFTLEOptions = BatchFTLEOptions()  # settings of the FTLE diagnostic
+    quick_stop: int = 600  # rows of the sweep prefix in quick mode
+    quick_ftle_burn: int = 5000  # this and the next two: FTLE step counts in quick mode
     quick_ftle_measure: int = 2000
     quick_ftle_tail: int = 128
     panels: tuple = (("h", 0.0, 6.0, "(a) Wide view"), ("rho", 1.0, 3.5, "(b) Invariant-circle onset"),
-                     ("rho", 3.3, 5.1, "(c) Chaotic dynamics"))
+                     ("rho", 3.3, 5.1, "(c) Chaotic dynamics"))  # (axis, lower, upper, title) of the three panels
     figsize: tuple = (8.2, 6.2)
     dpi: int = 350
-    grid_spacing: tuple = (0.38, 0.24)
+    grid_spacing: tuple = (0.38, 0.24)  # (hspace, wspace)
     colour: str = "#145a87"
     marker_size: float = 0.07
     alpha: float = 0.25
+    # limits Matplotlib autoscaled for the published figure from the FMA-contracted sweep; None: autoscale
     ylims: object = ((-1.9412900015306214, 2.0324514253756325), (-1.4114023491085834, 1.4299674554435249),
                      (-1.7883334587797877, 1.7836750821207121))
-    threshold_style: tuple = ("#D55E00", "--", 0.8)
-    subplots_adjust: tuple = (0.085, 0.985, 0.96, 0.09)
-    figure_sweep: str = "legacy_clang"
-    math_text_ticks: bool = True
+    threshold_style: tuple = ("#D55E00", "--", 0.8)  # (colour, linestyle, linewidth) of the h_{*,I} line
+    subplots_adjust: tuple = (0.085, 0.985, 0.96, 0.09)  # left, right, top, bottom
+    figure_sweep: str = "legacy_clang"  # 'legacy_clang' or 'fma_free'; the checks are the same either way
+    math_text_ticks: bool = True  # typeset linear tick labels as math text
 
     def __post_init__(self):
         super().__post_init__()
@@ -167,7 +88,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Run both sweeps and the FTLE diagnostic, draw Figure SM8 and verify them (see module docstring)."""
+    """Run both sweeps and the FTLE diagnostic, draw Figure SM8 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -189,12 +110,12 @@ def run(options=None):
     fused = inside_sweep(model.a, replace(sweep_options, fp_contract="legacy_clang"))
     ctx.save_npz("inside_sweep_legacy_clang.npz", h=fused.h, x1=fused.x1, final_state=fused.final_state)
 
-    # circle onset from the period-two defect of each row
+    # Circle onset from the period-two defect of each row.
     defect = np.max(np.abs(sweep.x1[:, 2:] - sweep.x1[:, :-2]), axis=1)
     above = np.where((rho > options.onset_rho_min) & (defect > options.onset_threshold))[0]
     onset_rho = float(rho[above[0]]) if above.size else float("nan")
 
-    # FTLE diagnostic on the rho_I grid (inside lanes)
+    # FTLE diagnostic on the rho_I grid (epsilon-inside lanes).
     ftle_rho = np.linspace(*options.ftle_rho[:2], int(options.ftle_rho[2]))
     ftle_h = ftle_rho * options.h_star_inside
     ftle = batch_ftle(ftle_h, np.ones(ftle_h.size, bool), np.tile(PAPER_START_Z0, (ftle_h.size, 1)),

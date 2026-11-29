@@ -1,81 +1,27 @@
-"""Hessian-orientation survey kernels (Figure 9): one-vector FTLE and tail recurrence.
+"""Hessian-orientation survey kernels of Figure 9: one-vector FTLE and tail recurrence errors.
 
-numba kernels for the Euler-angle sweep (the max-norm version). The C++
-program behind the published sweep was built with
-``clang++ -O3 -std=c++17 -ffp-contract=off``; its binary contains no fused
-multiply-add, so the kernels below are expected to agree with the published
-outputs bit for bit; the Figure 9 workflow verifies this against content
-hashes of the published CSV arrays.
+State (X1..Xd, W1..Wd); rates are per G step. ``tangent_step`` is one G step with a normalized
+tangent t = (tX, tW), with q = 1-beta, c = eps/h, sums from 0 in index order and, for each i,
 
-Equations (``tangent_step``: one G step with one normalized tangent vector)
---------------------------------------------------------------------------
-For i = 0..d-1 (state z = (X, W), tangent t = (tX, tW), q = 1-beta, c = eps/h,
-floor = MEMORY_FLOOR):
+    g = (A X)_i,  dg = (A tX)_i,  W' = sqrt((beta W_i) W_i + (q g) g),  den = W' + c,
+    dW = ((beta W_i) tW_i + (q g) dg) / max(W', floor),  X' = X_i - g/den,
+    tX' = (tX_i - dg/den) + (g dW)/(den den),  tW' = dW,
+    n = sqrt(sum_i ((tX'_i tX'_i) + (dW dW))),  t <- (tX', tW')/n,  return log n.
 
-    g   = sum_j A_ij X_j,          dg = sum_j A_ij tX_j      (sums from 0, j ascending)
-    W'  = sqrt( (beta W_i) W_i + (q g) g )
-    den = W' + c
-    dW  = ( (beta W_i) tW_i + (q g) dg ) / max(W', floor)
-    X'  = X_i - g/den
-    tX' = (tX_i - dg/den) + (g dW)/(den den)
-    tW' = dW
-    n   = sqrt( sum_i ((tX'_i tX'_i) + (dW dW)) )
-    t  <- (tX', tW') / n,  return log(n)
+Its state part is ``model.maps.rmsprop_step``; the scalar form stays because the tangent formula
+and guard differ from ``model.maps.rmsprop_jacobian``. Over the final m = 1024 states,
+e_p = median_k |Z_k - Z_{k-p}| / max(1, max_k |Z_k|) for p = 1, 2 (m-1 and m-2 differences).
+``recurrence_scale`` = 'median' reproduces an earlier sweep that divided by max(1, median_k |Z_k|);
+the change moved 48,745 denominators and no class.
 
-The state part is ``model.maps.rmsprop_step`` (same operation order; a test
-checks equality). The kernel keeps a scalar form because its
-tangent formula and guard differ from ``model.maps.rmsprop_jacobian``.
+Status codes are 0 finite, 1 tangent underflow (norm exactly 0, used by the atlas kernel) and
+2 non-finite. The kernel class codes 2 fixed, 3 period two, 4 chaos, 5 invariant circle, 6 other
+convergent and 7 not classified, with the ``tail_spread``, are kept only for comparison; the figure
+uses ``diagnostics.survey.classify_survey``.
 
-Recurrence errors (the paper's recurrence error, max-norm version)
--------------------------------------------------------------------
-Over the final m states Z_k of the whole run (m = 1024):
-
-    e_p = median_k |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2),   p = 1, 2
-
-(p = 1 uses m-1 differences, p = 2 uses m-2). The ``tail_spread``
-(sample standard deviation of the tail, scaled by max(1, median |Z_k|)) is
-kept for comparison only.
-
-Kernel classification codes (kept only for comparison)
-------------------------------------------------------
-2 fixed (e1 < delta), 3 period-2 (e2 < delta), 4 chaos (FTLE > tau),
-5 invariant-circle (|FTLE| <= tau and spread > spread_min), 6 other-convergent
-(FTLE < -tau), 7 not-classified; thresholds tau = 2e-4, delta = 1e-7,
-spread_min = 1e-5 (``EulerSweepOptions``). The published figure uses the
-survey classification instead (``diagnostics.survey.classify_survey``).
-
-Status codes
-------------
-0 finite; 1 tangent underflow (tangent norm exactly 0; used by the atlas
-kernel); 2 non-finite state, tangent norm or FTLE.
-
-Median-scale variant
---------------------
-An earlier version of the sweep divided e1, e2 *and* the spread by
-max(1, median_k |Z_k|_2). The version used here divides e1 and e2 by
-max(1, max_k |Z_k|_2), as the paper's recurrence error states, and keeps
-the median scale only for the spread. Orbit, tangent and FTLE are identical
-in both; 48,745 denominators changed and no class of the paper's Euler
-classification rule changed. Option ``recurrence_scale`` selects 'max'
-(default) or 'median' (the earlier errors; reproduced bit for bit, see
-tests/test_survey.py).
-
-Conventions
------------
-One-step map G (code name F); rates are per G step. State order X1..Xd, W1..Wd.
-
-Arithmetic
-----------
-binary64, no FMA (numba fastmath=False); libm sqrt/log. ``pow(x,2)`` in the
-C++ programs is evaluated as x*x (LLVM rewrites it; their binaries import no pow).
-Medians sort the values and average the two central ones for even counts,
-``(a + b)/2``. ``std::max(w, floor)`` is ``floor if w < floor else w``.
-
-Not claimed
------------
-Finite-time Lyapunov estimates and recurrence errors from floating-point
-orbits (REPRODUCIBLE_FLOATING_POINT); the classes are finite-window labels,
-not proofs of periodicity, invariant circles or chaos.
+The C++ program behind the published sweep was built with -ffp-contract=off and has no fused
+multiply-add, and these FMA-free kernels reproduce its arrays bit for bit. Its pow(x, 2) is x*x and
+std::max(w, floor) is ``floor if w < floor else w``.
 """
 
 import math
@@ -97,20 +43,9 @@ STATUS_FINITE, STATUS_UNDERFLOW, STATUS_NONFINITE = 0, 1, 2
 
 @jit
 def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
-    """One G step with a normalized tangent, in place on ``z`` and ``t``.
+    """One G step with a normalized tangent, in place on the (2d,) ``z`` and ``t``; returns log n.
 
-    Inputs
-    ------
-    z, t   : (2d,) float64 state (X, W) and unit tangent, overwritten
-    a      : (d,d) float64 Hessian
-    beta, q: memory decay and the binary64 value used for 1-beta
-    c      : eps/h
-    floor  : lower bound of W' in the tangent division (MEMORY_FLOOR)
-    zn, tn : (2d,) float64 scratch
-
-    Outputs
-    -------
-    float, the log of the tangent growth n (see module docstring).
+    q is the binary64 value used for 1-beta and c = eps/h; ``zn`` and ``tn`` are (2d,) scratch.
     """
     n = a.shape[0]
     nt = 0.0
@@ -139,17 +74,7 @@ def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
 
 @jit
 def median_of(values):
-    """Median, with the rounding of the published arrays.
-
-    Inputs
-    ------
-    values : (n,) float64, n >= 1 (not modified)
-
-    Outputs
-    -------
-    float: after sorting, the middle value (n odd) or (a + b)/2 of the two
-    middle values (n even).
-    """
+    """Median with the rounding of the published arrays: the middle value, or (a + b)/2 of the middle pair."""
     a = np.sort(values)
     n = a.shape[0]
     if n % 2 == 1:
@@ -160,23 +85,11 @@ def median_of(values):
 @jit
 def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta, spread_min,
                  out):
-    """Run one Euler-sweep sample and fill ``out``.
+    """Run one Euler-sweep sample and fill ``out`` (10,).
 
-    Inputs
-    ------
-    a                    : (3,3) float64 Hessian
-    z0, t0               : (6,) start state and tangent
-    beta, q, c, floor    : map constants (see ``tangent_step``)
-    burn, measure        : discarded and measured G steps
-    m                    : number of final states used for recurrence
-    recurrence_scale_max : True = max-norm scale, False = median scale (earlier version)
-    tau, delta, spread_min : thresholds of the kernel class codes
-    out                  : (10,) float64, overwritten
-
-    Outputs
-    -------
-    ``out`` = (lle, e1, e2, spread, scale_max, scale_median, median_d1,
-    median_d2, kernel_code, status); status 0 finite, 2 non-finite.
+    ``out`` = (lle, e1, e2, spread, scale_max, scale_median, median_d1, median_d2, kernel_code,
+    status), status 0 finite and 2 non-finite. ``recurrence_scale_max`` = False selects the earlier
+    median scale.
     """
     n = a.shape[0]
     dim = 2 * n
@@ -267,38 +180,20 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
 
 @dataclass(frozen=True)
 class EulerSweepOptions:
-    """Options of the Euler-angle sweep (``euler_sample``; defaults = the published Euler sweep).
-
-    Fields
-    ------
-    h                 learning rate (3e-6)
-    beta              memory decay (0.98)
-    one_minus_beta    1-beta as evaluated at run time (1-.98 = ONE_MINUS_BETA_RUNTIME)
-    epsilon           regularizer (1e-7); the kernel uses c = epsilon/h
-    burn              discarded G steps (50,000)
-    measure           G steps averaged for the FTLE (50,000)
-    tail              final states used for recurrence, m (1,024)
-    z0                start (X, W) = START_Z0 = (0.3, 0.4, -0.3, 0.2, 0.2, 0.2)
-    tangent0          initial tangent entries (1/sqrt(6) each)
-    recurrence_scale  'max' (the paper's recurrence error) or 'median' (the earlier version)
-    memory_floor      lower bound of W' in the tangent division (MEMORY_FLOOR = 1e-300)
-    kernel_tau, kernel_delta, kernel_spread
-                      thresholds of the kernel class codes (2e-4, 1e-7, 1e-5);
-                      they do not affect lle, e1, e2 or the figure classes
-    """
+    """Options of the Euler-angle sweep (``euler_sample``); the defaults are those of the published sweep."""
 
     h: float = 3e-6
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME
-    epsilon: float = EPSILON
-    burn: int = 50_000
-    measure: int = 50_000
-    tail: int = 1024
+    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1 - .98 evaluated at run time
+    epsilon: float = EPSILON  # the kernel uses c = epsilon/h
+    burn: int = 50_000  # discarded G steps
+    measure: int = 50_000  # G steps averaged for the FTLE
+    tail: int = 1024  # final states m used for recurrence
     z0: tuple = START_Z0
     tangent0: tuple = (1.0 / math.sqrt(6.0),) * 6
-    recurrence_scale: str = "max"
-    memory_floor: float = MEMORY_FLOOR
-    kernel_tau: float = 2e-4
+    recurrence_scale: str = "max"  # 'max' (the paper's recurrence error) or 'median' (the earlier version)
+    memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
+    kernel_tau: float = 2e-4  # thresholds of the kernel class codes only; they do not affect lle, e1, e2
     kernel_delta: float = 1e-7
     kernel_spread: float = 1e-5
 

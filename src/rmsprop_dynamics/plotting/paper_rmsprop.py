@@ -1,50 +1,29 @@
-"""Layout helpers for the RMSProp figures of the submitted manuscript.
+"""Layout helpers for the printed RMSProp figures.
 
-Most submitted figures were saved with a tight bounding box (see
-``plotting.paper``). The restyled supplementary figures also typeset
-their linear tick labels as math text (``use_math_text``). Figure 8 and
-Figure SM7 were instead drawn at their printed size, 0.95 x 6.151 in wide
-with 9 pt text, and saved on the full canvas without cropping. ``pin_page`` gives the same page through
-``WorkflowContext.save_figure``: it adds an invisible artist that covers the
-canvas, so the tight bounding box is the canvas, and returns the
-``paper_typography`` arguments that turn off the padding. With
-``design_width_pt`` equal to the canvas width, the text-size iteration of
-``plotting.paper`` then keeps the text at the size it was drawn with.
+Most figures are saved with a tight bounding box (``plotting.paper``), and the restyled
+supplementary figures typeset linear tick labels as math text (``use_math_text``). Figures 8
+and SM7 were instead drawn at their printed size, 0.95 x 6.151 in wide with 9 pt text, and saved
+uncropped. ``pin_page`` gives that page through ``WorkflowContext.save_figure``: an invisible
+artist covering the canvas makes the tight box equal the canvas, and with ``design_width_pt``
+equal to the canvas width the text-size iteration keeps the drawn size.
 
-A tight PDF save passes the canvas size through PDF points and back,
-(size * 72) * (1/72), and sizes the raster canvas of rasterized artists
-with int(size * dpi). When the round trip loses an ulp (3.27 in becomes
-3.2699999999999996 in, 1961.9999... pixels at 600 dpi), the rasterized
-clouds move by one raster pixel against an uncropped save. ``pin_page``
-therefore raises the canvas width and height by the few ulp (about 1e-15 in)
-needed to keep the pixel grid.
-
-Conventions: sizes in PDF points (1/72 in) unless stated.
-
-Not claimed: layout only; nothing here changes plotted data.
-
-References: none (Matplotlib layout code).
+A tight save passes the canvas size through PDF points and back, (size * 72) * (1/72), and sizes
+the raster canvas of rasterized artists by int(size * dpi). When the round trip loses an ulp
+(3.27 in becomes 3.2699999999999996 in, 1961.9999... pixels at 600 dpi) the rasterized clouds
+move by one raster pixel, so ``pin_page`` raises the canvas size by the few ulp needed to keep
+the pixel grid. Sizes are in PDF points (1/72 in) unless stated.
 """
 
 PAGE_FRAME_GID = "rmsprop_supp_page_frame"
 
 
 def pin_page(fig, dpi=None):
-    """Make the saved page of ``fig`` equal its canvas (no crop, no padding).
+    """Make the saved page of ``fig`` equal its canvas, with no crop and no padding.
 
-    Inputs
-    ------
-    fig : matplotlib Figure, fully drawn
-    dpi : resolution of rasterized artists, or None for the ``plotting.paper`` default
-
-    Outputs
-    -------
-    dict of keyword arguments for ``WorkflowContext.save_figure(...,
-    paper_typography=...)``: ``pad_inches=0`` and, if given, ``dpi``. The
-    figure gains one transparent, zero-width rectangle covering the canvas
-    (gid ``PAGE_FRAME_GID``), and its size may grow by a few ulp (module
-    docstring). An artist that extends beyond the canvas still
-    enlarges the page, so the saved page size (``pdf_page_pt``) shows whether
+    Returns the ``paper_typography`` keyword arguments for ``WorkflowContext.save_figure``:
+    ``pad_inches=0`` and, if given, ``dpi``. The figure gains a transparent zero-width rectangle
+    covering the canvas (gid ``PAGE_FRAME_GID``), and its size may grow by a few ulp. An artist
+    beyond the canvas still enlarges the page, so ``pdf_page_pt`` of the saved file shows whether
     everything lies on the canvas.
     """
     from matplotlib.patches import Rectangle
@@ -63,16 +42,9 @@ def pin_page(fig, dpi=None):
 
 
 def use_math_text(fig):
-    """Typeset the labels of every linear (ScalarFormatter) axis of ``fig`` as math text.
+    """Typeset the tick labels of every linear axis of ``fig`` as ``$\\mathdefault{...}$``.
 
-    Inputs
-    ------
-    fig : matplotlib Figure
-
-    Outputs
-    -------
-    int, the number of axes (x or y) changed. The tick labels are then drawn
-    as ``$\\mathdefault{...}$``, as in the restyled supplementary figures.
+    Returns the number of axes (x or y) changed.
     """
     from matplotlib.ticker import ScalarFormatter
     changed = 0
@@ -97,16 +69,7 @@ def _keep_pixel_grid(size, dpi, max_ulp=16):
 
 
 def pdf_page_pt(path):
-    """Width and height of the first MediaBox of a PDF file, in points.
-
-    Inputs
-    ------
-    path : path of a PDF written by Matplotlib
-
-    Outputs
-    -------
-    (width, height) as floats.
-    """
+    """(width, height) in points of the first MediaBox of a PDF file."""
     import re
     from pathlib import Path
     from ..errors import require

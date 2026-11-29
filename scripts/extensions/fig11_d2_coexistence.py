@@ -1,56 +1,12 @@
 """Figure 11: d = 2 bifurcation diagram and a chaotic set coexisting with a period-two orbit (Section 8.3).
 
-Paper
------
-main.tex, Section 8.3, label ``fig:low-dimensional-bifurcation-clouds``, asset
-``Parameter-Survey/d2_bifurcation_coexistence.pdf``. The text prints A_2,
-h_* = 2.5e-7, 2,259 values of rho in [0.2, 30] and Delta rho ~ 0.01320;
-Section SM3.4 gives the sampling and Table SM3 the leading FTLE 4.912e-2 per
-G step of the purple trajectory. The workflow also checks the printed value
-lambda-hat_1 = 0.04824 per step over the displayed window.
-
-Computation
------------
-A_2 = Q(0.84975) diag(0.5, 0.8) Q(0.84975)^T in a fixed literal form
-(``model.matrices.a2_matrix``; a separately specified matrix, not A_sym),
-beta = 0.5, eps = 1e-7.
-
-(a) ``kernels.lowdim.rho_sweep``: rho_k = 0.2 + 29.8 k/2258, h = 2.5e-7 rho,
-    X_0 = (eps/h) A_2^{-1} (0.3, 0.4), W_0 = (eps/h)(0.2, 0.2), 10,505,000 G
-    steps (``PAPER_SWEEP``, Section SM3.4); the FTLE averages the final 10^7
-    steps and the cloud keeps the final 160 values of X_1.
-(b) purple: the same start at h = 3.75e-6 (c = eps/h = 1e-7/3.75e-6),
-    500,000 discarded and 20,000 displayed steps (the saved portrait records
-    100,000); lambda-hat_1 is the mean tangent log growth over the displayed
-    steps. Orange: start (0.4, -0.4, 0.3, 0.3) with c = 1/37.5 (one ulp
-    larger than 1e-7/3.75e-6, as in the saved period-two run), 520,000 steps;
-    the last two states are the period-two nodes P_1, P_2. The Floquet
-    radius is the spectral radius of DP(P_1) = DG(P_2) DG(P_1)
-    (``kernels.lowdim.period_two_multipliers``).
-(d = 1 text claim) ``rho_sweep`` with A = [[0.8]], beta = 0.98 and the same
-window (option ``d1_sweep``).
-(Table SM3) In full runs the d = 2 estimate is the mean tangent log growth over
-the 10^7 G steps after the 500,000 discarded steps of the purple start
-(``table_measure``), saved to data/d2_portrait_long.npz and read by
-``tabSM03_individual_lyapunov``.
-
-The full run checks the sweep, portrait and period-two arrays bit for bit
-against the saved 10^7-iteration runs (``diagnostics.long_window_checks``), and
-the recorded portrait against the saved portrait.
-
-Inputs
-------
-None (A_2 is generated; A_sym is not used).
-
-Outputs
--------
-data/d2_sweep.npz, data/d1_sweep.npz     rho, h, lle, cloud
-data/d2_portrait.npz                      step, states (X1,X2,W1,W2), log_growth
-data/period2.npz                          step, states, log_growth
-data/d2_portrait_long.npz                 Table SM3 estimate: start, burn_G, measure_G, ftle,
-                                          block_means (10 blocks), final_state (full runs)
-data/audit.json                           the fields of the saved audit
-figures/d2_bifurcation_coexistence.pdf
+Uses A_2 = Q(0.84975) diag(0.5, 0.8) Q(0.84975)^T (model.matrices.a2_matrix), beta = 0.5, eps = 1e-7.
+Panel (a) sweeps rho_k = 0.2 + 29.8 k/2258, h = 2.5e-7 rho (kernels.lowdim.rho_sweep), each from
+X_0 = (eps/h) A_2^{-1} (0.3, 0.4), W_0 = (eps/h)(0.2, 0.2), for 10,505,000 G steps; the FTLE averages the
+last 10^7 and the cloud keeps the last 160 values of X_1. In panel (b) the purple set starts there at
+h = 3.75e-6 (500,000 steps discarded, 20,000 shown); the orange period-two orbit starts at (0.4, -0.4, 0.3, 0.3)
+with c = eps/h = 1/37.5, one ulp above 1e-7/3.75e-6 as in the saved run. Full runs also compute the d = 2
+estimate of Table SM3 (10^7 G steps after the discarded ones) and the d = 1 sweep of the text.
 """
 
 from dataclasses import dataclass, replace
@@ -71,7 +27,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 
 WORKFLOW_ID = "fig11_d2_coexistence"
 TITLE = "Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
 )
@@ -93,40 +48,23 @@ PAPER_SWEEP = RhoSweepOptions(steps=paper_discard(_SWEEP.steps - _SWEEP.measure)
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 11 (defaults = the published figure).
+    """Plot geometry of Figure 11; the defaults are the published figure."""
 
-    Fields
-    ------
-    page_points          page size (470.113, 222.726) in points (figure size = page/72 inches)
-    font_size            9 (STIX); panel titles 10; tick labels 8
-    title_size, tick_size
-    cloud_axes           panel (a) axes [left, bottom, width, height] in points (42.458, 94, 185.1, 112.8)
-    ftle_axes            FTLE strip axes in points (42.458, 31, 185.1, 41.5)
-    portrait_axes        panel (b) axes as figure fractions ((260 + 0.25 x 210.113)/W, 0.14, 0.73 x 210.113/W, 0.79)
-    cloud_marker_size, cloud_alpha          0.09, 0.4 (panel (a) cloud)
-    portrait_marker_size, portrait_alpha    0.4, 0.55 (purple set)
-    node_marker_size, node_edge_width       26, 0.5 (orange nodes, white edge)
-    rho_line_width        1 (dashed rho = 1 line); ftle_line_width 0.7; zero_line_width 0.7
-    rho_ticks             (5, 10, 15, 20, 25, 30);  cloud_yticks (-0.5, -0.25, 0, 0.25, 0.5)
-    rho_limits            (0.2, 30)
-    portrait_limits       X1 (-0.69, 0.69), X2 (-0.78, 0.78)
-    colors                purple '#7350A2', orange '#D55E00', grey '.4'
-    """
-
-    page_points: tuple = (470.113, 222.726)
-    font_size: float = 9
+    page_points: tuple = (470.113, 222.726)  # page size in points (figure size = page/72 inches)
+    font_size: float = 9  # STIX
     title_size: float = 10
     tick_size: float = 8
-    cloud_axes: tuple = (42.458, 94, 185.1, 112.8)
-    ftle_axes: tuple = (42.458, 31, 185.1, 41.5)
+    cloud_axes: tuple = (42.458, 94, 185.1, 112.8)  # panel (a) axes [left, bottom, width, height] in points
+    ftle_axes: tuple = (42.458, 31, 185.1, 41.5)  # FTLE strip axes in points
+    # panel (b) axes as figure fractions
     portrait_axes: tuple = ((260 + 0.25 * 210.113) / 470.113, 0.14, 0.73 * 210.113 / 470.113, 0.79)
-    cloud_marker_size: float = 0.09
+    cloud_marker_size: float = 0.09  # panel (a) cloud
     cloud_alpha: float = 0.4
-    portrait_marker_size: float = 0.4
+    portrait_marker_size: float = 0.4  # purple set
     portrait_alpha: float = 0.55
-    node_marker_size: float = 26
+    node_marker_size: float = 26  # orange nodes, white edge
     node_edge_width: float = 0.5
-    rho_line_width: float = 1.0
+    rho_line_width: float = 1.0  # dashed rho = 1 line
     ftle_line_width: float = 0.7
     zero_line_width: float = 0.7
     rho_ticks: tuple = (5, 10, 15, 20, 25, 30)
@@ -138,59 +76,31 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 11 workflow (defaults = the paper's settings).
-
-    Fields
-    ------
-    theta              rotation angle of A_2 (0.84975)
-    beta               memory decay (0.5)
-    sweep              PAPER_SWEEP (2,259 rho values, 10,505,000 steps, FTLE over 10^7, 160 cloud values;
-                       the library default RhoSweepOptions() runs 525,000 steps, FTLE over 20,000)
-    portrait_h         learning rate of the purple trajectory (3.75e-6, rho = 15)
-    portrait_c         eps/h used for the purple trajectory (C_D2_PORTRAIT = 1e-7/3.75e-6)
-    portrait_burn      discarded steps (500,000)
-    portrait_record    recorded steps after the burn-in (100,000, as in the saved portrait)
-    display            displayed steps (20,000); lambda-hat averages these
-    period2_start      orange start (0.4, -0.4, 0.3, 0.3)
-    period2_c          eps/h of the orange run (C_PERIOD2 = 1/37.5)
-    period2_steps      total steps of the orange run (520,000)
-    tangent_value      initial tangent entries of both panel-(b) runs (0.5)
-    table_measure      measured G steps of the Table SM3 d = 2 estimate after portrait_burn
-                       (10^7; computed in full manuscript runs only)
-    d1_sweep           also run the d = 1 sweep (A = [[0.8]], beta = 0.98) for the text claim (True)
-    d1_beta            memory decay of the d = 1 sweep (0.98)
-    d1_matrix          the 1x1 Hessian of the d = 1 sweep (0.8)
-    quick_count        quick mode: number of rho values (120)
-    quick_steps        quick mode: G steps per rho value (30,000)
-    quick_measure      quick mode: steps averaged for the FTLE (5,000)
-    quick_portrait_burn  quick mode: discarded steps of the purple run (40,000)
-    quick_period2_steps  quick mode: total steps of the orange run (30,000)
-    layout             PlotLayout (published geometry)
-    """
+    """Options of the Figure 11 workflow; the defaults are the paper's settings (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    theta: float = A2_THETA
-    beta: float = 0.5
-    sweep: RhoSweepOptions = PAPER_SWEEP
-    portrait_h: float = 3.75e-6
-    portrait_c: float = C_D2_PORTRAIT
-    portrait_burn: int = 500_000
-    portrait_record: int = 100_000
-    display: int = 20_000
-    period2_start: tuple = (0.4, -0.4, 0.3, 0.3)
-    period2_c: float = C_PERIOD2
-    period2_steps: int = 520_000
-    tangent_value: float = 0.5
-    table_measure: int = PAPER_MEASURE
-    d1_sweep: bool = True
-    d1_beta: float = 0.98
-    d1_matrix: float = 0.8
-    quick_count: int = 120
-    quick_steps: int = 30_000
-    quick_measure: int = 5_000
-    quick_portrait_burn: int = 40_000
-    quick_period2_steps: int = 30_000
+    theta: float = A2_THETA  # rotation angle of A_2
+    beta: float = 0.5  # memory decay
+    sweep: RhoSweepOptions = PAPER_SWEEP  # 2,259 rho values, 10,505,000 steps, FTLE over the last 10^7, cloud of 160
+    portrait_h: float = 3.75e-6  # learning rate of the purple trajectory (rho = 15)
+    portrait_c: float = C_D2_PORTRAIT  # eps/h of the purple trajectory, 1e-7/3.75e-6
+    portrait_burn: int = 500_000  # discarded steps
+    portrait_record: int = 100_000  # recorded steps after the burn-in, as in the saved portrait
+    display: int = 20_000  # displayed steps; lambda-hat averages these
+    period2_start: tuple = (0.4, -0.4, 0.3, 0.3)  # orange start
+    period2_c: float = C_PERIOD2  # eps/h of the orange run (1/37.5)
+    period2_steps: int = 520_000  # total steps of the orange run
+    tangent_value: float = 0.5  # initial tangent entries of both panel (b) runs
+    table_measure: int = PAPER_MEASURE  # G steps of the Table SM3 d = 2 estimate after portrait_burn (full runs only)
+    d1_sweep: bool = True  # also run the d = 1 sweep of the text
+    d1_beta: float = 0.98  # memory decay of the d = 1 sweep
+    d1_matrix: float = 0.8  # the 1 x 1 Hessian of the d = 1 sweep
+    quick_count: int = 120  # quick mode: number of rho values
+    quick_steps: int = 30_000  # quick mode: G steps per rho value
+    quick_measure: int = 5_000  # quick mode: steps averaged for the FTLE
+    quick_portrait_burn: int = 40_000  # quick mode: discarded steps of the purple run
+    quick_period2_steps: int = 30_000  # quick mode: total steps of the orange run
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
@@ -205,7 +115,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the sweep and panel (b), draw Figure 11 and verify (see module docstring)."""
+    """Compute the sweep and panel (b), draw Figure 11 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
@@ -244,7 +154,7 @@ def run(options=None):
                   step_range=[portrait_burn + 1, portrait_burn + options.display], period2_nodes=nodes.tolist(),
                   period2_recurrence_error=recurrence, period2_Floquet_radius=radius,
                   chaos_display_window_FTLE=lambda_hat, chaos_full_record_FTLE=float(np.mean(portrait.log_growth)),
-                  evidence="REPRODUCIBLE_FLOATING_POINT", time_unit="G step")
+                  time_unit="G step")
     ctx.save_json("audit.json", record)
     ctx.note(lambda_hat=lambda_hat, period2_floquet_radius=radius, period2_nodes=nodes.tolist())
 
@@ -301,7 +211,7 @@ def run(options=None):
 
 
 def _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown, period_two, lambda_hat, record):
-    """Bitwise checks of the sweeps and panel (b), printed lambda-hat, d = 1 statement."""
+    """Bitwise checks of the sweeps and panel (b), the printed lambda-hat and the d = 1 statement."""
     printed = reference["printed"]
     tol = reference["tolerances"]
     audit = reference["legacy_audit"]

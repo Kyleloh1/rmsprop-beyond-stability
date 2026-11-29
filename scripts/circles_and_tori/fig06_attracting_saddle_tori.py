@@ -1,40 +1,9 @@
 """Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section (Section 7.2).
 
-Paper
------
-main.tex, label ``fig:c0-candidate-torus``, asset
-``Multistability/attracting_saddle_tori.pdf``. Caption: panels (a,b) show one
-P-invariant component of each torus in X1-X2-X3; panel (c) shows the
-sections at X1 = 0.18905212, selecting X2 > -0.5 and positive d X1/d theta1.
-
-Computation
------------
-Reads the A_sym Newton-Krylov tori and their sections from the shared
-workflow ``compute_tori_h1p0514`` (G = normalized RMSProp map, A = A_sym,
-h = H_COMMON, P = G o G). Before drawing, the gate of the published figure
-is re-evaluated: nodal residual < 1e-11, off-grid defect < 1e-10 and
-min tangent singular value > 1e-5 for both tori (``tori.quality``).
-
-* (a), (b): each torus Fourier-resampled to 384 x 128 and drawn as a
-  surface in the coordinates ``surface_coordinates`` (X1, X2, X3) with
-  theta1 lines every 16 theta2 nodes and theta2 lines every 32 theta1 nodes;
-  common box limits.
-* (c): the two closed section curves (257 points) in the coordinates
-  ``section_coordinates`` (W1, W3).
-
-The grids, line steps and widths, colours, view, padding, tick counts and
-formats of the published figure are documented Options fields. The figure
-has one row of three panels, 6.2 x 1.75 in, with STIX text that prints at 9 pt
-at the design width 468 pt (``style='paper'``, plotting.paper).
-
-Inputs
-------
-outputs/compute_tori_h1p0514/data/{attracting_torus.npz, saddle_torus.npz, sections.npz}.
-
-Outputs
--------
-figures/attracting_saddle_tori.pdf; data/figure_data.npz (the section curves
-and the surface bounding box actually drawn).
+Draws the A_sym tori of compute_tori_h1p0514, one P-invariant component each in (X1, X2, X3), resampled to
+384 x 128, and their sections at X1 = 0.18905212 (X2 > -0.5, X1 increasing in theta1) in (W1, W3). Before
+drawing it re-checks the gate of the published figure for both tori: nodal residual < 1e-11, off-grid
+defect < 1e-10 and min tangent singular value > 1e-5.
 """
 
 from dataclasses import dataclass
@@ -53,7 +22,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig06_attracting_saddle_tori"
 TITLE = "Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_tori_h1p0514/data/attracting_torus.npz",
@@ -72,62 +40,34 @@ TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant to
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 6 workflow (defaults = the paper's settings: style='paper' at the
-    design width 468 pt; the drawing fields keep the values of the published figure).
-
-    Fields
-    ------
-    one_minus_beta      1 - beta of the gate map: 'runtime' (1.0 - 0.98, default) or 'literal' (0.02)
-    surface_coordinates state coordinates of panels (a,b) ((0, 1, 2) = X1, X2, X3)
-    section_coordinates state coordinates of panel (c) ((3, 5) = W1, W3)
-    surface_grid        resampling grid of the drawn surfaces ((384, 128))
-    theta2_line_step    draw a theta1 line every this many theta2 nodes (16)
-    theta1_line_step    draw a theta2 line every this many theta1 nodes (32)
-    wire_width          width of those lines (0.5)
-    colors              (attracting, saddle) colours ('#0072B2', '#D55E00')
-    surface_alpha       surface transparency (0.75)
-    stride              plot_surface rstride = cstride (2)
-    view                (elevation, azimuth) of the 3-D panels ((25, -60))
-    margin              relative padding of the common 3-D limits (0.04)
-    tick_bins_3d        MaxNLocator bins of the 3-D axes (3)
-    title_pad           title padding of the 3-D panels (4)
-    section_styles      line styles of the (attracting, saddle) sections ('-', '--')
-    section_width       section line width (1.5)
-    tick_bins_section   MaxNLocator bins of panel (c) (4)
-    section_tick_format tick format of panel (c) ('%.3f')
-    legend_fontsize     legend font size (8)
-    gate_nodal, gate_offgrid, gate_tangent
-                        gate of the published figure (1e-11, 1e-10, 1e-5)
-    quick_gate_nodal, quick_gate_offgrid
-                        relaxed gate for the quick tori (1e-10, 1e-4)
-    """
+    """Options of the Figure 6 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    one_minus_beta: str = "runtime"
-    surface_coordinates: tuple = (0, 1, 2)
-    section_coordinates: tuple = (3, 5)
-    surface_grid: tuple = (384, 128)
-    theta2_line_step: int = 16
-    theta1_line_step: int = 32
-    wire_width: float = 0.5
-    colors: tuple = ("#0072B2", "#D55E00")
+    one_minus_beta: str = "runtime"  # 1 - beta of the gate map: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    surface_coordinates: tuple = (0, 1, 2)  # X1, X2, X3 in panels (a, b)
+    section_coordinates: tuple = (3, 5)  # W1, W3 in panel (c)
+    surface_grid: tuple = (384, 128)  # resampling grid of the drawn surfaces
+    theta2_line_step: int = 16  # a theta1 line every this many theta2 nodes
+    theta1_line_step: int = 32  # a theta2 line every this many theta1 nodes
+    wire_width: float = 0.5  # width of those lines
+    colors: tuple = ("#0072B2", "#D55E00")  # attracting, saddle
     surface_alpha: float = 0.75
-    stride: int = 2
-    view: tuple = (25.0, -60.0)
-    margin: float = 0.04
-    tick_bins_3d: int = 3
+    stride: int = 2  # plot_surface rstride = cstride
+    view: tuple = (25.0, -60.0)  # elevation, azimuth of the 3-D panels
+    margin: float = 0.04  # relative padding of the common 3-D limits
+    tick_bins_3d: int = 3  # MaxNLocator bins of the 3-D axes
     title_pad: float = 4
-    section_styles: tuple = ("-", "--")
+    section_styles: tuple = ("-", "--")  # attracting, saddle
     section_width: float = 1.5
-    tick_bins_section: int = 4
+    tick_bins_section: int = 4  # MaxNLocator bins of panel (c)
     section_tick_format: str = "%.3f"
     legend_fontsize: float = 8
-    gate_nodal: float = 1e-11
-    gate_offgrid: float = 1e-10
-    gate_tangent: float = 1e-5
-    quick_gate_nodal: float = 1e-10
-    quick_gate_offgrid: float = 1e-4
+    gate_nodal: float = 1e-11  # figure gate: nodal residual bound
+    gate_offgrid: float = 1e-10  # figure gate: off-grid defect bound
+    gate_tangent: float = 1e-5  # figure gate: min tangent singular value
+    quick_gate_nodal: float = 1e-10  # relaxed gate for the quick tori
+    quick_gate_offgrid: float = 1e-4  # relaxed gate for the quick tori
 
     def __post_init__(self):
         super().__post_init__()
@@ -139,7 +79,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Load the shared tori, re-check the figure gate, draw Figure 6 (module docstring)."""
+    """Load the shared tori, re-check the figure gate and draw Figure 6."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

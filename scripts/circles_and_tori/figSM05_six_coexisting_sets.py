@@ -1,60 +1,12 @@
-"""Figure SM5: four circle pairs and two tori coexisting at h = 1.0514e-6, six projections.
+"""Figure SM5: the four circle pairs and the two tori coexisting at h = 1.0514e-6, in six projections.
 
-Paper
------
-supplement.tex, label ``fig:six-coexisting-sets``, asset
-``Multistability/six_sets_projections.pdf``. Caption: "Four invariant-circle
-pairs and two invariant-torus families coexist at h = 1.0514e-6 ... shaded
-point sets add the attracting and saddle tori. Both components exchanged by
-G_h are shown for every family."
-
-Computation
------------
-G = normalized RMSProp map with A = A_sym, h = H_COMMON, P = G o G.
-Six projections (X1,X2), (X1,X3), (X2,X3), (W1,W2), (W1,W3), (W2,W3) of
-
-* the circle pairs C_NS, C0, C1, C2 of ``compute_circles_h1p0514``, both components,
-  each resampled (``circles.fourier.resample``) to max(8192, 8M) nodes;
-* the attracting and saddle tori of ``compute_tori_h1p0514``: all grid nodes as small
-  translucent points plus the theta1 lines at every 8th theta2 node.
-
-Panel letters and axis labels come from ``plotting.projections``
-(shared with Figure SM4). Every number of the published drawing is a
-documented Options field; the font preset is ``serif_9`` at 8 pt with 9 pt
-axis labels (as published).
-
-Published figure versus caption. The published figure draws only the stored
-P-invariant component K of each torus (``torus_components='one'``), although
-the caption says both components exchanged by G are shown for every family.
-``torus_components='both'`` (the default) adds the other component G(K)
-(evaluated node by node with ``model.maps.rmsprop_step``), as the caption
-describes.
-
-Submitted version (``style='paper'``, the default)
---------------------------------------------------
-With ``style='paper'`` and ``torus_components='both'`` (both defaults) this
-workflow draws the submitted figure: the geometry of
-``plotting.paper_projections.SixProjectionPaperLayout`` shared with SM3, the
-circles in the SM3 order (C2 at alpha 0.65, then C1, C0, C_NS), both torus
-components drawn between C1 and C0 (attracting #56B4E9, saddle #D55E00 above
-it, points at alpha 0.20 and theta1 lines at alpha 0.25), no panel letters,
-and legend swatches of the tori in the median colour of each torus band as
-drawn (measured from a 200 dpi render of that torus alone, as for the
-submitted figure).
-
-Quick mode. The quick tori are coarse, so the nodal P-invariance defect of
-G(K) is recorded without being judged (``info``); the full run checks it
-against ``other_component_defect_bound``.
-
-Inputs
-------
-outputs/compute_tori_h1p0514/data/{attracting,saddle}_torus.npz;
-outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz.
-
-Outputs
--------
-figures/six_sets_projections.pdf; data/figure_data.npz (axis limits of the
-six panels).
+Draws the circles of compute_circles_h1p0514 (resampled to max(8192, 8 M) nodes) and the tori of
+compute_tori_h1p0514 (every node as a translucent point, theta1 lines at every 8th theta2 node). The caption
+says both components exchanged by G are shown, so torus_components='both' (the default) adds G(K) of each
+torus, evaluated node by node with model.maps.rmsprop_step; 'one' draws only the stored P-invariant
+component, as the figure was first published. With style='paper' the torus legend swatches take the median
+colour of each torus band as drawn, measured from a 200 dpi render. In quick mode the P-invariance defect of
+G(K) is recorded, not judged.
 """
 
 from dataclasses import dataclass
@@ -76,7 +28,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM05_six_coexisting_sets"
 TITLE = "Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
@@ -98,86 +49,53 @@ TORI = ("attracting", "saddle")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM5 workflow (defaults = the paper's settings: style='paper' at the
-    design width 420.73 pt and torus_components='both'; the other drawing fields keep the
-    values of the published figure).
+    """Options of the Figure SM5 workflow; the defaults draw the submitted figure.
 
-    Fields
-    ------
-    one_minus_beta    1 - beta of G for the G(K) component: 'runtime' (1.0 - 0.98) or 'literal'
-    torus_components  'both' (add G(K), as the caption states) or 'one' (as published
-                      before the submission: the stored P-invariant component only)
-    projections       coordinate pairs of the six panels (plotting.projections.SIX_PROJECTIONS)
-    circle_colors     C_NS, C0, C1, C2 ('#0072B2', '#E69F00', '#009E73', '#CC79A7')
-    torus_colors      attracting, saddle ('#D55E00', '#7E62A3')
-    legend_labels     C_NS, C0, C1, C2, attracting, saddle legend entries (published labels)
-    circle_min_nodes  circles resampled to max(circle_min_nodes, circle_factor M) (8192)
-    circle_factor     (8)
-    torus_line_step   theta1 line every this many theta2 nodes (8)
-    point_size, point_alpha, line_width, line_alpha, circle_width
-                      marker size 0.12, alpha 0.28; torus lines 0.75 / 0.7; circles 0.8
-    legend_circle_width, legend_torus_width, legend_torus_alpha
-                      legend handle widths and torus alpha (1.4, 4, 0.6)
-    legend_fontsize   (8); legend_anchor (0.5, 1.03)
-    font_size, label_size  base font and axis-label sizes (8, 9)
-    subplot_margins   (left, right, bottom, top) ((0.07, 0.995, 0.13, 0.85))
-    wspace, hspace    (0.34, 0.42)
-    figsize           ((7.2, 3.2))
-    other_component_defect_bound
-                      bound on the nodal P-invariance defect of G(K) with 'both' (1e-10);
-                      in quick mode the defect is recorded as info (coarse quick tori)
-    paper_layout      geometry with style='paper' (SixProjectionPaperLayout(), shared with SM3)
-    paper_draw_order  circle drawing order with style='paper' (C2, C1, C0, C_NS)
-    paper_alphas      (name, alpha) of translucent circles with style='paper' ((C2, 0.65))
-    paper_torus_colors  attracting, saddle with style='paper' ('#56B4E9', '#D55E00')
-    paper_torus_zorder  base zorder of the tori with style='paper' (2.015: between C1 and C0)
-    paper_point_alpha, paper_line_alpha
-                      torus point and line alpha with style='paper' (0.20, 0.25)
-    swatch_dpi        resolution of the render that sets the torus swatch colours (200)
-    swatch_threshold  a pixel is covered when a channel is below 1 - threshold (0.02)
-    swatch_atol       tolerance of the swatch colours against the submitted values (2/255)
-    limits_atol       tolerance of the autoscaled limits against the submitted asset (1e-12)
+    The defaults are style='paper' (width 420.73 pt, using the paper_* fields) and torus_components='both'.
     """
     style: str = "paper"
     design_width_pt: float = 420.73
 
-    one_minus_beta: str = "runtime"
-    torus_components: str = "both"
-    projections: tuple = SIX_PROJECTIONS
-    circle_colors: tuple = ("#0072B2", "#E69F00", "#009E73", "#CC79A7")
-    torus_colors: tuple = ("#D55E00", "#7E62A3")
+    one_minus_beta: str = "runtime"  # 1 - beta of G for the G(K) component: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    torus_components: str = "both"  # 'both' (adds G(K), as the caption states) or 'one' (the stored component only)
+    projections: tuple = SIX_PROJECTIONS  # coordinate pairs of the six panels
+    circle_colors: tuple = ("#0072B2", "#E69F00", "#009E73", "#CC79A7")  # C_NS, C0, C1, C2
+    torus_colors: tuple = ("#D55E00", "#7E62A3")  # attracting, saddle
+    # C_NS, C0, C1, C2, attracting, saddle
     legend_labels: tuple = (r"$C_{\mathrm{NS}}$", r"$C_0$", r"$C_1$", r"$C_2$", "Attracting torus", "Saddle invariant torus")
-    circle_min_nodes: int = 8192
+    circle_min_nodes: int = 8192  # circles resampled to max(circle_min_nodes, circle_factor M) nodes
     circle_factor: int = 8
-    torus_line_step: int = 8
-    point_size: float = 0.12
-    point_alpha: float = 0.28
-    line_width: float = 0.75
-    line_alpha: float = 0.7
+    torus_line_step: int = 8  # a theta1 line every this many theta2 nodes
+    point_size: float = 0.12  # torus node marker size
+    point_alpha: float = 0.28  # torus node alpha
+    line_width: float = 0.75  # width of the torus theta1 lines
+    line_alpha: float = 0.7  # alpha of the torus theta1 lines
     circle_width: float = 0.8
-    legend_circle_width: float = 1.4
-    legend_torus_width: float = 4
-    legend_torus_alpha: float = .6
+    legend_circle_width: float = 1.4  # legend handle width of the circles
+    legend_torus_width: float = 4  # legend handle width of the tori
+    legend_torus_alpha: float = .6  # legend handle alpha of the tori
     legend_fontsize: float = 8
     legend_anchor: tuple = (.5, 1.03)
     font_size: float = 8
     label_size: float = 9
-    subplot_margins: tuple = (.07, .995, .13, .85)
+    subplot_margins: tuple = (.07, .995, .13, .85)  # left, right, bottom, top
     wspace: float = .34
     hspace: float = .42
     figsize: tuple = (7.2, 3.2)
+    # nodal P-invariance defect of G(K) with 'both'; only recorded in quick mode
     other_component_defect_bound: float = 1e-10
+    # geometry used with style='paper' (shared with Figure SM4)
     paper_layout: SixProjectionPaperLayout = SixProjectionPaperLayout()
-    paper_draw_order: tuple = ("C2", "C1", "C0", "C_NS")
-    paper_alphas: tuple = (("C2", .65),)
-    paper_torus_colors: tuple = ("#56B4E9", "#D55E00")
-    paper_torus_zorder: float = 2.015
-    paper_point_alpha: float = .20
-    paper_line_alpha: float = .25
-    swatch_dpi: int = 200
-    swatch_threshold: float = .02
-    swatch_atol: float = 2 / 255
-    limits_atol: float = 1e-12
+    paper_draw_order: tuple = ("C2", "C1", "C0", "C_NS")  # circle drawing order with style='paper' (C_NS on top)
+    paper_alphas: tuple = (("C2", .65),)  # (name, alpha) of translucent circles with style='paper'
+    paper_torus_colors: tuple = ("#56B4E9", "#D55E00")  # attracting, saddle with style='paper'
+    paper_torus_zorder: float = 2.015  # base zorder of the tori with style='paper' (between C1 and C0)
+    paper_point_alpha: float = .20  # torus point alpha with style='paper'
+    paper_line_alpha: float = .25  # torus line alpha with style='paper'
+    swatch_dpi: int = 200  # resolution of the render that sets the torus swatch colours
+    swatch_threshold: float = .02  # a pixel is covered when a channel is below 1 - threshold
+    swatch_atol: float = 2 / 255  # swatch colours vs the submitted values
+    limits_atol: float = 1e-12  # autoscaled limits vs the submitted figure
 
     def __post_init__(self):
         super().__post_init__()
@@ -283,7 +201,7 @@ def _plot(ctx, options, circles, fields):
 
 
 def _draw_tori(axes, options, fields, names, base_zorder):
-    """Torus marks of the submitted SM4: every node as a point and theta1 lines every torus_line_step."""
+    """Draw every torus node as a point and theta1 lines every torus_line_step theta2 nodes."""
     colors = dict(zip(TORI, options.paper_torus_colors))
     for ax, (i, j) in zip(axes.flat, options.projections):
         for rank, name in enumerate(names):
@@ -321,7 +239,7 @@ def _swatch_colors(options, fields, limits, size):
 
 
 def _plot_paper(ctx, options, circles, fields):
-    """The submitted layout (module docstring, 'Submitted version'); returns (limits, swatch colours)."""
+    """Draw the submitted layout (style='paper'); return (limits, swatch colours)."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     layout = options.paper_layout

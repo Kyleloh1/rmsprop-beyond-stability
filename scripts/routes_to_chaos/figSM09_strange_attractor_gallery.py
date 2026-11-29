@@ -1,55 +1,11 @@
 """Figure SM9: gallery of post-transient orbit clouds with positive leading FTLEs.
 
-Paper
------
-supplement.tex, label ``fig:strange-gallery``, asset
-``Bif-Analysis-Images/strange_attractor_gallery.pdf``. Caption: A_sym,
-beta = 0.98, eps = 1e-7, 750,000 discarded G steps and the next 50,000 G
-states shown; both parity classes in the X1-X2 projection; the leading FTLE
-printed above each panel is per G step.
-
-Computation
------------
-For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (products, as in the published
-figure), one P-orbit of the epsilon-outside map (1-beta = 1.0-0.98,
-evaluated at run time) from X = (0.3, 0.4, -0.3), W = 0 is sampled every P
-return for P returns 375,001..400,000 (``kernels.trajectories``), i.e. G steps
-750,002, 750,004, ..., 800,000. The odd parity is one further G step
-(G steps 750,003..800,001, ``kernels.sweeps.odd_parity_states``) with the
-literals .98/.02 and A X rounded as the NumPy product x @ A.T
-(``odd_matvec_order='blas_fma_chain'``). The shown states are therefore
-G steps 750,002..800,001, one step after the caption's range, as in the
-published figure. Even and odd states use different binary64 values of 1-beta
-(1.0-0.98 and 0.02, 5 ulp apart), as in the published figure. Both parity
-classes are drawn in one colour (``coloring='uniform'``).
-
-The panel exponents come from a separate run from the same start
-(``panel_rates='long'``, ``ensemble.lyapunov_protocols.qr_exponents``):
-375,000 P returns discarded (the 750,000 G steps of the caption), a
-10,000-return QR warm-up and 10^7 P returns measured in ten blocks, reported
-per G step. The QR blocks of the plotted run (final 10,000 P returns, 5
-blocks of 2,000) are stored as block_rates_per_P but not printed.
-
-Checks
-------
-The full run compares the arrays of data/chaotic_gallery_orbits.npz bit for
-bit with the content hashes of the zero-memory manuscript run of 2026-11-18
-(``diagnostics.zero_memory_checks``) and data/gallery_exponents.npz bit for
-bit with the saved 10^7-iteration runs (``diagnostics.long_window_checks``),
-and every panel must show a
-positive leading estimate. Evidence: REPRODUCIBLE_FLOATING_POINT; positive
-finite-time exponents are not a proof of chaos.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/chaotic_gallery_orbits.npz   h, states (6, 25000, 6), odd (6, 25000, 6), block_rates_per_P (6, 5)
-data/gallery_rates.json           lambda-hat per G per panel
-data/gallery_exponents.npz        h, exponents (6, 1), block_rates (6, 10, 1) per G, final_state
-figures/strange_attractor_gallery.pdf
+For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (formed as products), one P-orbit of the A_sym map from
+X = (0.3, 0.4, -0.3), W = 0 is sampled at P returns 375,001 to 400,000, and the odd parity is one further
+G step (kernels.sweeps.odd_parity_states) with the literals 0.98, 0.02 and A X rounded as x @ A.T. The shown
+states are thus G steps 750,002 to 800,001, one step after the caption's range, and the even and odd steps use
+values of 1 - beta 5 ulp apart; both choices reproduce the published figure. The panel exponents per G step
+come from a separate run that discards 375,000 P returns, warms up for 10,000 and measures 10^7 in ten blocks.
 """
 
 from dataclasses import dataclass
@@ -71,7 +27,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM09_strange_attractor_gallery"
 TITLE = "Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
@@ -88,77 +43,43 @@ PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_a
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM9 workflow (defaults = the manuscript figure).
-
-    The layout is that of the published figure (8.2 in wide, 1.22 times the height,
-    wider panel gaps, two-line titles, math-text tick labels), drawn on the odd parity
-    rounded as x @ A.T.
-
-    Fields
-    ------
-    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
-    h_micro        learning rates in units of 1e-6 (1.06, 1.1, 1.93, 2.4, 3.0, 6.654); h = h_micro * 1e-6
-    start          initial state (PAPER_START_Z0, W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the default) or 'literal'
-    last_return    P return of the last sample (400,000 = 800,000 G steps)
-    window         sampled P returns (25,000 = 50,000 G states shown)
-    qr_warm, qr_measure, qr_blocks  QR settings of the plotted run (2048, 10,000, 5)
-    panel_rates    'long' (default: a separate run discarding last_return - window P returns, then
-                   long_warm and long_measure) or 'final_window' (the QR blocks of the plotted run)
-    long_warm, long_measure, long_blocks   QR warm-up, measured P returns and blocks of the long
-                   panel rates (10,000, 10^7, 10)
-    quick_long_measure  measured P returns of the long panel rates in quick mode (10,000)
-    odd_beta, odd_one_minus_beta, odd_epsilon
-                   constants of the odd-parity step (the literals .98, .02, 1e-7)
-    odd_matvec_order summation order of A X in the odd step: 'left_to_right' (FMA-free reference)
-                   or 'blas_fma_chain' (the NumPy x @ A.T rounding; default)
-    quick_last_return, quick_window   quick mode (20,000, 4,000)
-    figsize, dpi   (8.2, 4.6 x 1.22 = 5.612), 350
-    coloring       'uniform' (default: both parity classes in colours[0] with alphas[0])
-                   or 'parity' (even states colours[0], odd states colours[1]; where
-                   the classes overlap the colours mix)
-    colours        (even, odd) = ('#145a87', '#D55E00')
-    alphas         (even, odd) = (0.52, 0.35)
-    marker_size    0.13
-    title_fontsize 7.4
-    tick_params    (labelsize, length, pad) = (6.5, 2, 1)
-    subplots_adjust (left, right, top, bottom, hspace, wspace) = (.095, .99, .90, .14, .58, .42)
-    title_lines    1 (h and the rate on one line) or 2 (the rate on a second line) (2)
-    math_text_ticks typeset linear tick labels as math text (True)
-    """
+    """Options of the Figure SM9 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    h_micro: tuple = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654)
-    start: tuple = PAPER_START_Z0
-    one_minus_beta: str = "runtime"
-    last_return: int = 400_000
-    window: int = 25_000
-    qr_warm: int = 2048
-    qr_measure: int = 10_000
-    qr_blocks: int = 5
+    h_micro: tuple = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654)  # learning rates in units of 1e-6
+    start: tuple = PAPER_START_Z0  # W = 0
+    one_minus_beta: str = "runtime"  # 1 - beta of the trajectory kernel: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    last_return: int = 400_000  # P return of the last sample (800,000 G steps)
+    window: int = 25_000  # sampled P returns (50,000 G states shown)
+    qr_warm: int = 2048  # QR warm-up of the plotted run
+    qr_measure: int = 10_000  # QR measured P returns of the plotted run
+    qr_blocks: int = 5  # QR blocks of the plotted run
+    # 'long' (a separate run with long_warm, long_measure) or 'final_window' (QR blocks of the plotted run)
     panel_rates: str = "long"
-    long_warm: int = 10_000
-    long_measure: int = PAPER_MEASURE
-    long_blocks: int = 10
-    quick_long_measure: int = 10_000
-    odd_beta: float = BETA
+    long_warm: int = 10_000  # QR warm-up of the long panel rates
+    long_measure: int = PAPER_MEASURE  # measured P returns of the long panel rates
+    long_blocks: int = 10  # blocks of the long panel rates
+    quick_long_measure: int = 10_000  # long_measure in quick mode
+    odd_beta: float = BETA  # this and the next two: constants of the odd-parity step (the literals .98, .02, 1e-7)
     odd_one_minus_beta: float = ONE_MINUS_BETA_LITERAL
     odd_epsilon: float = EPSILON
+    # 'left_to_right' (FMA-free reference) or 'blas_fma_chain' (the NumPy x @ A.T rounding)
     odd_matvec_order: str = "blas_fma_chain"
-    quick_last_return: int = 20_000
+    quick_last_return: int = 20_000  # last_return and window in quick mode
     quick_window: int = 4000
     figsize: tuple = (8.2, 4.6 * 1.22)
     dpi: int = 350
+    # 'uniform' (both classes in colours[0], alphas[0]) or 'parity' (even colours[0], odd colours[1])
     coloring: str = "uniform"
-    colours: tuple = ("#145a87", "#D55E00")
-    alphas: tuple = (0.52, 0.35)
+    colours: tuple = ("#145a87", "#D55E00")  # (even, odd)
+    alphas: tuple = (0.52, 0.35)  # (even, odd)
     marker_size: float = 0.13
     title_fontsize: float = 7.4
-    tick_params: tuple = (6.5, 2.0, 1.0)
-    subplots_adjust: tuple = (0.095, 0.99, 0.90, 0.14, 0.58, 0.42)
-    title_lines: int = 2
-    math_text_ticks: bool = True
+    tick_params: tuple = (6.5, 2.0, 1.0)  # (labelsize, length, pad)
+    subplots_adjust: tuple = (0.095, 0.99, 0.90, 0.14, 0.58, 0.42)  # left, right, top, bottom, hspace, wspace
+    title_lines: int = 2  # 1: h and the rate on one line; 2: the rate on a second line
+    math_text_ticks: bool = True  # typeset linear tick labels as math text
 
     def __post_init__(self):
         super().__post_init__()
@@ -176,21 +97,12 @@ class Options(BaseOptions):
                 f"panel_rates={self.panel_rates!r}")
 
     def learning_rates(self):
-        """The learning rates as formed for the published figure.
-
-        Inputs
-        ------
-        None (uses h_micro).
-
-        Outputs
-        -------
-        (6,) float64 np.array(h_micro) * 1e-6 (products, not the decimal literals).
-        """
+        """The learning rates np.array(h_micro) * 1e-6, formed as products as for the published figure."""
         return np.array(self.h_micro, dtype=float) * 1e-6
 
 
 def run(options=None):
-    """Compute the six orbits and rates, draw Figure SM9 and verify them."""
+    """Compute the six orbits and rates, draw Figure SM9 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

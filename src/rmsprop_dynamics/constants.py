@@ -1,31 +1,27 @@
-"""Numerical constants, pinned by their exact binary64 bit patterns.
+"""Numerical constants, pinned by their binary64 bit patterns.
 
-The paper's computations used *different* binary64 values for the same
-mathematical quantity. The difference matters for bitwise reproduction, so
-each constant below is written as a hex float and each kernel states which
-one it uses.
+The paper's computations used different binary64 values for the same quantity, which matters
+for bitwise reproduction, so each constant is written as a hex float and each kernel states
+which one it uses.
 
-Constants
----------
-BETA                    0.98                      memory decay of the second moment
-ONE_MINUS_BETA_RUNTIME  1.0 - 0.98 (= 0.020000000000000018)
-                        used by the trajectory kernels, the batch FTLE ensemble,
-                        the Adam kernels and the Euler / low-dimensional kernels
-ONE_MINUS_BETA_LITERAL  the literal 0.02 (5 ulp below the runtime value)
-                        used by the master sweep, the d = 4, 5 block extension,
-                        the adaptive schedule and the odd-parity reconstruction
-EPSILON                 1e-7
-H_COMMON                1.0514e-6 exactly as 0x1.1a3ba86837a39p-20; the common
-                        learning rate of Sections 7.1-7.2 (seed files store h one ulp
-                        lower, 0x1.1a3ba86837a38p-20; all solves use H_COMMON)
-C_PERIOD2               1/37.5, epsilon/h of the period-two computation (Fig. 11)
-C_D2_PORTRAIT           1e-7/3.75e-6, epsilon/h used by the d=2 portrait (Fig. 11)
-H_STAR_OUTSIDE          2e-7/1.18, the threshold 2 eps/lambda_max written
-                        with the rounded eigenvalue 1.18 (A_sym has the same
-                        eigenvalues to about 1e-16)
-H_STAR_INSIDE           2 sqrt(1e-7)/1.18, the epsilon-inside threshold
-START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), historical start state
-EXACT_MODEL_SHA256      SHA-256 of inputs/frozen/model/exact_model.json
+    BETA                    0.98, decay of the second moment
+    ONE_MINUS_BETA_RUNTIME  1.0 - 0.98 = 0.020000000000000018, used by the trajectory kernels,
+                            the batch FTLE ensemble, the Adam kernels and the Euler and
+                            low-dimensional kernels
+    ONE_MINUS_BETA_LITERAL  the literal 0.02, 5 ulp lower, used by the master sweep, the
+                            d = 4, 5 extension, the adaptive schedule and the odd-parity
+                            reconstruction
+    EPSILON                 1e-7
+    H_COMMON                1.0514e-6 = 0x1.1a3ba86837a39p-20, the common learning rate of
+                            Sections 7.1-7.2; seed files store h one ulp lower
+                            (H_COMMON_SEED_FILES), and all solves use H_COMMON
+    C_PERIOD2               1/37.5, epsilon/h of the period-two computation (Figure 11)
+    C_D2_PORTRAIT           1e-7/3.75e-6, epsilon/h of the d = 2 portrait (Figure 11)
+    H_STAR_OUTSIDE          2e-7/1.18, the threshold 2 eps/lambda_max with the rounded
+                            eigenvalue 1.18 (A_sym has the same eigenvalue to about 1e-16)
+    H_STAR_INSIDE           2 sqrt(1e-7)/1.18, the epsilon-inside threshold
+    START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), the historical start state
+    EXACT_MODEL_SHA256      SHA-256 of inputs/frozen/model/exact_model.json
 """
 
 BETA = float.fromhex("0x1.f5c28f5c28f5cp-1")

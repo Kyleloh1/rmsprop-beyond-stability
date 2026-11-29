@@ -1,43 +1,12 @@
-"""Invariance defects and geometric quality diagnostics of a torus component.
+"""Invariance defects and geometric diagnostics of a torus component.
 
-Equations
----------
-For a torus component K on the (n1, n2) grid with rotation vector Omega
-(radians per P return) the invariance defect is
-
-    E(theta) = P(K(theta)) - K(theta + Omega),     P = G o G.
-
-* nodal residual   max |E| over the computational grid nodes;
-* off-grid defect  max |E| after Fourier-resampling K to finer grids and
-                   shifting the resampled field by a fixed phase offset, so
-                   that the evaluation points are not computational nodes;
-* tangent singular value  smallest singular value of the 6x2 tangent matrix
-                   [D_1 K, D_2 K] over the grid (immersion diagnostic);
-* memory           min W_i over the grid (the map needs W' > 0);
-* spectral tails   largest coefficient modulus near the Nyquist edge of each
-                   axis (``fourier2.tail_amplitudes``).
-
-Grid rules and offsets
-----------------------
-test grids   (2 n1 + 1, 2 n2 + 1) and (3 n1, 3 n2)
-offsets      (0.371, 0.237) and (0.1414, 0.618) radians, applied as the
-             spectral shift K(theta + offset) of the resampled field
-tails        |m1| >= n1//2 - 2 and |m2| >= n2//2 - 1
-
-Conventions
------------
-State order X1..W3; code F == paper G; P = G o G; Omega per P return.
-
-Arithmetic
-----------
-binary64; the map is ``model.maps.rmsprop_return`` through
-``tori.invariance`` (explicit left-to-right sums A X, no BLAS), so values can
-differ in the last bits from the saved values, which were computed with BLAS.
-
-Not claimed
------------
-Sampled floating-point defects; no enclosure of the defect between samples,
-no existence or normal-hyperbolicity statement.
+The nodal residual is max |E| of the invariance defect E of tori.invariance on the computational nodes. The
+off-grid defect is max |E| after Fourier-resampling K to the grids (2 n1 + 1, 2 n2 + 1) and (3 n1, 3 n2) and
+shifting the resampled field by the phase offsets (0.371, 0.237) and (0.1414, 0.618) radians, so that no
+evaluation point is a computational node. The tangent singular value is the smallest singular value of
+[D_1 K, D_2 K] over the grid (an immersion check), the memory is min W_i (the map needs W > 0), and the tails
+are those of ``fourier2.tail_amplitudes``. The map uses explicit sums for A X; the saved values used BLAS,
+so they can differ in the last bits.
 """
 
 from dataclasses import dataclass
@@ -52,20 +21,11 @@ from .invariance import invariance_defect, torus_return, validate_torus
 
 @dataclass(frozen=True)
 class TorusQualityOptions:
-    """Options of ``torus_quality``.
+    """Options of ``torus_quality``."""
 
-    Fields
-    ------
-    grid_rules   tuple of ((a1, b1), (a2, b2)): test grid (a1 n1 + b1, a2 n2 + b2);
-                 default (((2,1),(2,1)), ((3,0),(3,0)))
-    offsets      phase offsets (radians) applied to each resampled field;
-                 default ((0.371, 0.237), (0.1414, 0.618))
-    tail_margins (margin1, margin2) of ``fourier2.tail_amplitudes``; default (2, 1)
-    """
-
-    grid_rules: tuple = (((2, 1), (2, 1)), ((3, 0), (3, 0)))
-    offsets: tuple = ((0.371, 0.237), (0.1414, 0.618))
-    tail_margins: tuple = (2, 1)
+    grid_rules: tuple = (((2, 1), (2, 1)), ((3, 0), (3, 0)))  # test grid (a1 n1 + b1, a2 n2 + b2) per rule
+    offsets: tuple = ((0.371, 0.237), (0.1414, 0.618))  # phase offsets (radians) applied to each resampled field
+    tail_margins: tuple = (2, 1)  # (margin1, margin2) of ``fourier2.tail_amplitudes``
 
     def __post_init__(self):
         require(len(self.grid_rules) >= 1 and all(len(r) == 2 and all(len(p) == 2 for p in r)
@@ -79,33 +39,18 @@ class TorusQualityOptions:
 
 @dataclass(frozen=True)
 class TorusQualityResult(ResultBase):
-    """Output of ``torus_quality`` (schema 'rmsprop-torus-quality-v1').
+    """Output of ``torus_quality``."""
 
-    Fields (besides ResultBase)
-    ------
-    shape                 (n1, n2) of the computational grid
-    h                     learning rate used
-    nodal_residual        max |E| on the computational nodes
-    offgrid               max over all test grids and offsets
-    offgrid_each          tuple, one value per (grid, offset) in loop order
-                          (grids outer, offsets inner)
-    test_grids            tuple of (n1', n2')
-    offsets               tuple of offsets (radians)
-    min_tangent_singular  smallest singular value of [D_1 K, D_2 K]
-    min_memory            min over nodes of W1, W2, W3
-    tail1, tail2          spectral tail amplitudes
-    """
-
-    shape: tuple = ()
+    shape: tuple = ()  # (n1, n2) of the computational grid
     h: float = 0.0
-    nodal_residual: float = 0.0
-    offgrid: float = 0.0
-    offgrid_each: tuple = ()
-    test_grids: tuple = ()
+    nodal_residual: float = 0.0  # max |E| on the computational nodes
+    offgrid: float = 0.0  # max over all test grids and offsets
+    offgrid_each: tuple = ()  # one value per (grid, offset), grids outer, offsets inner
+    test_grids: tuple = ()  # (n1', n2') per grid rule
     offsets: tuple = ()
-    min_tangent_singular: float = 0.0
-    min_memory: float = 0.0
-    tail1: float = 0.0
+    min_tangent_singular: float = 0.0  # smallest singular value of [D_1 K, D_2 K]
+    min_memory: float = 0.0  # min over nodes of W1, W2, W3
+    tail1: float = 0.0  # spectral tail amplitudes
     tail2: float = 0.0
 
     def as_dict(self):
@@ -120,21 +65,7 @@ class TorusQualityResult(ResultBase):
 def torus_quality(K, omega, h, spec, options=TorusQualityOptions()):
     """Nodal and off-grid invariance defects, immersion, memory and tails of a torus.
 
-    Inputs
-    ------
-    K       : (n1, n2, 6) torus component on the product grid
-    omega   : (2,) rotation vector of P (radians per P return)
-    h       : learning rate (> 0)
-    spec    : RMSPropMapSpec (A_sym for the paper), d = 3, epsilon outside
-    options : TorusQualityOptions
-
-    Outputs
-    -------
-    TorusQualityResult (see class docstring). The quantities are defined in
-    the module docstring; ``offgrid`` is the acceptance quantity
-    (paper: "the two-tori shown nearby have defects below 3e-12").
-
-    Conventions / arithmetic / not claimed: see module docstring.
+    ``offgrid`` is the acceptance quantity; the paper reports values below 3e-12 for the tori it shows.
     """
     K, omega = validate_torus(K, omega, h, spec)
     n1, n2 = K.shape[:2]

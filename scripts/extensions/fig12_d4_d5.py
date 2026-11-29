@@ -1,50 +1,11 @@
 """Figure 12: bifurcation diagrams of the coupled d = 4 and d = 5 extensions (Section 8.3).
 
-Paper
------
-main.tex, Section 8.3, label ``fig:higher-dimensional-bifurcations``, asset
-``Parameter-Survey/d4_d5_bifurcations.pdf``. The text reports positive
-leading FTLEs at h = 1.06e-6 in both dimensions. Section SM7 gives the
-matrices and starts, and Table SM3 the estimates.
-
-Computation
------------
-A_d(eta) = [[A_sym, eta B_d], [eta B_d^T, D_d]], eta = 0.1
-(``model.matrices.block_extension_matrix``; A_sym rounded once is the leading
-block). For h = unique([linspace(0.05e-6, 1.4e-6, 620), 1.06e-6]) (621 values)
-``ensemble.block_extension_sweep`` runs G with beta = 0.98, 1-beta = the literal
-0.02, eps = 1e-7 from X_{1:3} = (0.3,0.4,-0.3), X_perp = 1e-5 (d = 4) or
-1e-5 (1, -1/2) (d = 5) and W = 0 (``PAPER_SWEEP``, Section SM7): 100,000
-discarded and 10^7 measured G steps; the cloud is the final 150 values of X_1.
-A x is summed left to right without fused multiply-adds (``matvec='explicit'``).
-The full run also repeats a 24-start ensemble at h = 1.06e-6 (X_4 multiplied by
-1 + 1e-9 j, j = 1..24) with the same window.
-
-Checks
-------
-Configuration against Section SM7 and the saved receipt; matrix entries and
-h_* against the saved arrays; positive leading FTLE at h = 1.06e-6 rounding to
-the Table SM3 values; every ensemble start positive. The full run checks the
-sweep and ensemble arrays bit for bit against the saved 10^7-iteration arrays
-(``diagnostics.long_window_checks``).
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym block).
-
-Outputs
--------
-data/A_sym_d4_bifurcation.npz, data/A_sym_d5_bifurcation.npz
-    h, X1 (cloud), leading_ftle_per_G, A (key names of the saved files)
-data/ftle_ensemble_h106_d4.npz, data/ftle_ensemble_h106_d5.npz   ensemble starts and FTLEs
-data/A_sym_d4_d5_figure.json                              fields of the saved receipt
-figures/d4_d5_bifurcations.pdf
-
-Figure
-------
-The geometry is that of the published figure (cloud alpha 0.50 and marker size 0.12, subplots_adjust left 0.11,
-right 0.98, bottom 0.14, top 0.93, tick label pad 3 pt; ``PAPER_LAYOUT``). The
-text is STIX and prints at 9 pt at the design width 468 pt (``style='paper'``).
+A_d(eta) = [[A_sym, eta B_d], [eta B_d^T, D_d]] with eta = 0.1 (model.matrices.block_extension_matrix). For
+the 621 learning rates unique([linspace(0.05e-6, 1.4e-6, 620), 1.06e-6]), ensemble.block_extension_sweep runs G
+(beta = 0.98, literal 1 - beta = 0.02, eps = 1e-7, A x summed left to right without FMA) from
+X_{1:3} = (0.3, 0.4, -0.3), X_perp = 1e-5 (d = 4) or 1e-5 (1, -1/2) (d = 5), W = 0, discarding 100,000 and
+measuring 10^7 G steps; the cloud is the last 150 values of X_1. The full run also repeats a 24-start
+ensemble at h = 1.06e-6 (X_4 multiplied by 1 + 1e-9 j), whose leading FTLEs must all be positive.
 """
 
 from dataclasses import dataclass, replace
@@ -63,7 +24,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig12_d4_d5"
 TITLE = "Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/model/exact_model.json",
@@ -81,37 +41,24 @@ PAPER_FIGURES = {"d4_d5_bifurcations.pdf": "Parameter-Survey/d4_d5_bifurcations.
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 12 (defaults = plot_asym_d4_d5.py).
+    """Plot geometry of Figure 12; the defaults are the original plotting script's, PAPER_LAYOUT the published one."""
 
-    Fields
-    ------
-    figsize            (6.8, 4.1) inches (DejaVu Serif 8 pt)
-    height_ratios      (3, 1) of the cloud row and the FTLE row
-    hspace, wspace     (0.14, 0.18)
-    cloud_marker_size  0.07;  cloud_alpha 0.28;  cloud_color '#555555'
-    threshold_color    '#D55E00' (dashed h_* lines, width 0.8)
-    ftle_color         '#0072B2' (width 0.75);  zero_line '#777777' (width 0.55)
-    adjust             subplots_adjust (left, right, top, bottom) = (0.09, 0.985, 0.91, 0.13)
-    dpi                320 (rasterized clouds)
-    tick_pad           tick label pad in pt (None: matplotlib default; 3 in the published figure)
-    """
-
-    figsize: tuple = (6.8, 4.1)
-    height_ratios: tuple = (3, 1)
+    figsize: tuple = (6.8, 4.1)  # inches (DejaVu Serif 8 pt)
+    height_ratios: tuple = (3, 1)  # cloud row, FTLE row
     hspace: float = 0.14
     wspace: float = 0.18
     cloud_marker_size: float = 0.07
     cloud_alpha: float = 0.28
     cloud_color: str = "#555555"
-    threshold_color: str = "#D55E00"
+    threshold_color: str = "#D55E00"  # dashed h_* lines
     threshold_width: float = 0.8
     ftle_color: str = "#0072B2"
     ftle_width: float = 0.75
     zero_color: str = "#777777"
     zero_width: float = 0.55
-    adjust: tuple = (0.09, 0.985, 0.91, 0.13)
-    dpi: int = 320
-    tick_pad: float = None
+    adjust: tuple = (0.09, 0.985, 0.91, 0.13)  # subplots_adjust left, right, top, bottom
+    dpi: int = 320  # rasterized clouds
+    tick_pad: float = None  # tick label pad in pt (None: Matplotlib default)
 
 
 # Geometry of the published figure.
@@ -123,39 +70,22 @@ PAPER_SWEEP = BlockSweepOptions(burn=paper_discard(BlockSweepOptions().burn), me
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 12 workflow (defaults = the paper's settings).
-
-    Fields
-    ------
-    eta                 coupling strength (0.1)
-    dimensions          (4, 5)
-    sweep               PAPER_SWEEP (621 learning rates, 100,000 + 10^7 steps, 150 cloud
-                        values, W_0 = 0, literal 0.02, explicit sums; the library default
-                        BlockSweepOptions() runs 55,000 + 20,000 steps); run() always starts
-                        from W = 0
-    h_ftle              learning rate of the printed FTLEs (1.06e-6)
-    ensemble_size       starts of the FTLE ensemble at h_ftle (24)
-    ensemble_step       relative perturbation of X_4 per start (1e-9)
-    hstar_rtol          relative tolerance of h_* vs the saved receipt (1e-14; both from LAPACK eigvalsh)
-    quick_h_count, quick_burn, quick_measure
-                        quick mode: 41 (+1) learning rates, 5,000 + 2,000 steps
-    layout              PAPER_LAYOUT (geometry of the published figure; PlotLayout() is the
-                        default geometry)
-    """
+    """Options of the Figure 12 workflow; the defaults are the paper's settings (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    eta: float = 0.1
+    eta: float = 0.1  # coupling strength
     dimensions: tuple = (4, 5)
+    # 621 learning rates, 100,000 + 10^7 steps, 150 cloud values; run() starts from W = 0
     sweep: BlockSweepOptions = PAPER_SWEEP
-    h_ftle: float = 1.06e-6
-    ensemble_size: int = 24
-    ensemble_step: float = 1e-9
-    hstar_rtol: float = 1e-14
-    quick_h_count: int = 41
+    h_ftle: float = 1.06e-6  # learning rate of the printed FTLEs
+    ensemble_size: int = 24  # starts of the FTLE ensemble at h_ftle
+    ensemble_step: float = 1e-9  # relative perturbation of X_4 per start
+    hstar_rtol: float = 1e-14  # h_* vs the saved receipt (both from LAPACK eigvalsh)
+    quick_h_count: int = 41  # quick mode: 41 (+1) learning rates, 5,000 + 2,000 steps (this and the next two)
     quick_burn: int = 5000
     quick_measure: int = 2000
-    layout: PlotLayout = PAPER_LAYOUT
+    layout: PlotLayout = PAPER_LAYOUT  # geometry of the published figure; PlotLayout() is the default geometry
 
     def __post_init__(self):
         super().__post_init__()
@@ -167,7 +97,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute both sweeps, draw Figure 12 and verify (see module docstring)."""
+    """Compute both sweeps, draw Figure 12 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
@@ -223,7 +153,7 @@ def run(options=None):
         if paper_full(options):
             _paper_ensemble(ctx, options, d, a, sweep_options, summary)
     ctx.save_json("A_sym_d4_d5_figure.json", dict(
-        evidence="REPRODUCIBLE_FLOATING_POINT", map="gradient A_d X; A_d contains A_sym block; one-step G",
+        map="gradient A_d X; A_d contains A_sym block; one-step G",
         h_count_each=int(results[options.dimensions[0]][0].h.size), burn_G=sweep_options.burn,
         measure_G=sweep_options.measure, plot_G_each_h=sweep_options.cloud, dimensions=summary, time_unit="G step"))
     ctx.note(**{f"ftle_h106_d{d}": summary[f"d{d}"]["h_1p06_ftle_per_G"] for d in options.dimensions})
@@ -243,7 +173,7 @@ def _ensemble_starts(options, sweep_options, d):
 
 
 def _paper_ensemble(ctx, options, d, a, sweep_options, summary):
-    """Manuscript-protocol ensemble at h_ftle, checked bit for bit against the saved 10^7-iteration arrays."""
+    """Ensemble at h_ftle with the paper's window, checked bit for bit against the saved 10^7-iteration arrays."""
     x0 = _ensemble_starts(options, sweep_options, d)
     ens = block_extension_sweep(a, sweep_options, h=np.full(len(x0), options.h_ftle), x0=x0)
     ctx.save_npz(f"ftle_ensemble_h106_d{d}.npz", x0=x0, ftle=ens.ftle)
@@ -258,7 +188,7 @@ def _paper_ensemble(ctx, options, d, a, sweep_options, summary):
 
 
 def _plot(ctx, options, results):
-    """Draw the published layout (plot_asym_d4_d5.py)."""
+    """Draw the published layout."""
     import matplotlib.pyplot as plt
     layout = options.layout
     apply_style("serif_dejavu_8", options.style)

@@ -1,23 +1,9 @@
-"""Exact A_sym model specification and the map-parameter record.
+"""The exact A_sym model and the parameter record of the RMSProp map.
 
-The fixed-matrix figures of the paper use A_sym = (A_old + A_old^T)/2 computed
-in exact rational arithmetic. The exact entries live in
-``inputs/frozen/model/exact_model.json``. Numerics
-round each exact entry once to binary64.
-
-Conventions
------------
-A is 3x3 symmetric; beta = 0.98 and epsilon = 1e-7 as exact binary64 values;
-``RMSPropMapSpec`` carries every map parameter explicitly (no globals).
-
-Arithmetic
-----------
-Exact rational arithmetic (fractions.Fraction) for the checks; one rounding
-per entry to binary64.
-
-Not claimed
------------
-The specification defines the map; it makes no statement about dynamics.
+A_sym = (A_old + A_old^T)/2 is stored in exact rational form in
+``inputs/frozen/model/exact_model.json``; numerics round each entry once to binary64.
+beta = 0.98 and epsilon = 1e-7 are exact binary64 values. ``RMSPropMapSpec`` carries
+every map parameter explicitly.
 """
 
 import hashlib
@@ -36,61 +22,27 @@ COMMON_DENOMINATOR = 144115188075855872  # 2**57
 
 @dataclass(frozen=True)
 class ExactModelSpec:
-    """Exact rational model with its binary64 rounding.
-
-    Fields
-    ------
-    schema          'rmsprop-exact-model-spec-v1'
-    a_fraction      3x3 tuple of Fraction, the exact A_sym entries
-    a               (3,3) read-only float64, each entry rounded once
-    a_hex           3x3 tuple of hex strings of ``a``
-    beta_fraction   Fraction(0.98 as binary64)
-    beta            0.98
-    epsilon_fraction, epsilon  likewise for 1e-7
-    tracks          dict name -> dict(h_fraction, h) for the proof tracks
-    source_path     path of the JSON file read
-    source_sha256   its SHA-256
-    """
+    """Exact rational A_sym with its binary64 rounding, as read from the model file."""
 
     schema: str
-    a_fraction: tuple
-    a: np.ndarray
-    a_hex: tuple
-    beta_fraction: Fraction
+    a_fraction: tuple  # 3x3 tuple of Fraction, the exact entries
+    a: np.ndarray  # (3,3) read-only float64, each entry rounded once
+    a_hex: tuple  # hex strings of a
+    beta_fraction: Fraction  # Fraction of binary64 0.98
     beta: float
-    epsilon_fraction: Fraction
+    epsilon_fraction: Fraction  # Fraction of binary64 1e-7
     epsilon: float
-    tracks: dict
+    tracks: dict  # name -> dict(h_fraction, h) of the proof tracks
     source_path: str
-    source_sha256: str
+    source_sha256: str  # SHA-256 of the file at source_path
 
 
 def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
-    """Load and check the exact A_sym specification.
+    """Load ``exact_model.json`` and check it bitwise; ``expected_sha256=None`` skips the hash check.
 
-    Inputs
-    ------
-    path : path-like
-        ``exact_model.json``.
-    expected_sha256 : str or None
-        Required SHA-256 of the file (``None`` skips the check).
-
-    Outputs
-    -------
-    ExactModelSpec
-
-    Checks (all bitwise)
-    --------------------
-    * file SHA-256;
-    * each Fraction entry equals integer_numerator / 2**57;
-    * symmetry of the Fractions and of the rounded matrix;
-    * the rounded matrix equals the C++ literal ``num.0/144115188075855872.0``
-      of the published sweeps;
-    * beta and epsilon equal binary64 0.98 and 1e-7 exactly.
-
-    Not claimed
-    -----------
-    Loading the specification makes no statement about the dynamics.
+    Each entry must equal integer_numerator/2**57, the matrix must be symmetric before and
+    after rounding, the rounded matrix must equal the C++ literal ``num.0/144115188075855872.0``
+    of the published sweeps, and beta and epsilon must be binary64 0.98 and 1e-7.
     """
     path = Path(path)
     raw = path.read_bytes()
@@ -135,27 +87,16 @@ def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
 
 @dataclass(frozen=True)
 class RMSPropMapSpec:
-    """Parameters of the normalized RMSProp map, passed explicitly everywhere.
+    """Parameters of the normalized RMSProp map of ``model.maps``."""
 
-    Fields
-    ------
-    a               (d,d) float64 symmetric positive-definite Hessian
-    beta            memory decay (default 0.98)
-    one_minus_beta  binary64 value used for (1-beta); None means ``1.0-beta``
-                    evaluated at run time (see constants.py for why this matters)
-    epsilon         regularizer (default 1e-7)
-    placement       'outside': X' = X - g/(W'+eps/h)
-                    'inside' : X' = X - g/sqrt(W'*W' + eps/h**2)
-    label           human-readable name recorded in receipts (e.g. 'A_sym')
-    """
-
-    a: np.ndarray
-    beta: float = BETA
+    a: np.ndarray  # (d,d) symmetric positive-definite Hessian
+    beta: float = BETA  # memory decay
+    # binary64 value used for 1-beta; None means 1.0-beta at run time (see constants.py)
     one_minus_beta: object = None
     epsilon: float = EPSILON
-    placement: str = "outside"
-    label: str = "A_sym"
-    q: float = field(init=False)
+    placement: str = "outside"  # 'outside': X' = X - g/(W'+eps/h); 'inside': X' = X - g/sqrt(W'W' + eps/h^2)
+    label: str = "A_sym"  # name recorded in receipts
+    q: float = field(init=False)  # the value used for 1-beta, set in __post_init__
 
     def __post_init__(self):
         a = np.array(self.a, dtype=np.float64, copy=True)
@@ -187,21 +128,10 @@ class RMSPropMapSpec:
 
 
 def a_sym_spec(model, one_minus_beta="runtime", placement="outside"):
-    """Return the ``RMSPropMapSpec`` of A_sym.
+    """The ``RMSPropMapSpec`` of A_sym.
 
-    Inputs
-    ------
-    model : ExactModelSpec
-        From ``load_exact_model``.
-    one_minus_beta : {'runtime', 'literal'}
-        'runtime' uses 1.0-0.98 (convention of the trajectory kernels); 'literal'
-        uses 0.02 (convention of the master sweep, d4-d5 and adaptive figures).
-    placement : {'outside', 'inside'}
-
-    Outputs
-    -------
-    RMSPropMapSpec with the binary64 A_sym, beta = 0.98, the chosen binary64
-    value of 1 - beta, epsilon = 1e-7 and a descriptive label.
+    ``one_minus_beta`` is 'runtime' (1.0-0.98, used by the trajectory kernels) or 'literal'
+    (0.02, used by the master sweep and the d4-d5 and adaptive figures).
     """
     require(one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:model:BadOneMinusBeta",
             f"one_minus_beta={one_minus_beta!r}")

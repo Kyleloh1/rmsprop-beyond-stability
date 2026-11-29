@@ -1,60 +1,24 @@
-"""Full Lyapunov spectrum and Kaplan-Yorke dimension along one autonomous-Adam orbit, for d = 1, ..., 5.
+"""Lyapunov spectrum and Kaplan-Yorke dimension along one autonomous-Adam orbit, d = 1..5 (explore_adam_orbit.py).
 
-This module is not used by the scripts that reproduce the paper. It belongs
-to the Adam orbit explorer (``explore/explore_adam_orbit.py``), the Adam
-counterpart of ``spectrum_kernels.py``.
+Not used by the scripts that reproduce the paper. Autonomous Adam map G_beta1 (Section 9) on
+z = (X_1..X_d, M_1..M_d, W_1..W_d), X = x/h, M = m/h, W = sqrt(v)/h, with c = eps/h, p = 1 - beta1
+(evaluated at run time) and q = the binary64 value used for 1 - beta2:
 
-Equations
----------
-Autonomous Adam map G_beta1 of the paper (Section 9) on the state
-z = (X_1..X_d, M_1..M_d, W_1..W_d), X = x/h, M = m/h, W = sqrt(v)/h, with
-c = eps/h, p = 1 - beta1 (evaluated at run time) and q = the binary64 value
-used for 1 - beta2:
+    g_i = sum_j A_ij X_j (left to right),  M'_i = beta1 M_i + p g_i,
+    W'_i = sqrt(beta2 W_i W_i + q g_i g_i),  X'_i = X_i - M'_i/(W'_i + c).
 
-    g_i  = sum_j A_ij X_j                       (summed left to right)
-    M'_i = beta1 M_i + p g_i
-    W'_i = sqrt( beta2 W_i W_i + q g_i g_i )
-    X'_i = X_i - M'_i / (W'_i + c)
+Jacobian, with den_i = W'_i + c, w_i = max(W'_i, floor), b_i = q g_i/w_i, e_i = beta2 W_i/w_i and
+r_i = M'_i/den_i^2:
 
-Jacobian DG_beta1 at z (den_i = W'_i + c, w_i = max(W'_i, floor)):
+    dX'_i/dX_j = delta_ij - p A_ij/den_i + r_i b_i A_ij,  dX'_i/dM_i = -beta1/den_i,  dX'_i/dW_i = r_i e_i,
+    dM'_i/dX_j = p A_ij,  dM'_i/dM_i = beta1,  dW'_i/dX_j = b_i A_ij,  dW'_i/dW_i = e_i,
 
-    b_i = q g_i / w_i,   e_i = beta2 W_i / w_i,   r_i = M'_i / den_i^2
-    dX'_i/dX_j = delta_ij - p A_ij / den_i + r_i b_i A_ij
-    dX'_i/dM_i = -beta1 / den_i,     dX'_i/dW_i = r_i e_i
-    dM'_i/dX_j = p A_ij,             dM'_i/dM_i = beta1
-    dW'_i/dX_j = b_i A_ij,           dW'_i/dW_i = e_i
-
-All other entries are zero. These are the formulas of
-``rmsprop_dynamics.model.adam`` for any d. At beta1 = 0 the M block of the
-Jacobian is zero, so DG_beta1 is singular and d exponents are -infinity; the
-map then reduces to RMSProp with beta = beta2, which ``spectrum_kernels``
-handles. The explorer therefore requires 0 < beta1 < 1.
-
-Spectrum, check and Kaplan-Yorke dimension: as in ``spectrum_kernels``, with
-a frame of 3d columns. The QR step and the bookkeeping are
-``spectrum_kernels.measure_step``.
-
-Conventions
------------
-* State order (X_1..X_d, M_1..M_d, W_1..W_d), as ``rmsprop_dynamics.model.adam``.
-* One QR step per G_beta1 step; exponents per G_beta1 step.
-* Iterates are counted from the initial state (iterate 0). Iterates
-  0..start-1 are discarded; the window is start..end-1.
-
-Arithmetic
-----------
-binary64, no FMA, with the operation order of ``kernels.adam.adam_step9``, so
-a d = 3 orbit equals the one the paper's FMA-free Adam kernels compute from
-the same start. The Adam values printed in the paper (Table SM3, the Adam
-survey) were computed with the fused multiply-adds of the legacy clang build
-(``fp_contract='legacy_clang'``), so chaotic orbits here separate from those
-after some iterations; the exponents agree statistically, not bit for bit.
-
-Not claimed
------------
-Finite-time estimates in floating point. A positive leading exponent over a
-finite window is numerical evidence, not a proof of chaos, and D_KY from one
-window depends on its length.
+all other entries zero (the formulas of rmsprop_dynamics.model.adam for any d). At beta1 = 0 the M block
+vanishes and DG_beta1 is singular, so the explorer requires 0 < beta1 < 1. The spectrum, its check and D_KY
+are as in spectrum_kernels, with a frame of 3d columns and its measure_step. Binary64 without FMA in the
+operation order of kernels.adam.adam_step9, so a d = 3 orbit equals the paper's FMA-free Adam orbit. The Adam
+values printed in the paper were computed with the fused multiply-adds of the legacy clang build, so chaotic
+orbits here separate from those after some iterations and the exponents agree statistically, not bit for bit.
 """
 
 import numpy as np
@@ -65,19 +29,7 @@ from spectrum_kernels import MEMORY_FLOOR, check_window, measure_step, spectrum_
 
 @jit
 def adam_step(z, a, beta1, beta2, q, c, znew):
-    """One G_beta1 step of the state (no tangent), written to ``znew``.
-
-    Inputs
-    ------
-    z     (3d,) float64 state (X, M, W)
-    a     (d,d) float64 Hessian
-    beta1, beta2, q, c  momentum, second-moment decay, the value used for 1-beta2, eps/h
-    znew  (3d,) float64 output
-
-    Outputs
-    -------
-    None (``znew`` holds G_beta1(z)).
-    """
+    """One G_beta1 step of the (3d,) state z = (X, M, W) into znew; q is the value used for 1 - beta2, c = eps/h."""
     n = a.shape[0]
     p = 1.0 - beta1
     for i in range(n):
@@ -94,19 +46,7 @@ def adam_step(z, a, beta1, beta2, q, c, znew):
 
 @jit
 def adam_jacobian(z, a, beta1, beta2, q, c, floor, jac, znew):
-    """DG_beta1 at ``z`` (module docstring) and the step G_beta1(z).
-
-    Inputs
-    ------
-    z, a, beta1, beta2, q, c  as ``adam_step``
-    floor             lower bound of W' in the divisions (MEMORY_FLOOR)
-    jac               (3d,3d) float64 output, DG_beta1(z)
-    znew              (3d,) float64 output, G_beta1(z), equal to ``adam_step``
-
-    Outputs
-    -------
-    None.
-    """
+    """DG_beta1(z) into jac (3d, 3d) and G_beta1(z) into znew, equal to adam_step's; floor bounds W' below."""
     n = a.shape[0]
     p = 1.0 - beta1
     for i in range(3 * n):
@@ -141,19 +81,9 @@ def adam_jacobian(z, a, beta1, beta2, q, c, floor, jac, znew):
 @jit
 def adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
                        keep_every):
-    """Advance ``z`` to iterate ``stop``, measuring the spectrum over iterates start..stop-1.
+    """Advance z to iterate stop, measuring the spectrum over iterates start..stop-1.
 
-    Inputs
-    ------
-    z            (3d,) float64 initial state, overwritten with iterate ``stop``
-    a, beta1, beta2, q, c, floor  as ``adam_jacobian``
-    start, stop, v, block_sums, logdet_sums, orbit, keep_every
-                 as ``spectrum_kernels.spectrum_core``, with 3d columns
-
-    Outputs
-    -------
-    (kept, first_bad): the number of stored iterates, and the first iterate
-    whose step gave a non-finite state or log r_jj (-1 if none).
+    Arguments and return value as spectrum_kernels.spectrum_core, with 3d columns.
     """
     m = z.shape[0]
     block = (stop - start) // block_sums.shape[0]
@@ -230,16 +160,7 @@ def adam_spectrum_d5(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums
 
 
 def adam_spectrum_kernel(d):
-    """The Adam QR kernel for dimension ``d``.
-
-    Inputs
-    ------
-    d : int, 1 to 5
-
-    Outputs
-    -------
-    one of ``adam_spectrum_d1`` ... ``adam_spectrum_d5``.
-    """
+    """The Adam QR kernel adam_spectrum_d1 ... adam_spectrum_d5 for dimension d."""
     if d == 1:
         return adam_spectrum_d1
     elif d == 2:
@@ -255,22 +176,11 @@ def adam_spectrum_kernel(d):
 
 def adam_lyapunov_spectrum(z0, a, h, beta1, start, end, beta2=0.98, one_minus_beta2=None, epsilon=1e-7,
                            blocks=10, keep=100_000, floor=MEMORY_FLOOR):
-    """Orbit of G_beta1 from ``z0`` with its full Lyapunov spectrum over the window start..end-1.
+    """Orbit of G_beta1 from z0 with its full Lyapunov spectrum over the window start..end-1.
 
-    Inputs
-    ------
-    z0     (3d,) initial state (X_1..X_d, M_1..M_d, W_1..W_d), normalized variables
-    a      (d,d) symmetric positive definite Hessian, d = 1..5
-    h      learning rate (> 0); c = epsilon/h
-    beta1  momentum, 0 < beta1 < 1
-    start  first measured iterate (>= 0); end  end of the window (> start)
-    beta2  second-moment decay (0.98); one_minus_beta2  the value used for
-           1 - beta2 (None: 1.0 - beta2 evaluated at run time)
-    epsilon, blocks, keep, floor  as ``spectrum_kernels.lyapunov_spectrum``
-
-    Outputs
-    -------
-    dict as ``spectrum_kernels.lyapunov_spectrum``, with 3d exponents per G_beta1 step.
+    z0 is the (3d,) normalized state (X, M, W) and 0 < beta1 < 1; one_minus_beta2 None means 1.0 - beta2 at run
+    time. The other arguments and the returned dict are as in spectrum_kernels.lyapunov_spectrum, with 3d
+    exponents per G_beta1 step.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]

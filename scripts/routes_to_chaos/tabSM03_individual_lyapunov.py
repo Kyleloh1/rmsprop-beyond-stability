@@ -1,14 +1,9 @@
-"""Table SM3, individual Lyapunov estimates.
+"""Table SM3: individual Lyapunov estimates per one-step map.
 
-Recomputes the d=3 and Adam estimates and reads the d=2 and d=4/5 values from the corresponding workflows. Estimates are per one-step map, with window counts in the stated units.
-
-Manuscript protocol: d=3 discards 250,000 P and measures 10^7 P
-(four starts, unchanged); d=2 discards 500,000 G and measures 10^7 G (upstream fig11_d2_coexistence
-data/d2_portrait_long.npz); d=4, 5 discard 100,000 G and measure 10^7 G (upstream fig12_d4_d5); the Adam rows discard
-100,000 G_beta1 and measure 10^7 G_beta1 from zero memory and momentum. A full run checks the protocol windows and
-the printed rates of every row against Table SM3 (reference/printed_values/tabSM03_individual_lyapunov.json, entry "paper"); the Adam data are checked
-bit for bit against the saved 10^7-iteration arrays (diagnostics.long_window_checks).
-Evidence: REPRODUCIBLE_FLOATING_POINT; positive estimates are numerical diagnostics, not a proof of chaos.
+Recomputes the d = 3 and Adam estimates and reads the d = 2 and d = 4, 5 values from fig11_d2_coexistence and
+fig12_d4_d5. The windows are: d = 3 discards 250,000 P and measures 10^7 P returns (four starts); d = 2
+discards 500,000 and measures 10^7 G steps; d = 4, 5 discard 100,000 and measure 10^7 G steps; the Adam rows
+discard 100,000 and measure 10^7 G_beta1 steps from zero memory and momentum.
 """
 
 from dataclasses import replace
@@ -27,7 +22,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM03_individual_lyapunov'
 TITLE = 'Table SM3, individual Lyapunov estimates'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/model/exact_model.json",

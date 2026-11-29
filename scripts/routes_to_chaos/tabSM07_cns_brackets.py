@@ -1,34 +1,10 @@
-"""Table SM7, primary-circle normal sign brackets and the first sign change.
+"""Table SM7: normal sign brackets of the primary circle C_NS and its first sign change.
 
-Checks the sampled normal sign brackets of the second through sixth doubling
-candidates of C_NS and the first sign change of
-the leading normal Lyapunov exponent of C_NS. Estimates are per P = G².
-
-Conventions
------------
-Learning rates are compared in units of 10^-6 with the strings printed in
-Table SM7 and main Section 7. Normal Lyapunov estimates are per return
-P = G o G and are the weighted spectra of the normal cocycle on the saved
-Fourier circle pairs. The saved runs recompute every published endpoint
-trial (same circle, phase, frame seed and cocycle grid) with a 100,000 P
-pull and 10^7 measured P (``routes_to_chaos/cns_brackets_10m.json``), and
-the first sign change from the stored C_NS circles plus Newton-corrected
-secant refinements (``routes_to_chaos/cns_first_crossing_10m.json`` and
-``cns_first_sampled_10m.json``).
-
-Arithmetic
-----------
-Replay only: the saved binary64 estimates are read and compared. The secant
-zero of the first sign change is recomputed from the saved bracket in the
-operation order of the original script. A full run also projects a fresh
-zero-memory trajectory at h = 1.001845e-6 (4096 P returns after the first
-10,000,000) onto the saved circle C0 (binary64, FMA-free kernel).
-
-Not claimed
------------
-Floating-point only; no interval enclosure. A sampled sign change of a
-finite-horizon normal Lyapunov estimate is a NUMERICAL_DIAGNOSTIC for torus
-doubling, not a validated bifurcation.
+Replays the saved normal Lyapunov estimates per P = G o G (weighted spectra of the normal cocycle on the saved
+circle pairs, 100,000 P returns discarded and 10^7 measured) at the bracket endpoints of the second to sixth
+doubling candidates of C_NS, and recomputes the secant zero of the first sign change from the saved bracket
+in the operation order of the original script. A full run also projects a fresh zero-memory trajectory at
+h = 1.001845e-6 (4096 P returns after the first 10^7) onto the saved circle C0.
 """
 
 import json
@@ -44,7 +20,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM07_cns_brackets'
 TITLE = 'Table SM7, primary-circle normal sign brackets'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "inputs/frozen/routes_to_chaos/c0_at_h1001845.npz",
@@ -64,18 +39,7 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Replay the saved sign brackets and, in a full run, the zero-start check.
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    WorkflowResult. data/normal_sign_brackets.json holds the endpoint records;
-    data/first_sign_change.json holds the first C_NS
-    sign change; a full run adds data/c0_zero_start.npz.
-    """
+    """Replay the saved sign brackets and, in a full run, the zero-start check."""
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()

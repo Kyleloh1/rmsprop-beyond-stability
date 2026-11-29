@@ -14,7 +14,7 @@ from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.model.maps import rmsprop_return, rmsprop_return_jacobian
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.paths import printed_values_file, script_file, setup_project_paths
+from rmsprop_dynamics.paths import printed_values_file, setup_project_paths
 from rmsprop_dynamics.tori import fourier2
 from rmsprop_dynamics.tori.correct import (TorusCorrectionOptions, TorusNewtonOperator, correct_torus, torus_gauge,
                                        torus_residual)

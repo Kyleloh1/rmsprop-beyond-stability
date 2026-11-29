@@ -1,66 +1,12 @@
-"""Section 7.2 text: the numerical bracket of the C0 secondary normal-rate crossing.
+"""Section 7.2: the numerical bracket of the C0 secondary normal-rate crossing near h = 1.05147235e-6.
 
-Paper
------
-main.tex, Section 7.2 (``sec:c0-secondary-response``): "Our computations
-indicate a secondary Neimark--Sacker bifurcation of C0 near
-h_NS = 1.05147235e-6. The mean of the leading pair of normal Lyapunov
-exponents changes sign between h = 1.05147230e-6 and h = 1.05147240e-6."
-No figure.
-
-Computation
------------
-Two independently corrected C0 centers ("anchors") at each of three exact
-binary64 learning rates h = 1.05147225e-6 (probe), 1.05147230e-6 and
-1.05147240e-6:
-
-  lower anchor  C0 at h = 1.0514e-6 (shared workflow compute_circles_h1p0514)
-  upper anchor  the A_sym C0 center at h = 1.0537e-6 (frozen input)
-
-Each anchor goes through ``circles.quality.solve_and_verify`` at each h
-(Newton tolerance 2e-11; 384 nodes; FFT check on 4096 points; invariance
-gate). Normal rates (``circles.cocycle.normal_rate_trials``):
-
-  lower-anchor trial   phase 0,     spline grid 16384, horizon 131072
-  upper-anchor trial   phase 0.713, spline grid 32768, horizon 262144
-
-The rank-two mean (mean of the two leading weighted rates, the log-modulus of
-the conjugate normal pair per P return) must have the same sign on both
-anchors, be negative at 1.05147230e-6 and positive at 1.05147240e-6. Sign
-counts use a zero threshold (the rates are of order 1e-9 per P return), so
-they agree with the sign of each rate.
-
-Uniform window (Table SM7 and Section 7.2): each anchor is also measured with the uniform normal-rate
-window, 100,000 P returns discarded and 10^6 and 10^7 returns measured, with
-the phase and spline grid of its trial (``window_pull``, ``window_horizons``;
-chunks of 2^17 returns, ``diagnostics.streamed_normal_rates``). The bracket
-signs are then read from those windows. The full manuscript run checks the
-centers and every weighted and ordinary rate vector of the windows bit for
-bit against the saved 10^7-iteration runs (``diagnostics.long_window_checks``,
-pull 100,000). The trials
-with each anchor's original window and the continuation cross-check also run.
-
-Independent checks: two-anchor rotation difference and k-d-tree set distance;
-an explicit-map replay of each center at 64 random phases (default_rng(105472
-+ i)) by direct Fourier evaluation (``circles.quality.direct_point_defects``),
-testing the exchange and return defects; and a continuation cross-check in
-which the five A_old C0 records at h = 1.05144, 1.05146, 1.05147, 1.05148,
-1.05150 (x 1e-6, stored h) are corrected under A_sym and their rank-two means
-(lower-anchor trial) must be negative below the bracket and positive above it.
-
-Inputs
-------
-Upstream outputs/compute_circles_h1p0514/data/C0.npz;
-inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz and C0_1.0514*.npz.
-
-Outputs
--------
-data/c0_bracket.json            anchors, gates, rates, replay and cross-check
-data/c0_bracket_centers.npz     the six corrected centers
-
-Evidence: REPRODUCIBLE_FLOATING_POINT (finite-horizon rates); the sign change
-is numerical evidence consistent with a Neimark--Sacker-type normal crossing,
-not a validated bifurcation.
+Two independently corrected C0 centers, the lower anchor from compute_circles_h1p0514 (h = 1.0514e-6) and
+the upper anchor from the saved A_sym center at h = 1.0537e-6, are re-solved at h = 1.05147225e-6 (probe),
+1.05147230e-6 and 1.05147240e-6. The mean of the two leading weighted normal rates (the log-modulus of the
+conjugate normal pair per P return) must have the same sign on both anchors, negative at 1.05147230e-6 and
+positive at 1.05147240e-6; the signs are read from windows that discard 100,000 P returns and measure 10^6
+and 10^7. Independent checks are a direct replay of each center at 64 random phases and a continuation
+cross-check of five A_old C0 records corrected under A_sym.
 """
 
 from dataclasses import dataclass, replace
@@ -83,7 +29,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "text_c0_secondary_bracket"
 TITLE = "Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
     "inputs/frozen/c0_bracket/C0_1.05144000.npz",
@@ -109,16 +54,9 @@ CONTINUATION_SEEDS = ("c0_bracket/C0_1.05144000.npz", "c0_bracket/C0_1.05146000.
 
 @dataclass(frozen=True)
 class QuickSettings:
-    """Reduced settings of the quick run.
+    """Reduced settings of the quick run; the continuation cross-check is skipped."""
 
-    Fields
-    ------
-    lower_trial  (0, 4096, 16384);  upper_trial (0.713, 4096, 16384);  rate_pull 1024;
-    continuation  False (the continuation cross-check is skipped)
-    window_pull, window_horizons  (1024, (4096, 16384)), used when the uniform windows are on
-    """
-
-    lower_trial: tuple = (0.0, 4096, 16384)
+    lower_trial: tuple = (0.0, 4096, 16384)  # (phase, grid, horizon)
     upper_trial: tuple = (0.713, 4096, 16384)
     rate_pull: int = 1024
     continuation: bool = False
@@ -128,62 +66,33 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the C0 bracket workflow (defaults = the paper's settings, with
-    the uniform normal-rate windows of Table SM7 on).
+    """Options of the C0 bracket workflow; the defaults are the paper's settings."""
 
-    Fields
-    ------
-    one_minus_beta      'runtime' (1.0-0.98, default) or 'literal'
-    h_hex               probe, lower and upper bracket learning rates (hex)
-    upper_anchor        frozen A_sym C0 center at h = 1.0537e-6
-    correction          CircleCorrectionOptions (tol 2e-11, 18 iterations)
-    quality             QualityOptions (m = max(2048, 4M))
-    verification        FFTVerificationOptions (m = 4096 for 384 nodes)
-    gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
-    lower_trial         (phase, grid, horizon) of the lower-anchor rates (0, 16384, 131072)
-    upper_trial         (phase, grid, horizon) of the upper-anchor rates (0.713, 32768, 262144)
-    rate_pull, rate_frame_seed   (8192, 2)
-    sign_threshold      |rate| counted as a sign, per P return (0: strict sign)
-    window_pull, window_horizons   uniform normal-rate windows measured on both anchors with the phase
-                        and grid of their trials ((100,000, (10^6, 10^7)), the manuscript's
-                        windows; (0, ()) turns them off)
-    window_chunk        returns per chunk of those windows (2^17; part of the summation order)
-    replay_phases       direct replay phases per center (64)
-    replay_seed         base seed of the replay phases (105472; + h index)
-    replay_bound        bound on the replay defects (1e-10)
-    legacy_rate_atol    rank-two means vs the saved values (1e-13)
-    legacy_rho_atol     rho_P vs the saved values (1e-14)
-    rotation_difference_bound   two-anchor rho_P difference bound (1e-12)
-    set_distance_rtol   two-anchor set distance vs the saved values (1e-6)
-    return_defect_bound independent return defects of both anchors (1e-14; saved values below 3.89e-15)
-    continuation_seeds  A_old C0 records near the crossing (stored h)
-    quick_settings      QuickSettings used when quick = True
-    """
-
-    one_minus_beta: str = "runtime"
-    h_hex: tuple = H_HEX
-    upper_anchor: str = "c0_bracket/A_sym_C0_h10537_invariance_seed.npz"
-    correction: CircleCorrectionOptions = CircleCorrectionOptions()
-    quality: QualityOptions = QualityOptions()
-    verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)
-    gate: InvarianceGateOptions = InvarianceGateOptions()
-    lower_trial: tuple = (0.0, 16384, 131072)
-    upper_trial: tuple = (0.713, 32768, 262144)
+    one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    h_hex: tuple = H_HEX  # probe, lower and upper bracket learning rates (hex)
+    upper_anchor: str = "c0_bracket/A_sym_C0_h10537_invariance_seed.npz"  # saved A_sym C0 center at h = 1.0537e-6
+    correction: CircleCorrectionOptions = CircleCorrectionOptions()  # tolerance 2e-11, 18 iterations
+    quality: QualityOptions = QualityOptions()  # m = max(2048, 4M)
+    verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)  # m = 4096 for 384 nodes
+    gate: InvarianceGateOptions = InvarianceGateOptions()  # off-grid < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0
+    lower_trial: tuple = (0.0, 16384, 131072)  # (phase, grid, horizon) of the lower-anchor rates
+    upper_trial: tuple = (0.713, 32768, 262144)  # (phase, grid, horizon) of the upper-anchor rates
     rate_pull: int = 8192
     rate_frame_seed: int = 2
-    sign_threshold: float = 0.0
+    sign_threshold: float = 0.0  # |rate| per P return counted as a sign (0: strict sign; the rates are about 1e-9)
+    # uniform windows on both anchors, with the phase and grid of their trials; (0, ()) turns them off
     window_pull: int = PAPER_DISCARD_FLOOR
     window_horizons: tuple = (PAPER_MEASURE // 10, PAPER_MEASURE)
-    window_chunk: int = CHUNK
-    replay_phases: int = 64
-    replay_seed: int = 105472
-    replay_bound: float = 1e-10
-    legacy_rate_atol: float = 1e-13
-    legacy_rho_atol: float = 1e-14
-    rotation_difference_bound: float = 1e-12
-    set_distance_rtol: float = 1e-6
-    return_defect_bound: float = 1e-14
-    continuation_seeds: tuple = CONTINUATION_SEEDS
+    window_chunk: int = CHUNK  # returns per chunk of those windows (fixes the summation order)
+    replay_phases: int = 64  # direct replay phases per center
+    replay_seed: int = 105472  # replay phases from default_rng(replay_seed + h index)
+    replay_bound: float = 1e-10  # bound on the replay defects
+    legacy_rate_atol: float = 1e-13  # rank-two means vs the saved values
+    legacy_rho_atol: float = 1e-14  # rho_P vs the saved values
+    rotation_difference_bound: float = 1e-12  # two-anchor rho_P difference bound
+    set_distance_rtol: float = 1e-6  # two-anchor set distance vs the saved values
+    return_defect_bound: float = 1e-14  # independent return defects of both anchors (saved values below 3.89e-15)
+    continuation_seeds: tuple = CONTINUATION_SEEDS  # A_old C0 records near the crossing (stored h)
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
@@ -288,7 +197,7 @@ def run(options=None):
     if options.window_horizons:
         check_long_window_values(ctx, "normal rates", window_values)
     ctx.save_json("c0_bracket.json", dict(
-        status="NUMERICAL_C0_RANK_TWO_NORMAL_SIGN_BRACKET", evidence="REPRODUCIBLE_FLOATING_POINT",
+        status="NUMERICAL_C0_RANK_TWO_NORMAL_SIGN_BRACKET",
         time_unit="per P return", sign_threshold_per_P=options.sign_threshold,
         window=dict(pull=options.window_pull, horizons=list(options.window_horizons), chunk=options.window_chunk),
         lower_h_hex=options.h_hex[1],

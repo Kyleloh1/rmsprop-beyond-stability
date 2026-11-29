@@ -1,31 +1,9 @@
-"""Table SM8, distances from the 32-fold circle.
+"""Table SM8: distances of perturbed starts from the 32-fold circle.
 
-Replays the printed summaries from the 131,072-node reprojection of the
-selected starts and the separate normal Lyapunov checks. All iteration counts
-and normal rates refer to P = G².
-
-Conventions
------------
-Learning rates in units of 10^-6; normal Lyapunov estimates per return
-P = G o G; distances are full-state distances to the 32-fold circle on its
-131,072-node reprojection grid (Section SM2). The distances always come from
-``routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz``. The leading
-normal estimates are the trials with 100,000 discarded and 10^7 measured P
-(q = 32 rows of ``routes_to_chaos/cns_brackets_10m.json``), as stated in the
-Table SM8 caption. The trial layout is read from
-``routes_to_chaos/cns_perturbation.json``.
-
-Arithmetic
-----------
-Replay only: saved binary64 distances and estimates are summarized (min,
-median, max) and rounded to the printed digits.
-
-Not claimed
------------
-Floating-point only; no interval enclosure. The sign of a finite-horizon
-normal estimate and the observed approach or departure of perturbed starts
-are NUMERICAL_DIAGNOSTIC evidence, not a validated stability or bifurcation
-statement.
+Summarizes (min, median, max, rounded to the printed digits) the saved full-state distances of the selected
+starts to the 32-fold circle on its 131,072-node reprojection grid, and the leading normal estimates of the
+q = 32 trials (100,000 P returns discarded, 10^7 measured). Iteration counts and normal rates are per
+P = G^2 return; learning rates are in units of 1e-6.
 """
 
 import json
@@ -38,7 +16,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM08_cns_perturbation'
 TITLE = 'Table SM8, distances from the 32-fold circle'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "inputs/frozen/routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz",
@@ -55,17 +32,7 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Compute the bounds and transient from the archived per-start distances.
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    WorkflowResult; data/selected_perturbations.json holds, for each h, the
-    leading normal estimates and the distance summaries at each checkpoint.
-    """
+    """Summarize the saved per-start distances and leading normal estimates for each h."""
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()

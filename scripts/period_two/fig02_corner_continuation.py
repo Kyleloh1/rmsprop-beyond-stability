@@ -1,55 +1,13 @@
-"""Figure 2: period-two branches continued from the asymptotic corners (Section 6.4.2).
+"""Figure 2: period-two branches of RMSProp continued from the asymptotic corners (Section 6.4.2).
 
-Paper
------
-main.tex, label ``fig:period_two_case_A_corner_paths``, asset
-``Per-2-Images/corner_seeded_continuation.pdf``. The text states that s4
-connects directly to the origin and that s1, s2, s3 encounter folds at
-rho ~ 2.18839, 13.35115, 4.41042, and that h_* ~ 1.6949e-7.
-
-Computation
------------
-Symmetric period-two orbits z_even = (X,|AX|), z_odd = (-X,|AX|) of G with
-A = A_sym, beta = 0.98 (1-beta evaluated at run time), eps = 1e-7:
-
-    A X = 2 c X / (1 - 2|X|),   c = eps/h,   rho = h/h_*,   h_* = 2 eps/lambda_max(A).
-
-For each corner class s1=(+++), s2=(++-), s3=(+-+), s4=(+--) the analytic
-seed s/2 - c s/|A s| is corrected at kappa = 1/rho = 4e-4, 2e-4, 1e-4 and the
-kappa = 1e-4 seed (rho = 1e4) is continued toward smaller h by
-pseudo-arclength continuation with the step control of the published arcs
-(``rmsprop_dynamics.period_two.corners.continue_from_corners``). Floquet
-multipliers are eig(DG(z_odd) DG(z_even)) per P = G o G return; a node is
-attracting when no |mu| > 1 + 1e-6, undefined when the Jacobian is undefined
-or the strict (1e-6) and loose (1e-4) unstable counts differ. Folds are
-refined by Levenberg-Marquardt on [r ; det D_X r] = 0; the unit-circle
-crossing on s4 is refined by brentq on max|mu| - 1.
-
-The step control departs from that of the published arcs in one place. After
-the s1 fold the curvature rule (shrink ds by 0.65 whenever |dt|/ds > 10) drives
-ds to ds_min = 2e-6 and the corner traversal stalls (saved A_old arc A-B01:
-5002 nodes, 'max_steps'); the published s1 arc came from another seed. Here the
-curvature shrink stops at ``curvature_ds_floor = 1e-3``. This changes no
-node of s2, s3, s4 (their steps never fall below 4e-3) and no node of s1
-through the first node past its fold; the full run also reruns s1 with the
-floor disabled and checks that it reproduces the stall of A-B01.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym). No A_old input. Reference values
-and check tolerances: reference/printed_values/fig02_corner_continuation.json.
-
-Outputs
--------
-data/corner_paths.npz        per corner: rho, kappa, h, X (canonical), X_plot,
-                             W, multipliers, counts, status, sheet, residuals
-data/corner_path_points.csv  one row per node
-data/corner_summary.json     seeds, folds, crossings, endpoints, gates, A_old comparison
-data/requalification.json    saved numbers of the A_sym requalification of the A_old
-                             branch table
-figures/corner_seeded_continuation.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT.
+The symmetric period-two orbits z_even = (X, |AX|), z_odd = (-X, |AX|) of G with A = A_sym, beta = 0.98 (1-beta
+evaluated at run time) and eps = 1e-7 are continued in rho = h/h_*, h_* = 2 eps/lambda_max(A). For each corner
+class s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) the seed s/2 - c s/|A s| (c = eps/h) is corrected at
+1/rho = 4e-4, 2e-4, 1e-4 and continued toward smaller h by pseudo-arclength continuation with the step control
+of the published arcs, with one change. After the s1 fold the curvature rule (shrink ds by 0.65 whenever
+|dt|/ds > 10) drives ds to ds_min = 2e-6 and the traversal stalls, as in the saved A_old arc A-B01, so here the
+shrink stops at curvature_ds_floor = 1e-3. This changes no node of s2, s3 or s4 and no node of s1 up to the
+first node past its fold.
 """
 
 import csv
@@ -72,7 +30,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig02_corner_continuation"
 TITLE = "Figure 2: period-two branches continued from the asymptotic corners"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
 )
@@ -93,122 +50,69 @@ MARKER_STYLE = MappingProxyType({"full_corner": "d", "fold": "o", "threshold": "
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 2 workflow.
+    """Options of the Figure 2 workflow; the defaults give the published arcs and the submitted figure.
 
-    Computation (defaults = the settings of the published arcs unless stated)
-    -----------
-    one_minus_beta      'runtime' (1.0-0.98, as for the published arcs)
-    continuation        CornerContinuationOptions; seeds at kappa 4e-4, 2e-4, 1e-4;
-                        PALC ds0 0.012, ds_max 0.035, ds_min 2e-6, max_steps 5000,
-                        kappa_min 1e-4, the step-control constants of the published arcs,
-                        and the added curvature_ds_floor = 1e-3 (see module docstring;
-                        0 restores the original rule)
-    legacy_stall_check  full mode: rerun s1 with curvature_ds_floor = 0 and compare
-                        with the saved A_old corner traversal A-B01
-
-    Figure (defaults = the submitted figure; positions in PDF points, measured on the published PDF)
-    ------
-    fold_marker     'refined' (fold symbol at the refined fold) or 'as_published' (at the
-                    continuation node nearest the refined fold, as in the published PDF)
-    page_pt         (508, 367) page size
-    panel_left_pt   left edges of the three columns (35.25, 197.75, 360.0)
-    panel_bottom_pt bottom edges of the X and W rows (192.5, 37.5)
-    panel_size_pt   (121.0, 121.0)
-    rho_limits      (1, 1e4) log axis;  x_limits (-0.52, 0.52)
-    w_upper         W axes top = max(w_upper[0], w_upper[1] max W) = max(0.05, 1.04 max W)
-    w_tick_step     (0.1, 0.2, 0.1) y-tick spacing of the W1, W2, W3 panels
-    colors          one colour per corner (MATLAB style rows 1-4, as recoloured in the published PDF)
-    line_width      1.25;  marker_size 5.0;  marker_edge_width 0.9
-    dash_pt, dot_pt on/off lengths (pt) of unstable (9.9, 6.0) and undefined (1.25, 3.0)
-                    runs, measured from the MATLAB vector output
-    title           'Continuation from large learning rates' (the SIADS title)
-    inset_frame_pt  (251, 236, 61.2, 45.36) inset frame (x, y, w, h)
-    inset_margin    0.04 axes margin inside the frame (subplots_adjust .04/.96)
-    inset_rho_max   2.5 (nodes of s1 with rho < 2.5 are drawn in the inset)
-    inset_xlim      (2.18, 2.32);  inset_ylim (0.275, 0.295)
-    inset_label_pt  (272, 271) baseline of the '$s_1$' label
-    arrow_tail_pt   (249, 257);  arrow_shorten 0.15 (tip 15% short of the target)
-    arrow_head      (5.2, 28.0) head line length (pt) and half-angle (deg)
-    font_sizes      (ticks 8.5, panel labels 10, rho label 9, legend 8, title 9) pt;
-                    MATLAB 8.5 pt axes font and the label sizes of the published PDF
-    column_centre_pt  x centres of the panel titles and rho labels (96, 258, 421)
-    ylabel_x_pt     x centres of the rotated y labels (12, 175, 337)
-    title_row_y_pt  y centres (from the top) of the X_j and W_j panel titles (46, 201.5)
-    ylabel_y_pt     y centres of the X_j and W_j y labels (114, 269);  xlabel_y_pt 353
-    legend_line_pt  (first x 94, spacing 84, length 30, y 25.4 from the top, width 1.7)
-    legend_label_pt label centres (149, 232, 316, 401) and y 25 (from the top)
-    title_baseline_pt 12 (from the top)
-    tick_length_pt  (major 2.2, minor 1.2);  grid_alpha (major 0.16, minor 0.10)
-    inset_style     (line width 1.0, dot size 3.6, frame width 0.65, arrow width 0.75)
-    axes_style      (axes and tick line width 0.7 = MATLAB formatAxes LineWidth, tick label
-                    pad 3.0 (2.0 in the published PDF), grid line width 0.5, grid colour
-                    '#262626' = MATLAB GridColor)
-    x_ticks         y ticks of the X panels (-0.5, 0, 0.5) and their minor-grid spacing 0.1
-
-    Submitted-manuscript layout (all on by default, together with the 3.0 pt tick label pad
-    axes_style[1])
-    marker_contrast   draw the fold, threshold and inset dots filled at contrast_filled and the
-                      unresolved crosses at contrast_cross (True); full-corner diamonds and
-                      support-boundary triangles keep marker_size
-    contrast_filled   (size, edge width) of the filled 'o' and 's' markers (5.5, 1.0), zorder 5
-    contrast_cross    (size, edge width, colour) of the 'x' markers (3.5, 0.7, 'black'), zorder 6
-    unicode_minus     y tick labels use the minus sign U+2212 instead of a hyphen (True)
-    legend_layout     'figure_legend' (one Matplotlib figure legend in four columns, centred,
-                      using figure_legend_style) or 'as_published' (line samples and labels at
-                      legend_line_pt and legend_label_pt)
-    figure_legend_style (line width 1.7, handle length 2.0, handle-text pad 0.8, column spacing
-                      1.6, centre 25 pt below the top of the page); lengths in font-size units
+    Fields ending in _pt are PDF points measured on the published PDF.
     """
-    style: str = "paper"
-    design_width_pt: float = 444.6
+    style: str = "paper"  # 'paper' draws the figure as printed
+    design_width_pt: float = 444.6  # printed width in points
 
-    one_minus_beta: str = "runtime"
+    one_minus_beta: str = "runtime"  # 1-beta computed as 1.0-0.98 at run time, as for the published arcs
+    # Seeds at kappa = 4e-4, 2e-4, 1e-4 and the step control of the published arcs (ds0 0.012, ds_max 0.035,
+    # ds_min 2e-6, max_steps 5000, kappa_min 1e-4), plus curvature_ds_floor = 1e-3 (0 restores the original rule).
     continuation: CornerContinuationOptions = CornerContinuationOptions(palc=PalcOptions(curvature_ds_floor=1.0e-3))
-    legacy_stall_check: bool = True
+    legacy_stall_check: bool = True  # full mode: rerun s1 with curvature_ds_floor = 0 and compare with A-B01
+    # 'refined' puts the fold symbol at the refined fold, 'as_published' at the nearest continuation node.
     fold_marker: str = "refined"
-    page_pt: tuple = (508.0, 367.0)
-    panel_left_pt: tuple = (35.25, 197.75, 360.0)
-    panel_bottom_pt: tuple = (192.5, 37.5)
+    page_pt: tuple = (508.0, 367.0)  # page size
+    panel_left_pt: tuple = (35.25, 197.75, 360.0)  # left edges of the three columns
+    panel_bottom_pt: tuple = (192.5, 37.5)  # bottom edges of the X and W rows
     panel_size_pt: tuple = (121.0, 121.0)
-    rho_limits: tuple = (1.0, 1.0e4)
+    rho_limits: tuple = (1.0, 1.0e4)  # log axis
     x_limits: tuple = (-0.52, 0.52)
-    w_upper: tuple = (0.05, 1.04)
-    w_tick_step: tuple = (0.1, 0.2, 0.1)
-    colors: tuple = ("#0072B2", "#D55E00", "#009E73", "#CC79A7")
+    w_upper: tuple = (0.05, 1.04)  # W axes top = max(w_upper[0], w_upper[1] max W)
+    w_tick_step: tuple = (0.1, 0.2, 0.1)  # y-tick spacing of the W1, W2, W3 panels
+    colors: tuple = ("#0072B2", "#D55E00", "#009E73", "#CC79A7")  # one per corner, as in the published PDF
     line_width: float = 1.25
-    dash_pt: tuple = (9.9, 6.0)
-    dot_pt: tuple = (1.25, 3.0)
+    dash_pt: tuple = (9.9, 6.0)  # on/off lengths of unstable runs, measured from the MATLAB vector output
+    dot_pt: tuple = (1.25, 3.0)  # on/off lengths of undefined runs
     marker_size: float = 5.0
     marker_edge_width: float = 0.9
     title: str = "Continuation from large learning rates"
-    inset_frame_pt: tuple = (251.0, 236.0, 61.2, 45.36)
-    inset_margin: float = 0.04
-    inset_rho_max: float = 2.5
+    inset_frame_pt: tuple = (251.0, 236.0, 61.2, 45.36)  # inset frame (x, y, w, h)
+    inset_margin: float = 0.04  # axes margin inside the inset frame
+    inset_rho_max: float = 2.5  # nodes of s1 with rho below this are drawn in the inset
     inset_xlim: tuple = (2.18, 2.32)
     inset_ylim: tuple = (0.275, 0.295)
-    inset_label_pt: tuple = (272.0, 271.0)
+    inset_label_pt: tuple = (272.0, 271.0)  # baseline of the s_1 label
     arrow_tail_pt: tuple = (249.0, 257.0)
-    arrow_shorten: float = 0.15
-    arrow_head: tuple = (5.2, 28.0)
-    font_sizes: tuple = (8.5, 10.0, 9.0, 8.0, 9.0)
-    column_centre_pt: tuple = (96.0, 258.0, 421.0)
-    ylabel_x_pt: tuple = (12.0, 175.0, 337.0)
-    title_row_y_pt: tuple = (46.0, 201.5)
-    ylabel_y_pt: tuple = (114.0, 269.0)
+    arrow_shorten: float = 0.15  # the arrow tip stops 15% short of its target
+    arrow_head: tuple = (5.2, 28.0)  # head line length (pt) and half-angle (degrees)
+    font_sizes: tuple = (8.5, 10.0, 9.0, 8.0, 9.0)  # ticks, panel labels, rho label, legend, title
+    column_centre_pt: tuple = (96.0, 258.0, 421.0)  # x centres of the panel titles and rho labels
+    ylabel_x_pt: tuple = (12.0, 175.0, 337.0)  # x centres of the rotated y labels
+    title_row_y_pt: tuple = (46.0, 201.5)  # y centres, from the top, of the X_j and W_j panel titles
+    ylabel_y_pt: tuple = (114.0, 269.0)  # y centres of the X_j and W_j y labels
     xlabel_y_pt: float = 353.0
-    legend_line_pt: tuple = (94.0, 84.0, 30.0, 25.4, 1.7)
-    legend_label_pt: tuple = (149.0, 232.0, 316.0, 401.0, 25.0)
-    title_baseline_pt: float = 12.0
-    tick_length_pt: tuple = (2.2, 1.2)
-    grid_alpha: tuple = (0.16, 0.10)
-    inset_style: tuple = (1.0, 3.6, 0.65, 0.75)
+    legend_line_pt: tuple = (94.0, 84.0, 30.0, 25.4, 1.7)  # first x, spacing, length, y from the top, width
+    legend_label_pt: tuple = (149.0, 232.0, 316.0, 401.0, 25.0)  # label x centres, then y from the top
+    title_baseline_pt: float = 12.0  # from the top
+    tick_length_pt: tuple = (2.2, 1.2)  # major, minor
+    grid_alpha: tuple = (0.16, 0.10)  # major, minor
+    inset_style: tuple = (1.0, 3.6, 0.65, 0.75)  # line width, dot size, frame width, arrow width
+    # Axes and tick line width, tick label pad (2.0 in the published PDF), grid line width and grid colour.
     axes_style: tuple = (0.7, 3.0, 0.5, "#262626")
-    x_ticks: tuple = ((-0.5, 0.0, 0.5), 0.1)
+    x_ticks: tuple = ((-0.5, 0.0, 0.5), 0.1)  # y ticks of the X panels and their minor-grid spacing
+    # Draw fold, threshold and inset dots at contrast_filled and unresolved crosses at contrast_cross;
+    # full-corner diamonds and support-boundary triangles keep marker_size.
     marker_contrast: bool = True
-    contrast_filled: tuple = (5.5, 1.0)
-    contrast_cross: tuple = (3.5, 0.7, "black")
-    unicode_minus: bool = True
+    contrast_filled: tuple = (5.5, 1.0)  # size and edge width of the filled 'o' and 's' markers
+    contrast_cross: tuple = (3.5, 0.7, "black")  # size, edge width and colour of the 'x' markers
+    unicode_minus: bool = True  # y tick labels use the minus sign U+2212
+    # 'figure_legend' draws one centred four-column figure legend; 'as_published' places line samples and
+    # labels at legend_line_pt and legend_label_pt.
     legend_layout: str = "figure_legend"
+    # Line width, handle length, handle-text pad and column spacing (font-size units), centre below the top (pt).
     figure_legend_style: tuple = (1.7, 2.0, 0.8, 1.6, 25.0)
 
     def __post_init__(self):
@@ -238,20 +142,10 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Continue the four corner branches, draw Figure 2 and verify the printed values.
-
-    Inputs
-    ------
-    options : Options or None (defaults)
-
-    Outputs
-    -------
-    WorkflowResult (outputs listed in the module docstring).
-    """
+    """Continue the four corner branches, draw Figure 2 and check the printed values."""
     options = options or Options()
     if options.quick:
-        # Quick mode: identical continuation (about a second); skip the
-        # stall rerun and the crossing refinement.
+        # Quick mode runs the same continuation but skips the stall rerun and the crossing refinement.
         options = replace(options, legacy_stall_check=False,
                           continuation=replace(options.continuation, refine_crossings=False))
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
@@ -267,7 +161,7 @@ def run(options=None):
     _save(ctx, problem, result, summary)
     _plot(ctx, options, problem, result)
 
-    # ----- configuration ---------------------------------------------------
+    # Settings of the continuation and h_*.
     palc, settings = options.continuation.palc, reference["legacy_settings"]
     ctx.check(
         check_equal("corner seed kappas", list(options.continuation.seed_kappas), settings["seed_kappas"],
@@ -279,7 +173,7 @@ def run(options=None):
         check_rounds_to("h_* = 2 eps / lambda_max", problem.h_star, reference["printed_h_star"]["value"],
                         reference["printed_h_star"]["source"]),
     )
-    # ----- corners and seeds --------------------------------------------------
+    # Corner classes and seeds.
     ctx.check(
         check_equal("corner classes", [c.sign_text for c in result.classes],
                     reference["printed_corner_classes"]["value"], reference["printed_corner_classes"]["source"],
@@ -302,7 +196,7 @@ def run(options=None):
                               legacy["seed_asymptotic_error_kappa_4e_4"][label],
                               "legacy corner_admissibility.csv asymptotic_error_k4e4", rtol=tol["seed_error_rtol"]))
 
-    # ----- folds and endpoints ---------------------------------------------
+    # Folds and endpoints.
     for label in ("s1", "s2", "s3"):
         path = result.paths[label]
         folds = path.analysis.accepted_folds
@@ -325,7 +219,7 @@ def run(options=None):
     ctx.check(info("step-control multiplier evaluations that raised (near-unit fallback), per corner", fallbacks,
                    "nodes are listed in PalcPath.near_unit_fallbacks"))
 
-    # ----- residual gates ---------------------------------------------------
+    # Residuals along the branches.
     for label, path in result.paths.items():
         gates = path.analysis.gates
         ctx.check(
@@ -338,7 +232,7 @@ def run(options=None):
                  "||G^2(z)-z||; amplified by ||DG|| near kappa_min; the legacy published arcs reach 1.5e-9 "
                  "(reference legacy_two_step_residual_max) and the legacy gated only the one-step residual"))
 
-    # ----- stability ----------------------------------------------------------
+    # Stability along the branches.
     for label in ("s1", "s2", "s3"):
         status = result.paths[label].status
         ctx.check(check_equal(f"{label} attracting nodes", status.count("attracting"), 0,
@@ -367,7 +261,7 @@ def run(options=None):
         ctx.check(check_true("s4 unit-circle crossing refined", False, CAPTION,
                              note="; ".join(c["reason"] for c in summary["s4"]["stability_changes"])))
 
-    # ----- comparison with the published A_old arcs ------------------------------
+    # Comparison with the published A_old arcs.
     for label, path in result.paths.items():
         pub = legacy["published_paths"][label]
         types = {k: path.analysis.unstable_type.count(k) for k in sorted(set(path.analysis.unstable_type))}
@@ -391,7 +285,7 @@ def run(options=None):
         ctx.check(*_legacy_stall_check(problem, result, options, legacy["corner_traversal_s1"],
                                        tol["legacy_stall_rho_rtol"]))
 
-    # ----- requalification of the A_old branch table --------------------------------
+    # Saved A_sym requalification of the A_old branch table.
     ctx.check(_requalification(ctx, reference["requalification"]))
 
     ctx.note(folds={k: v["fold"] for k, v in summary.items() if k.startswith("s")},
@@ -401,7 +295,6 @@ def run(options=None):
     return ctx.finish(dict(model_binding(spec, model), period_two=problem.describe()))
 
 
-# ---------------------------------------------------------------------------
 def _requalification(ctx, stored):
     """Record the saved numbers of the A_sym requalification of the A_old branch table as info."""
     payload = dict(recomputed=False, **{k: v for k, v in stored.items()})
@@ -515,7 +408,6 @@ def _save(ctx, problem, result, summary):
     ctx.save_json("corner_summary.json", summary)
 
 
-# ---------------------------------------------------------------------------
 def _plot(ctx, options, problem, result):
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
@@ -584,7 +476,7 @@ def _plot(ctx, options, problem, result):
             fig.text(*frac(ycx, cy), rf"${name}_{col + 1}$", ha="center", va="center", fontsize=label_font,
                      rotation=90)
         fig.text(*frac(cx, options.xlabel_y_pt), r"$\rho=h/h_*$", ha="center", va="center", fontsize=rho_font)
-    # Legend: line samples and labels at the published positions, title above.
+    # Legend (one figure legend, or line samples and labels at the published positions), then the title.
     labels = [rf"$s_{k + 1}=({sign})$" for k, sign in enumerate(("+++", "++-", "+-+", "+--"))]
     if options.legend_layout == "figure_legend":
         line_w, handle, text_pad, column, centre_pt = options.figure_legend_style
@@ -653,6 +545,7 @@ def _inset(fig, host, options, problem, s1, page_w, page_h, Rectangle, Line2D):
     inset.plot(s1.rho[keep], x_plot[keep, 1], color=options.colors[0], lw=line_w)
     fold = s1.fold
     if fold is not None:
+        # The refined fold is flipped to the sign of the plotted representative.
         if options.fold_marker == "refined":
             fr, fv = fold.rho, fold.x[1] if np.dot(fold.x, x_plot[s1.fold_index]) >= 0 else -fold.x[1]
         else:

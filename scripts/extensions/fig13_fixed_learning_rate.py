@@ -1,37 +1,10 @@
 """Figure 13: fixed-learning-rate RMSProp trajectory in original coordinates (Section 8.4).
 
-Paper
------
-main.tex, label ``fig:learning-rate-loss``, asset
-``Adaptive-Learning-Rates/fixed_learning_rate_trajectory.pdf``.
-
-Computation
------------
-Original-coordinate RMSProp with A = A_sym, h = 0.1, beta = 0.98,
-eps = 1e-7, x0 = (400, -300, 200), v0 = 0, for 50,000 updates:
-
-    v' = 0.98 v + 0.02 g*g,   x' = x - h g/(sqrt(v') + 1e-7),   g = A x.
-
-Panels: (a) first 6,000 states in x, (b) final 20,000 states, (c) loss
-L(x_k) = x_k^T A x_k / 2 through k = 7,700. The text is STIX and prints at
-9 pt at the design width 444.6 pt (``style='paper'``, plotting.paper).
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/fixed_rate_trajectory.npz   x (steps+1, 3), loss (steps+1,)
-figures/fixed_learning_rate_trajectory.pdf
-
-Verification
-------------
-The trajectory x reproduces the saved array bit for bit (decisive). The loss
-is computed with explicit sums by default; its saved hash is then a
-non-decisive comparison (the saved loss went through NumPy/BLAS). With
-``loss_rounding='numpy_matmul'`` the NumPy expression is used and the loss
-hash check is decisive.
+Runs original-coordinate RMSProp (ensemble.adaptive.fixed_rate_trajectory) with A = A_sym, h = 0.1,
+beta = 0.98, eps = 1e-7 from x0 = (400, -300, 200), v0 = 0 for 50,000 updates. The panels show the first
+6,000 states, the last 20,000 states and the loss x^T A x / 2 through k = 7,700. The trajectory must equal the
+saved array bit for bit. The loss is summed explicitly by default, so its hash check against the saved loss,
+which went through NumPy/BLAS, decides only with loss_rounding='numpy_matmul'.
 """
 
 from dataclasses import dataclass, replace
@@ -48,7 +21,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig13_fixed_learning_rate"
 TITLE = "Figure 13: fixed-learning-rate trajectory and loss (h = 0.1)"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
 )
@@ -61,42 +33,24 @@ PAPER_FIGURES = {"fixed_learning_rate_trajectory.pdf": "Adaptive-Learning-Rates/
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 13 workflow.
-
-    Fields (defaults = values stated in the caption / of the saved trajectory)
-    ------
-    h                  learning rate (0.1)
-    steps              number of updates (50,000)
-    quick_steps        updates in quick mode (10,000)
-    quick_last_states  states in panel (b) in quick mode (5,000)
-    x0, v0             initial parameters and second moment
-    one_minus_beta     'literal' (0.02, the default) or 'runtime' (1.0-0.98)
-    loss_rounding      'explicit' (default, portable) or 'numpy_matmul' (NumPy
-                       expression; decisive bitwise loss check)
-    first_states       states drawn in panel (a) (6,000)
-    last_states        states drawn in panel (b) (20,000)
-    loss_through       last iterate of panel (c) (7,700)
-    view               (elevation, azimuth) of the 3-D panels
-    figsize            figure size in inches
-    dpi                PDF rasterization resolution for the scatter
-    """
+    """Options of the Figure 13 workflow; the defaults are the caption's values and those of the saved trajectory."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
-    h: float = 0.1
-    steps: int = 50_000
-    quick_steps: int = 10_000
-    quick_last_states: int = 5000
-    x0: tuple = (400.0, -300.0, 200.0)
-    v0: tuple = (0.0, 0.0, 0.0)
-    one_minus_beta: str = "literal"
-    loss_rounding: str = "explicit"
-    first_states: int = 6000
-    last_states: int = 20_000
-    loss_through: int = 7700
-    view: tuple = (22.0, -55.0)
+    h: float = 0.1  # learning rate
+    steps: int = 50_000  # number of updates
+    quick_steps: int = 10_000  # updates in quick mode
+    quick_last_states: int = 5000  # states in panel (b) in quick mode
+    x0: tuple = (400.0, -300.0, 200.0)  # initial parameters
+    v0: tuple = (0.0, 0.0, 0.0)  # initial second moment
+    one_minus_beta: str = "literal"  # 'literal' (0.02) or 'runtime' (1.0 - 0.98)
+    loss_rounding: str = "explicit"  # 'explicit' (portable) or 'numpy_matmul' (makes the bitwise loss check decisive)
+    first_states: int = 6000  # states drawn in panel (a)
+    last_states: int = 20_000  # states drawn in panel (b)
+    loss_through: int = 7700  # last iterate of panel (c)
+    view: tuple = (22.0, -55.0)  # elevation, azimuth of the 3-D panels
     figsize: tuple = (6.9, 2.75)
-    dpi: int = 320
+    dpi: int = 320  # PDF rasterization resolution of the scatter
 
     def __post_init__(self):
         super().__post_init__()
@@ -111,16 +65,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the trajectory, draw Figure 13 and verify it (see module docstring).
-
-    Inputs
-    ------
-    options : Options or None (defaults)
-
-    Outputs
-    -------
-    WorkflowResult (outputs listed in the module docstring).
-    """
+    """Compute the trajectory, draw Figure 13 and run the checks."""
     options = options or Options()
     if options.quick:
         options = replace(options, steps=options.quick_steps, last_states=options.quick_last_states)

@@ -1,6 +1,7 @@
-"""Figure SM2, higher-strand primary circle components.
+"""Figure SM2: higher-strand primary circle components at h = 1.001845e-6.
 
-Plots four saved Fourier parameterizations at h = 1.001845e-6 after checking the component exchange under G on a shifted grid. Each component is invariant under P = G².
+Plots four saved Fourier parameterizations after checking their component exchange under G on a shifted
+grid; each component is invariant under P = G^2.
 """
 
 
@@ -14,7 +15,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'figSM02_cns_higher_strands'
 TITLE = 'Figure SM2, higher-strand primary circle components'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "inputs/frozen/routes_to_chaos/A_sym_CNS_x16_h1001845_4096_refinement.npz",
@@ -29,7 +29,7 @@ PAPER_FIGURES = {'cns_higher_strands.pdf': 'Second-crossing/cns_additional_doubl
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of this workflow: those of BaseOptions, with style='paper' and design_width_pt = 468.0."""
+    """Options of the Figure SM2 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
 
     style: str = "paper"
     design_width_pt: float = 468.0

@@ -1,1 +1,1 @@
-"""plotting subpackage (see module docstrings)."""
+"""Plotting helpers shared by the figure workflows."""

@@ -1,33 +1,18 @@
-"""Plot helpers and the shared gallery-figure workflow step of the autonomous-Adam figures (Section 9, Figs. SM10-SM17).
+"""Drawing of the autonomous-Adam figures (Section 9, Figures 15-17 and SM10-SM17) and the shared gallery step.
 
-The drawing functions reproduce the original drawing of the Adam figures.
-Every size, colour and spacing is an argument whose default is the original
-value; they return matplotlib figures and the calling workflow saves them.
+The drawing functions take every size, colour and spacing as an argument defaulting to the
+original drawing, and return matplotlib figures that the calling workflow saves.
+``GalleryFigureOptions`` and ``run_gallery`` hold what the orbit-cloud gallery workflows
+(Figures SM11-SM16) share: read the orbits of ``compute_adam_gallery`` in the chosen arithmetic,
+draw the figure, check the caption configuration, the upstream windows and the marked panels, and
+optionally draw and check the legacy_clang companion figure.
 
-``GalleryFigureOptions`` and ``run_gallery`` hold the steps that every
-orbit-cloud gallery workflow (Figures SM11-SM16) shares:
-read the scripts/adam/compute_adam_gallery orbits of the chosen arithmetic, draw the
-figure, check the caption configuration, the upstream windows and the marked
-panels, and, optionally, draw and check the legacy_clang companion figure.
-
-Submitted-manuscript layout
----------------------------
-The galleries of the submitted manuscript (supplement Figures SM11-SM16) were
-restyled after the original drawing: a wider page and new subplot spacing,
-math-text tick labels, enlarged markers for orbits at the origin and for a
-period-two orbit with an "origin" label, and for SM15 a panel in units of
-1e-4, fixed ticks and two-decimal titles. Those restyles edited the PDF
-files; here every one is a documented ``GalleryFigureOptions``
-field (``margins``, ``math_text``, ``title_format``, ``origin_panels``,
-``period_two_panels``, ``scaled_panels``, ``panel_ticks`` and the marker
-fields) whose default here keeps the original drawing. In each gallery workflow's
-``Options`` subclass, fp_contract, style, design_width_pt and the layout fields
-that its figure uses default to the values of the submitted figure, so
-``Options()`` draws the figure as printed.
-
-Not claimed
------------
-Drawing only; the plotted data are floating-point orbits and Newton solutions.
+The printed galleries were restyled after the original drawing, with a wider page, new subplot
+spacing, math-text tick labels, enlarged markers for orbits at the origin and for period-two
+orbits, and for SM15 a panel in units of 1e-4 with fixed ticks and two-decimal titles. Those
+restyles edited the PDF files; here each is a ``GalleryFigureOptions`` field whose default keeps
+the original drawing, and each gallery workflow's ``Options`` subclass sets them to the printed
+values, so ``Options()`` draws the figure as printed.
 """
 
 import functools
@@ -45,40 +30,19 @@ from .style import BLUE, DARK_BLUE, ORANGE, apply_style
 KIND_COLORS = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")
 CLOUD_COLORINGS = ("uniform", "parity", "single")
 UNIFORM_CLOUD_COLOR = DARK_BLUE
-# Enlarged markers of the submitted figures (reportlab setFillColorRGB(0, .32, .55), radius 2.3 pt).
+# Enlarged markers of the printed figures (reportlab setFillColorRGB(0, .32, .55), radius 2.3 pt).
 MARKER_COLOR = (0.0, 0.32, 0.55)
 MARKER_RADIUS_PT = 2.3
 
 
 def parity_class_points(xy, stride=4):
-    """The points shown in a gallery panel: G steps 0, 1, stride, stride+1, ...
-
-    Inputs
-    ------
-    xy     : (n, 2) X1, X2 of consecutive G steps
-    stride : spacing within each parity class (4 = "every fourth state")
-
-    Outputs
-    -------
-    (m, 2) array of the rows k with k mod stride in {0, 1}, in increasing k
-    (both parity classes of the two-step alternation, every stride-th step of each).
-    """
+    """Rows k of ``xy`` with k mod stride in {0, 1}: G steps 0, 1, stride, stride+1, ... in increasing order."""
     k = np.arange(xy.shape[0])
     return xy[(k % stride == 0) | (k % stride == 1)]
 
 
 def unit_label(name, unit):
-    """Axis label of a coordinate plotted in units of a power of ten.
-
-    Inputs
-    ------
-    name : math-text name, e.g. '$X_1$'
-    unit : 1 or a power of ten (e.g. 1e-4)
-
-    Outputs
-    -------
-    ``name`` for unit 1, else e.g. '$X_1$ ($10^{-4}$)'.
-    """
+    """Axis label of a coordinate in units of a power of ten, e.g. '$X_1$ ($10^{-4}$)'; ``name`` for unit 1."""
     if unit == 1:
         return name
     exponent = round(math.log10(unit))
@@ -90,33 +54,14 @@ def unit_label(name, unit):
 def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single_size=0.16, single_stride=3,
                   colors=(BLUE, ORANGE), uniform_color=UNIFORM_CLOUD_COLOR, single_color=DARK_BLUE, alpha=0.6,
                   single_alpha=0.65, title=True, title_format="g", unit=1.0, unit_pad=0.2):
-    """Draw one orbit cloud in the X1-X2 plane.
+    """Draw one orbit cloud, xy (n, 2) = (X1, X2) of consecutive G steps, in the X1-X2 plane.
 
-    Inputs
-    ------
-    ax       : matplotlib axes
-    xy       : (n, 2) X1, X2 of consecutive G steps
-    beta1    : momentum shown in the title ``beta_1 = <beta1:title_format>``
-    coloring : 'uniform' (default) draws the states at G steps 0, 1, 4, 5, 8, 9, ...
-               (every fourth G step of each parity class, ``stride`` = 4) in one
-               colour, ``uniform_color``;
-               'parity' draws the same points with G steps 0, 4, 8, ... in colors[0]
-               and 1, 5, 9, ... in colors[1] (the published figures; where the two
-               classes overlap the colours mix);
-               'single' draws every ``single_stride``-th G step in ``single_color``
-    size, alpha                 : marker size and opacity of 'uniform' and 'parity'
-    colors, uniform_color       : colours of 'parity' and 'uniform'
-    single_size, single_stride, single_color, single_alpha : style of 'single'
-    title    : draw the beta1 title
-    title_format : format spec of beta1 in the title ('g', original; '.2f' gives 0.00, 0.02, ...)
-    unit     : 1 (default) or a power of ten; the panel then plots X / unit, labels its
-               x axis '$X_1$ ($10^{n}$)', shows no offset text and pads the limits by
-               ``unit_pad`` times the data span on each side (matplotlib's default is 0.05)
-    unit_pad : padding fraction of a panel with ``unit`` != 1 (0.2)
-
-    Outputs
-    -------
-    None (draws on ``ax``).
+    'uniform' draws the G steps 0, 1, 4, 5, 8, 9, ... (``stride`` = 4) in ``uniform_color``;
+    'parity' draws the same points with steps 0, 4, 8, ... in colors[0] and 1, 5, 9, ... in
+    colors[1], as published (overlapping classes mix colours); 'single' draws every
+    ``single_stride``-th step in ``single_color``. With ``unit`` a power of ten other than 1 the
+    panel plots X/unit, labels its axis '$X_1$ ($10^{n}$)', shows no offset text and pads the limits
+    by ``unit_pad`` times the data span (matplotlib's default is 0.05).
     """
     require(coloring in CLOUD_COLORINGS, "rmsprop_dynamics:plotting:BadColoring", f"coloring={coloring!r}")
     xy = xy / unit if unit != 1 else xy
@@ -147,31 +92,14 @@ def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single
 
 def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, row_height=1.85, stride=4,
                    margins=(), title_format="g", scaled_panels=(), unit_pad=0.2, panel_ticks=(), math_text=False):
-    """Grid of orbit-cloud panels at one learning rate.
+    """Grid of orbit-cloud panels at one learning rate; ``fig.axes[j]`` is the panel of ``beta1s[j]``.
 
-    Inputs
-    ------
-    gallery : kernels.adam.AdamGalleryResult
-    h       : learning rate of the panels
-    beta1s  : momenta in reading order
-    cols    : panels per row (3)
-    coloring, stride, title_format : as in ``gallery_panel``
-    width, row_height : figure size in inches (6.8, 1.85 per row)
-    margins : () for the original spacing, or (left, right, bottom, top, wspace, hspace)
-              passed to ``Figure.subplots_adjust``
-    scaled_panels : ((beta1, unit), ...) panels drawn in units of ``unit`` (see
-              ``gallery_panel``); such a panel always gets the y label '$X_2$ ($10^{n}$)'
-    unit_pad : padding fraction of the scaled panels (0.2)
-    panel_ticks : ((beta1, xticks, yticks), ...) fixed tick positions in plotted
-              units; an empty tuple keeps that axis's automatic ticks
-    math_text : set tick labels and offsets of every ScalarFormatter in math text
-              (``useMathText``; the restyle of the submitted figures)
-
-    Outputs
-    -------
-    matplotlib Figure (original spacing: left .085, right .99, top .89/.94,
-    bottom .19/.09 for one/several rows, wspace .31, hspace .47). ``fig.axes[j]``
-    is the panel of ``beta1s[j]``.
+    ``margins`` is () for the original spacing (left .085, right .99, top .89/.94, bottom .19/.09
+    for one/several rows, wspace .31, hspace .47) or the six arguments of
+    ``Figure.subplots_adjust``. ``scaled_panels`` is ((beta1, unit), ...), drawn as in
+    ``gallery_panel`` with y label '$X_2$ ($10^{n}$)'; ``panel_ticks`` is ((beta1, xticks,
+    yticks), ...) in plotted units, an empty tuple keeping automatic ticks. ``math_text`` sets
+    ``useMathText`` on every ScalarFormatter.
     """
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FixedLocator, ScalarFormatter
@@ -208,22 +136,11 @@ def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, ro
 
 
 def add_page_frame(fig, inset_in):
-    """Make the tight bounding box of ``fig`` span the whole figure.
+    """Add an invisible rectangle ``inset_in`` inside the edges so a tight save keeps the whole figure as the page.
 
-    Inputs
-    ------
-    fig      : matplotlib Figure
-    inset_in : inset of the frame from the figure edges in inches (> 0); equal to the
-               ``pad_inches`` of a tight save (0.1 in ``plotting.paper``)
-
-    Outputs
-    -------
-    None. Adds a rectangle with no fill and no edge (nothing is painted)
-    ``inset_in`` inside the figure edges. A tight save with
-    ``pad_inches = inset_in`` then keeps the whole figure as the page, as a save
-    without a tight bounding box would, so the axes keep their positions on the
-    page. (The PDF renderer measures text a few points differently from Agg, so
-    a layout fitted to Agg text extents is otherwise cropped differently.)
+    With ``pad_inches = inset_in`` (0.1 in ``plotting.paper``) the axes keep their page positions,
+    as in a save without a tight box. Otherwise the PDF renderer, which measures text a few points
+    differently from Agg, would crop a layout fitted to Agg text extents differently.
     """
     from matplotlib.patches import Rectangle
     require(inset_in > 0, "rmsprop_dynamics:plotting:BadInset", f"inset_in={inset_in!r}")
@@ -235,15 +152,11 @@ def add_page_frame(fig, inset_in):
 
 @functools.lru_cache(maxsize=None)
 def _fixed_size_annotation_class():
-    """matplotlib Annotation subclass that keeps its font size (built on first use; matplotlib is imported late)."""
+    """matplotlib Annotation subclass that keeps its font size, built on first use."""
     from matplotlib.text import Annotation
 
     class FixedSizeAnnotation(Annotation):
-        """Annotation that ignores later font-size changes.
-
-        ``plotting.paper.set_uniform_text`` sets every text object of a paper
-        figure to one size; this label keeps the size it was created with.
-        """
+        """Annotation that keeps its creation size when ``plotting.paper.set_uniform_text`` resizes all text."""
 
         def set_fontsize(self, fontsize):
             super().set_fontsize(getattr(self, "fixed_size", fontsize))
@@ -253,24 +166,11 @@ def _fixed_size_annotation_class():
 
 def mark_points(ax, points, radius_pt=MARKER_RADIUS_PT, color=MARKER_COLOR, label=None, label_pt=0.0,
                 label_offset_pt=(5.0, 5.0)):
-    """Enlarged filled-circle markers on an orbit panel, with an optional label at the first point.
+    """Enlarged filled-circle markers at ``points`` (k, 2) of a panel, with an optional label at the first.
 
-    Inputs
-    ------
-    ax        : matplotlib axes of the panel
-    points    : (k, 2) points in the panel's plotted units
-    radius_pt : marker radius in points (2.3)
-    color     : marker and label colour (RGB (0, .32, .55))
-    label     : text placed at ``label_offset_pt`` from the first point (left, baseline), or None
-    label_pt  : 0 (default) lets the label take the figure's text size; > 0 fixes the label
-                at that size in points, also under the paper typography (which otherwise
-                sets every text object to one size)
-    label_offset_pt : (dx, dy) of the label in points
-
-    Outputs
-    -------
-    None (draws on ``ax``). The markers are drawn above the cloud, unclipped, and do
-    not change the axis limits.
+    The label sits ``label_offset_pt`` from the first point (left, baseline). ``label_pt`` = 0 lets it
+    take the figure's text size; a positive value fixes its size, also under the paper typography.
+    The markers are drawn above the cloud, unclipped, and do not change the axis limits.
     """
     points = np.atleast_2d(np.asarray(points, dtype=float))
     ax.plot(points[:, 0], points[:, 1], linestyle="none", marker="o", markersize=2 * radius_pt,
@@ -294,23 +194,11 @@ def mark_points(ax, points, radius_pt=MARKER_RADIUS_PT, color=MARKER_COLOR, labe
 def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits, width=6.8, height=4.1,
                  colors=KIND_COLORS, labels=("origin", "period two", "invariant circles / tori",
                                              "chaotic dynamics", "other samples"), coloring="uniform"):
-    """Figure 17: class map in the (h, beta1) plane plus orbit panels.
+    """Figure 17: the class map in the (h, beta1) plane with orbit panels.
 
-    Inputs
-    ------
-    h_sorted    : (n_h,) learning rates in increasing order
-    beta1_grid  : (n_beta1,) momenta
-    kind_map    : (n_beta1, n_h) classes 0..4
-    threshold_h : (n_beta1,) dashed threshold curve h(beta1)
-    gallery     : AdamGalleryResult holding the portrait orbits
-    portraits   : ((label, h, beta1), ...) five panels A-E
-    width, height, colors, labels : figure size, class colours and legend labels (original values)
-    coloring    : colouring of the orbit panels ('uniform' default, 'parity' as published;
-                  see ``gallery_panel``)
-
-    Outputs
-    -------
-    matplotlib Figure.
+    ``kind_map`` (n_beta1, n_h) holds classes 0..4, ``threshold_h`` (n_beta1,) the dashed curve
+    h(beta1), and ``portraits`` ((label, h, beta1), ...) the five panels A-E. ``coloring`` is as in
+    ``gallery_panel`` ('parity' as published).
     """
     import matplotlib.pyplot as plt
     from matplotlib.colors import BoundaryNorm, ListedColormap
@@ -342,19 +230,9 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
 
 
 def ftle_scan_figure(beta1, ftle, beta1_star, width=6.8, height=2.65, xlim=(0, .8), math_text=False):
-    """Fig. SM17: leading FTLE per Adam step versus beta1 with the threshold beta1*.
+    """Figure SM17: leading FTLE per Adam step against beta1, with the origin-stability line at ``beta1_star``.
 
-    Inputs
-    ------
-    beta1, ftle : (n,) momenta and exponents per G step
-    beta1_star  : position of the dashed origin-stability line
-    width, height, xlim : figure size and beta1 axis range (original values)
-    math_text   : tick labels in math text (``useMathText``; the restyle of the
-                  submitted figure). Default False (original drawing).
-
-    Outputs
-    -------
-    matplotlib Figure.
+    ``math_text`` gives the restyled tick labels of the printed figure.
     """
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(width, height))
@@ -370,17 +248,7 @@ def ftle_scan_figure(beta1, ftle, beta1_star, width=6.8, height=2.65, xlim=(0, .
 
 
 def small_circles_figure(curves, width=6.8, height=2.0, colors=(BLUE, ORANGE)):
-    """Figure 15: X1-X3 projections of circle pairs.
-
-    Inputs
-    ------
-    curves : list of (u, v, beta1) with u, v (n, 9) the two components
-    width, height, colors : figure size and component colours (original values)
-
-    Outputs
-    -------
-    matplotlib Figure.
-    """
+    """Figure 15: X1-X3 projections of circle pairs, ``curves`` a list of (u, v, beta1) with u, v of shape (n, 9)."""
     import matplotlib.pyplot as plt
     fig, axes = plt.subplots(1, len(curves), figsize=(width, height), sharex=True, sharey=True)
     for ax, (u, v, beta1) in zip(axes, curves):
@@ -394,17 +262,9 @@ def small_circles_figure(curves, width=6.8, height=2.0, colors=(BLUE, ORANGE)):
 
 
 def continuation_figure(curves, last, width=6.8, height=2.8, cmap_range=(.05, .85)):
-    """Figure 16: X1-X3 and M1-M3 projections of selected continuation nodes.
+    """Figure 16: X1-X3 and M1-M3 projections of continuation nodes.
 
-    Inputs
-    ------
-    curves : list of (u, v, beta1) for the coloured nodes
-    last   : (u, v, beta1) of the last node, marked by black diamonds at phase 0
-    width, height, cmap_range : figure size and viridis range (original values)
-
-    Outputs
-    -------
-    matplotlib Figure.
+    ``last`` is the last node, marked by black diamonds at phase 0.
     """
     import matplotlib.pyplot as plt
     colors = plt.cm.viridis(np.linspace(cmap_range[0], cmap_range[1], len(curves)))
@@ -426,83 +286,39 @@ def continuation_figure(curves, last, width=6.8, height=2.8, cmap_range=(.05, .8
     return fig
 
 
-# ---------------------------------------------------------------------------
-# shared step of the orbit-cloud gallery workflows
-# ---------------------------------------------------------------------------
+# Shared step of the orbit-cloud gallery workflows.
 @dataclass(frozen=True)
 class GalleryFigureOptions(BaseOptions):
-    """Options shared by the orbit-cloud gallery workflows (each workflow sets h and beta1s).
+    """Options shared by the orbit-cloud gallery workflows; the defaults are the original drawing.
 
-    The defaults below are the original drawing. The workflow subclasses set fp_contract, style,
-    design_width_pt and the layout fields that their figure uses to the submitted figure's values.
-
-    Fields (besides BaseOptions)
-    ------
-    h                 learning rate of the panels (set by each workflow)
-    beta1s            momenta in reading order (set by each workflow)
-    cols              panels per row (3)
-    stride            plotted G-step stride per parity class (4, "every fourth state")
-    width, row_height figure size in inches (6.8, 1.85 per row)
-    dpi               savefig resolution of the rasterized scatter (300)
-    fp_contract       arithmetic of the plotted orbits: 'off' (default; the FMA-free
-                      reference, data/adam_gallery.npz) or 'legacy_clang' (the fused
-                      multiply-adds of the legacy clang build, data/adam_gallery_legacy_clang.npz;
-                      regenerates the published panels exactly, checked bit for bit)
-    companion_figure  with fp_contract='off', also draw '<stem>_legacy_clang.pdf' from the
-                      legacy_clang orbits and check it bit for bit (False)
-    coloring          'uniform' (default: both parity classes in one colour, #145a87) or
-                      'parity' (the published alternating blue/orange colouring); the
-                      plotted points are the same in both
-
-    Layout of the submitted manuscript (defaults keep the original drawing; see the module docstring)
-    margins           () for the original spacing, or (left, right, bottom, top, wspace, hspace)
-                      of ``Figure.subplots_adjust``
-    title_format      format spec of beta1 in the panel titles ('g'; '.2f' gives 0.00, 0.02, ...)
-    math_text         tick labels and offsets in math text (False)
-    origin_panels     momenta whose orbit is at the origin; each such panel gets an enlarged
-                      marker at (0, 0) and the label 'origin' (())
-    period_two_panels momenta whose orbit is a period-two orbit; the first two stored states
-                      get enlarged markers (())
-    marker_radius_pt  radius of the enlarged markers in points (2.3)
-    marker_color      RGB of the markers and the label ((0, 0.32, 0.55))
-    origin_label_pt   0 (the label takes the figure's text size) or a fixed label size in
-                      points that the paper typography keeps (0)
-    origin_label_offset_pt  label position relative to the origin marker, in points ((5, 5))
-    marker_bound      full runs check max |X| <= marker_bound for every origin panel and
-                      max_k |x_{k+2} - x_k| <= marker_bound for every period-two panel (1e-12)
-    scaled_panels     ((beta1, unit), ...): panels plotted in units of a power of ten, with
-                      labels '$X_i$ ($10^{n}$)' and no offset text (())
-    unit_pad          limit padding of the scaled panels, as a fraction of the data span (0.2)
-    panel_ticks       ((beta1, xticks, yticks), ...): fixed tick positions in plotted units;
-                      an empty tuple keeps that axis's automatic ticks (())
-    page_frame_in     0 (default) or the inset in inches of ``add_page_frame``: with 0.1 (the
-                      pad of the paper typography) the whole figure is the page
+    Each workflow sets h, beta1s and the fields of its printed layout.
     """
 
     h: float = 1.92e-6
-    beta1s: tuple = (0.0,)
+    beta1s: tuple = (0.0,)  # momenta in reading order
     cols: int = 3
-    stride: int = 4
+    stride: int = 4  # plotted G-step stride per parity class
     width: float = 6.8
-    row_height: float = 1.85
-    dpi: int = 300
+    row_height: float = 1.85  # inches per row
+    dpi: int = 300  # resolution of the rasterized scatter
+    # 'off' (FMA-free reference orbits) or 'legacy_clang', whose orbits reproduce the published panels bit for bit
     fp_contract: str = "off"
-    companion_figure: bool = False
-    coloring: str = "uniform"
-    margins: tuple = ()
-    title_format: str = "g"
+    companion_figure: bool = False  # with 'off', also draw and check '<stem>_legacy_clang.pdf'
+    coloring: str = "uniform"  # 'uniform' or 'parity' (published), the same points either way
+    margins: tuple = ()  # () or the six arguments of Figure.subplots_adjust
+    title_format: str = "g"  # format of beta1 in the titles; '.2f' gives 0.00, 0.02, ...
     math_text: bool = False
-    origin_panels: tuple = ()
-    period_two_panels: tuple = ()
+    origin_panels: tuple = ()  # momenta whose panel gets a marker and the label 'origin' at (0, 0)
+    period_two_panels: tuple = ()  # momenta whose first two stored states get markers
     marker_radius_pt: float = MARKER_RADIUS_PT
     marker_color: tuple = MARKER_COLOR
-    origin_label_pt: float = 0.0
+    origin_label_pt: float = 0.0  # 0 takes the figure's text size; > 0 fixes it under the paper typography
     origin_label_offset_pt: tuple = (5.0, 5.0)
-    marker_bound: float = 1e-12
-    scaled_panels: tuple = ()
-    unit_pad: float = 0.2
-    panel_ticks: tuple = ()
-    page_frame_in: float = 0.0
+    marker_bound: float = 1e-12  # full runs check each marked orbit to this bound (marker_checks)
+    scaled_panels: tuple = ()  # ((beta1, unit), ...) panels in units of a power of ten
+    unit_pad: float = 0.2  # limit padding of scaled panels, a fraction of the data span
+    panel_ticks: tuple = ()  # ((beta1, xticks, yticks), ...) in plotted units
+    page_frame_in: float = 0.0  # inset of add_page_frame; 0.1 makes the whole figure the page, 0 adds no frame
 
     def __post_init__(self):
         super().__post_init__()
@@ -518,7 +334,7 @@ class GalleryFigureOptions(BaseOptions):
 
 
 def _validate_paper_layout(options):
-    """Validate the submitted-manuscript layout fields of a GalleryFigureOptions."""
+    """Validate the printed-layout fields of a GalleryFigureOptions."""
     bad = "rmsprop_dynamics:adam_gallery_figure:BadPaperLayout"
     margins = tuple(options.margins)
     require(len(margins) in (0, 6), bad, f"margins={margins!r} must be () or 6 values")
@@ -546,18 +362,9 @@ def _validate_paper_layout(options):
 
 
 def render_gallery(gallery, options):
-    """Draw the gallery figure of ``options``.
+    """Draw the gallery figure of ``options`` with the enlarged markers of its marked panels.
 
-    Inputs
-    ------
-    gallery : kernels.adam.AdamGalleryResult
-    options : GalleryFigureOptions (h, beta1s, layout, style, markers)
-
-    Outputs
-    -------
-    matplotlib Figure (DejaVu Serif 8 pt preset ``serif_dejavu_8``, as the original drawing;
-    STIX with style='paper'). With the default layout fields this is the original
-    drawing; ``origin_panels`` and ``period_two_panels`` add the enlarged markers.
+    The preset is ``serif_dejavu_8`` as in the original drawing, or STIX with style='paper'.
     """
     apply_style("serif_dejavu_8", options.style)
     fig = gallery_figure(gallery, options.h, options.beta1s, cols=options.cols, coloring=options.coloring,
@@ -579,18 +386,10 @@ def render_gallery(gallery, options):
 
 
 def marker_checks(gallery, options, caption):
-    """Checks that the panels given enlarged markers show what the markers claim.
+    """Checks that marked panels show what their markers claim.
 
-    Inputs
-    ------
-    gallery : kernels.adam.AdamGalleryResult that is plotted
-    options : GalleryFigureOptions (origin_panels, period_two_panels, marker_bound)
-    caption : source string of the caption
-
-    Outputs
-    -------
-    list of verification.Check: for each origin panel, max |X| <= marker_bound; for
-    each period-two panel, max_k |x_{k+2} - x_k| <= marker_bound over the stored states.
+    For each origin panel max |X| <= marker_bound, and for each period-two panel
+    max_k |x_{k+2} - x_k| <= marker_bound over the stored states.
     """
     checks = []
     for beta1 in options.origin_panels:
@@ -608,25 +407,13 @@ def marker_checks(gallery, options, caption):
 
 
 def run_gallery(ctx, options, figure_name, reference, caption):
-    """Shared step of the gallery workflows: draw the figure(s) and record the gallery checks.
+    """Draw the gallery figure (and companion) and record the gallery checks; returns the plotted gallery.
 
-    Inputs
-    ------
-    ctx         : workflow.WorkflowContext of the calling workflow
-    options     : GalleryFigureOptions (or a subclass)
-    figure_name : output name of the main figure (the paper asset's name)
-    reference   : the script's printed values (reference/printed_values/<script>.json), with
-                  'caption' {h, beta1s, stride, burn, measure, kept} (the caption values;
-                  an optional 'lengths_source' names the source of burn / measure / kept),
-                  'panels' (statistics and content hashes of the published panels) and 'panels_source'
-    caption     : source string of the caption (e.g. 'supplement caption fig:...')
-
-    Outputs
-    -------
-    The AdamGalleryResult that was plotted. Checks recorded: config (h, beta1
-    list, stride), upstream windows (full runs), the ``marker_checks`` of the
-    marked panels (full runs), and, for the companion
-    figure, the bitwise legacy_clang checks.
+    ``reference`` is the script's printed values, with 'caption' {h, beta1s, stride, burn, measure,
+    kept} (an optional 'lengths_source' names the source of the lengths), 'panels' (statistics and
+    content hashes of the published panels) and 'panels_source'. The checks are the configuration,
+    the upstream windows and ``marker_checks`` (full runs only), and for the companion figure the
+    bitwise legacy_clang checks.
     """
     from ..diagnostics.clouds import gallery_panel_checks
     from ..kernels.adam import data_file, load_gallery

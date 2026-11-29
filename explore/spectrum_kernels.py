@@ -1,61 +1,24 @@
-"""Full Lyapunov spectrum and Kaplan-Yorke dimension along one RMSProp orbit, for d = 1, ..., 5.
+"""Lyapunov spectrum and Kaplan-Yorke dimension along one RMSProp orbit, d = 1..5 (explore_orbit.py).
 
-This module is not used by the scripts that reproduce the paper. It belongs
-to the orbit explorer (``explore/explore_orbit.py``), which lets a reader
-choose the dimension, the matrix, the learning rate, the initial state and
-the window of iterates.
-
-Equations
----------
-Normalized RMSProp map G on the state z = (X_1..X_d, W_1..W_d), with
+Not used by the scripts that reproduce the paper. Normalized map G on z = (X_1..X_d, W_1..W_d), with
 c = eps/h and q = the binary64 value used for 1 - beta:
 
-    g_i  = sum_j A_ij X_j                       (summed left to right)
-    W'_i = sqrt( beta W_i W_i + q g_i g_i )
-    X'_i = X_i - g_i / (W'_i + c)
+    g_i = sum_j A_ij X_j (left to right),  W'_i = sqrt(beta W_i W_i + q g_i g_i),  X'_i = X_i - g_i/(W'_i + c).
 
-Jacobian DG at z (den_i = W'_i + c, w_i = max(W'_i, floor)):
+Jacobian, with den_i = W'_i + c, w_i = max(W'_i, floor), b_i = q g_i/w_i, e_i = beta W_i/w_i,
+kappa_i = 1/den_i - g_i b_i/den_i^2 and mu_i = g_i e_i/den_i^2:
 
-    b_i = q g_i / w_i,   e_i = beta W_i / w_i
-    kappa_i = 1/den_i - g_i b_i / den_i^2,   mu_i = g_i e_i / den_i^2
-    dX'_i/dX_j = delta_ij - kappa_i A_ij,    dX'_i/dW_i = mu_i
-    dW'_i/dX_j = b_i A_ij,                   dW'_i/dW_i = e_i
+    dX'_i/dX_j = delta_ij - kappa_i A_ij,  dX'_i/dW_i = mu_i,  dW'_i/dX_j = b_i A_ij,  dW'_i/dW_i = e_i,
 
-All other entries are zero. The floor (1e-300) only matters when W'_i = 0,
-which happens when the orbit has reached the origin.
-
-Spectrum: a frame of 2d columns starts at the identity. At every G step of
-the measured window it is multiplied by DG and orthonormalized by the
-two-pass modified Gram-Schmidt of ``kernels.trajectories.mgs_qr``. The j-th
-exponent is the mean of log r_jj over the window, per G step. The window is
-split into blocks, and the spread of the block means is reported.
-
-Check: the sum of the exponents equals the mean of log|det DG|, which is
-computed separately by Gaussian elimination with partial pivoting.
-
-Kaplan-Yorke dimension: with the exponents in decreasing order and partial
-sums S_j = lambda_1 + ... + lambda_j, let k be the largest j with S_j >= 0.
-Then D_KY = k + S_k / |lambda_{k+1}| (D_KY = 0 if lambda_1 < 0, and 2d if
-S_{2d} >= 0).
-
-Conventions
------------
-* State order (X_1..X_d, W_1..W_d); the state map is the normalized G of the
-  paper. One QR step per G step; exponents per G step.
-* Iterates are counted from the initial state (iterate 0). Iterates
-  0..start-1 are discarded; the window is start..end-1.
-
-Arithmetic
-----------
-binary64, no FMA. The sums g_i are formed left to right, as in
-``kernels.trajectories.step3`` for d = 3, so a d = 3 orbit equals the one the
-paper's kernels compute from the same start.
-
-Not claimed
------------
-Finite-time estimates in floating point. A positive leading exponent over a
-finite window is numerical evidence, not a proof of chaos, and D_KY from one
-window depends on its length.
+all other entries zero; the floor (1e-300) matters only once the orbit has reached the origin. A frame of
+2d columns starts at the identity and at every G step of the window is multiplied by DG and orthonormalized
+by the two-pass modified Gram-Schmidt of kernels.trajectories.mgs_qr; the j-th exponent is the mean of
+log r_jj per G step, and the spread of the block means is reported. The sum of the exponents is checked
+against the mean of log|det DG| from Gaussian elimination. D_KY = k + S_k/|lambda_{k+1}|, with S_j the
+partial sums of the exponents in decreasing order and k the largest j with S_j >= 0 (0 if lambda_1 < 0,
+2d if S_2d >= 0). Iterates count from the initial state (iterate 0); the window is start..end-1.
+Binary64 without FMA, g_i summed left to right as in kernels.trajectories.step3, so a d = 3 orbit equals the
+one the paper's kernels compute from the same start.
 """
 
 import numpy as np
@@ -68,19 +31,7 @@ MEMORY_FLOOR = 1e-300
 
 @jit
 def g_step(z, a, beta, q, c, znew):
-    """One G step of the state (no tangent), written to ``znew``.
-
-    Inputs
-    ------
-    z     (2d,) float64 state
-    a     (d,d) float64 Hessian
-    beta, q, c  memory decay, the value used for 1-beta, eps/h
-    znew  (2d,) float64 output
-
-    Outputs
-    -------
-    None (``znew`` holds G(z)).
-    """
+    """One G step of the (2d,) state z with Hessian a, written to znew; q is the value used for 1 - beta, c = eps/h."""
     n = a.shape[0]
     for i in range(n):
         g = 0.0
@@ -94,19 +45,7 @@ def g_step(z, a, beta, q, c, znew):
 
 @jit
 def g_jacobian(z, a, beta, q, c, floor, jac, znew):
-    """DG at ``z`` (module docstring) and the step G(z).
-
-    Inputs
-    ------
-    z, a, beta, q, c  as ``g_step``
-    floor             lower bound of W' in the divisions (MEMORY_FLOOR)
-    jac               (2d,2d) float64 output, DG(z)
-    znew              (2d,) float64 output, G(z), equal to ``g_step``
-
-    Outputs
-    -------
-    None.
-    """
+    """DG(z) into jac (2d, 2d) and G(z) into znew, equal to g_step's; floor bounds W' below in the divisions."""
     n = a.shape[0]
     for i in range(2 * n):
         for j in range(2 * n):
@@ -135,16 +74,9 @@ def g_jacobian(z, a, beta, q, c, floor, jac, znew):
 
 @jit
 def log_abs_det(jac, lu):
-    """log|det jac| by Gaussian elimination with partial pivoting on a copy.
+    """log|det jac| (sum of log|pivot|, -inf at a zero pivot) by Gaussian elimination with partial pivoting.
 
-    Inputs
-    ------
-    jac  (m,m) float64 matrix (not modified)
-    lu   (m,m) float64 work array
-
-    Outputs
-    -------
-    float, sum of log|pivot| (-inf if a pivot is zero).
+    jac is not modified; lu is an (m, m) work array.
     """
     m = jac.shape[0]
     for i in range(m):
@@ -175,21 +107,10 @@ def log_abs_det(jac, lu):
 
 @jit
 def measure_step(jac, lu, work, v, logs, b, block_sums, logdet_sums):
-    """One QR step of the frame: v <- QR(jac v), with the logs added to block ``b``.
+    """One QR step v <- QR(jac v) of the (m, m) frame, adding log r_jj and log|det jac| to block b.
 
-    Inputs
-    ------
-    jac          (m,m) float64 Jacobian at the current iterate
-    lu, work     (m,m) float64 work arrays
-    v            (m,m) float64 orthonormal frame, overwritten by the next one
-    logs         (m,) float64 output, log r_jj of this step
-    b            block index (values past the last block go to the last block)
-    block_sums   (nblocks, m) float64, log r_jj added to row b
-    logdet_sums  (nblocks,) float64, log|det jac| added to entry b
-
-    Outputs
-    -------
-    True if log|det jac| or some log r_jj is not finite.
+    logs receives the log r_jj of this step; b past the last block goes to the last block. Returns True if
+    log|det jac| or some log r_jj is not finite.
     """
     m = jac.shape[0]
     nblocks = block_sums.shape[0]
@@ -217,25 +138,13 @@ def measure_step(jac, lu, work, v, logs, b, block_sums, logdet_sums):
 
 @jit
 def spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """Advance ``z`` to iterate ``stop``, measuring the spectrum over iterates start..stop-1.
+    """Advance z to iterate stop, measuring the spectrum over iterates start..stop-1.
 
-    Inputs
-    ------
-    z            (2d,) float64 initial state, overwritten with iterate ``stop``
-    a, beta, q, c, floor  as ``g_jacobian``
-    start, stop  first measured iterate and end of the window (0 <= start < stop)
-    v            (2d,2d) float64 orthonormal frame (identity), propagated in place
-    block_sums   (nblocks, 2d) float64 zeros; log r_jj of iterate t is added to
-                 block (t - start) // ((stop - start) // nblocks), the last
-                 block absorbing the remainder
-    logdet_sums  (nblocks,) float64 zeros; log|det DG| per block, the same way
-    orbit        (kmax, 2d) float64; iterates start, start + keep_every, ... are stored
-    keep_every   stride of the stored iterates (>= 1)
-
-    Outputs
-    -------
-    (kept, first_bad): the number of stored iterates, and the first iterate
-    whose step gave a non-finite state or log r_jj (-1 if none).
+    z (2d,) is overwritten with iterate stop and v, the (2d, 2d) identity frame, is propagated in place. The logs
+    of iterate t go to block (t - start) // ((stop - start) // nblocks) of block_sums (nblocks, 2d) and
+    logdet_sums (nblocks,), the last block absorbing the remainder; iterates start, start + keep_every, ... are
+    stored in orbit. Returns (kept, first_bad): the number of stored iterates and the first iterate whose step
+    gave a non-finite value (-1 if none).
     """
     m = z.shape[0]
     block = (stop - start) // block_sums.shape[0]
@@ -307,16 +216,7 @@ def spectrum_d5(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums
 
 
 def spectrum_kernel(d):
-    """The QR kernel for dimension ``d``.
-
-    Inputs
-    ------
-    d : int, 1 to 5
-
-    Outputs
-    -------
-    one of ``spectrum_d1`` ... ``spectrum_d5``.
-    """
+    """The QR kernel spectrum_d1 ... spectrum_d5 for dimension d."""
     if d == 1:
         return spectrum_d1
     elif d == 2:
@@ -331,16 +231,7 @@ def spectrum_kernel(d):
 
 
 def kaplan_yorke(exponents):
-    """Kaplan-Yorke dimension of a Lyapunov spectrum (module docstring).
-
-    Inputs
-    ------
-    exponents : sequence of floats (any order)
-
-    Outputs
-    -------
-    float D_KY, between 0 and len(exponents).
-    """
+    """Kaplan-Yorke dimension of a Lyapunov spectrum given in any order, between 0 and its length."""
     lam = np.sort(np.asarray(exponents, dtype=np.float64))[::-1]
     partial = np.cumsum(lam)
     if lam[0] < 0:
@@ -353,31 +244,14 @@ def kaplan_yorke(exponents):
 
 def lyapunov_spectrum(z0, a, h, start, end, beta=0.98, one_minus_beta=None, epsilon=1e-7,
                       blocks=10, keep=100_000, floor=MEMORY_FLOOR):
-    """Orbit of G from ``z0`` with its full Lyapunov spectrum over the window start..end-1.
+    """Orbit of G from z0 with its full Lyapunov spectrum over the window start..end-1.
 
-    Inputs
-    ------
-    z0     (2d,) initial state (X_1..X_d, W_1..W_d), normalized variables
-    a      (d,d) symmetric positive definite Hessian, d = 1..5
-    h      learning rate (> 0); c = epsilon/h
-    start  first measured iterate (>= 0); end  end of the window (> start)
-    beta   memory decay (0.98); one_minus_beta  the value used for 1 - beta
-           (None: 1.0 - beta evaluated at run time)
-    epsilon  regularizer (1e-7)
-    blocks   number of blocks for the spread of the estimates (10; at most end - start)
-    keep     largest number of stored iterates of the window (100,000)
-    floor    lower bound of W' in the Jacobian divisions (1e-300)
-
-    Outputs
-    -------
-    dict with
-      exponents      (2d,) mean of log r_jj per G step over the window
-      block_exponents (blocks, 2d) the same per block
-      sum_check      (sum of the exponents, mean log|det DG|)
-      kaplan_yorke   D_KY of ``exponents``
-      orbit          (k, 2d) iterates start, start + stride, ...; stride
-      final_state    iterate ``end`` (or the last finite one)
-      first_bad      first iterate with a non-finite value (-1 if none)
+    z0 is the (2d,) normalized state and a the (d, d) symmetric positive definite Hessian; one_minus_beta None
+    means 1.0 - beta at run time; blocks (at most end - start) sets the spread of the estimates, keep the largest
+    number of stored iterates and floor the lower bound of W' in the Jacobian divisions. Returns a dict with
+    exponents (2d,) per G step, block_exponents (blocks, 2d), sum_check (sum of the exponents, mean log|det DG|),
+    kaplan_yorke, orbit (k, 2d) of iterates start, start + stride, ..., stride, final_state (iterate end or the
+    last finite one) and first_bad (-1 if none).
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]
@@ -400,12 +274,9 @@ def check_window(h, start, end, blocks, keep):
 
 
 def window_arrays(m, start, end, blocks, keep):
-    """Frame, block sums and orbit buffer for a window of iterates start..end-1 and m exponents.
+    """Identity frame, zero block sums and an orbit buffer of at most keep rows, for m exponents.
 
-    Outputs
-    -------
-    (v, block_sums, logdet_sums, orbit, stride): the identity frame, zero sums,
-    an orbit buffer of at most ``keep`` rows and the stride of the stored iterates.
+    Returns (v, block_sums, logdet_sums, orbit, stride).
     """
     stride = max(1, -(-(end - start) // keep))
     orbit = np.empty((min(keep, -(-(end - start) // stride)), m))
@@ -413,7 +284,7 @@ def window_arrays(m, start, end, blocks, keep):
 
 
 def spectrum_result(d, h, start, end, block_sums, logdet_sums, orbit, stride, final_state, first_bad):
-    """Exponents, block exponents, sum check and D_KY from the sums of a kernel (``lyapunov_spectrum`` output)."""
+    """Exponents, block exponents, sum check and D_KY from the sums of a kernel, as lyapunov_spectrum returns them."""
     blocks = block_sums.shape[0]
     length = (end - start) // blocks
     sizes = np.full(blocks, float(length))

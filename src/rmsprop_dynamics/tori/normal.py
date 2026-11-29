@@ -1,53 +1,12 @@
 """Sampled normal Lyapunov rates of a torus component along a rigid-rotation orbit.
 
-Equations
----------
-Along the torus the phase advances rigidly, theta_t = phase + t Omega
-(mod 2 pi), t = -pull, ..., horizon (in P returns). At each theta_t
-
-    z_t   = K(theta_t),   T_t = [D_1 K(theta_t), D_2 K(theta_t)]    (6 x 2)
-    Q_t   = columns 3..6 of the complete QR factor of T_t        (6 x 4 normal frame)
-    N_t   = Q_{t+1}^T DP(z_t) Q_t                                (4 x 4 normal cocycle)
-
-with P = G o G. The rank-4 cocycle N_t is passed to
-``circles.cocycle.cocycle_rates``: QR propagation
-(``kernels.trajectories.qr_cocycle_chain``, two-pass modified Gram-Schmidt)
-from the orthonormal Q factor of a 4 x 4 standard
-normal matrix (numpy default_rng(seed)); the first ``pull`` steps are
-discarded. For each horizon n the rates are
-
-    ordinary_j = (1/n) sum_{s<n} log r_jj(s)
-    weighted_j = sum_{s<n} w_s log r_jj(s),  w_s ~ exp(-1/(q_s (1-q_s))),
-                 q_s = (s + 1/2)/n,  sum w_s = 1   (weighted Birkhoff average,
-                 ``circles.cocycle.birkhoff_weights``).
-
-Sign counts use a stated threshold tau: count_positive = #{weighted_j > tau},
-count_negative = #{weighted_j < -tau}; tau is stored with the counts.
-
-The values of K, D_1 K and D_2 K at the orbit phases are interpolated: each
-field is Fourier-resampled to an (n1, n2) grid and evaluated by periodic cubic
-B-splines (scipy.ndimage.spline_filter order 3 + map_coordinates order 3,
-mode 'grid-wrap'). The interpolation error is audited at ``audit_points``
-random orbit phases against the exact trigonometric interpolant.
-
-Conventions
------------
-Rates are per P return (P = G o G, code F == paper G); column j of the
-rates is the j-th QR direction (column 0 = leading). State order X1..W3.
-
-Arithmetic
-----------
-binary64. DP is ``model.maps.rmsprop_return_jacobian`` (via
-``tori.invariance``); the batched complete QR and the three-factor einsum
-use NumPy/LAPACK; the chain is an FMA-free numba kernel. The
-Birkhoff dot products run inside ``numerics.fp_flags_silenced`` and are
-checked with ``require_finite``.
-
-Not claimed
------------
-Finite-horizon floating-point estimates on an interpolated parametrization.
-Signs of rates of order 1e-6 are numerical diagnostics; no normal
-hyperbolicity, stability or instability is established.
+Along theta_t = phase + t Omega (mod 2 pi), t = -pull..horizon in P returns, with z_t = K(theta_t),
+    Q_t = columns 3..6 of the complete QR factor of [D_1 K(theta_t), D_2 K(theta_t)]   (6 x 4 normal frame)
+    N_t = Q_{t+1}^T DP(z_t) Q_t                                                       (4 x 4 normal cocycle)
+and N_t goes to ``circles.cocycle.cocycle_rates`` for the ordinary and weighted-Birkhoff QR rates and the
+sign counts. Rates are per P return, column 0 the leading direction. K, D_1 K and D_2 K are evaluated at the
+orbit phases by periodic cubic B-splines of the fields Fourier-resampled to an (n1, n2) grid, and the
+interpolation error is audited at random orbit phases against the exact trigonometric interpolant.
 """
 
 from dataclasses import dataclass
@@ -67,30 +26,17 @@ ROW_KEYS = ("horizon", "pull", "frame_seed", "weighted", "ordinary", "count_posi
 
 @dataclass(frozen=True)
 class TorusNormalOptions:
-    """Options of ``torus_normal_rates`` (defaults = the base trial of the saved runs).
+    """Options of ``torus_normal_rates``; the defaults are the base trial of the saved runs."""
 
-    Fields
-    ------
-    n1, n2          interpolation grid (2048, 256); the fine cross-check of the
-                    saved runs used (4096, 512)
-    phase           initial phase (radians) of the orbit ((0, 0); fine check (0.73, 1.17))
-    seed            seed of the random initial 4 x 4 frame (2; fine check 7)
-    horizons        measured horizons in P returns ((131072, 262144) = (N/2, N))
-    pull            discarded initial P returns (8192)
-    audit_points    interpolation-audit phases (32)
-    audit_seed      seed of the audit phase choice (13)
-    sign_threshold  tau of the stored sign counts (0.0: strict signs)
-    """
-
-    n1: int = 2048
+    n1: int = 2048  # interpolation grid; the fine cross-check of the saved runs used (4096, 512)
     n2: int = 256
-    phase: tuple = (0.0, 0.0)
-    seed: int = 2
-    horizons: tuple = (131072, 262144)
-    pull: int = 8192
-    audit_points: int = 32
-    audit_seed: int = 13
-    sign_threshold: float = 0.0
+    phase: tuple = (0.0, 0.0)  # initial orbit phase (radians); fine check (0.73, 1.17)
+    seed: int = 2  # seed of the random initial 4 x 4 frame; fine check 7
+    horizons: tuple = (131072, 262144)  # measured horizons in P returns, (N/2, N)
+    pull: int = 8192  # discarded initial P returns
+    audit_points: int = 32  # interpolation-audit phases
+    audit_seed: int = 13  # seed of the audit phases
+    sign_threshold: float = 0.0  # tau of the sign counts; 0 counts strict signs
 
     def __post_init__(self):
         require(self.n1 >= 4 and self.n2 >= 4, "rmsprop_dynamics:tori:BadGrid", f"n1={self.n1}, n2={self.n2}")
@@ -103,40 +49,24 @@ class TorusNormalOptions:
 
 @dataclass(frozen=True)
 class TorusNormalRatesResult(ResultBase):
-    """Output of ``torus_normal_rates`` (schema 'rmsprop-torus-normal-rates-v1').
-
-    Fields (besides ResultBase)
-    ------
-    h, omega           map parameter and rotation vector used
-    grid               (n1, n2) interpolation grid
-    phase, seed        orbit phase and frame seed
-    pull               discarded P returns
-    rows               tuple of dicts {horizon, pull, frame_seed, weighted (4,),
-                       ordinary (4,), count_positive, count_negative}
-    rates              (4,) weighted rates at the longest horizon (per P return)
-    sign_threshold     tau used for count_positive / count_negative
-    count_positive     #{rates > tau} at the longest horizon
-    count_negative     #{rates < -tau} at the longest horizon
-    pointwise_errors   (3,) max audit errors for K, D_1 K, D_2 K
-    time_unit          'P return'
-    """
+    """Output of ``torus_normal_rates``."""
 
     h: float = 0.0
     omega: np.ndarray = None
-    grid: tuple = ()
+    grid: tuple = ()  # (n1, n2) interpolation grid
     phase: tuple = ()
-    seed: int = 0
-    pull: int = 0
-    rows: tuple = ()
-    rates: np.ndarray = None
-    sign_threshold: float = 0.0
-    count_positive: int = 0
-    count_negative: int = 0
-    pointwise_errors: np.ndarray = None
+    seed: int = 0  # frame seed
+    pull: int = 0  # discarded P returns
+    rows: tuple = ()  # dicts with the keys ROW_KEYS, one per horizon
+    rates: np.ndarray = None  # (4,) weighted rates at the longest horizon
+    sign_threshold: float = 0.0  # tau of the counts
+    count_positive: int = 0  # #{rates > tau} at the longest horizon
+    count_negative: int = 0  # #{rates < -tau} at the longest horizon
+    pointwise_errors: np.ndarray = None  # (3,) max audit errors for K, D_1 K, D_2 K
     time_unit: str = "P return"
 
     def as_dict(self):
-        """JSON-friendly dict (the keys of the saved files plus the sign counts and their threshold)."""
+        """JSON-friendly dict with the keys of the saved files plus the sign counts and their threshold."""
         return dict(h_hex=float(self.h).hex(), Omega=self.omega.tolist(), grid=list(self.grid),
                     phase=list(self.phase), seed=self.seed, pull=self.pull,
                     pointwise_errors_K_D1_D2=self.pointwise_errors.tolist(), rows=list(self.rows),
@@ -157,17 +87,8 @@ def _interpolate(src, coords, n1, n2):
 def torus_normal_cocycle(K, omega, h, spec, options=TorusNormalOptions()):
     """Rank-4 normal cocycle of a torus component along its rigid-rotation orbit.
 
-    Inputs
-    ------
-    K, omega, h, spec : torus component (n1, n2, 6), rotation vector (2,) per P
-                        return, learning rate and RMSPropMapSpec
-    options           : TorusNormalOptions (grid, phase, horizons, pull, audit)
-
-    Outputs
-    -------
-    (matrices, pointwise_errors): matrices (pull + max(horizons), 4, 4) are
-    N_t = Q_{t+1}^T DP(z_t) Q_t (module docstring); pointwise_errors (3,) are
-    the max audit errors of the spline interpolation of K, D_1 K, D_2 K.
+    Returns (matrices, pointwise_errors): N_t for t = -pull..max(horizons) - 1, shape (pull + max(horizons), 4, 4),
+    and the (3,) max audit errors of the spline values of K, D_1 K, D_2 K.
     """
     K, omega = validate_torus(K, omega, h, spec)
     n_max = int(max(options.horizons))
@@ -192,22 +113,9 @@ def torus_normal_cocycle(K, omega, h, spec, options=TorusNormalOptions()):
 
 
 def torus_normal_rates(K, omega, h, spec, options=TorusNormalOptions()):
-    """Weighted and ordinary normal rates of a torus component (module docstring).
+    """Weighted and ordinary normal rates of a torus component, one row per horizon.
 
-    Inputs
-    ------
-    K       : (n1, n2, 6) torus component (computational grid)
-    omega   : (2,) rotation vector of P (radians per P return)
-    h       : learning rate
-    spec    : RMSPropMapSpec (A_sym), d = 3, epsilon outside
-    options : TorusNormalOptions
-
-    Outputs
-    -------
-    TorusNormalRatesResult; ``rows`` has one entry per horizon with the
-    weighted and ordinary averages of the four QR log-growth rates and the
-    sign counts at ``options.sign_threshold`` (``circles.cocycle.cocycle_rates``,
-    whose circle-specific ``rank2_mean`` is dropped).
+    The rows are those of ``circles.cocycle.cocycle_rates`` without the circle-specific ``rank2_mean``.
     """
     K, omega = validate_torus(K, omega, h, spec)
     matrices, audit = torus_normal_cocycle(K, omega, h, spec, options)

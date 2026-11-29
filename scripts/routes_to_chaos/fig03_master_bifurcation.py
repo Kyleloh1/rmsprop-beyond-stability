@@ -1,54 +1,10 @@
-"""Figure 3: sequential bifurcation diagram and full-state FTLE strip for A_sym (Section 7).
+"""Figure 3: carried bifurcation diagram and full-state FTLE strip of the A_sym map (Section 7).
 
-Paper
------
-main.tex, label ``fig:rmsprop-master-bifurcation-diagram``, asset
-``Bif-Analysis-Images/rmsprop_bifurcation_ftle.pdf``. Section SM3.4 gives the
-settings. The upper panel carries a single state through 9,000 increasing
-learning rates, each with 50,000 discarded G steps and 150 plotted X_1 values;
-the middle panel is the leading full-state exponent per G step; the bottom
-panels enlarge h in [0.9, 1.4]e-6 and [1.8, 2.0]e-6; the dashed line marks h_*.
-
-Computation
------------
-(a, c, d) ``kernels.sweeps.master_sweep`` over the frozen 9,000-point grid
-(inputs/frozen/master_sweep/master_sweep_h.npy) with jitter
-1e-8 (U - 0.5), U = default_rng(20260928).random((9000, 3)). The state starts
-at X = 1e-8 (1, 1, 1), W = 0 and is carried through the rows. Per row
-X += jitter, then 50,150 steps of
-
-    g = A X,  W = sqrt(0.98 W*W + 0.02 g*g),  X = X - g/(W + 1e-7/h)
-
-(1-beta = the literal 0.02, ``sweep.one_minus_beta``),
-recording X_1 for the last 150 steps. Before every row after the first,
-W = fmax(W, 1e-8); the first row has no memory floor. A non-finite state
-raises rmsprop_dynamics:sweeps:NonFiniteSweep.
-(b) The long-protocol curve of the upstream ``figSM01_lyapunov_protocols`` on
-h = unique(linspace(0.1e-6, 3e-6, 320) U 16 event values), from
-X = (0.3, 0.4, -0.3), W = 0: 1.6e7 P discarded, 10^4 P warm-up, 10^7 P
-measured in ten blocks, reported per G step. No class markers are drawn.
-
-Checks
-------
-Panel (b) must use the 336 rates of ``Options.ftle_grid`` and the carried
-sweep must hold 150 values of X_1 per row. The full run compares h and x1 of
-data/master_sweep.npz bit for bit with the zero-memory manuscript run of
-2026-11-18 (``diagnostics.zero_memory_checks``), and the plotted rates of
-panel (b) bit for bit with the saved 10^7-iteration runs
-(``diagnostics.long_window_checks``).
-Evidence: REPRODUCIBLE_FLOATING_POINT.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym);
-inputs/frozen/master_sweep/master_sweep_h.npy (the 9,000 learning rates);
-outputs/figSM01_lyapunov_protocols/data/protocols.npz (panel b).
-
-Outputs
--------
-data/A_sym_master_sweep_input.bin  reconstructed input table (layout of the saved input file)
-data/master_sweep.npz              h, x1 (9000,150), final_state
-figures/rmsprop_bifurcation_ftle.pdf
+Panels (a, c, d) carry one state through the 9,000 saved learning rates (kernels.sweeps.master_sweep) from
+X = 1e-8 (1, 1, 1), W = 0; each row adds a jitter 1e-8 (U - 0.5), U from default_rng(20260928), discards
+50,000 G steps and plots X_1 over 150 more. The sweep uses the literal 1 - beta = 0.02, and every row after
+the first starts from W = max(W, 1e-8). Panel (b) is the long-protocol exponent curve per G step of
+figSM01_lyapunov_protocols on 336 learning rates; the dashed line marks h_*.
 """
 
 from dataclasses import dataclass, replace
@@ -69,7 +25,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig03_master_bifurcation"
 TITLE = "Figure 3: sequential bifurcation diagram and FTLE strip"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
@@ -91,60 +46,33 @@ FTLE_EVENTS = (2e-7 / 1.18, 5.5222245969e-7, 9.57756775e-7, 9.9246010318e-7, 1.0
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 3 workflow (defaults = the manuscript figure).
-
-    Fields
-    ------
-    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
-    sweep               MasterSweepOptions (50,000 + 150 steps, X_0 = 1e-8, W floor 1e-8;
-                        1-beta = sweep.one_minus_beta, the literal 0.02);
-                        run() starts the first row from W_0 = 0 without the floor
-    jitter_seed         PCG64 seed of the per-row jitter (20260928)
-    jitter_amplitude    jitter = amplitude (U - 0.5) (1e-8)
-    ftle_linspace       (start, stop, count) of the uniform part of the panel (b) grid (0.1e-6, 3e-6, 320)
-    ftle_events         learning rates added to the panel (b) grid (16 event values, FTLE_EVENTS)
-    ftle                BatchFTLEOptions whose map constants (beta 0.98, 1-beta 1.0-0.98 at run time,
-                        eps 1e-7) are recorded for panel (b) in the receipt
-    quick_rows          sweep rows (a prefix of the full sweep) in quick mode (400)
-    figsize             (6.75, 5.0)
-    rc_overrides        rcParams added to the 'serif_dejavu_8' preset (label and title size 8,
-                        tick labels 7.5)
-    height_ratios       (2.25, 0.9, 1.55); grid_spacing (hspace, wspace) = (0.34, 0.17)
-    cloud_style         (colour, size, alpha) of the top cloud ('#145a87', 0.08, 0.27)
-    zoom_style          (size, alpha) of the zoom clouds (0.1, 0.30)
-    ftle_line           (colour, width) ('#155e9a', 0.9)
-    guide_colour        colour of the h_* and zero lines ('#777777')
-    guide_widths        (h_* line width, zero line width) = (0.7, 0.6)
-    xlim                (0, 3) in units of 1e-6
-    zooms               ((0.9, 1.4, '(c) ...'), (1.8, 2.0, '(d) ...'))
-    h_star              h_* = 2e-7/1.18 (constants.H_STAR_OUTSIDE)
-    subplots_adjust     (left, right, top, bottom) = (.085, .985, .96, .09)
-    dpi                 350
-    """
+    """Options of the Figure 3 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
+    # 50,000 + 150 steps, X_0 = 1e-8, W floor 1e-8, literal 1 - beta; the first row has no floor
     sweep: MasterSweepOptions = MasterSweepOptions()
-    jitter_seed: int = 20260928
-    jitter_amplitude: float = 1e-8
-    ftle_linspace: tuple = (0.10e-6, 3e-6, 320)
-    ftle_events: tuple = FTLE_EVENTS
-    ftle: BatchFTLEOptions = BatchFTLEOptions()
-    quick_rows: int = 400
+    jitter_seed: int = 20260928  # PCG64 seed of the per-row jitter
+    jitter_amplitude: float = 1e-8  # jitter = amplitude (U - 0.5)
+    ftle_linspace: tuple = (0.10e-6, 3e-6, 320)  # (start, stop, count) of the uniform part of the panel (b) grid
+    ftle_events: tuple = FTLE_EVENTS  # learning rates added to the panel (b) grid
+    ftle: BatchFTLEOptions = BatchFTLEOptions()  # map constants of panel (b), recorded in the receipt
+    quick_rows: int = 400  # sweep rows (a prefix of the full sweep) in quick mode
     figsize: tuple = (6.75, 5.0)
     rc_overrides: tuple = (("axes.labelsize", 8), ("axes.titlesize", 8), ("xtick.labelsize", 7.5),
-                           ("ytick.labelsize", 7.5))
+                           ("ytick.labelsize", 7.5))  # rcParams added to the 'serif_dejavu_8' preset
     height_ratios: tuple = (2.25, 0.9, 1.55)
-    grid_spacing: tuple = (0.34, 0.17)
-    cloud_style: tuple = ("#145a87", 0.08, 0.27)
-    zoom_style: tuple = (0.1, 0.30)
-    ftle_line: tuple = ("#155e9a", 0.9)
-    guide_colour: str = "#777777"
-    guide_widths: tuple = (0.7, 0.6)
-    xlim: tuple = (0.0, 3.0)
+    grid_spacing: tuple = (0.34, 0.17)  # (hspace, wspace)
+    cloud_style: tuple = ("#145a87", 0.08, 0.27)  # (colour, size, alpha) of the top cloud
+    zoom_style: tuple = (0.1, 0.30)  # (size, alpha) of the zoom clouds
+    ftle_line: tuple = ("#155e9a", 0.9)  # (colour, width)
+    guide_colour: str = "#777777"  # colour of the h_* and zero lines
+    guide_widths: tuple = (0.7, 0.6)  # widths of the h_* and zero lines
+    xlim: tuple = (0.0, 3.0)  # in units of 1e-6
+    # (h_low, h_high, title) of panels (c), (d), in units of 1e-6
     zooms: tuple = ((0.9, 1.4, r"(c) $h\in[0.9,1.4]$"), (1.8, 2.0, r"(d) $h\in[1.8,2.0]$"))
-    h_star: float = H_STAR_OUTSIDE
-    subplots_adjust: tuple = (0.085, 0.985, 0.96, 0.09)
+    h_star: float = H_STAR_OUTSIDE  # h_* = 2e-7/1.18
+    subplots_adjust: tuple = (0.085, 0.985, 0.96, 0.09)  # left, right, top, bottom
     dpi: int = 350
 
     def __post_init__(self):
@@ -153,22 +81,13 @@ class Options(BaseOptions):
                 "rmsprop_dynamics:fig03:BadOptions", "quick_rows >= 1 and two zoom panels")
 
     def ftle_grid(self):
-        """The 336 learning rates of panel (b).
-
-        Inputs
-        ------
-        None (uses ftle_linspace and ftle_events).
-
-        Outputs
-        -------
-        (n,) float64 np.unique(np.r_[np.linspace(*ftle_linspace), ftle_events]).
-        """
+        """The 336 learning rates of panel (b): np.unique of the linspace and the event values."""
         start, stop, count = self.ftle_linspace
         return np.unique(np.r_[np.linspace(start, stop, int(count)), np.asarray(self.ftle_events, dtype=float)])
 
 
 def run(options=None):
-    """Run the carried sweep, draw Figure 3 with the upstream exponent curve and verify them."""
+    """Run the carried sweep, draw Figure 3 with the upstream exponent curve and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -178,7 +97,7 @@ def run(options=None):
                                epsilon=options.ftle.epsilon, label="A_sym (FTLE strip)")
     ref = ctx.reference()
 
-    # --- (a, c, d) carried sweep ---------------------------------------
+    # Panels (a, c, d): the carried sweep.
     h_path = ctx.frozen("master_sweep/master_sweep_h.npy", ref["frozen_h_grid_sha256"]["sha256"])
     h_grid = np.load(h_path)
     table = master_sweep_input_table(h_grid, options.jitter_seed, options.jitter_amplitude)
@@ -195,7 +114,7 @@ def run(options=None):
         sweep = first
     ctx.save_npz("master_sweep.npz", h=sweep.h, x1=sweep.x1, final_state=sweep.final_state)
 
-    # --- (b) upstream long-protocol curve ------------------------------
+    # Panel (b): the long-protocol curve of figSM01_lyapunov_protocols.
     with np.load(ctx.input("outputs/figSM01_lyapunov_protocols/data/protocols.npz")) as protocols:
         plot_h = protocols["h"]
         plot_rates = SimpleNamespace(largest_le=protocols["long"], block_min_le=protocols["block_min"])

@@ -1,57 +1,10 @@
-"""Supplementary Figure SM17: leading FTLE versus beta1 at h = 1.05e-6.
+"""Figure SM17: leading FTLE of autonomous Adam versus beta1 at h = 1.05e-6.
 
-Paper
------
-Supplement Figure SM17, label ``fig:supp-adam_fixed_h1p05_beta1_ftle``, asset
-``Adam/adam_fixed_h1p05_beta1_ftle.pdf``. The caption places the linear
-stability boundary at beta1 ~ 0.72203 and flags beta1 = 0.76 as
-rounding-sensitive. Section SM8.2 gives beta1 = 0, .01, ..., .80, 100,000
-discarded and 10^7 measured iterates of G_beta1 per sample.
-
-Computation
------------
-Exponents: ``compute_adam_gallery`` output data/adam_ftle_scan_legacy_clang.npz
-(``kernels.adam.adam_ftle_scan`` with ``PAPER_FTLE_SCAN``: zero memory and
-momentum, 100,000 discarded and 10^7 measured iterates, leading FTLE per G
-step with the gallery norm guard of ``kernels.adam``, fused multiply-adds of the
-legacy clang build). The figure uses math-text tick labels and STIX text.
-The dashed line is computed, not typed in: solving the linear stability
-boundary of the origin, h = 2 eps (1+beta1)/((1-beta1) lambda_max)
-(Section SM9.6), for beta1 at h = 1.05e-6 gives
-
-    beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps) = 0.7220291869...
-
-with lambda_max the largest eigenvalue of A_sym (1.18 to about 1e-16).
-
-Verification
-------------
-config: h and the scan grid against reference/printed_values/figSM17_adam_h1p05_ftle.json ``caption``;
-in a full run the burn and window against ``paper_caption``.
-rounds_to: beta1* against the printed 0.72203 (analytic).
-exact: every exponent with beta1 > beta1* is negative (contraction to the
-origin); in a full run, at those momenta the spatial-momentum eigenvalues of
-the origin linearization are conjugate pairs.
-tolerance (full runs): the FMA-free exponents (data/adam_ftle_scan.npz)
-above beta1* agree with 0.5 log(beta1) within 4e-5. Momenta where the
-plotted and FMA-free estimates differ by more than 1e-9 are recorded as a
-warn; there the spatial and momentum coordinates are subnormal after the
-burn-in.
-
-Arithmetic (``fp_contract``)
-----------------------------
-'legacy_clang' (default) plots the scan computed with the fused
-multiply-adds of the legacy clang build; 'off' plots the FMA-free scan.
-
-Inputs
-------
-outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz and adam_ftle_scan.npz;
-inputs/frozen/model/exact_model.json.
-
-Outputs
--------
-figures/adam_fixed_h1p05_beta1_ftle.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT (finite-time exponents).
+Plots the scan of compute_adam_gallery (beta1 = 0, 0.01, ..., 0.80, 100,000 discarded and 10^7 measured
+G_beta1 iterates, leading FTLE per G step), by default the one computed with the fused multiply-adds of the
+legacy clang build (fp_contract='legacy_clang'); 'off' plots the FMA-free scan. The dashed line is the
+origin's linear stability threshold beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps) = 0.7220291869...
+(model.adam.origin_threshold_beta1), with lambda_max the largest eigenvalue of A_sym.
 """
 
 from dataclasses import dataclass
@@ -69,7 +22,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM17_adam_h1p05_ftle"
 TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",
@@ -83,26 +35,16 @@ PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM17 workflow.
+    """Options of the Figure SM17 workflow."""
+    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    design_width_pt: float = 468.0  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt  'paper' at 468.0 pt, the figure as printed ('as_published' draws the
-                         figure's own font setup)
-    width, height        figure size in inches (6.8, 2.65)
-    xlim                 beta1 axis range ((0, 0.8))
-    fp_contract          arithmetic of the plotted exponents: 'legacy_clang' (default, the legacy
-                         clang build's fused multiply-adds) or 'off' (FMA-free)
-    math_text            tick labels in math text, as the submitted figure (True)
-    """
-    style: str = "paper"
-    design_width_pt: float = 468.0
-
-    width: float = 6.8
-    height: float = 2.65
-    xlim: tuple = (0.0, 0.8)
+    width: float = 6.8  # inches
+    height: float = 2.65  # inches
+    xlim: tuple = (0.0, 0.8)  # beta1 axis range
+    # Arithmetic of the plotted exponents: 'legacy_clang' (fused multiply-adds of the legacy clang build) or 'off'.
     fp_contract: str = "legacy_clang"
-    math_text: bool = True
+    math_text: bool = True  # math-text tick labels, as in the submitted figure
 
     def __post_init__(self):
         super().__post_init__()
@@ -113,16 +55,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure SM17 and verify it (module docstring).
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    workflow.WorkflowResult.
-    """
+    """Draw Figure SM17 and check the exponents above beta1*."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -152,7 +85,10 @@ def run(options=None):
         with np.load(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_ftle_scan", "off"))) as diagnostic:
             unfused = diagnostic["ftle"][upper]
         momenta = beta1[upper]
+        # Above beta1* each spatial-momentum block of the origin linearization has complex eigenvalues
+        # (trace^2 < 4 beta1) of modulus sqrt(beta1), so the FMA-free FTLE should be 0.5 log(beta1).
         trace = 1. + momenta[:, None] - (1. - momenta[:, None]) * h * np.linalg.eigvalsh(model.a) / model.epsilon
+        # Momenta where fused and FMA-free exponents differ; the coordinates there are subnormal.
         roundoff = np.abs(ftle[upper] - unfused) > 1e-9
         window = reference["paper_caption"]
         ctx.check(check_equal("burn / measure (G steps)", [burn, measure], [window["burn"], window["measure"]],

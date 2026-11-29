@@ -1,13 +1,9 @@
 #!/usr/bin/env python3
 """Plot one RMSProp orbit and compute its full Lyapunov spectrum and Kaplan-Yorke dimension.
 
-Choose the dimension d (1 to 5), the Hessian, the learning rate and the other
-hyperparameters, the initial state and the window of iterates. The orbit is
-iterated from the initial state (iterate 0); iterates before --start are
-discarded, and the plot and the exponents use iterates start..end-1.
+The normalized map (X = x/h, W = sqrt(v)/h) is iterated from the initial state (iterate 0); iterates before
+--start are discarded and the plot and the exponents use iterates start..end-1. Results go to outputs/explore/.
 
-Examples
---------
     .venv/bin/python explore/explore_orbit.py                       # d = 3, h = 1.06e-6 (Figure 7)
     .venv/bin/python explore/explore_orbit.py --d 2 --h 3.75e-6     # the d = 2 orbit of Figure 11(b)
     .venv/bin/python explore/explore_orbit.py --d 3 --h 1.0514e-6 --start 500000 --end 2500000 --plot W1,W3
@@ -16,14 +12,10 @@ Examples
 
 Without --matrix, --h or a start, each dimension uses the setting of the paper:
 
-    d = 1   A = [[0.8]],          h = 3.75e-6, start of the d = 1 sweep of Section 8.3
-    d = 2   A = A_2,              h = 3.75e-6, start of Figure 11(b)
-    d = 3   A = A_sym,            h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
-    d = 4,5 A = A_d(0.1),         h = 1.06e-6, starts of Figure 12, W = 0
-
-The variables are the normalized ones of the paper, X = x/h and W = sqrt(v)/h.
-The figure, the orbit and the exponents are written to outputs/explore/.
-The estimates are finite-time floating-point values (NUMERICAL_DIAGNOSTIC).
+    d = 1    A = [[0.8]],   h = 3.75e-6, start of the d = 1 sweep of Section 8.3
+    d = 2    A = A_2,       h = 3.75e-6, start of Figure 11(b)
+    d = 3    A = A_sym,     h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
+    d = 4,5  A = A_d(0.1),  h = 1.06e-6, starts of Figure 12, W = 0
 """
 
 import argparse
@@ -47,15 +39,9 @@ from spectrum_kernels import lyapunov_spectrum  # noqa: E402
 
 
 def paper_setting(d):
-    """Matrix, learning rate, initial state and 1-beta of the paper for dimension ``d``.
+    """Matrix, learning rate, initial state and 1-beta of the paper for dimension d.
 
-    Inputs
-    ------
-    d : int, 1 to 5
-
-    Outputs
-    -------
-    (a, h, z0, one_minus_beta, label): one_minus_beta is None for 1.0 - beta at run time.
+    Returns (a, h, z0, one_minus_beta, label); one_minus_beta is None for 1.0 - beta at run time.
     """
     if d in (1, 2):
         a = np.array([[0.8]]) if d == 1 else a2_matrix()
@@ -83,6 +69,7 @@ def coordinate_labels(d):
 
 
 def main(argv=None):
+    """Parse the command line, compute the orbit and its spectrum, report them and save the plot."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--d", type=int, default=3, choices=[1, 2, 3, 4, 5], help="dimension (3)")
     p.add_argument("--matrix", help="Hessian as JSON, e.g. \"[[1.0, 0.2], [0.2, 0.5]]\" (default: the paper's)")
@@ -150,10 +137,8 @@ def describe_rates(a, h, epsilon):
 def report(r, step):
     """Print the exponents with their block spread, the sum check, D_KY and warnings.
 
-    Inputs
-    ------
-    r     output of ``lyapunov_spectrum`` or ``adam_lyapunov_spectrum``
-    step  name of the map whose steps the exponents are counted in ("G" or "G_beta1")
+    r is the output of lyapunov_spectrum or adam_lyapunov_spectrum; step names the map whose steps the
+    exponents count ("G" or "G_beta1").
     """
     if r["first_bad"] >= 0:
         print(f"warning: non-finite value at iterate {r['first_bad']:,} (the orbit probably reached the origin, "
@@ -178,16 +163,11 @@ def plot_coordinates(text, names, default):
 
 
 def save_and_plot(r, names, plot, name, title, step, show, **saved):
-    """Write ``name``.npz, .png and .pdf to outputs/explore/: the orbit projection and the spectrum.
+    """Write name.npz, .png and .pdf to outputs/explore/: the orbit projection and the spectrum.
 
-    Inputs
-    ------
-    r       output of ``lyapunov_spectrum`` or ``adam_lyapunov_spectrum``
-    names   coordinate labels of the state; plot  the 2 or 3 of them to draw
-    name    file name without suffix; title  start of the orbit panel title
-    step    "G" or "G_beta1", for the axis label
-    show    open a window
-    saved   further arrays and values stored in the .npz (matrix, h, start state, ...)
+    r is the output of lyapunov_spectrum or adam_lyapunov_spectrum, plot the 2 or 3 of the coordinate labels
+    names to draw, title the start of the orbit panel title, step ("G" or "G_beta1") the axis label; saved holds
+    further arrays and values stored in the .npz.
     """
     out = ROOT / "outputs" / "explore"
     out.mkdir(parents=True, exist_ok=True)

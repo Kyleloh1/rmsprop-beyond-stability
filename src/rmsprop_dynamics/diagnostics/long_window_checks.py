@@ -1,32 +1,14 @@
-"""Reference checks for the manuscript's uniform Lyapunov windows.
+"""Hash checks of the paper's uniform Lyapunov windows.
 
-Every finite-time Lyapunov exponent of the manuscript outside the three
-parameter surveys discards max(100,000, original discard) iterates and then
-measures exactly 10^7 iterates of the map that the computation iterates (G for
-RMSProp in d = 2, 4, 5, G_beta1 for Adam, P = G o G where the computation
-iterates P). The normal Lyapunov exponents of the circles and tori discard
-100,000 returns of P and are measured over 10^6 and 10^7 returns. This module
-compares the arrays of a full (not quick) run with the hashes of the arrays
-of the runs of 2026-11-23 and 2026-11-24 in
-``inputs/frozen/checksums/array_hashes_nonsurvey.json``.
-
-Conventions
------------
-Reference names are relative to a workflow's data directory (NPZ outputs), or
-name a group of values computed in memory, such as the rows of a
-normal_rates.json file. Keys of such groups are built with ``row_key``.
-
-Arithmetic
-----------
-SHA-256 of the raw little-endian C-order bytes of each array
-(``io.manifest.sha256_array``); JSON rows are hashed as float64 arrays of the
-stored lists. Nothing is recomputed here.
-
-Not claimed
------------
-A matching hash shows that the finite binary64 computation is reproduced bit
-for bit (REPRODUCIBLE_FLOATING_POINT). Sign and class readings of the
-estimates remain numerical diagnostics; nothing here is an interval enclosure.
+Every finite-time Lyapunov exponent of the paper outside the three parameter surveys discards
+max(100,000, original discard) iterates and then measures exactly 10^7 iterates of the map that
+the computation iterates (G for RMSProp in d = 2, 4, 5, G_beta1 for Adam, P = G o G where the
+computation iterates P). The normal Lyapunov exponents of the circles and tori discard 100,000
+returns of P and are measured over 10^6 and 10^7 returns. In a full (not quick) run this module
+compares the SHA-256 of each array (io.manifest.sha256_array; JSON rows as float64 arrays) with the
+hashes of the saved manuscript runs in inputs/frozen/checksums/array_hashes_nonsurvey.json.
+Reference names are NPZ outputs relative to a workflow's data directory, or a group of values
+computed in memory, such as the rows of a normal_rates.json file, keyed with row_key.
 """
 
 import json
@@ -44,44 +26,17 @@ PAPER_MEASURE = 10_000_000
 
 
 def paper_full(options):
-    """True for a full (not quick) run.
-
-    Inputs
-    ------
-    options : workflow options (BaseOptions)
-
-    Outputs
-    -------
-    bool, not options.quick.
-    """
+    """True for a full (not quick) run."""
     return not options.quick
 
 
 def paper_discard(original):
-    """Discarded iterates of the manuscript's uniform protocol.
-
-    Inputs
-    ------
-    original : discard of the computation before the revision (iterates of its map)
-
-    Outputs
-    -------
-    int, max(PAPER_DISCARD_FLOOR, original).
-    """
+    """Discarded iterates of the uniform protocol, max(PAPER_DISCARD_FLOOR, original)."""
     return max(PAPER_DISCARD_FLOOR, int(original))
 
 
 def row_key(*parts):
-    """Name of one hashed value of a group (for example 'C0 0.713 10000000 weighted').
-
-    Inputs
-    ------
-    parts : labels (object name, trial, horizon, field), converted with str
-
-    Outputs
-    -------
-    str, the parts joined by single spaces.
-    """
+    """Key of one hashed value of a group: the parts joined by spaces, e.g. 'C0 0.713 10000000 weighted'."""
     return " ".join(str(part) for part in parts)
 
 
@@ -92,18 +47,7 @@ def _reference(ctx):
 
 
 def check_long_window_arrays(ctx, *names):
-    """Check freshly written NPZ arrays against the saved hashes.
-
-    Inputs
-    ------
-    ctx   : workflow context whose output entries record array content hashes
-    names : NPZ output names (relative to data/) listed for this workflow
-
-    Outputs
-    -------
-    None. In full manuscript mode one decisive bitwise check per reference
-    key is recorded; otherwise nothing is done.
-    """
+    """In a full run, record one decisive bitwise check per reference key of the named NPZ outputs."""
     if not paper_full(ctx.options):
         return
     reference = _reference(ctx)
@@ -115,19 +59,9 @@ def check_long_window_arrays(ctx, *names):
 
 
 def check_long_window_values(ctx, group, values):
-    """Check values computed in memory against the saved hashes.
+    """In a full run, record one decisive bitwise check per reference key of a group of in-memory values.
 
-    Inputs
-    ------
-    ctx    : workflow context
-    group  : name of the reference group of this workflow (e.g. 'normal rates')
-    values : dict key -> array-like; float lists are hashed as float64 arrays.
-             Every key of the reference group must be present.
-
-    Outputs
-    -------
-    None. In full manuscript mode one decisive bitwise check per reference
-    key is recorded; otherwise nothing is done.
+    Every key of the reference group must be present in values; float lists are hashed as float64 arrays.
     """
     if not paper_full(ctx.options):
         return

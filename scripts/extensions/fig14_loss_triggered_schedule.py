@@ -1,50 +1,10 @@
 """Figure 14: loss-triggered learning-rate reductions (Section 8.4).
 
-Paper
------
-main.tex, label ``fig:adaptive-learning-rate-schedule``, asset
-``Adaptive-Learning-Rates/loss_triggered_schedule.pdf``. The text states the
-reductions occur at k = 5474, 6764, 8048, 9326 and that 3,000 further updates
-are performed at h = 1e-5.
-
-Computation
------------
-``rmsprop_dynamics.ensemble.adaptive.loss_triggered_schedule`` with the Section 8.4
-rule:
-- compare the mean of the latest 300 losses with the mean of the preceding 300;
-- when |difference| <= 0.10 max(means) for 300 consecutive updates, divide h
-  by 10, then wait 600 updates before testing again;
-- start at h = 0.1 and stop reducing at h = 1e-5.
-
-Quick mode runs the same computation (it takes well under a second); only
-the output folder differs.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/loss_triggered_schedule.npz   x, loss, h, cuts, mean (300-step trailing mean)
-figures/loss_triggered_schedule.pdf
-
-Verification
-------------
-Decisive checks:
-- the reduction steps and the final step equal the saved values;
-- the final h equals the floor exactly;
-- the trajectory x is bitwise equal to the saved array.
-
-The loss hash is decisive only with ``loss_rounding='numpy_matmul'`` (see
-Figure 13).
-
-Submitted version (``style='paper'``)
--------------------------------------
-The submitted asset is a restyle of this figure. With ``style='paper'`` the
-same changes are made here: a 6.8 x 4.2 in figure with the axes at
-``paper_axes_rects``, x tick labels under panel (a), the 300-step mean in red
-(#c62828), the heading "(b) Loss", a 9 pt legend, tick label pad 3 pt, and
-STIX text that prints at 9 pt at 468 pt.
+Runs ensemble.adaptive.loss_triggered_schedule from h = 0.1. When the means of the latest 300 losses and of
+the preceding 300 differ by at most 0.10 times the larger for 300 consecutive updates, h is divided by 10 and
+the test waits 600 updates before resuming; reductions stop at h = 1e-5, after which 3,000 more updates run.
+The reduction steps (printed as k = 5474, 6764, 8048, 9326) and the final step must equal the saved values,
+and the trajectory the saved array bit for bit. With style='paper' the figure is restyled as submitted.
 """
 
 from dataclasses import dataclass, replace
@@ -61,7 +21,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig14_loss_triggered_schedule"
 TITLE = "Figure 14: loss-triggered learning-rate schedule"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
 )
@@ -74,43 +33,26 @@ PAPER_FIGURES = {"loss_triggered_schedule.pdf": "Adaptive-Learning-Rates/loss_tr
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 14 workflow.
-
-    Fields
-    ------
-    x0, v0          initial state (caption values)
-    one_minus_beta  'literal' (0.02, the default) or 'runtime' (1.0-0.98)
-    schedule        ScheduleOptions (window 300, tolerance 0.10, 300 consecutive,
-                    600 updates after a cut, h0 = 0.1, floor 1e-5, 3,000 tail
-                    updates, loss_rounding 'explicit')
-    loss_floor      lower clip of the plotted loss (1e-14)
-    ylim            y-limits of panel (b)
-    figsize, dpi    figure size (inches) and resolution
-    paper_figsize   figure size with style='paper' ((6.8, 4.2))
-    paper_axes_rects  [left, bottom, width, height] of panels (a), (b) with style='paper'
-                    (((0.13, 0.71, 0.85, 0.22), (0.13, 0.13, 0.85, 0.44)))
-    paper_mean_color  colour of the trailing mean with style='paper' ('#c62828')
-    paper_title_b   heading of panel (b) with style='paper' ('(b) Loss')
-    paper_legend_size, paper_tick_pad
-                    legend font size when the legend is made and tick label pad (9, 3)
-    """
+    """Options of the Figure 14 workflow; the defaults are the caption's values (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    x0: tuple = (400.0, -300.0, 200.0)
+    x0: tuple = (400.0, -300.0, 200.0)  # initial state (caption values)
     v0: tuple = (0.0, 0.0, 0.0)
-    one_minus_beta: str = "literal"
+    one_minus_beta: str = "literal"  # 'literal' (0.02) or 'runtime' (1.0 - 0.98)
+    # window 300, tolerance 0.10, 300 consecutive, wait 600, h0 = 0.1, floor 1e-5, 3,000 tail updates
     schedule: ScheduleOptions = ScheduleOptions()
-    loss_floor: float = 1e-14
-    ylim: tuple = (1e-13, 1e6)
+    loss_floor: float = 1e-14  # lower clip of the plotted loss
+    ylim: tuple = (1e-13, 1e6)  # y-limits of panel (b)
     figsize: tuple = (6.9, 3.4)
     dpi: int = 320
-    paper_figsize: tuple = (6.8, 4.2)
+    paper_figsize: tuple = (6.8, 4.2)  # figure size with style='paper'
+    # [left, bottom, width, height] of panels (a), (b) with style='paper'
     paper_axes_rects: tuple = ((.13, .71, .85, .22), (.13, .13, .85, .44))
-    paper_mean_color: str = "#c62828"
-    paper_title_b: str = "(b) Loss"
-    paper_legend_size: float = 9
-    paper_tick_pad: float = 3
+    paper_mean_color: str = "#c62828"  # colour of the trailing mean with style='paper'
+    paper_title_b: str = "(b) Loss"  # heading of panel (b) with style='paper'
+    paper_legend_size: float = 9  # legend font size when the legend is made, with style='paper'
+    paper_tick_pad: float = 3  # tick label pad with style='paper'
 
     def __post_init__(self):
         super().__post_init__()
@@ -121,16 +63,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Run the schedule, draw Figure 14 and verify the cut steps.
-
-    Inputs
-    ------
-    options : Options or None (defaults)
-
-    Outputs
-    -------
-    WorkflowResult (outputs listed in the module docstring).
-    """
+    """Run the schedule, draw Figure 14 and check the reduction steps."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -187,7 +120,7 @@ def _plot(ctx, options, result, mean, window):
 
 
 def _paper_layout(fig, axes, options):
-    """Layout of the submitted figure (module docstring, 'Submitted version')."""
+    """Lay out the submitted figure (style='paper')."""
     for ax in axes:
         ax.tick_params(pad=options.paper_tick_pad)
     fig.set_size_inches(*options.paper_figsize)

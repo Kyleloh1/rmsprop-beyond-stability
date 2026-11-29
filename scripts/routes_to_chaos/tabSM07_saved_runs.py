@@ -1,30 +1,9 @@
-"""Replay numerical evidence for Table SM7 on the exact symmetric model A_sym.
+"""Table SM7: the second torus-doubling sequence and the saved circle centers, replayed on the A_sym map.
 
-The workflow checks saved circle centers against the map and evaluates the
-published bracket and trajectory diagnostics from archived QR blocks.
-
-Conventions
------------
-One update is G; the return is P = G o G. Learning rates are compared in
-units of 10^-6 with the strings printed in Table SM7 and main Section 7.3.
-The second torus-doubling sequence is replayed from the saved runs (discard
-10^6, 4 x 10^6 or 7 x 10^6 P, 10,000 P QR warm-up, 10^7 measured P) of the
-ascending U chain, its three alternate-jitter R restarts and the fine OU
-chain (``routes_to_chaos/second_cascade_10m.npz`` and
-``second_cascade_summary.json``). Strand counts are recomputed from the
-saved section cluster counts as in the original script; FTLEs are reported
-per iterate of G (rates per P divided by 2).
-
-Arithmetic
-----------
-Binary64. Saved circles are replayed through the FMA-free A_sym map; saved
-rates and QR blocks are only read, averaged and compared.
-
-Not claimed
------------
-Floating-point only; no interval enclosure. Strand-count changes, zeros of
-the second FTLE and onset cutoffs are NUMERICAL_DIAGNOSTIC; no torus doubling,
-invariant torus or chaotic attractor is validated.
+Saved circles are replayed through the FMA-free A_sym map. The second sequence is read from the saved runs of
+the ascending U chain, its three alternate-jitter R restarts and the fine OU chain (10^6, 4 x 10^6 or
+7 x 10^6 P returns discarded, 10^7 measured). Strand counts are recomputed from the saved section cluster
+counts as in the original script, and FTLEs are reported per G step (rates per P divided by 2).
 """
 
 import json
@@ -42,7 +21,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "tabSM07_saved_runs"
 TITLE = "Table SM7, first doubling, eight circles, and saved trajectory spectra"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "inputs/frozen/routes_to_chaos/cns_first_crossing.json",
@@ -64,17 +42,7 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Recheck stored circle grids and extract the claims from archived QR blocks.
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    WorkflowResult; data/circle_evidence.json, data/ray_checkpoint_spectra.npz
-    and data/second_cascade_brackets.json.
-    """
+    """Recheck the saved circle grids and read the brackets from the saved QR blocks."""
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, "runtime")

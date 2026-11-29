@@ -1,50 +1,10 @@
 """Figure 4: birth of the primary invariant circle C_NS from the period-two orbit (Section 7.1).
 
-Paper
------
-main.tex, label ``fig:primary-crossing-composite``, asset
-``Bif-Analysis-Images/primary_circle_birth.pdf``. Section 7.1 states
-h_c = 5.5222246e-7 and Table SM7 gives h_c = 0.55222246 (units 1e-6). An
-earlier version of the text and caption, which this workflow also checks,
-stated the leading multiplier moduli 0.9991767 at h = 5.4946135e-7
-and 1.0016684 at h = 5.5792602e-7, the panel h values 5.4946, 5.5793,
-6.0431 (x 1e-7) and off-grid exchange defects below 5e-14.
-
-Computation
------------
-Map G with A = A_sym, beta = 0.98 (1-beta at run time), eps = 1e-7.
-
-1. Period-two nodes at the three panel values of h: X solves
-   A X = 2 c X/(1 - 2|X|), c = eps/h (scipy root, hybr, tol 1e-12), the first
-   solve from X0 = (0.2756, -0.3633, -0.2570) and each later one from the
-   previous solution; z = (X,|AX|), p = (-X,|AX|). Leading modulus
-   max|eig(DG(p) DG(z))| per P = G o G return
-   (``rmsprop_dynamics.period_two.crossing.primary_orbits``).
-2. h_c: brentq(z -> mu_max(z 1e-7) - 1, 5.494, 5.58, xtol 1e-13), with every
-   orbit solve restarted from X0 (``primary_crossing``). Every solve must
-   converge (``crossing.converged``). The reference h_c = 5.52222459685552e-7
-   is the printed result of an earlier, separate solve, independent of this
-   code.
-3. The circle pairs D-0003 (h = 5.579260172307548e-7) and A-0009
-   (h = 6.043069398690025e-7) solved under A_sym by scripts/circles_and_tori/compute_primary_circles are
-   drawn from their 64-node grids by trigonometric interpolation on 2048
-   phases; their off-grid exchange defect
-   max |G(K1(t)) - K2(t+omega)|, |G(K2(t)) - K1(t+omega)| at
-   t = 2 pi (j + 0.213)/512 is checked against the caption bound.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json; upstream outputs/compute_primary_circles/data/{D_0003,A_0009}.npz.
-
-Outputs
--------
-data/primary_orbits.npz     h, X, z, p, multipliers, leading modulus (three panels)
-data/primary_crossing.json  h_c, bracket moduli, critical pair, evaluations
-data/circle_checks.json     exchange defects and omega of the two circles
-figures/primary_circle_birth.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT. The crossing is a numerical
-complex-multiplier crossing, not a validated Neimark-Sacker bifurcation.
+Solves the period-two orbit of G (A = A_sym, beta = 0.98, eps = 1e-7) at the three panel values of h and
+the crossing h_c, where the leading modulus of DG(p) DG(z) per P return crosses 1, by Brent's method on
+(5.494, 5.58) x 1e-7 with every orbit solve restarted from the same start. The circles D-0003 and A-0009 of
+panels (b, c) come from compute_primary_circles; their off-grid exchange defect at t = 2 pi (j + 0.213)/512
+is checked against the caption bound 5e-14.
 """
 
 from dataclasses import dataclass
@@ -65,7 +25,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig04_primary_circle_birth"
 TITLE = "Figure 4: primary circle birth from the period-two orbit"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_primary_circles/data/A_0009.npz",
@@ -85,40 +44,26 @@ CAPTION = "caption fig:primary-crossing-composite"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 4 workflow (defaults = the paper's settings: style='paper' at the
-    design width 468 pt; the fields below keep the values of the published figure).
-
-    Fields
-    ------
-    one_minus_beta   1-beta convention of the map spec: 'runtime' (1.0-0.98,
-                     default) or 'literal' (0.02)
-    panel_h          (5.4946134739e-7, 5.579260172307548e-7, 6.043069398690025e-7)
-    circles          upstream compute_primary_circles files of panels (b) and (c): ('D_0003', 'A_0009')
-    orbit            PrimaryOrbitOptions (x0 (0.2756,-0.3633,-0.2570), tol 1e-12, sequential)
-    crossing         PrimaryCrossingOptions (bracket (5.494, 5.58) x 1e-7, xtol 1e-13, restart from x0)
-    defect_phases    512 off-grid phases 2 pi (j + defect_offset)/512;  defect_offset 0.213
-    curve_phases     2048 plotted phases
-    figsize          (6.9, 2.5) inches;  margins (left .09, right .99, top .88, bottom .2, wspace .08)
-    cross_size       27 (scatter s);  colors K1 '#0072B2', K2 '#D55E00', nodes '#222222'
-    line_widths      (circle curves 1.0, cross strokes 1.0, grid 0.4);  grid_alpha 0.2
-    font             ('DejaVu Serif', 8) via the serif_dejavu_8 preset, axes labels 8 pt
-    """
+    """Options of the Figure 4 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    one_minus_beta: str = "runtime"
+    one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    # learning rates of panels (a), (b), (c)
     panel_h: tuple = (5.4946134739e-7, 5.579260172307548e-7, 6.043069398690025e-7)
-    circles: tuple = ("D_0003", "A_0009")
+    circles: tuple = ("D_0003", "A_0009")  # compute_primary_circles files of panels (b) and (c)
+    # start (0.2756, -0.3633, -0.2570), tol 1e-12, each solve from the previous one
     orbit: PrimaryOrbitOptions = PrimaryOrbitOptions()
+    # bracket (5.494, 5.58) x 1e-7, xtol 1e-13, every solve from the start
     crossing: PrimaryCrossingOptions = PrimaryCrossingOptions()
-    defect_phases: int = 512
+    defect_phases: int = 512  # caption defect at the phases 2 pi (j + defect_offset)/defect_phases
     defect_offset: float = 0.213
-    curve_phases: int = 2048
+    curve_phases: int = 2048  # plotted phases per circle
     figsize: tuple = (6.9, 2.5)
-    margins: tuple = (0.09, 0.99, 0.88, 0.2, 0.08)
-    cross_size: float = 27.0
-    colors: tuple = ("#0072B2", "#D55E00", "#222222")
-    line_widths: tuple = (1.0, 1.0, 0.4)
+    margins: tuple = (0.09, 0.99, 0.88, 0.2, 0.08)  # subplots_adjust left, right, top, bottom, wspace
+    cross_size: float = 27.0  # scatter size of the period-two node crosses
+    colors: tuple = ("#0072B2", "#D55E00", "#222222")  # K1, K2, period-two nodes
+    line_widths: tuple = (1.0, 1.0, 0.4)  # circle curves, cross strokes, grid
     grid_alpha: float = 0.2
     label_size: float = 8.0
 
@@ -137,16 +82,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Solve the period-two orbits and h_c, load the two circles, draw Figure 4 and verify.
-
-    Inputs
-    ------
-    options : Options or None (defaults)
-
-    Outputs
-    -------
-    WorkflowResult (outputs listed in the module docstring).
-    """
+    """Solve the period-two orbits and h_c, load the two circles, draw Figure 4 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -175,7 +111,6 @@ def run(options=None):
                                          for pair, d in zip(circles, defects)})
     _plot(ctx, options, orbits, circles)
 
-    # ----- configuration -----------------------------------------------------------
     panel = reference["panel_h"]
     ctx.check(check_equal("panel h", list(options.panel_h), panel["values"], panel["source"]),
               check_equal("orbit initial guess", list(options.orbit.x0), reference["orbit_x0"]["value"],
@@ -185,7 +120,7 @@ def run(options=None):
     for h, printed in zip(options.panel_h[:2], panel["text"]):
         ctx.check(check_rounds_to(f"text h = {printed}", h, printed, SECTION))
 
-    # ----- period-two nodes and multipliers --------------------------------------------
+    # Period-two nodes and their multipliers at the panel values of h.
     gates = reference["orbit_gates"]
     moduli = np.asarray(orbits.leading_modulus)
     lead = reference["leading_modulus"]
@@ -203,7 +138,7 @@ def run(options=None):
         check_close("leading moduli vs legacy receipt", list(moduli), lead["legacy_receipt"], lead["source"],
                     rtol=tol["moduli_rtol"]))
 
-    # ----- crossing ------------------------------------------------------------------
+    # The crossing h_c.
     pc = reference["primary_crossing"]
     ctx.check(
         check_rounds_to("h_c", crossing.h_c, pc["printed_section_6_1"], SECTION),
@@ -222,7 +157,7 @@ def run(options=None):
                         and abs(crossing.critical[0] - np.conj(crossing.critical[1])) < tol["conjugate_pair_atol"]),
                    SECTION + " ('leading conjugate multiplier pair')"))
 
-    # ----- circles -------------------------------------------------------------------
+    # The circles of panels (b) and (c).
     cref = reference["circles"]
     for pair, defect, h in zip(circles, defects, options.panel_h[1:]):
         legacy = cref["legacy_receipt"][pair.label]
@@ -244,21 +179,12 @@ def run(options=None):
 
 
 def crossing_bracket(options):
-    """Bracket of the h_c root in units of h.
-
-    Inputs
-    ------
-    options : Options (crossing.bracket in units of crossing.scale)
-
-    Outputs
-    -------
-    (h_low, h_high) floats.
-    """
+    """Bracket (h_low, h_high) of the h_c root, in units of h."""
     return tuple(z * options.crossing.scale for z in options.crossing.bracket)
 
 
 def _exchange_defect(pair, spec, options):
-    """Caption defect at t_j = 2 pi (j + offset)/n (``circles.quality.exchange_defect_at_phases``)."""
+    """Caption defect at t_j = 2 pi (j + offset)/n."""
     theta = 2 * np.pi * (np.arange(options.defect_phases) + options.defect_offset) / options.defect_phases
     return exchange_defect_at_phases(np.asarray(pair.k1), np.asarray(pair.k2), pair.omega, pair.h, spec, theta)
 

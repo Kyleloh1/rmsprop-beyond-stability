@@ -1,49 +1,11 @@
-"""Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 (Section 8.1).
+"""Figure 9: the Hessian-orientation (Euler-angle) atlas of Section 8.1 at h = 3e-6.
 
-Paper
------
-main.tex, Section 8.1, label ``fig:euler-sweep-classification``, asset
-``Parameter-Survey/hessian_orientation_atlas.pdf``. Section 8.1 classifies
-the 111,600 triples with eq:survey-classification after 100,000 discarded
-and 10^7 measured iterates of G from zero memory (Section SM3.4, Table SM2;
-m = 1,024) and prints the counts 103,244 period two / 6,121 torus / 2,235
-chaotic.
-
-Computation
------------
-For every integer ZYX Euler triple of the six-degree grid (theta_x, theta_z in
--180..174, theta_y in -90..90; 111,600 triples, read from
-inputs/frozen/surveys/E_standard_grid.npz) the Hessian is
-A = Q diag(0.5, 0.8, 1.18) Q^T (``model.matrices.euler_orientation_matrix``;
-this family is *not* A_sym). The survey is recomputed by
-``diagnostics.paper_survey`` (family E), which also checks the counts. Each
-triple runs the one-step map G with beta = 0.98, 1-beta evaluated at run
-time, eps = 1e-7 and h = 3e-6, from X = (0.3, 0.4, -0.3), W = 0. It discards
-100,000 iterates and measures the leading FTLE over the next 10^7 iterates,
-recording the running log sum every 10^6 measured iterates. The final 1,024
-states give the return errors, and the classes follow
-eq:survey-classification (tau = 2e-4, delta = 1e-6).
-
-The configuration checks compare the values the survey uses (h and the tail
-of ``EulerSweepOptions``, the spectrum, the discarded and measured iterates of
-``survey_protocol``, the classification thresholds, the size of the saved grid
-and the start state recorded with the arrays) and the drawn grid step and
-slices with reference/printed_values/fig09_hessian_orientation_atlas.json ``printed``, taken from the manuscript
-(Sections 6 and 8.1, eq:canonical-initial-state, eq:survey-classification and
-supplement Table SM2, tab:survey-settings).
-
-Plot: seven theta_y slices of the classification (theta_x across, theta_z
-up) and a legend panel listing the classes present, in STIX text.
-
-Inputs
-------
-inputs/frozen/surveys/E_standard_grid.npz (the matrices are generated; A_sym is not used).
-
-Outputs
--------
-data/paper_survey.npz           angles, FTLE, return errors, status, class, running log sums,
-                                block FTLEs
-figures/hessian_orientation_atlas.pdf
+For each integer ZYX Euler triple of the six-degree grid (theta_x, theta_z in -180..174, theta_y in -90..90;
+111,600 triples) the Hessian is A = Q diag(0.5, 0.8, 1.18) Q^T, so this family does not use A_sym. Each triple
+runs G with beta = 0.98 (1-beta evaluated at run time), eps = 1e-7, h = 3e-6 from X = (0.3, 0.4, -0.3), W = 0,
+discards 100,000 iterates, measures the leading FTLE over the next 10^7 and is classified from its final 1,024
+states by the survey classification rule (tau = 2e-4, delta = 1e-6). The figure shows seven theta_y slices
+(theta_x across, theta_z up) and a legend panel.
 """
 
 from dataclasses import dataclass
@@ -61,7 +23,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 
 WORKFLOW_ID = "fig09_hessian_orientation_atlas"
 TITLE = "Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/survey_array_hashes.json",
     "inputs/frozen/surveys/E_standard_grid.npz",
@@ -76,36 +37,19 @@ PAPER_FIGURES = {"hessian_orientation_atlas.pdf": "Parameter-Survey/hessian_orie
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 9 (layout of the published figure).
+    """Plot geometry of Figure 9; the defaults give the published figure."""
 
-    Fields
-    ------
-    figsize            (6.8, 3.8) inches
-    font_size          9 (titles, labels; 'font.size', 'axes.titlesize', 'axes.labelsize')
-    tick_label_size    8
-    legend_font_size   9
-    ticks              (-150, 0, 150) on both axes
-    tick_pad           1
-    cell_edge_width    0.3 (pcolormesh cell edges drawn in the face colour)
-    adjust             subplots_adjust (left, bottom, top, right, wspace, hspace) =
-                       (0.10, 0.13, 0.94, 0.99, 0.10, 0.26)
-    suplabel_offset    supxlabel y and supylabel x (0.01)
-    pad_inches         tight bounding-box padding (0.06)
-    colors             colours of the classes of SURVEY_LABELS, in order
-                       (#999999, #0072B2, #009E73, #D55E00, #CC79A7)
-    """
-
-    figsize: tuple = (6.8, 3.8)
-    font_size: float = 9
+    figsize: tuple = (6.8, 3.8)  # inches
+    font_size: float = 9  # titles and axis labels
     tick_label_size: float = 8
     legend_font_size: float = 9
-    ticks: tuple = (-150, 0, 150)
+    ticks: tuple = (-150, 0, 150)  # on both axes
     tick_pad: float = 1
-    cell_edge_width: float = 0.3
-    adjust: tuple = (0.10, 0.13, 0.94, 0.99, 0.10, 0.26)
-    suplabel_offset: float = 0.01
-    pad_inches: float = 0.06
-    colors: tuple = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")
+    cell_edge_width: float = 0.3  # pcolormesh cell edges, drawn in the face colour
+    adjust: tuple = (0.10, 0.13, 0.94, 0.99, 0.10, 0.26)  # subplots_adjust left, bottom, top, right, wspace, hspace
+    suplabel_offset: float = 0.01  # supxlabel y and supylabel x
+    pad_inches: float = 0.06  # tight bounding-box padding
+    colors: tuple = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")  # one per class of SURVEY_LABELS
 
     def __post_init__(self):
         require(len(self.colors) == len(SURVEY_LABELS), "rmsprop_dynamics:fig09:BadColors",
@@ -115,20 +59,12 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 9 workflow (defaults = the manuscript figure).
+    """Options of the Figure 9 workflow; the defaults draw the published figure."""
+    style: str = "paper"  # 'paper' draws the figure as printed
+    design_width_pt: float = 458.64  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt  'paper', 458.64 (the printed width; see plotting.paper)
-    grid               EulerGrid of the drawn panels (six-degree ZYX grid, 111,600 triples)
-    slices_y           theta_y values drawn (-90, -60, ..., 90)
-    layout             PlotLayout
-    """
-    style: str = "paper"
-    design_width_pt: float = 458.64
-
-    grid: EulerGrid = EulerGrid()
-    slices_y: tuple = (-90, -60, -30, 0, 30, 60, 90)
+    grid: EulerGrid = EulerGrid()  # grid of the drawn panels (the six-degree ZYX grid)
+    slices_y: tuple = (-90, -60, -30, 0, 30, 60, 90)  # theta_y of the panels
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
@@ -137,7 +73,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Check the configuration, recompute the survey, draw Figure 9 (see module docstring)."""
+    """Check the configuration, recompute the survey and draw Figure 9."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     printed = ctx.reference()["printed"]

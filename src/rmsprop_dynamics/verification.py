@@ -1,48 +1,24 @@
 """Verification checks recorded in every workflow receipt.
 
-Each check compares a computed quantity with a reference and records the
-comparison mode, the tolerance and the outcome. The reference is one of:
-- a number printed in the paper;
-- a saved value (in ``reference/printed_values/`` or ``inputs/frozen/``);
-- a content hash of a saved array.
+A check compares a computed quantity with a number printed in the paper, a saved value (in
+``reference/printed_values/`` or ``inputs/frozen/``) or a content hash of a saved array, and
+records the mode, the tolerance and the outcome. ``reproduce.py verify`` collects the checks of
+all receipts into docs/VERIFICATION_REPORT.md.
 
-``reproduce.py verify`` aggregates the checks of all receipts into
-docs/VERIFICATION_REPORT.md.
-
-Modes
------
-config       an option equals the value stated in the caption or text
-exact        deterministic, non-chaotic quantity; equality or tight tolerance
-bitwise      content hash equals that of the frozen A_sym array
-tolerance    |value - reference| <= atol + rtol |reference|
-rounds_to    value, rounded to the printed digits, equals the printed number
-bound        value lies inside [lower, upper]
-statistical  chaotic or rounding-dependent quantity inside an explicit band
-info         recorded for the report, not judged
-
-Status
-------
-pass  the check holds.
-fail  a decisive check does not hold; the workflow fails.
-warn  a non-decisive check does not hold. This happens in two situations:
-      (a) a comparison is decided by another, recorded check (for example a
-          bitwise comparison with a saved array produced by FMA-contracting
-          arithmetic, where a statistical check decides);
-      (b) a documented discrepancy between the paper's wording and the
-          computation. The note says which.
-info  recorded only.
-
-Conventions
------------
-Values are stored as given; arrays are converted to lists in receipts.
-
-Arithmetic
-----------
-Comparisons in binary64. NaN never passes a check.
-
-Not claimed
------------
-A passing check shows agreement with a reference; it is not a proof.
+Modes:
+    config       an option equals the value stated in the caption or text
+    exact        a deterministic, non-chaotic quantity, equal or within a tight tolerance
+    bitwise      a content hash equals that of the saved array
+    tolerance    |value - reference| <= atol + rtol |reference|
+    rounds_to    the value rounded to the printed digits equals the printed number
+    bound        the value lies in [lower, upper]
+    statistical  a chaotic or rounding-dependent quantity lies in an explicit band
+    info         recorded for the report, not judged
+Status 'fail' means a decisive check does not hold and the workflow fails. 'warn' means a
+non-decisive check does not hold, either because another recorded check decides (for example a
+bitwise comparison with an array saved by FMA-contracting arithmetic, decided by a statistical
+check) or because of a documented discrepancy between the paper's wording and the computation;
+the note says which. Comparisons are in binary64 and NaN never passes.
 """
 
 from dataclasses import asdict, dataclass
@@ -54,31 +30,19 @@ from .errors import require
 
 @dataclass(frozen=True)
 class Check:
-    """One verification item.
-
-    Fields
-    ------
-    key              short description of what is checked
-    value            computed value (number, list, string or hash)
-    reference        reference value
-    reference_source where the reference comes from (paper line, saved file)
-    mode             one of the modes in the module docstring
-    tolerance        dict of tolerances or None
-    status           'pass', 'fail', 'warn' or 'info'
-    note             free text (why a check is non-decisive, etc.)
-    """
+    """One verification item; ``mode`` is one of the modes of the module docstring."""
 
     key: str
     value: object
     reference: object
-    reference_source: str
+    reference_source: str  # where the reference comes from (paper line, saved file)
     mode: str
-    tolerance: object
-    status: str
-    note: str = ""
+    tolerance: object  # dict of tolerances or None
+    status: str  # 'pass', 'fail', 'warn' or 'info'
+    note: str = ""  # free text, e.g. why a check is non-decisive
 
     def as_dict(self):
-        """JSON-friendly dict of all fields (arrays and NumPy scalars converted)."""
+        """JSON-friendly dict of all fields, with arrays and NumPy scalars converted."""
         record = asdict(self)
         for name in ("value", "reference", "tolerance"):
             record[name] = _plain(record[name])
@@ -100,18 +64,7 @@ def _plain(value):
 
 
 def check_equal(key, value, reference, source, mode="config", note=""):
-    """Check exact equality (lists compared elementwise).
-
-    Inputs
-    ------
-    key, source, note : strings for the report
-    value, reference  : numbers, strings or (nested) lists
-    mode              : 'config' (default) or 'exact'
-
-    Outputs
-    -------
-    Check with status 'pass' when ``value == reference``, else 'fail'.
-    """
+    """Check exact equality, lists elementwise; ``mode`` is 'config' (default) or 'exact'."""
     equal = _plain(value) == _plain(reference)
     return Check(key, value, reference, source, mode, None, "pass" if equal else "fail", note)
 
@@ -119,16 +72,7 @@ def check_equal(key, value, reference, source, mode="config", note=""):
 def check_close(key, value, reference, source, atol=0.0, rtol=0.0, mode="tolerance", note=""):
     """Check ``|value - reference| <= atol + rtol |reference|`` elementwise.
 
-    Inputs
-    ------
-    value, reference : numbers or arrays of the same shape (non-empty)
-    atol, rtol       : absolute and relative tolerances (>= 0)
-    mode             : 'tolerance' (default) or 'exact'
-
-    Outputs
-    -------
-    Check; 'fail' if the shapes differ, an array is empty, any entry is NaN or
-    any entry violates the bound.
+    Fails if the shapes differ, an array is empty, or an entry is NaN or violates the bound.
     """
     value_array = np.asarray(value, dtype=float)
     reference_array = np.asarray(reference, dtype=float)
@@ -138,18 +82,10 @@ def check_close(key, value, reference, source, atol=0.0, rtol=0.0, mode="toleran
 
 
 def rounds_to(value, printed):
-    """Whether ``value`` rounded to the digits of ``printed`` equals ``printed``.
+    """Whether ``value`` rounded to the digits of the string ``printed`` equals it.
 
-    Inputs
-    ------
-    value   : number
-    printed : string as printed in the paper; scientific ('6.74e-3',
-              '+6.086e-2'), fixed ('0.9991767') or percentage ('1.41%',
-              compared with 100*value)
-
-    Outputs
-    -------
-    bool
+    ``printed`` may be scientific ('6.74e-3', '+6.086e-2'), fixed ('0.9991767') or a percentage
+    ('1.41%', compared with 100 value).
     """
     text = printed.strip().replace("−", "-")
     if text.endswith("%"):
@@ -166,33 +102,13 @@ def rounds_to(value, printed):
 
 
 def check_rounds_to(key, value, printed, source, note=""):
-    """Check that ``value`` rounds to the number ``printed`` in the paper.
-
-    Inputs
-    ------
-    value : number;  printed : string (see ``rounds_to``);  key, source, note : strings
-
-    Outputs
-    -------
-    Check with mode 'rounds_to'.
-    """
+    """Check that ``value`` rounds to the number ``printed`` in the paper (see ``rounds_to``)."""
     ok = rounds_to(value, printed)
     return Check(key, value, printed, source, "rounds_to", None, "pass" if ok else "fail", note)
 
 
 def check_bound(key, value, source, lower=None, upper=None, mode="bound", note=""):
-    """Check ``lower <= value <= upper``.
-
-    Inputs
-    ------
-    value        : number
-    lower, upper : bounds; at least one must be given
-    mode         : 'bound' (default) or another mode name
-
-    Outputs
-    -------
-    Check; NaN always fails.
-    """
+    """Check ``lower <= value <= upper`` with at least one bound given; NaN fails."""
     require(lower is not None or upper is not None, "rmsprop_dynamics:verification:NoBounds",
             f"check_bound({key!r}) needs a lower or an upper bound")
     v = float(value)
@@ -203,15 +119,7 @@ def check_bound(key, value, source, lower=None, upper=None, mode="bound", note="
 def check_bitwise(key, sha, reference_sha, source, decisive=True, note=""):
     """Compare two content hashes.
 
-    Inputs
-    ------
-    sha, reference_sha : hex digests
-    decisive           : False when another recorded check decides (the
-                         failure is then a 'warn'; say which check in ``note``)
-
-    Outputs
-    -------
-    Check with mode 'bitwise'.
+    With ``decisive=False`` a mismatch is a 'warn'; say in ``note`` which check decides.
     """
     if sha == reference_sha:
         status = "pass"
@@ -221,18 +129,10 @@ def check_bitwise(key, sha, reference_sha, source, decisive=True, note=""):
 
 
 def check_band(key, value, reference, source, abs_band=None, rel_band=None, note=""):
-    """Statistical check: ``|value - reference| <= abs_band + rel_band |reference|``.
+    """Statistical check ``|value - reference| <= abs_band + rel_band |reference|``; NaN fails.
 
-    Inputs
-    ------
-    value, reference   : numbers
-    abs_band, rel_band : band half-widths; at least one must be given. The band
-                         must come from an independent source (reference file,
-                         earlier run, analysis), never from the same run.
-
-    Outputs
-    -------
-    Check with mode 'statistical'; NaN always fails.
+    The band must come from an independent source (reference file, earlier run, analysis), never
+    from the same run.
     """
     require(abs_band is not None or rel_band is not None, "rmsprop_dynamics:verification:NoBand",
             f"check_band({key!r}) needs a band")
@@ -243,28 +143,10 @@ def check_band(key, value, reference, source, abs_band=None, rel_band=None, note
 
 
 def check_true(key, condition, source, mode="exact", note=""):
-    """Check that a boolean ``condition`` holds.
-
-    Inputs
-    ------
-    condition : bool;  mode : 'exact' (default) or another mode name
-
-    Outputs
-    -------
-    Check with value ``bool(condition)`` and reference True.
-    """
+    """Check that a boolean ``condition`` holds."""
     return Check(key, bool(condition), True, source, mode, None, "pass" if condition else "fail", note)
 
 
 def info(key, value, note=""):
-    """Record a value without judging it.
-
-    Inputs
-    ------
-    key : string;  value : anything JSON-friendly;  note : string
-
-    Outputs
-    -------
-    Check with mode and status 'info'.
-    """
+    """Record a value without judging it."""
     return Check(key, value, None, "", "info", None, "info", note)

@@ -1,18 +1,7 @@
-"""Axis set-up of the six-projection panels (Figures SM4 and SM5).
+"""Axis labels and panel letters of the six-projection panels (Figures SM4 and SM5).
 
-Each six-projection panel can carry a letter "(a)", "(b)", ... in the
-upper-left corner (the submitted figures have none) and names the projected
-state coordinates on its axes. This module holds that code once.
-
-Conventions
------------
-State coordinates are indexed 0..5 in the order X1, X2, X3, W1, W2, W3
-(``STATE_LABELS``). A projection is a pair (i, j): coordinate i on the
-horizontal axis and coordinate j on the vertical axis.
-
-Not claimed
------------
-Drawing only.
+Coordinates are indexed 0..5 in the order X1, X2, X3, W1, W2, W3, and a projection (i, j) puts
+coordinate i on the horizontal axis and j on the vertical axis.
 """
 
 import numpy as np
@@ -24,24 +13,11 @@ SIX_PROJECTIONS = ((0, 1), (0, 2), (1, 2), (3, 4), (3, 5), (4, 5))
 
 
 def label_projection_axes(axes, projections, labels=STATE_LABELS, panel_letters=True, letter_position=(.02, .98)):
-    """Label a grid of projection panels with panel letters and coordinate names.
+    """Label projection panels with letters "(a)", "(b)", ... and coordinate names; returns the axes used.
 
-    Inputs
-    ------
-    axes            : array-like of matplotlib axes (any shape; used in row-major
-                      order, e.g. the ``axes`` of ``plt.subplots(2, 3)``)
-    projections     : sequence of (i, j) coordinate index pairs, one per panel
-                      (default layout of Figs. SM4/SM5: ``SIX_PROJECTIONS``)
-    labels          : axis label of each state coordinate (``STATE_LABELS``)
-    panel_letters   : draw "(a)", "(b)", ... in the upper-left corner (True)
-    letter_position : axes-fraction position of the letter ((0.02, 0.98);
-                      text aligned top-left)
-
-    Outputs
-    -------
-    list of the configured axes, in panel order. Call it after the data are
-    drawn: the letters are text artists with the default zorder 3, and the
-    published figures add them after the curves.
+    ``axes`` is taken in row-major order, one per (i, j) in ``projections``; the letter sits at
+    ``letter_position`` in axes fractions, aligned top-left. Call it after the data are drawn, as
+    the published figures add the letters after the curves.
     """
     flat = list(np.ravel(axes))
     projections = [tuple(p) for p in projections]

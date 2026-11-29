@@ -1,37 +1,12 @@
 """Continuation of symmetric period-two orbits from the four asymptotic corners (Figure 2).
 
-Computation
------------
-For each geometric corner class s in (s1, s2, s3, s4) = ((+++), (++-), (+-+), (+--)):
-
-1. check admissibility s_i (A s)_i > 0;
-2. correct the asymptotic seed X_s(c) = s/2 - c s/|A s| at kappa = 4e-4, 2e-4,
-   1e-4 (rho = 2500, 5000, 1e4) by bounded least squares;
-3. continue the kappa = 1e-4 seed in both kappa directions by pseudo-arclength
-   continuation (``continuation.continue_seed``) toward smaller h;
-4. evaluate residuals and Floquet multipliers at every node, refine folds and
-   stability changes (``continuation.analyze_path``);
-5. assemble the plotted path exactly as the published figure: node 0 carries
-   the corner marker; the node nearest (in X) to the first accepted fold
-   carries the fold marker and ends sheet 1; the last node carries the
-   threshold marker when the path reached the origin, otherwise the
-   numerical-endpoint marker.
-
-Conventions
------------
-rho = h/h_* with h_* = 2 eps / lambda_max(A); kappa = 1/rho. Multipliers per P = G o G.
-X and -X are the two nodes of one orbit; ``align_representatives`` chooses the
-sign continuously along a path for plotting.
-
-Arithmetic
-----------
-binary64 throughout (see ``symmetric`` and ``continuation``); marker placement
-uses Euclidean distances in X.
-
-Not claimed
------------
-Floating-point continuation. "Fold", "threshold" and "endpoint" are numerical
-labels; a continuation endpoint at kappa_min is not a limit of the family.
+For each corner class s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) the admissibility margins are
+checked, the seed s/2 - c s/|A s| is corrected at kappa = 4e-4, 2e-4, 1e-4 (rho = 2500, 5000, 1e4),
+the kappa = 1e-4 seed is continued toward smaller h, and every node is evaluated with its folds and
+stability changes. The plotted path has the corner marker at node 0, the fold marker at the node
+nearest in X to the first accepted fold (the end of sheet 1), and at the last node the threshold
+marker when the path reached the origin, otherwise the numerical-endpoint marker. An endpoint at
+kappa_min is not a limit of the family.
 """
 
 from dataclasses import dataclass
@@ -49,32 +24,18 @@ from .symmetric import (CORNER_LABELS, FULL_GATE, REDUCED_GATE, CornerClass, Cor
 
 @dataclass(frozen=True)
 class CornerContinuationOptions:
-    """Options of the four-corner continuation.
-
-    Fields (defaults = the values of the saved runs)
-    ------
-    corners          labels to continue ('s1','s2','s3','s4')
-    seed_kappas      corner-seed parameters (4e-4, 2e-4, 1e-4); the last seeds the PALC
-    seed             SeedOptions of the corner least-squares corrections
-    palc             PalcOptions (ds0 0.012, ds_max 0.035, max_steps 5000, kappa_min 1e-4)
-    stability        StabilityOptions (strict 1e-6, loose 1e-4)
-    folds            FoldOptions (Levenberg-Marquardt refinement)
-    crossing         CrossingOptions (unit-circle crossings)
-    refine_crossings refine stability changes that do not straddle a fold
-    reduced_gate     reduced-residual gate (2e-10)
-    full_gate        one-step full-map residual gate (2e-10)
-    """
+    """Options of the four-corner continuation; the defaults are the values of the saved runs."""
 
     corners: tuple = CORNER_LABELS
-    seed_kappas: tuple = (4.0e-4, 2.0e-4, 1.0e-4)
+    seed_kappas: tuple = (4.0e-4, 2.0e-4, 1.0e-4)  # corner-seed parameters; the last seeds the continuation
     seed: SeedOptions = SeedOptions()
     palc: PalcOptions = PalcOptions()
     stability: StabilityOptions = StabilityOptions()
     folds: FoldOptions = FoldOptions()
     crossing: CrossingOptions = CrossingOptions()
-    refine_crossings: bool = True
-    reduced_gate: float = REDUCED_GATE
-    full_gate: float = FULL_GATE
+    refine_crossings: bool = True  # refine stability changes that do not straddle a fold
+    reduced_gate: float = REDUCED_GATE  # reduced-residual gate
+    full_gate: float = FULL_GATE  # one-step full-map residual gate
 
     def __post_init__(self):
         require(isinstance(self.corners, tuple) and set(self.corners) <= set(CORNER_LABELS) and len(self.corners) > 0,
@@ -93,33 +54,17 @@ class CornerContinuationOptions:
 
 @dataclass(frozen=True)
 class CornerPath(ResultBase):
-    """One corner-seeded path with its plotted markers.
-
-    Fields (besides ResultBase)
-    ------
-    corner       CornerClass
-    seeds        CornerSeed (corrected large-h seeds and asymptotic errors)
-    path         PalcPath
-    analysis     BranchAnalysis
-    order        (n,) int node order from the corner (0 = corner); the merged
-                 PalcPath of a corner seed already starts at the corner, so
-                 this is 0..n-1
-    sheet        (n,) int, 1 up to and including the fold node, 2 after it
-    fold_index   node index (in ``order``) nearest the first accepted fold, or -1
-    markers      tuple of (index, label) with label in 'full_corner', 'fold',
-                 'threshold', 'unresolved'
-    endpoint     'threshold' (origin reached) or 'unresolved'
-    """
+    """One corner-seeded path with its plotted markers."""
 
     corner: CornerClass = None
-    seeds: CornerSeed = None
+    seeds: CornerSeed = None  # corrected large-h seeds and asymptotic errors
     path: PalcPath = None
     analysis: BranchAnalysis = None
-    order: np.ndarray = None
-    sheet: np.ndarray = None
-    fold_index: int = -1
-    markers: tuple = ()
-    endpoint: str = ""
+    order: np.ndarray = None  # (n,) node order from the corner; the merged path already starts there, so 0..n-1
+    sheet: np.ndarray = None  # (n,) 1 up to and including the fold node, 2 after it
+    fold_index: int = -1  # node nearest the first accepted fold, or -1
+    markers: tuple = ()  # (index, label), label 'full_corner', 'fold', 'threshold' or 'unresolved'
+    endpoint: str = ""  # 'threshold' (origin reached) or 'unresolved'
 
     @property
     def rho(self):
@@ -128,12 +73,12 @@ class CornerPath(ResultBase):
 
     @property
     def x(self):
-        """Canonical X of the ordered nodes (n,3)."""
+        """Canonical X of the ordered nodes, (n, 3)."""
         return np.asarray(self.analysis.x)[self.order]
 
     @property
     def w(self):
-        """W = |A X| of the ordered nodes (n,3)."""
+        """W = |A X| of the ordered nodes, (n, 3)."""
         return np.asarray(self.analysis.w)[self.order]
 
     @property
@@ -143,24 +88,16 @@ class CornerPath(ResultBase):
 
     @property
     def fold(self):
-        """First accepted FoldPoint or None."""
+        """First accepted FoldPoint, or None."""
         folds = self.analysis.accepted_folds
         return folds[0] if folds else None
 
 
 def corner_path_markers(analysis, path, fold, order):
-    """Sheets and markers of a corner path.
+    """Sheets and markers of a corner path: (sheet, fold_index, markers, endpoint).
 
-    Inputs
-    ------
-    analysis : BranchAnalysis;  path : PalcPath (merged order starting at the corner)
-    fold : FoldPoint or None;  order : (n,) node order from the corner
-
-    Outputs
-    -------
-    (sheet (n,) int, fold_index, markers tuple of (index, label), endpoint label);
-    the endpoint is 'threshold' when the kappa-increasing run stopped at the
-    origin ('origin_threshold'), otherwise 'unresolved'.
+    The endpoint is 'threshold' when the kappa-increasing run stopped at the origin, otherwise
+    'unresolved'.
     """
     n = len(order)
     x = np.asarray(analysis.x)[order]
@@ -178,17 +115,7 @@ def corner_path_markers(analysis, path, fold, order):
 
 
 def align_representatives(x):
-    """Choose X or -X at each node so consecutive nodes are close (plotting only).
-
-    Equations
-    ---------
-    X_j <- -X_j when ||X_j + X_{j-1}|| < ||X_j - X_{j-1}|| (after the previous
-    node's choice).
-
-    Inputs / Outputs
-    ----------------
-    (n,d) array -> (n,d) array.
-    """
+    """Flip X_j to -X_j where that brings it closer to the previous node (plotting only); (n, d) -> (n, d)."""
     x = np.array(x, dtype=float, copy=True)
     for j in range(1, len(x)):
         if np.linalg.norm(x[j] + x[j - 1]) < np.linalg.norm(x[j] - x[j - 1]):
@@ -197,18 +124,10 @@ def align_representatives(x):
 
 
 def status_runs(status):
-    """Index ranges of constant line-style status.
+    """Runs of constant line-style status as (status, first, last) node indices to draw.
 
-    Each run of equal status [start, end) is drawn over nodes
-    max(0, start-1) .. min(n-1, end), so consecutive runs share their joining nodes.
-
-    Inputs
-    ------
-    status : sequence of 'attracting' | 'unstable' | 'undefined'
-
-    Outputs
-    -------
-    list of (status, first_index, last_index_inclusive) to draw.
+    A run [start, end) is drawn over nodes max(0, start-1) .. min(n-1, end), so consecutive runs share
+    their joining nodes.
     """
     n = len(status)
     runs = []
@@ -222,32 +141,15 @@ def status_runs(status):
 
 @dataclass(frozen=True)
 class CornerContinuation(ResultBase):
-    """Result of ``continue_from_corners``.
-
-    Fields (besides ResultBase; converged = every requested corner produced a
-    path whose residual gates pass)
-    ------
-    problem      PeriodTwoProblem
-    classes      tuple of CornerClass (all four)
-    paths        read-only mapping label -> CornerPath (requested corners only)
-    """
+    """Result of continue_from_corners; converged means every requested path passes its residual gates."""
 
     problem: object = None
-    classes: tuple = ()
-    paths: object = None
+    classes: tuple = ()  # all four CornerClass
+    paths: object = None  # read-only mapping label -> CornerPath, requested corners only
 
 
 def continue_from_corners(problem, options=CornerContinuationOptions()):
-    """Seed at the asymptotic corners and continue toward smaller h (Figure 2).
-
-    Inputs
-    ------
-    problem : PeriodTwoProblem (d = 3);  options : CornerContinuationOptions
-
-    Outputs
-    -------
-    CornerContinuation.
-    """
+    """Seed at the asymptotic corners of a d = 3 problem and continue toward smaller h (Figure 2)."""
     classes = corner_classes(problem.a)
     paths = {}
     history = History()
@@ -261,7 +163,7 @@ def continue_from_corners(problem, options=CornerContinuationOptions()):
         path = continue_seed(problem, x0, k0, options.palc)
         analysis = analyze_path(problem, path, options.stability, options.folds, options.crossing,
                                 options.refine_crossings, options.reduced_gate, options.full_gate)
-        # The merged path starts with the end of the kappa-decreasing run, i.e. at the corner.
+        # The merged path starts with the end of the kappa-decreasing run, which is at the corner.
         require(path.kappa[0] <= k0, "rmsprop_dynamics:period_two:NotFromCorner",
                 f"corner {cls.label}: merged path does not start at the corner")
         order = np.arange(path.size)

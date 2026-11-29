@@ -1,49 +1,11 @@
-"""Figure 1: large-h radius scaling in normalized and original coordinates.
+"""Figure 1: large-h radius scaling of RMSProp orbits in normalized and original coordinates.
 
-Paper
------
-main.tex, label ``fig:high-h-scaling``, asset
-``high-h/normalized_radius_scaling.pdf``. The caption defines each radius
-as the 95th percentile q_0.95 of |Y_k - mean(Y)|_2, with the conversion to
-(x, v) before centering in panel (b). Section SM3.4 ("Sampling for
-individual figures") gives the protocol: at each learning rate, 100,000
-iterates of G are discarded and the next 10,000 states are used.
-
-Computation
------------
-For each h in logspace(-6, 0, 46) together with h = 8.7596e-6 (47 values),
-one orbit of the epsilon-outside map with A = A_sym from X = (0.3, 0.4, -0.3),
-W = 0 is run by the state-only kernel (``kernels.atlases.state_tail``):
-100,000 G steps are discarded and the next 10,000 consecutive G states are
-kept. Every step uses the same binary64 map, with 1-beta evaluated at run time.
-For Y in {X, W}
-
-    R_Y = q_0.95( |Y_k - mean(Y)|_2 )        (kernels.sweeps.centered_radius),
-
-and in original coordinates x = h X, v = h^2 W*W before centering. The
-relative range over h >= 1e-4 is (max R - min R)/mean R. Panel (b) draws no
-reference lines but keeps the axis range of the slope-one and slope-two lines
-of the submitted figure (``reference_line_limits``).
-
-Checks
-------
-Quantile, observation stride, discarded iterates and observations per h
-against Section SM3.4; the h grid bit for bit against the saved content hash
-(reference/printed_values/fig01_high_h_scaling.json); growth of the physical radii and their large-h
-log-log slopes 1 and 2 (statistical); the arrays of high_h_scaling.npz bit for
-bit against the zero-memory manuscript run of 2026-11-18
-(inputs/frozen/checksums/array_hashes_zero_memory.json).
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/high_h_scaling.npz        h, normalized_X_radius, normalized_W_radius,
-                               physical_x_radius, physical_v_radius
-data/relative_ranges.json
-figures/normalized_radius_scaling.pdf
+For each h in logspace(-6, 0, 46) together with h = 8.7596e-6, one orbit of the epsilon-outside map with
+A = A_sym (1-beta evaluated at run time) is run from X = (0.3, 0.4, -0.3), W = 0; 100,000 G steps are discarded
+and the next 10,000 states kept. For Y in {X, W} the radius is R_Y = q_0.95(|Y_k - mean(Y)|_2), and in original
+coordinates x = h X, v = h^2 W*W before centering. The relative range over h >= 1e-4 is (max R - min R)/mean R.
+Panel (b) draws no reference lines but keeps the axis range of the slope-one and slope-two lines of the
+submitted figure.
 """
 
 from dataclasses import dataclass
@@ -52,7 +14,7 @@ import numpy as np
 
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.constants import H_STAR_OUTSIDE, START_Z0
+from rmsprop_dynamics.constants import H_STAR_OUTSIDE
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.atlases import STATUS_FINITE, state_tail
@@ -64,7 +26,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig01_high_h_scaling"
 TITLE = "Figure 1: normalized and physical orbit radii for large h"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
     "inputs/frozen/model/exact_model.json",
@@ -80,68 +41,39 @@ RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 1 workflow (defaults = the paper's settings).
+    """Options of the Figure 1 workflow; the defaults are the paper's settings."""
+    style: str = "paper"  # 'paper' draws the figure as printed
+    design_width_pt: float = 444.6  # printed width in points
 
-    Fields
-    ------
-    log10_h_range   (start, stop, count) of the logspace grid (-6, 0, 46)
-    extra_h         learning rates added to the grid (8.7596e-6,)
-    start           initial state (X = (0.3, 0.4, -0.3), W = 0)
-    one_minus_beta  1-beta of the trajectory kernel: 'runtime' (1.0-0.98, default) or 'literal'
-    last_return, window
-                    the kernel runs 2 * last_return G steps and keeps the last 2 * window
-                    (55,000 and 5,000: 100,000 discarded, 10,000 kept)
-    thin            observation stride in G steps, checked against the caption (1); every
-                    kept state is used
-    quantile        radius quantile (0.95)
-    range_threshold relative ranges use h >= range_threshold (1e-4)
-    legacy_einsum_check  not used by this computation (False)
-    quick_log10_h_range, quick_last_return, quick_window
-                    quick mode: (-6, 0, 8), 13,000, 2,000
-    reference_lines draw slope-one and slope-two reference lines in panel (b) (False, as published;
-                    the caption mentions them)
-    reference_line_style (linestyle, colour, width) of those lines (':', '0.5', 0.7)
-    reference_line_offsets (slope one, slope two) factors applied to the curve value at the anchor
-                    sample (4, 0.25): the slope-one line runs a factor 4 above x = hX and the
-                    slope-two line a factor 4 below v, so neither is hidden under its curve
-    reference_line_limits with reference_lines=False, extend the autoscaled limits of panel (b) to
-                    the reference lines without drawing them (True: the submitted figure was
-                    drawn with the lines, which were then deleted, so its panel (b) keeps the
-                    axis range of the lines)
-    figsize, dpi    (6.6, 2.7), 300
-    marker_sizes    (circle, square) marker sizes (2.5, 2.3)
-    line_width      0.9
-    legend_fontsize 7
-    grid_alpha      0.15
-    subplots_adjust (left, right, top, bottom, wspace) = (.09, .98, .88, .23, .23)
-    """
-    style: str = "paper"
-    design_width_pt: float = 444.6
-
-    log10_h_range: tuple = (-6.0, 0.0, 46)
-    extra_h: tuple = (8.7596e-6,)
-    start: tuple = PAPER_START_Z0
-    one_minus_beta: str = "runtime"
+    log10_h_range: tuple = (-6.0, 0.0, 46)  # (start, stop, count) of the logspace grid of h
+    extra_h: tuple = (8.7596e-6,)  # learning rates added to the grid
+    start: tuple = PAPER_START_Z0  # X = (0.3, 0.4, -0.3), W = 0
+    one_minus_beta: str = "runtime"  # 1-beta computed as 1.0-0.98 at run time ('runtime') or 'literal'
+    # The kernel runs 2 last_return G steps and keeps the last 2 window (100,000 discarded, 10,000 kept).
     last_return: int = 55_000
     window: int = 5_000
-    thin: int = 1
-    quantile: float = 0.95
-    range_threshold: float = 1e-4
-    legacy_einsum_check: bool = False
-    quick_log10_h_range: tuple = (-6.0, 0.0, 8)
+    thin: int = 1  # observation stride in G steps; every kept state is used
+    quantile: float = 0.95  # radius quantile
+    range_threshold: float = 1e-4  # relative ranges use h >= range_threshold
+    legacy_einsum_check: bool = False  # not used by this computation
+    quick_log10_h_range: tuple = (-6.0, 0.0, 8)  # grid, last_return and window in quick mode
     quick_last_return: int = 13_000
     quick_window: int = 2000
-    reference_lines: bool = False
-    reference_line_style: tuple = (":", "0.5", 0.7)
+    reference_lines: bool = False  # draw the slope-one and slope-two lines in panel (b); not drawn as published
+    reference_line_style: tuple = (":", "0.5", 0.7)  # (linestyle, colour, width) of those lines
+    # Factors on the curve value at the anchor sample: the slope-one line runs a factor 4 above x = hX and the
+    # slope-two line a factor 4 below v, so neither is hidden under its curve.
     reference_line_offsets: tuple = (4.0, 0.25)
+    # Without the lines, still extend panel (b) to their range. The submitted figure was drawn with the lines,
+    # which were then deleted, so its panel (b) keeps their axis range.
     reference_line_limits: bool = True
-    figsize: tuple = (6.6, 2.7)
+    figsize: tuple = (6.6, 2.7)  # inches
     dpi: int = 300
-    marker_sizes: tuple = (2.5, 2.3)
+    marker_sizes: tuple = (2.5, 2.3)  # circle and square markers
     line_width: float = 0.9
     legend_fontsize: float = 7.0
     grid_alpha: float = 0.15
-    subplots_adjust: tuple = (0.09, 0.98, 0.88, 0.23, 0.23)
+    subplots_adjust: tuple = (0.09, 0.98, 0.88, 0.23, 0.23)  # left, right, top, bottom, wspace
 
     def __post_init__(self):
         super().__post_init__()
@@ -155,38 +87,21 @@ class Options(BaseOptions):
                 "rmsprop_dynamics:fig01:BadOffsets", f"reference_line_offsets={self.reference_line_offsets}")
 
     def learning_rates(self, quick=False):
-        """The sorted grid np.unique(r_[logspace(*range), extra_h]) (quick grid when ``quick``).
-
-        Inputs
-        ------
-        quick : use ``quick_log10_h_range`` instead of ``log10_h_range``
-
-        Outputs
-        -------
-        (n,) float64 learning rates.
-        """
+        """The sorted grid np.unique(r_[logspace(*range), extra_h]), with the quick range when ``quick``."""
         start, stop, count = self.quick_log10_h_range if quick else self.log10_h_range
         return np.unique(np.r_[np.logspace(start, stop, int(count)), np.asarray(self.extra_h, dtype=float)])
 
 
 def _orbit_radii(states, h, quantile):
-    """Return centered radii in normalized and original coordinates."""
+    """Centered radii of X, W, x = h X and v = h^2 W*W."""
     x, w = states[:, :3], states[:, 3:]
     return [centered_radius(coordinates, quantile) for coordinates in (x, w, h * x, h * h * w ** 2)]
 
 
 def relative_ranges(h, values, threshold):
-    """(max - min)/mean of the normalized X and W radii over h >= threshold.
+    """(max - min)/mean of the normalized X and W radii over h >= threshold (NaN when no h qualifies).
 
-    Inputs
-    ------
-    h         : (n,) learning rates
-    values    : dict from ``radii``
-    threshold : smallest h included
-
-    Outputs
-    -------
-    (X range, W range) as floats (NaN when no h qualifies).
+    ``values`` holds the radii under the names of RADIUS_KEYS.
     """
     large = h >= threshold
     if not large.any():
@@ -196,7 +111,7 @@ def relative_ranges(h, values, threshold):
 
 
 def run(options=None):
-    """Compute the radii, draw Figure 1 and verify it (see module docstring)."""
+    """Compute the radii, draw Figure 1 and check it."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

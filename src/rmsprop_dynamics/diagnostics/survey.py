@@ -1,62 +1,17 @@
-"""Classification rules and recurrence errors of the parameter surveys (Sections 6.3.2 and 8).
+"""Classification rule and recurrence errors of the parameter surveys (Sections 6.3.2 and 8).
 
-The submitted manuscript classifies the survey cells by one recurrence-first
-rule (label eq:survey-classification, Section 6.3.2), ``classify_survey``
-below. The module also keeps the class names of the earlier two-parameter
-rule (``TWO_PARAMETER_LABELS``), which the atlas kernels still compute.
-
-Equations
----------
-Submitted manuscript, label eq:survey-classification, tau = 2e-4, delta = 1e-6,
-used by all three surveys (``classify_survey``; recurrence is tested first):
-    0 fixed point / origin   e1 <= delta
-    1 period two             e1 > delta,  e2 <= delta
-    2 torus                  |FTLE| <= tau, e1 > delta, e2 > delta
-    3 chaotic                FTLE > tau,   e1 > delta, e2 > delta
-    4 other                  none of the above: FTLE < -tau with e1, e2 > delta, a
-                             non-finite e1 or e2 or failed state replay, or an
-                             unavailable exponent with e1, e2 > delta
-A cell whose tangent computation stopped (the RMSProp atlas kernel's
-tangent underflow) has no exponent; its recurrence errors come from a
-completed state-only replay and only rows 0 and 1 can apply.
-
-Two-parameter atlases, earlier rule, tau = 1e-3, delta = 1e-6:
-    0 origin             FTLE < -tau,  e1 <= delta
-    1 period two         FTLE < -tau,  e1 > delta, e2 <= delta
-    2 circle / torus     |FTLE| <= tau, e1 > delta, e2 > delta
-    3 chaotic            FTLE > tau,   e1 > delta, e2 > delta
-    4 other samples      none of the above (or a non-finite input)
-
-Recurrence error, label eq:recurrence-error:
-    e_p = median_{k} |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2)
-
-``recurrence_errors`` is an independent NumPy evaluation used to cross-check
-the compiled kernels on saved tails.
-
-Conventions
------------
-FTLEs are per G step (one-step map, code name F = paper G). Tails are arrays
-of consecutive G-step states in the state order of the producing kernel.
-Code arrays index the label tuples ``TWO_PARAMETER_LABELS`` and ``SURVEY_LABELS``.
-
-Arithmetic
-----------
-Comparisons only, except ``recurrence_errors`` (NumPy norms and median; not
-bitwise equal to the kernels because NumPy may sum in another order).
-
-Not claimed
------------
-Finite-window labels of REPRODUCIBLE_FLOATING_POINT orbits; no class is a
-proof of periodicity, an invariant circle, a torus or chaos.
-
-References
-----------
-G. Benettin, L. Galgani, A. Giorgilli and J.-M. Strelcyn (1980), Lyapunov
-characteristic exponents for smooth dynamical systems and for Hamiltonian
-systems; a method for computing all of them. Part 2: Numerical application,
-Meccanica 15, 21-30, doi:10.1007/BF02128237.
-J. A. C. Gallas (1993), Structure of the parameter space of the Henon map,
-Physical Review Letters 70, 2714-2717, doi:10.1103/PhysRevLett.70.2714.
+All three surveys use the recurrence-first rule of Section 6.3.2 with tau = 2e-4, delta = 1e-6,
+FTLE per G step and recurrence errors e_p = median_k |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2):
+    0 fixed point   e1 <= delta
+    1 period two    e1 > delta, e2 <= delta
+    2 torus         e1, e2 > delta and |FTLE| <= tau
+    3 chaotic       e1, e2 > delta and FTLE > tau
+    4 other         everything else: FTLE < -tau, a non-finite e1 or e2, a failed state replay, or
+                    no exponent with e1, e2 > delta
+A cell whose tangent computation stopped (tangent underflow in the RMSProp atlas kernel) has no
+exponent, and its recurrence errors come from a completed state-only replay, so only classes 0, 1
+and 4 can apply. TWO_PARAMETER_LABELS names the classes of the earlier two-parameter rule (tau =
+1e-3, with FTLE < -tau also required for classes 0 and 1), which the atlas kernels still compute.
 """
 
 
@@ -72,28 +27,10 @@ SURVEY_DELTA = 1e-6
 
 
 def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, delta=SURVEY_DELTA):
-    """Class codes 0..4 of the submitted rule eq:survey-classification (recurrence first).
+    """Class codes 0..4 (indices into SURVEY_LABELS) of the survey rule, as an int64 array.
 
-    Inputs
-    ------
-    ftle, e1, e2 : array-like of equal shape; FTLE per G step and the recurrence errors
-    state_ok     : bool array, the orbit (or its state-only replay) finished with
-                   finite states (default: all True)
-    ftle_ok      : bool array, the tangent computation finished, so ``ftle`` is an
-                   exponent (default: all True); False cells can only be classes 0, 1 or 4
-    tau, delta   : thresholds (2e-4, 1e-6)
-
-    Outputs
-    -------
-    int64 array of codes (index into SURVEY_LABELS).
-
-    Equations
-    ---------
-        valid = state_ok & finite(e1) & finite(e2)
-        0: valid & e1 <= delta
-        1: valid & e1 > delta & e2 <= delta
-        n = valid & e1 > delta & e2 > delta & ftle_ok & finite(ftle)
-        2: n & |ftle| <= tau;   3: n & ftle > tau;   4 otherwise
+    state_ok marks cells whose orbit (or state-only replay) finished with finite states, and ftle_ok
+    cells whose tangent computation finished, so that ftle is an exponent; both default to all True.
     """
     ftle, e1, e2 = (np.asarray(v, dtype=float) for v in (ftle, e1, e2))
     require(ftle.shape == e1.shape == e2.shape, "rmsprop_dynamics:survey:WrongShape",
@@ -114,19 +51,11 @@ def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, d
 
 
 def recurrence_errors(tail, lags=(1, 2), first_index=None):
-    """Independent NumPy evaluation of eq:recurrence-error on a saved tail.
+    """Recurrence errors {p: e_p} of a saved (m, dim) tail of G-step states, evaluated with NumPy.
 
-    Inputs
-    ------
-    tail : (m, dim) array, the final m states Z_k (one per G step)
-    lags : iterable of int p
-    first_index : None (default: differences for k = p..m-1, as eq:recurrence-error)
-                  or an int k0 used for every lag (k = k0..m-1). The Figure 10
-                  kernel uses k0 = 2 for both lags, as the saved runs did.
-
-    Outputs
-    -------
-    dict p -> e_p (float).
+    This cross-checks the compiled kernels, which may sum in another order. The differences run over
+    k = p..m-1, or over k = first_index..m-1 for every lag when first_index is given (the Figure 10
+    kernel uses 2 for both lags, as the saved runs did).
     """
     tail = np.asarray(tail, dtype=float)
     require(tail.ndim == 2 and tail.shape[0] >= 3, "rmsprop_dynamics:survey:WrongShape", "tail must be (m>=3, dim)")

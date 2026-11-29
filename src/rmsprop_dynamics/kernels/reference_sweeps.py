@@ -1,25 +1,8 @@
-"""Pure-Python twins of the kernels in ``kernels.sweeps``.
+"""Pure-Python twins of the kernels in ``kernels.sweeps``, used as test oracles.
 
-Each function repeats the arithmetic of a compiled kernel with plain Python
-floats (``math.sqrt``, ``math.sin``) and no NumPy vector operations. They are
-slow and exist only so that the tests can confirm, on short runs, that the
-compiled kernels compute exactly what their source says (bit for bit).
-
-Conventions
------------
-Same inputs, state order (X1, X2, X3, W1, W2, W3), time unit (one G step)
-and constants as the kernel each twin mirrors; nested lists replace arrays.
-
-Arithmetic
-----------
-binary64 Python floats, the kernel's operation order. Fused multiply-adds
-(legacy-arithmetic kernels only) are evaluated exactly in rational
-arithmetic and rounded once (``fma_exact``), which is the IEEE definition of
-fma, independent of any hardware or LLVM intrinsic.
-
-Not claimed
------------
-Floating-point evaluation only (the twins check the kernels, not the dynamics).
+Each twin repeats its kernel's operation order with Python floats and nested lists. Fused multiply-adds
+of the legacy-arithmetic kernels are computed exactly and rounded once (``fma_exact``), the IEEE
+definition of fma, independent of hardware or LLVM.
 """
 
 import math
@@ -27,22 +10,12 @@ from fractions import Fraction
 
 
 def fma_exact(a, b, c):
-    """IEEE fused multiply-add: a*b + c computed exactly, then rounded once to binary64.
-
-    Inputs
-    ------
-    a, b, c : float (binary64)
-
-    Outputs
-    -------
-    float(Fraction(a) * Fraction(b) + Fraction(c)), i.e. the exact value
-    rounded once to nearest (ties to even).
-    """
+    """IEEE fused multiply-add: a*b + c computed exactly with Fractions, then rounded once to nearest even."""
     return float(Fraction(a) * Fraction(b) + Fraction(c))
 
 
 def matvec_row(a, x, order):
-    """Twin of ``sweeps._matvec_plain`` / ``_matvec_fused`` for one row ``x`` (length 3)."""
+    """Twin of ``sweeps._matvec_plain`` and ``sweeps._matvec_fused`` for one row ``x`` of length 3."""
     out = [0.0] * 3
     for i in range(3):
         if order == "left_to_right":
@@ -57,11 +30,7 @@ def matvec_row(a, x, order):
 
 
 def master_sweep(table, a, burn, record, start_x, start_w, beta, q, eps, w_floor):
-    """Twin of ``sweeps._master_sweep``.
-
-    Inputs: table as a list of rows (h, j1, j2, j3); a as nested lists.
-    Outputs: (out, final_state) with out[i] the ``record`` X_1 values of row i.
-    """
+    """Twin of ``sweeps._master_sweep``; returns (out, final_state), out[i] holding the ``record`` X_1 values of row i."""
     x = list(start_x)
     w = list(start_w)
     out = []
@@ -90,11 +59,7 @@ def master_sweep(table, a, burn, record, start_x, start_w, beta, q, eps, w_floor
 
 def inside_sweep(a, stop, count, h_max, jitter_amplitude, burn, record, beta, q, eps, start_x, start_w,
                  fp_contract="off"):
-    """Twin of ``sweeps._inside_sweep`` (fp_contract 'off') and
-    ``sweeps._inside_sweep_clang_contract`` (fp_contract 'legacy_clang').
-
-    Outputs: (h list, out, final_state) with out[i] the ``record`` X_1 values of row i.
-    """
+    """Twin of ``sweeps._inside_sweep`` and ``sweeps._inside_sweep_clang_contract``; returns (h, out, final_state)."""
     fused = fp_contract == "legacy_clang"
     x = list(start_x)
     w = list(start_w)
@@ -133,7 +98,7 @@ def inside_sweep(a, stop, count, h_max, jitter_amplitude, burn, record, beta, q,
 
 
 def odd_parity(states, h, a, beta, q, eps, order):
-    """Twin of ``sweeps._odd_parity_plain`` / ``_odd_parity_fused``; states is a list of 6-lists."""
+    """Twin of ``sweeps._odd_parity_plain`` and ``sweeps._odd_parity_fused``; ``states`` is a list of 6-lists."""
     c = eps / h
     out = []
     for z in states:

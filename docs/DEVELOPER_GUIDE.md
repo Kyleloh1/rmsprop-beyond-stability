@@ -2,7 +2,6 @@
 
 This guide explains how the code is organized, so that each piece can be read on its own and extended in the same style. In this code:
 
-- functions state their inputs and outputs openly;
 - inputs are validated, with defaults;
 - results carry a schema;
 - each figure or table has one script, which declares the files it reads and writes and saves them with SHA-256 manifests.
@@ -12,39 +11,23 @@ This guide explains how the code is organized, so that each piece can be read on
 | Path | Contents |
 |---|---|
 | `src/rmsprop_dynamics/` | The library. Importing it has no side effects. |
-| `scripts/<group>/<name>.py` | One script per figure, table or shared computation, in folders by part of the paper: `period_two`, `circles_and_tori`, `routes_to_chaos`, `surveys`, `extensions` (dimensions two, four and five, learning-rate schedules) and `adam`. Notes on each script are in `<name>.md` beside it. [`scripts/README.md`](../scripts/README.md) lists every script with the files it reads and writes. |
+| `scripts/<group>/<name>.py` | One script per figure, table or shared computation, in folders by part of the paper: `period_two`, `circles_and_tori`, `routes_to_chaos`, `surveys`, `extensions` (dimensions two, four and five, learning-rate schedules) and `adam`. [`scripts/README.md`](../scripts/README.md) lists every script with the files it reads and writes. |
 | `inputs/frozen/` | Saved inputs, each with a SHA-256 and its origin (`PROVENANCE.md`). |
 | `reference/paper_figures/` | The paper's own figure PDFs, used for visual comparison. |
 | `reference/printed_values/<name>.json` | The numbers printed in the paper (and values from earlier runs) that script `<name>` is checked against, each with its source. |
 | `outputs/<name>/` | What script `<name>` writes (git-ignored); `outputs/quick/<name>/` for a quick run. |
 | `tests/` | pytest. |
 
-## Library documentation contract
+## Documentation
 
-The contract is enforced by `tests/test_docstrings.py`.
+`tests/test_docstrings.py` checks these rules for `src/`, `scripts/`, `explore/`, `maintainers/` and `reproduce.py`.
 
-**Module docstring.** Every numerical module (in `model`, `kernels`, `ensemble`, `circles`, `tori`, `period_two` or `diagnostics`) starts with a docstring stating what the module computes, followed by these sections:
-
-```
-Equations      the formulas implemented (plain text)
-Conventions    state order, F (code) = G (paper), P = G o G, Fourier ordering, grid, units (per G / per P)
-Arithmetic     binary64 statement; operation order when it matters; any FMA emulation
-Not claimed    "floating-point only; no interval enclosure"
-```
-
-**Public function docstring.** Every public function has a docstring with these sections:
-
-```
-One-line summary.
-
-Inputs         name : shape/type, meaning, units/convention
-Outputs        what is returned (result dataclass and its fields, or array shapes)
-Equations      when the function implements a formula not already in the module docstring
-```
-
-A function adds its own `Conventions` or `Arithmetic` section when it differs from the module docstring. Pure-Python twins in `kernels/reference*.py` may instead start with `Twin of <kernel>`.
-
-**Public class docstring.** Public dataclasses (options and results) list their fields under a `Fields` section, giving each option's default and meaning.
+- **Modules.** A docstring of one to a few lines saying what the module holds. The formulas a module implements are written once, in that module, in plain text; other modules refer to it. At most 30 lines.
+- **Functions and classes.** Every public top-level function and class has a docstring that starts with a one-sentence summary. Add lines only for what the names and signature do not say: array shapes, units, the return value when it is not obvious, or an operation order that the published bits depend on. At most 15 lines.
+- **Options and results.** Each dataclass field has a short comment on its line giving its meaning; the class docstring does not repeat them.
+- **Scripts.** The docstring names the paper item, says what is computed and from what, and gives the main settings. `INPUTS` and `OUTPUTS` are not repeated in it.
+- **Comments.** A comment says in plain words what the next few lines do, or why an operation order is fixed. No divider banners, no commented-out code.
+- **References.** Cite the paper by its section, figure, table or equation number, never by a LaTeX label or `main.tex`.
 
 **Other rules**
 
@@ -76,7 +59,7 @@ A function adds its own `Conventions` or `Arithmetic` section when it differs fr
 
 ## Script contract
 
-A script is `scripts/<group>/<name>.py`, with `<name>.md` beside it and `reference/printed_values/<name>.json`. Names start with the paper item: `fig05_...`, `figSM06_...`, `tab01_...`, `tabSM07_...`; `text_...` for a number quoted in the text; `compute_...` for data that several figures or tables use.
+A script is `scripts/<group>/<name>.py`, with its printed values in `reference/printed_values/<name>.json`. Names start with the paper item: `fig05_...`, `figSM06_...`, `tab01_...`, `tabSM07_...`; `text_...` for a number quoted in the text; `compute_...` for data that several figures or tables use.
 
 **What the script defines** (see `scripts/extensions/fig13_fixed_learning_rate.py` for a complete example):
 
@@ -117,13 +100,6 @@ def run(options=None) -> WorkflowResult:
 - **Printed values** (numbers printed in the paper, values recorded with the saved computations, content hashes of the frozen arrays) go in `reference/printed_values/<name>.json`, each with its source. The repository never reads files outside itself at run time.
 - **Plotting** reproduces the published figure, including any label, font, colour, inset or title that was previously added by editing the PDF file. Use `plotting.style.apply_style(preset, options.style)`.
 - **Index.** After changing INPUTS or OUTPUTS, run `python reproduce.py index` to rewrite `scripts/README.md`; a test checks that it is current.
-
-**What `<name>.md` states:**
-- the paper figure number, label and asset;
-- the computation (equations and parameters);
-- approximate runtime (full and quick);
-- the reference values and their verification modes;
-- the evidence level.
 
 ## Data passed between scripts
 

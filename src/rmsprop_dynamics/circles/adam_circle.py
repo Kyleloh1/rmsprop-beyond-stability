@@ -1,74 +1,20 @@
-"""Invariant circles of the autonomous Adam return map and their continuation in beta1.
+"""Invariant circles of the autonomous Adam return map and their continuation in beta1 (Section 9.1).
 
-A lifted RMSProp circle pair (Section 9.1, "Continuation of invariant circles
-into Adam") is corrected at beta1 = 0, bootstrapped to beta1 = 0.005 and then
-followed by pseudo-arclength continuation in beta1 at fixed h until the
-circle's spatial amplitude collapses.
-
-Equations
----------
-Unknowns: one P-invariant component K sampled on theta_j = 2 pi j/M
-(M = 49, an (M, 9) array), the return rotation delta (radians per P return)
-and, for pseudo-arclength steps, beta1.
-
-    invariance   P_{beta1}(K(theta_j)) - (S(delta) K)_j = 0               (9M equations)
-    phase        (1/M) sum_j <K_j - R_j, R'_j> = 0                        (R = reference grid)
-    arclength    (1/M) sum_j <K_j - Kp_j, tK_j> + (delta - dp) td + (beta1 - bp) tb = 0
-
-S(delta) is the spectral shift matrix of grid data (``circles.fourier.shift_matrix``:
-(S K)(theta_j) = K(theta_j + delta)); the delta-derivative of S(delta) K is the
-spectral derivative of S(delta) K (``fourier.spectral_derivative``; M odd, so no
-Nyquist mode); R' is the spectral derivative of R. Newton steps solve the
-(9M+1) or (9M+2) square system with the Jacobian
-
-    [ blockdiag(DP(K_j)) - S(delta) (x) I_9 | -d(S K)/ddelta | dP/dbeta1 ]
-    [ R'^T / M                              |  0             |  0        ]
-    [ tK^T / M                              |  td            |  tb       ]  (PALC only)
-
-followed by a backtracking line search (step scale 2^-p, p = 0..8, accepted
-when the max-norm residual decreases). Convergence: max-norm residual < 2e-11.
-
-The invariance defect of a grid K is max_j |P(K_j) - (S(delta) K)_j| (the
-invariance rows of the residual); the off-grid P defect is the same quantity
-at 151 shifted phases through the trigonometric interpolant.
-
-Lift at beta1 = 0 (Section 9.1)
--------------------------------
-For an RMSProp pair G(K1(t)) = K2(t + omega), G(K2(t)) = K1(t + omega) with
-K_j = (X_j, W_j), the momentum of K1(theta) is the gradient at its
-predecessor K2(theta - omega):
-
-    Ktilde_1(theta) = (X_1(theta), A X_2(theta - omega), W_1(theta)),  delta = 2 omega.
-
-Conventions
------------
-* State order (X1, X2, X3, M1, M2, M3, W1, W2, W3); grids are endpoint-free,
-  coefficients in NumPy FFT order (``np.fft.fftfreq``); M odd avoids the
-  Nyquist mode.
-* The code name F equals the paper's G_{beta1}; P = G o G; delta and every
-  exponent here are per P return; rho_P = delta/(2 pi) turns per P return.
-* The second component is K2(theta) = G(K1(theta - delta/2)) up to a phase
-  shift; plots draw K1 and its image G(K1).
-
-Arithmetic
-----------
-binary64. Map evaluation uses ``model.adam`` (explicit left-to-right A X).
-Fourier operations use ``circles.fourier``; they agree with a
-dense-exponential construction of the shift to about 1e-13, and the
-recomputed branches agree with the saved branches
-(reference/printed_values/compute_adam_circles.json) to 1e-8 (checked
-by scripts/adam/compute_adam_circles). Complex products are wrapped in
-``numerics.fp_flags_silenced`` and checked with ``numerics.require_finite``.
-Linear algebra (dense LU, QR) uses LAPACK/BLAS and is not bitwise
-reproducible across machines.
-
-Not claimed
------------
-Floating-point Newton/continuation only. A converged node is a numerical
-solution of the discretized invariance equation with a small off-grid defect;
-no existence, normal hyperbolicity or bifurcation is proved. A continuation
-stop (amplitude collapse, step-size failure) is not evidence that the
-mathematical family terminates.
+A lifted RMSProp circle pair is corrected at beta1 = 0, bootstrapped to beta1 = 0.005 and followed by
+pseudo-arclength continuation in beta1 at fixed h until the spatial amplitude collapses. The state order is
+(X1, X2, X3, M1, M2, M3, W1, W2, W3); one P-invariant component K is an (M, 9) grid on theta_j = 2 pi j / M,
+with M odd so that there is no Nyquist mode. The unknowns are K, the rotation delta per P return and, for
+pseudo-arclength steps, beta1; the equations are
+    P_beta1(K_j) - (S(delta) K)_j = 0                                      (9M rows, node-major)
+    (1/M) sum_j <K_j - R_j, R'_j> = 0                                      (phase, reference grid R)
+    (1/M) sum_j <K_j - Kp_j, tK_j> + (delta - dp) td + (beta1 - bp) tb = 0  (arclength)
+with S(delta) the spectral shift of circles.fourier and ' the spectral derivative. Newton steps are damped by
+scales 2^-p, p = 0..8, accepted when the max-norm residual decreases; convergence means residual < 2e-11.
+The lift at beta1 = 0 of an RMSProp pair G(K1(t)) = K2(t + omega), G(K2(t)) = K1(t + omega) gives K1 the
+gradient at its predecessor as momentum, Ktilde_1(theta) = (X_1(theta), A X_2(theta - omega), W_1(theta)), with
+delta = 2 omega. Rotation numbers rho_P = delta / (2 pi) are in turns per P return. Map evaluation uses
+model.adam with explicit sums for A X; dense LU and QR go through LAPACK and are not bitwise reproducible
+across machines. The recomputed branches agree with the saved ones to 1e-8.
 """
 
 from dataclasses import dataclass, field
@@ -88,25 +34,14 @@ ADAM_CIRCLE_CONVENTION = ("P_beta1(K(theta)) = K(theta + delta), P = G_beta1 o G
                           "on theta_j = 2 pi j/M; delta radians per P return")
 
 
-# ---------------------------------------------------------------------------
-# options
-# ---------------------------------------------------------------------------
 @dataclass(frozen=True)
 class AdamNewtonOptions:
-    """Newton options (defaults = the saved branches).
+    """Newton options; the defaults are those of the saved branches."""
 
-    Fields
-    ------
-    tol              max-norm residual accepted as converged (2e-11)
-    max_newton       residual evaluations of the Newton loop (11)
-    max_halvings     line-search trial scales 2^-p, p = 0..max_halvings-1 (9)
-    beta1_bounds     open interval of admissible PALC trial beta1 (-0.02, 0.9)
-    """
-
-    tol: float = 2.0e-11
-    max_newton: int = 11
-    max_halvings: int = 9
-    beta1_bounds: tuple = (-0.02, 0.9)
+    tol: float = 2.0e-11  # max-norm residual accepted as converged
+    max_newton: int = 11  # residual evaluations of the Newton loop
+    max_halvings: int = 9  # line-search scales 2^-p, p = 0..max_halvings-1
+    beta1_bounds: tuple = (-0.02, 0.9)  # open interval of admissible PALC trial beta1
 
     def __post_init__(self):
         require(self.tol > 0 and self.max_newton >= 1 and self.max_halvings >= 1,
@@ -117,52 +52,28 @@ class AdamNewtonOptions:
 
 @dataclass(frozen=True)
 class AdamContinuationOptions:
-    """Continuation options (defaults = the saved branches).
+    """Continuation options; the defaults are those of the saved branches."""
 
-    Fields
-    ------
-    nodes                grid size M of the circle component (49)
-    newton               AdamNewtonOptions
-    bootstrap_beta1      beta1 of the fixed-beta1 bootstrap node (0.005)
-    initial_step         initial beta1 increment of the predictor (0.01)
-    step_growth          step multiplier after an easy node (1.2)
-    growth_max_iterations  a node is easy when Newton needed at most this many steps (4)
-    growth_step_cap      the step grows only while it is below this value (0.015)
-    step_shrink          step multiplier after a failure (0.5)
-    max_failures         consecutive failures that stop the branch (4)
-    min_step             smallest beta1 step before stopping (2.5e-4)
-    beta1_stop           stop once the last node reaches this beta1 (0.65)
-    max_nodes            stop at this many nodes (70)
-    collapse_amplitude   stop when max_i ptp(X_i) of a new node is below this (1e-6)
-    min_tangent_beta1    floor of |t_beta1| in ds = step/|t_beta1| (1e-5)
-    min_progress         accept a PALC node only if beta1 grows by more than this (1e-5)
-    cocycle_steps        P returns of the cocycle Lyapunov diagnostic (6000)
-    cocycle_theta0       initial phase of the cocycle diagnostic (0.123456789)
-    offgrid_nodes        off-grid phases of the defect check (151)
-    offgrid_offset       phase offset of the defect check, in grid units (0.314)
-    diagnostics          compute the cocycle exponents of every node (True)
-    """
-
-    nodes: int = 49
+    nodes: int = 49  # grid size M (odd)
     newton: AdamNewtonOptions = AdamNewtonOptions()
-    bootstrap_beta1: float = 0.005
-    initial_step: float = 0.01
-    step_growth: float = 1.2
-    growth_max_iterations: int = 4
-    growth_step_cap: float = 0.015
-    step_shrink: float = 0.5
-    max_failures: int = 4
-    min_step: float = 2.5e-4
-    beta1_stop: float = 0.65
-    max_nodes: int = 70
-    collapse_amplitude: float = 1.0e-6
-    min_tangent_beta1: float = 1e-5
-    min_progress: float = 1e-5
-    cocycle_steps: int = 6000
-    cocycle_theta0: float = 0.123456789
-    offgrid_nodes: int = 151
-    offgrid_offset: float = 0.314
-    diagnostics: bool = True
+    bootstrap_beta1: float = 0.005  # beta1 of the fixed-beta1 bootstrap node
+    initial_step: float = 0.01  # initial beta1 increment of the predictor
+    step_growth: float = 1.2  # step multiplier after an easy node
+    growth_max_iterations: int = 4  # a node is easy when Newton needed at most this many steps
+    growth_step_cap: float = 0.015  # the step grows only while below this
+    step_shrink: float = 0.5  # step multiplier after a failure
+    max_failures: int = 4  # consecutive failures that stop the branch
+    min_step: float = 2.5e-4  # smallest beta1 step before stopping
+    beta1_stop: float = 0.65  # stop once the last node reaches this beta1
+    max_nodes: int = 70  # stop at this many nodes
+    collapse_amplitude: float = 1.0e-6  # stop when max_i ptp(X_i) of a new node is below this
+    min_tangent_beta1: float = 1e-5  # floor of |t_beta1| in ds = step / |t_beta1|
+    min_progress: float = 1e-5  # accept a PALC node only if beta1 grows by more than this
+    cocycle_steps: int = 6000  # P returns of the cocycle Lyapunov diagnostic
+    cocycle_theta0: float = 0.123456789  # initial phase of the cocycle diagnostic
+    offgrid_nodes: int = 151  # off-grid phases of the defect check
+    offgrid_offset: float = 0.314  # phase offset of the defect check, in grid units
+    diagnostics: bool = True  # compute the cocycle exponents of every node
 
     def __post_init__(self):
         require(self.nodes >= 5 and self.nodes % 2 == 1, "rmsprop_dynamics:adam_circle:BadGrid",
@@ -176,42 +87,21 @@ class AdamContinuationOptions:
         require(self.offgrid_nodes >= 3, "rmsprop_dynamics:adam_circle:BadGrid", "offgrid_nodes >= 3")
 
 
-# ---------------------------------------------------------------------------
-# Fourier helpers (circles.fourier with the flag/finite discipline of numerics)
-# ---------------------------------------------------------------------------
+# Fourier helpers: circles.fourier with floating-point flags silenced and finite results required.
 def grid(m):
-    """Endpoint-free phase grid.
-
-    Inputs
-    ------
-    m : int number of nodes
-
-    Outputs
-    -------
-    (m,) float64 theta_j = 2 pi j / m.
-    """
+    """Endpoint-free phase grid theta_j = 2 pi j / m."""
     return 2.0 * np.pi * np.arange(m) / m
 
 
 def interpolate(k, theta):
-    """Trigonometric interpolant of grid data at arbitrary phases (``fourier.evaluate_grid``).
-
-    Inputs
-    ------
-    k     : (M, d) grid values on ``grid(M)``
-    theta : scalar or (n,) phases
-
-    Outputs
-    -------
-    (n, d) float64 values; rmsprop_dynamics:adam_circle:NonFinite if any is not finite.
-    """
+    """Trigonometric interpolant of (M, d) grid data at the phases ``theta``, required to be finite."""
     with fp_flags_silenced():
         values = fourier.evaluate_grid(np.asarray(k, dtype=float), theta)
     return require_finite(values, "rmsprop_dynamics:adam_circle:NonFinite", "non-finite Fourier evaluation")
 
 
 def _shift(k, delta):
-    """(S(delta), S(delta) K, d(S(delta) K)/ddelta) for grid data K (module docstring)."""
+    """(S(delta), S(delta) K, d(S(delta) K)/ddelta) for grid data K."""
     with fp_flags_silenced():
         s = fourier.shift_matrix(k.shape[0], delta)
         shifted = s @ k
@@ -227,47 +117,26 @@ def _tangent(k):
     return require_finite(values, "rmsprop_dynamics:adam_circle:NonFinite", "non-finite spectral derivative")
 
 
-# ---------------------------------------------------------------------------
-# lift from an RMSProp circle pair
-# ---------------------------------------------------------------------------
+# Lift from an RMSProp circle pair.
 @dataclass(frozen=True)
 class AdamCircleSeed(ResultBase):
-    """Lifted beta1 = 0 initial guess (schema 'rmsprop-adam-circle-seed-v1').
+    """Lifted beta1 = 0 initial guess of ``lift_rmsprop_pair``."""
 
-    Fields (besides ResultBase)
-    ------
-    k        (M, 9) Ktilde_1 on theta_j = 2 pi j/M
-    k2       (M, 9) Ktilde_2 (for plots and checks)
-    delta    2 omega (radians per P return)
-    h        learning rate of the RMSProp pair
-    omega    rotation of the RMSProp pair (radians per G step)
-    source, source_sha256   provenance of the RMSProp pair
-    """
-
-    k: np.ndarray = None
-    k2: np.ndarray = None
-    delta: float = 0.0
-    h: float = 0.0
-    omega: float = 0.0
-    source: str = ""
+    k: np.ndarray = None  # (M, 9) Ktilde_1
+    k2: np.ndarray = None  # (M, 9) Ktilde_2, for plots and checks
+    delta: float = 0.0  # 2 omega (radians per P return)
+    h: float = 0.0  # learning rate of the RMSProp pair
+    omega: float = 0.0  # rotation of the RMSProp pair (radians per G step)
+    source: str = ""  # provenance of the RMSProp pair
     source_sha256: str = ""
 
 
 def lift_rmsprop_pair(pair, spec, nodes=49):
     """Lift an RMSProp circle pair to an autonomous-Adam circle at beta1 = 0.
 
-    Inputs
-    ------
-    pair  : io.checkpoints.CirclePair with G(K1(t)) = K2(t+omega), G(K2(t)) = K1(t+omega)
-    spec  : AdamMapSpec; its matrix builds the momentum (A_sym for the paper)
-    nodes : grid size M of the Adam component (49)
-
-    Outputs
-    -------
-    AdamCircleSeed with Ktilde_1(theta) = (X_1(theta), A X_2(theta-omega), W_1(theta)),
-    Ktilde_2(theta) = (X_2(theta), A X_1(theta-omega), W_2(theta)) and
-    delta = 2 omega; the RMSProp components are evaluated with their
-    trigonometric interpolants.
+    Ktilde_1(theta) = (X_1(theta), A X_2(theta - omega), W_1(theta)) and Ktilde_2 likewise with 1 and 2 swapped,
+    delta = 2 omega, with the RMSProp components evaluated by trigonometric interpolation. The momentum uses the
+    matrix of ``spec`` (A_sym for the paper).
     """
     require(isinstance(spec, AdamMapSpec), "rmsprop_dynamics:adam_circle:BadSpec", "spec must be an AdamMapSpec")
     theta = grid(int(nodes))
@@ -283,22 +152,9 @@ def lift_rmsprop_pair(pair, spec, nodes=49):
                           source=pair.source, source_sha256=pair.source_sha256)
 
 
-# ---------------------------------------------------------------------------
-# Newton systems
-# ---------------------------------------------------------------------------
+# Newton systems.
 def invariance_residual(k, delta, beta1, h, spec, phase_ref):
-    """Residual of the fixed-parameter system (module docstring).
-
-    Inputs
-    ------
-    k         : (M, 9) grid;  delta : rotation (radians per P return)
-    beta1, h  : parameters;   spec  : AdamMapSpec
-    phase_ref : (M, 9) reference grid R of the phase condition
-
-    Outputs
-    -------
-    (9M + 1,) float64: invariance rows P(K_j) - (S K)_j (node-major, 9 per node), then the phase row.
-    """
+    """Residual (9M + 1,) of the fixed-beta1 system: the invariance rows, node-major, then the phase row."""
     m = k.shape[0]
     image = adam_step(adam_step(k, h, beta1, spec), h, beta1, spec)
     _, shifted, _ = _shift(k, delta)
@@ -307,30 +163,14 @@ def invariance_residual(k, delta, beta1, h, spec, phase_ref):
 
 
 def invariance_defect(k, delta, beta1, h, spec):
-    """On-grid invariance defect max_j |P(K_j) - (S(delta) K)_j| (the invariance rows of the residual).
-
-    Inputs
-    ------
-    k, delta, beta1, h, spec : as in ``invariance_residual``
-
-    Outputs
-    -------
-    float (max norm over nodes and coordinates).
-    """
+    """On-grid invariance defect max_j |P(K_j) - (S(delta) K)_j|."""
     return float(np.max(np.abs(invariance_residual(k, delta, beta1, h, spec, k)[:-1])))
 
 
 def invariance_system(k, delta, beta1, h, spec, phase_ref):
-    """Residual, Jacobian in (K, delta) and the beta1 column of the fixed-parameter system.
+    """Residual, Jacobian in (K, delta) and the beta1 column of the fixed-beta1 system.
 
-    Inputs
-    ------
-    k, delta, beta1, h, spec, phase_ref : as in ``invariance_residual``
-
-    Outputs
-    -------
-    (residual (9M+1,), jacobian (9M+1, 9M+1), beta1_column (9M+1,)); the
-    unknown vector is (K raveled node-major, delta).
+    The unknown vector is (K raveled node-major, delta); the Jacobian is (9M+1, 9M+1) and the column (9M+1,).
     """
     m = k.shape[0]
     image, dg, da = adam_return_with_derivatives(k, h, beta1, spec)
@@ -350,18 +190,11 @@ def invariance_system(k, delta, beta1, h, spec, phase_ref):
 
 @dataclass(frozen=True)
 class AdamCircleNewtonResult(ResultBase):
-    """Result of a Newton correction.
+    """Result of a Newton correction, by method 'fixed-beta1' or 'pseudo-arclength'.
 
-    Fields (besides ResultBase)
-    ------
-    k (M,9), delta, beta1
-    iterations  Newton steps accepted by the line search (on success, the steps
-                taken before the residual fell below the tolerance, as in the
-                saved branches; residual evaluations are in ``history``)
-    method      'fixed-beta1' or 'pseudo-arclength'
-    ``converged`` is True when the max-norm residual fell below ``tol``;
-    ``residual`` is the last residual evaluated and ``history`` holds one
-    'residual' entry per evaluation.
+    ``iterations`` counts the steps accepted by the line search (on success those taken before the residual fell
+    below the tolerance, as in the saved branches). ``residual`` is the last residual evaluated and ``history``
+    holds one 'residual' entry per evaluation.
     """
 
     k: np.ndarray = None
@@ -382,18 +215,9 @@ def _newton_result(k, delta, beta1, converged, steps, norms, method):
 
 
 def newton_fixed_beta1(k0, delta0, beta1, h, spec, phase_ref, options=AdamNewtonOptions()):
-    """Damped Newton for (K, delta) at fixed beta1 and h.
+    """Damped Newton for (K, delta) at fixed beta1 and h, with phase reference grid ``phase_ref``.
 
-    Inputs
-    ------
-    k0 (M,9), delta0 : initial guess; beta1, h : parameters; spec : AdamMapSpec
-    phase_ref (M,9)  : reference grid R of the phase condition
-    options          : AdamNewtonOptions
-
-    Outputs
-    -------
-    AdamCircleNewtonResult (method 'fixed-beta1'). Not converged when the loop
-    ends or no trial step decreases the residual.
+    Not converged when the iteration limit is reached or no trial step decreases the residual.
     """
     k, delta = np.array(k0, dtype=float, copy=True), float(delta0)
     phase_ref = np.asarray(phase_ref, dtype=float)
@@ -423,32 +247,15 @@ def newton_fixed_beta1(k0, delta0, beta1, h, spec, phase_ref, options=AdamNewton
 
 
 def weighted_norm(dk, ddelta, dbeta1):
-    """Arclength metric of the pseudo-arclength continuation.
-
-    Inputs
-    ------
-    dk : (M, 9) grid difference; ddelta, dbeta1 : floats
-
-    Outputs
-    -------
-    float sqrt(sum(dK*dK)/M + ddelta^2 + dbeta1^2).
-    """
+    """Arclength metric sqrt(sum(dK * dK) / M + ddelta^2 + dbeta1^2)."""
     return float(np.sqrt(np.sum(dk * dk) / dk.shape[0] + ddelta * ddelta + dbeta1 * dbeta1))
 
 
 def newton_palc(predictor, tangent, h, spec, phase_ref, options=AdamNewtonOptions()):
     """Damped Newton for (K, delta, beta1) with the pseudo-arclength condition.
 
-    Inputs
-    ------
-    predictor : (Kp (M,9), dp, bp)
-    tangent   : (tK (M,9), td, tb), unit in ``weighted_norm``
-    h, spec, phase_ref, options : as in ``newton_fixed_beta1``
-
-    Outputs
-    -------
-    AdamCircleNewtonResult (method 'pseudo-arclength'). Trial beta1 outside
-    ``options.beta1_bounds`` are skipped by the line search.
+    ``predictor`` is (Kp, dp, bp) and ``tangent`` is (tK, td, tb), a unit vector in ``weighted_norm``. Trial
+    steps with beta1 outside ``options.beta1_bounds`` are skipped by the line search.
     """
     kp, dp, bp = predictor
     tk, td, tb = tangent
@@ -490,21 +297,12 @@ def newton_palc(predictor, tangent, h, spec, phase_ref, options=AdamNewtonOption
     return _newton_result(k, delta, beta1, False, steps, norms, "pseudo-arclength")
 
 
-# ---------------------------------------------------------------------------
-# diagnostics and geometry
-# ---------------------------------------------------------------------------
+# Diagnostics and geometry.
 def fourier_diagnostics(k):
-    """Fourier tail measures over the three outermost |modes|.
+    """Fourier tail measures (tail_max, tail_ratio, coefficient_max) of an (M, 9) grid.
 
-    Inputs
-    ------
-    k : (M, 9) grid
-
-    Outputs
-    -------
-    (tail_max, tail_ratio, coefficient_max): largest coefficient norm among
-    the three outermost |modes|, their l2 share of all coefficient norms, and
-    the largest coefficient norm.
+    tail_max is the largest coefficient norm among the three outermost |modes|, tail_ratio their l2 share of all
+    coefficient norms, and coefficient_max the largest coefficient norm.
     """
     m = k.shape[0]
     coeff = fourier.coefficients(k)
@@ -516,57 +314,25 @@ def fourier_diagnostics(k):
 
 
 def rms_amplitude_x(k):
-    """Phase-invariant spatial amplitude of a circle grid.
+    """Phase-invariant spatial amplitude sqrt(sum over X coordinates and m != 0 of |c_m|^2).
 
-    Inputs
-    ------
-    k : (M, 9) grid
-
-    Outputs
-    -------
-    float sqrt(sum_{i<3} sum_{m != 0} |c_{m,i}|^2), c = FFT coefficients / M
-    (invariant under phase shifts; used to compare branches with different
-    phase origins).
+    Used to compare branches with different phase origins.
     """
     c = fourier.coefficients(np.asarray(k)[:, :3])
     return float(np.sqrt(np.sum(np.abs(c[1:]) ** 2)))
 
 
 def geometry_summary(k):
-    """Phase-invariant summary of a circle grid per coordinate.
-
-    Inputs
-    ------
-    k : (M, 9) grid
-
-    Outputs
-    -------
-    dict mean (the zero Fourier mode of each coordinate, 9 floats) and rms
-    (sqrt of the energy of the non-constant modes of each coordinate, 9 floats).
-    """
+    """Per-coordinate mean (zero Fourier mode) and rms (root energy of the non-constant modes) of a grid."""
     c = fourier.coefficients(np.asarray(k))
     return dict(mean=[float(v) for v in c[0].real], rms=[float(v) for v in np.sqrt(np.sum(np.abs(c[1:]) ** 2, axis=0))])
 
 
 def cocycle_exponents(k, delta, beta1, h, spec, steps=6000, theta0=0.123456789):
-    """Lyapunov exponents per P return of the cocycle DP(K(theta)) over theta -> theta + delta.
+    """Lyapunov exponents per P return of the cocycle DP(K(theta)) over theta -> theta + delta, decreasing.
 
-    Equations
-    ---------
-    Q_{n+1} R_{n+1} = DP(K(theta_n)) Q_n (NumPy QR), theta_{n+1} = theta_n + delta mod 2 pi,
-    lambda_i = (1/steps) sum_n log max(|R_n,ii|, 1e-300), sorted decreasing.
-    Assumes the circle dynamics is the rigid rotation by delta in the chosen
-    parametrization (true for a solution of the invariance equation).
-
-    Inputs
-    ------
-    k, delta, beta1, h, spec : circle and parameters (as in ``invariance_residual``)
-    steps  : P returns (6000)
-    theta0 : initial phase (0.123456789)
-
-    Outputs
-    -------
-    (9,) float64 exponents per P return, decreasing.
+    Q_{n+1} R_{n+1} = DP(K(theta_n)) Q_n and lambda_i = (1/steps) sum_n log max(|R_n,ii|, 1e-300). The circle
+    dynamics is taken to be the rigid rotation by delta, as it is for a solution of the invariance equation.
     """
     q = np.eye(DIM)
     sums = np.zeros(DIM)
@@ -581,18 +347,7 @@ def cocycle_exponents(k, delta, beta1, h, spec, steps=6000, theta0=0.123456789):
 
 
 def offgrid_return_defect(k, delta, beta1, h, spec, nodes=151, offset=0.314):
-    """Off-grid invariance defect through the trigonometric interpolant.
-
-    Inputs
-    ------
-    k, delta, beta1, h, spec : circle and parameters
-    nodes  : number of phases (151)
-    offset : phase offset in grid units (0.314)
-
-    Outputs
-    -------
-    float max |P(K(theta)) - K(theta + delta)| over theta = 2 pi (j + offset)/nodes.
-    """
+    """Off-grid defect max |P(K(theta)) - K(theta + delta)| over theta = 2 pi (j + offset) / nodes."""
     theta = 2.0 * np.pi * (np.arange(nodes) + offset) / nodes
     u = interpolate(k, theta)
     v = interpolate(k, theta + delta)
@@ -601,33 +356,14 @@ def offgrid_return_defect(k, delta, beta1, h, spec, nodes=151, offset=0.314):
 
 
 def spatial_amplitude(k):
-    """Spatial amplitude of a circle grid (Table SM9 definition, on the grid nodes).
-
-    Inputs
-    ------
-    k : (M, 9) grid
-
-    Outputs
-    -------
-    float max_i (max_j X_i(theta_j) - min_j X_i(theta_j)), i = 1, 2, 3.
-    """
+    """Spatial amplitude max_i ptp_j X_i(theta_j) of a circle grid, as defined for Table SM9."""
     return float(np.max(np.ptp(np.asarray(k)[:, :3], axis=0)))
 
 
 def offgrid_defect(k, delta, beta1, h, spec, points=2048, offsets=(0.213, 0.417, 0.731)):
-    """Invariance error of P = G_{beta1}^2 on shifted phase grids (Table SM9 definition).
+    """Invariance error of P = G_beta1^2 on shifted phase grids, as defined for Table SM9.
 
-    Inputs
-    ------
-    k, delta    : (M, 9) grid and return rotation (radians per P return)
-    beta1, h    : parameters;  spec : AdamMapSpec
-    points      : phases per pass (2048)
-    offsets     : phase offsets in grid units, one pass each ((0.213, 0.417, 0.731))
-
-    Outputs
-    -------
-    float max over passes of max_theta |P(K(theta)) - K(theta + delta)|,
-    theta = 2 pi (j + offset)/points, through the trigonometric interpolant.
+    The max over the offsets of max |P(K(theta)) - K(theta + delta)|, theta = 2 pi (j + offset) / points.
     """
     worst = 0.0
     for offset in offsets:
@@ -639,17 +375,7 @@ def offgrid_defect(k, delta, beta1, h, spec, points=2048, offsets=(0.213, 0.417,
 
 
 def node_quality(k, delta, beta1, h, spec, options=AdamContinuationOptions()):
-    """On-grid and off-grid invariance defects of one circle (the per-node acceptance quantities).
-
-    Inputs
-    ------
-    k, delta, beta1, h, spec : circle and parameters
-    options : AdamContinuationOptions (off-grid phases and offset)
-
-    Outputs
-    -------
-    dict residual (``invariance_defect``) and offgrid_P_defect (``offgrid_return_defect``).
-    """
+    """The per-node acceptance quantities: dict residual (on-grid) and offgrid_P_defect."""
     return dict(residual=invariance_defect(k, delta, beta1, h, spec),
                 offgrid_P_defect=offgrid_return_defect(k, delta, beta1, h, spec, options.offgrid_nodes,
                                                        options.offgrid_offset))
@@ -658,22 +384,9 @@ def node_quality(k, delta, beta1, h, spec, options=AdamContinuationOptions()):
 def node_diagnostics(k, delta, beta1, h, spec, iterations, method, options=AdamContinuationOptions()):
     """Per-node record of the saved branches plus the off-grid defect.
 
-    Inputs
-    ------
-    k, delta, beta1, h, spec : node and parameters
-    iterations : Newton steps of the node's correction
-    method     : how the node was obtained (recorded)
-    options    : AdamContinuationOptions (off-grid and cocycle settings)
-
-    Outputs
-    -------
-    dict with beta1, h, M, N_effective, delta_return_radians,
-    rotation_number_turns (= delta/2pi, per P return), newton_residual_max
-    (``invariance_defect``), phase_residual (0 by construction), newton_iterations,
-    continuation_method, Fourier tail measures, minimum_W, amplitude_X
-    (max_i ptp X_i), rms_amplitude_X, offgrid_P_defect and, when
-    ``options.diagnostics``, the cocycle exponents per P return (tangent =
-    closest to 0, nearest normal = closest to 0 among the others).
+    ``rotation_number_turns`` is delta / 2 pi per P return and ``phase_residual`` is 0 by construction. With
+    ``options.diagnostics`` the record also holds the cocycle exponents, the tangent exponent (closest to 0) and
+    the nearest normal exponent (closest to 0 among the others).
     """
     m = k.shape[0]
     tail_max, tail_ratio, coeff_max = fourier_diagnostics(k)
@@ -697,9 +410,7 @@ def node_diagnostics(k, delta, beta1, h, spec, iterations, method, options=AdamC
     return record
 
 
-# ---------------------------------------------------------------------------
-# continuation
-# ---------------------------------------------------------------------------
+# Continuation in beta1.
 STOP_COLLAPSE = "amplitude_collapse"
 STOP_BETA1 = "beta1_stop_or_max_nodes"
 STOP_SOLVER = "solver_failure"
@@ -707,32 +418,21 @@ STOP_SOLVER = "solver_failure"
 
 @dataclass(frozen=True)
 class AdamCircleBranch(ResultBase):
-    """A continued branch of Adam circles at fixed h (schema 'rmsprop-adam-circle-branch-v1').
+    """A continued branch of Adam circles at fixed h.
 
-    Fields (besides ResultBase)
-    ------
-    h            learning rate
-    k            (n, M, 9) node grids
-    delta        (n,) return rotations (radians per P return)
-    beta1        (n,) momenta
-    nodes        tuple of per-node diagnostic dicts (``node_diagnostics``)
-    stop         'amplitude_collapse', 'beta1_stop_or_max_nodes' or 'solver_failure'
-    breakdown    dict: reason and last beta1 (a stop rule or solver limit, never a termination theorem)
-    seed_delta   delta of the lifted seed
-    ``converged`` is True when the branch ended by one of its stop rules
-    (amplitude collapse, beta1_stop, max_nodes) and False when it ended because
-    Newton/PALC failed after step halving; every stored node is a converged
-    Newton solution in both cases. ``residual`` is the largest node residual.
+    ``converged`` is True when the branch ended by a stop rule (amplitude collapse, beta1_stop, max_nodes) and
+    False when Newton failed after step halving; every stored node is a converged Newton solution either way.
+    ``residual`` is the largest node residual.
     """
 
     h: float = 0.0
-    k: np.ndarray = None
-    delta: np.ndarray = None
-    beta1: np.ndarray = None
-    nodes: tuple = ()
-    stop: str = ""
-    breakdown: dict = field(default_factory=dict)
-    seed_delta: float = 0.0
+    k: np.ndarray = None  # (n, M, 9) node grids
+    delta: np.ndarray = None  # (n,) return rotations (radians per P return)
+    beta1: np.ndarray = None  # (n,) momenta
+    nodes: tuple = ()  # per-node dicts of ``node_diagnostics``
+    stop: str = ""  # one of the STOP_* codes
+    breakdown: dict = field(default_factory=dict)  # reason and last beta1 of the stop rule or solver limit
+    seed_delta: float = 0.0  # delta of the lifted seed
 
     @property
     def count(self):
@@ -740,46 +440,21 @@ class AdamCircleBranch(ResultBase):
         return int(self.beta1.shape[0])
 
     def to_arrays(self):
-        """Arrays of the scripts/adam/compute_adam_circles data contract.
-
-        Inputs
-        ------
-        None.
-
-        Outputs
-        -------
-        dict h, K (n, M, 9), delta (n,), beta1 (n,) (for ``WorkflowContext.save_npz``).
-        """
+        """Arrays h, K (n, M, 9), delta (n,), beta1 (n,) saved by the Adam circle workflow."""
         return dict(h=np.float64(self.h), K=self.k, delta=self.delta, beta1=self.beta1)
 
 
 def continue_adam_circle(seed, spec, options=AdamContinuationOptions()):
     """Correct a lifted seed at beta1 = 0 and continue it in beta1.
 
-    Inputs
-    ------
-    seed    : AdamCircleSeed (``lift_rmsprop_pair``) at learning rate seed.h
-    spec    : AdamMapSpec
-    options : AdamContinuationOptions
-
-    Equations
-    ---------
-    1. Newton at beta1 = 0 with the seed as phase reference (must converge).
-    2. Newton at beta1 = bootstrap_beta1 from node 0 (phase reference node 0).
-    3. While beta1 < beta1_stop and fewer than max_nodes nodes: secant tangent
-       of the last two nodes (oriented so that t_beta1 >= 0), step
-       ds = step/max(|t_beta1|, min_tangent_beta1), PALC Newton with the last
-       node as phase reference. Accept if converged and beta1 advanced by more
-       than min_progress; then stop if the new node's X amplitude (max_i ptp X_i)
-       is below collapse_amplitude, else grow the step by step_growth when Newton
-       needed at most growth_max_iterations steps and step < growth_step_cap.
-       On failure halve the step; stop after max_failures consecutive failures
-       or when the step drops below min_step.
-
-    Outputs
-    -------
-    AdamCircleBranch (``converged`` as documented there). Raises
-    rmsprop_dynamics:adam_circle:InitialCorrection when step 1 or 2 fails.
+    Newton runs first at beta1 = 0 with the seed as phase reference, then at bootstrap_beta1 from that node;
+    both must converge (rmsprop_dynamics:adam_circle:InitialCorrection otherwise). Then, while beta1 < beta1_stop
+    and the node count is below max_nodes, the secant tangent of the last two nodes (oriented so t_beta1 >= 0)
+    gives a predictor at ds = step / max(|t_beta1|, min_tangent_beta1), corrected by PALC Newton with the last node
+    as phase reference. A node is accepted when Newton converges and beta1 advances by more than min_progress.
+    The run stops when the X amplitude of a new node falls below collapse_amplitude; otherwise the step grows
+    after an easy node and is halved after a failure, and the run stops after max_failures consecutive failures
+    or when the step drops below min_step.
     """
     require(isinstance(spec, AdamMapSpec), "rmsprop_dynamics:adam_circle:BadSpec", "spec must be an AdamMapSpec")
     h = seed.h
@@ -850,25 +525,10 @@ def continue_adam_circle(seed, spec, options=AdamContinuationOptions()):
 
 
 def correct_at_beta1(branch, target, spec, options=AdamContinuationOptions()):
-    """Solve the circle at a prescribed beta1 by interpolating the branch.
+    """Solve the circle at a prescribed beta1 strictly inside the range of an increasing branch.
 
-    Inputs
-    ------
-    branch  : AdamCircleBranch with increasing beta1
-    target  : beta1 strictly inside the branch's range
-    spec, options : as in ``continue_adam_circle``
-
-    Equations
-    ---------
-    j = first node with beta1_j >= target, i = j-1; linear interpolation of
-    (K, delta) in beta1 between nodes i and j; ``newton_fixed_beta1`` with
-    node 0 as the phase reference.
-
-    Outputs
-    -------
-    (AdamCircleNewtonResult, record) where record holds beta1, converged,
-    newton_iterations (Newton steps), newton_residual_max (``invariance_defect``),
-    delta, interpolated_between and offgrid_P_defect.
+    (K, delta) are interpolated linearly in beta1 between the two bracketing nodes and corrected by
+    ``newton_fixed_beta1`` with node 0 as phase reference. Returns (AdamCircleNewtonResult, record).
     """
     beta1 = np.asarray(branch.beta1)
     require(beta1[0] < target < beta1[-1], "rmsprop_dynamics:adam_circle:OutOfRange",
@@ -887,20 +547,9 @@ def correct_at_beta1(branch, target, spec, options=AdamContinuationOptions()):
 
 
 def circle_pair_curves(k, beta1, h, spec, samples=1000, closed=False):
-    """Dense curves of a circle and its partner component for plotting.
+    """Dense curves (u, v) of a circle and its partner component for plotting, v = G_beta1(u).
 
-    Inputs
-    ------
-    k, beta1, h, spec : circle grid (M, 9) and parameters
-    samples : number of phase intervals (1000)
-    closed  : False (default) samples theta = 2 pi j/samples, j = 0..samples-1;
-              True also includes j = samples, so the drawn curve is closed
-              (1,001 points for samples = 1000)
-
-    Outputs
-    -------
-    (u, v): u = K at the phases, v = G_{beta1}(u), each (samples, 9), or
-    (samples + 1, 9) when ``closed``.
+    Phases are 2 pi j / samples, j = 0..samples-1, and also j = samples when ``closed``, so the curve closes.
     """
     count = samples + 1 if closed else samples
     u = interpolate(np.asarray(k, dtype=float), 2.0 * np.pi * np.arange(count) / samples)

@@ -1,77 +1,27 @@
-"""Pseudo-arclength continuation of symmetric period-two orbits.
+"""Pseudo-arclength continuation of symmetric period-two orbits, with fold and stability analysis.
 
-Continuation variables
-----------------------
-The branch is followed in the scaled variables y = (X / x_scale, kappa / k_scale)
-with kappa = 1/rho = h_*/h in (0, 1] (kappa is bounded, whereas rho = h/h_*
-runs to infinity). Every stored point also records
-rho = 1/kappa, c = (0.5 kappa) L and h = eps/c.
+The branch r(X, kappa) = 0 of symmetric.reduced_residual is followed in y = (X/x_scale, kappa/k_scale)
+with kappa = 1/rho = h_*/h in (0, 1], which stays bounded where rho does not. The tangent t is the
+last right singular vector of the scaled Jacobian, oriented along the previous tangent; the
+predictor is y + ds t, and the corrector is Newton on F(y) = [R(y); t . (y - y_pred)] = 0 with a
+backtracking line search. A fold is a sign change of the kappa component of t, refined by
+Levenberg-Marquardt on [r; det D_X r] = 0. A stability change is a change of the strict unstable
+count between consecutive defined nodes; when one count is zero it is refined by brentq on
+max|mu| - 1 at fixed-rho corrections. Multipliers are per P = G o G return.
 
-Equations
----------
-    R(y)  = r( x_scale y_X , kappa )                  reduced residual (3 equations)
-    tangent t: unit null vector of DR(y) (last right singular vector), oriented
-               to continue the previous tangent
-    predictor  y_pred = y + ds t
-    corrector  Newton on  F(y) = [ R(y) ; t . (y - y_pred) ] = 0  with a
-               backtracking line search (accept the first alpha = 1, 1/2, ...
-               >= 2^-12 that keeps the trial point in the corrector box and
-               reduces ||F||_2)
-    fold       a sign change of the kappa component of t between consecutive
-               points; refined by Levenberg-Marquardt on
-               [ r(X, kappa) ; det D_X r(X, kappa) ] = 0
-    crossing   a change of the strict unstable count between consecutive defined
-               nodes of one sheet with one count zero; refined by brentq on
-               max|mu| - 1 at fixed-rho corrections
+Step control (thresholds in PalcOptions): a failed corrector halves ds; an accepted step grows ds
+after a quick, small, low-curvature correction away from a support boundary, a fold and the unit
+circle, shrinks it after many iterations or high curvature, and otherwise caps it near those
+features. A run stops on landing at kappa_min, at the origin (kappa >= 1 and small X), at the
+computational boundary, on returning to its first point (closed isola) or after max_steps. A stop
+caused by a threshold, cap or corrector failure does not mean that the family ends there.
 
-Details kept from the saved runs
---------------------------------
-* The corrector tests ||F||_inf < corrector_tol at the start of each of its
-  corrector_max_iter iterations only, so the update made in the last iteration
-  is never tested: a corrector that would converge on that last update is
-  reported as failed.
-* The kappa_min landing accepts a least-squares cost strictly below 1e-18,
-  whereas corner seeds accept cost <= 1e-18; both rules are
-  ``SeedOptions.accept_equal``.
-* A multiplier evaluation that raises (undefined Jacobian or a failed
-  eigenvalue computation) counts as "near the unit circle" in the step control
-  (the saved runs caught every exception); here only RmspropError and
-  numpy.linalg.LinAlgError are caught and every such node is recorded in
-  ``PalcPath.near_unit_fallbacks``.
-
-Step control
-------------
-* corrector failure: halve ds; stop ('corrector_failed') below ds_min;
-* accepted step (the rule of the saved runs; see PalcOptions.curvature_ds_floor
-  for the one optional departure): grow ds by 1.25 (<= ds_max) when the corrector took <= 4
-  iterations, its correction was < 0.1 ds, the tangent curvature
-  |t_new - t|/ds < 4 and the point is not near a support boundary
-  (min(|X|,|AX|) < 3e-5), a fold (|t_kappa| < 0.08) or the unit circle
-  (some |mu| within 5e-3 of 1, or multipliers undefined); shrink by 0.65
-  (>= ds_min) after > 8 iterations or curvature > 10; otherwise cap ds at
-  0.004 near a boundary or fold and at 0.006 near the unit circle;
-* landing: when kappa <= kappa_min, re-solve at exactly kappa_min and stop
-  ('kappa_min'); when kappa >= 1 and ||X||_inf < 1e-2, set the point to the
-  origin at kappa = 1 and stop ('origin_threshold');
-* stop at the computational boundary (kappa <= 0 or max|X| >= 1/2 before the
-  point is accepted; kappa > 1.015, kappa < -0.005 or max|X| >= 0.50001 after);
-* closed-isola rule: stop ('closed_isola') after more than 50 points, total
-  arclength > 0.5 and a return to within 3 ds of the first point.
-
-Conventions
------------
-Multipliers are per P = G o G return (see ``symmetric``). A continuation
-endpoint caused by a threshold, cap or corrector failure is not evidence that
-the family terminates there.
-
-Arithmetic
-----------
-binary64; SVD and linear solves through NumPy/LAPACK.
-
-Not claimed
------------
-Floating-point continuation; a tangent sign change is numerical fold evidence,
-not an interval theorem. No completeness of the solution set is claimed.
+Three details of the saved runs are kept. The corrector tests ||F||_inf < corrector_tol only at the
+start of each iteration, so a corrector that would converge on its last update counts as failed.
+The kappa_min landing accepts a cost strictly below 1e-18, the corner seeds a cost <= 1e-18. A
+multiplier evaluation that raises counts as near the unit circle in the step control (the saved
+runs caught every exception; here only RmspropError and LinAlgError are caught, and such nodes are
+listed in PalcPath.near_unit_fallbacks).
 """
 
 from dataclasses import dataclass
@@ -93,74 +43,45 @@ LANDING_OPTIONS = SeedOptions(bound=0.499999999, xtol=1e-14, ftol=1e-14, gtol=1e
 
 @dataclass(frozen=True)
 class PalcOptions:
-    """Options of the pseudo-arclength continuation (defaults = the values of the saved runs).
+    """Options of the pseudo-arclength continuation; the defaults are the values of the saved runs."""
 
-    Fields
-    ------
-    ds0, ds_min, ds_max   initial, minimum and maximum step in y (0.012, 2e-6, 0.035)
-    max_steps             step attempts per direction (5000)
-    kappa_min             lower landing parameter (1e-4, i.e. rho = 1e4)
-    x_scale, k_scale      y = (X/x_scale, kappa/k_scale) (0.5, 1.0)
-    corrector_tol         sup-norm tolerance of the augmented residual (2e-11)
-    corrector_max_iter    Newton iterations (18; the last update is not tested)
-    line_search_min       smallest line-search factor (2^-12)
-    corrector_kappa_box   admissible open interval (kappa_low, kappa_high) during
-                          correction (-0.05, 1.05)
-    corrector_x_box       admissible max|X| during correction (0.505)
-    landing               SeedOptions of the kappa_min landing solve (bound 0.499999999,
-                          tolerances 1e-14, 800 evaluations, accept cost < 1e-18)
-    landing_clip          clip of the landing initial guess (0.499999998)
-    origin_x_tol          ||X||_inf below which a point with kappa >= 1 is set to the origin (1e-2)
-    grow_max_iter, grow_correction_ratio, grow_curvature, grow_factor   (4, 0.1, 4.0, 1.25)
-    shrink_min_iter, shrink_curvature, shrink_factor                    (8, 10.0, 0.65)
-    near_boundary_tol, near_fold_tol, near_unit_tol                     (3e-5, 0.08, 5e-3)
-    boundary_fold_cap, near_unit_cap                                    (0.004, 0.006)
-    curvature_ds_floor    Not used in the saved runs. The curvature shrink
-                          (|dt|/ds > shrink_curvature) does not reduce ds below this
-                          value (default 0.0 = the rule of the saved runs, shrink
-                          down to ds_min). With that rule the s1
-                          corner traversal of Figure 2 stalls at ds_min after its fold
-                          (5002 nodes, 'max_steps'); Figure 2 uses 1e-3
-    stop_kappa_high, stop_kappa_low, stop_x                              (1.015, -0.005, 0.50001)
-    isola_min_points, isola_min_arc, isola_distance_factor              (50, 0.5, 3.0)
-    stability             StabilityOptions used by the near-unit-circle test
-    """
-
-    ds0: float = 0.012
+    ds0: float = 0.012  # initial step in y
     ds_min: float = 2.0e-6
     ds_max: float = 0.035
-    max_steps: int = 5000
-    kappa_min: float = 1.0e-4
+    max_steps: int = 5000  # step attempts per direction
+    kappa_min: float = 1.0e-4  # lower landing parameter (rho = 1e4)
     x_scale: float = 0.5
     k_scale: float = 1.0
-    corrector_tol: float = 2.0e-11
-    corrector_max_iter: int = 18
-    line_search_min: float = 2.0 ** -12
-    corrector_kappa_box: tuple = (-0.05, 1.05)
-    corrector_x_box: float = 0.505
-    landing: SeedOptions = LANDING_OPTIONS
-    landing_clip: float = 0.499999998
-    origin_x_tol: float = 1.0e-2
-    grow_max_iter: int = 4
-    grow_correction_ratio: float = 0.1
-    grow_curvature: float = 4.0
+    corrector_tol: float = 2.0e-11  # sup-norm tolerance on the augmented residual F
+    corrector_max_iter: int = 18  # Newton iterations; the last update is not tested
+    line_search_min: float = 2.0 ** -12  # smallest line-search factor
+    corrector_kappa_box: tuple = (-0.05, 1.05)  # open kappa interval allowed during correction
+    corrector_x_box: float = 0.505  # max|X| allowed during correction
+    landing: SeedOptions = LANDING_OPTIONS  # kappa_min landing solve (accepts cost < 1e-18)
+    landing_clip: float = 0.499999998  # clip of the landing initial guess
+    origin_x_tol: float = 1.0e-2  # a point with kappa >= 1 and ||X||_inf below this is set to the origin
+    grow_max_iter: int = 4  # grow ds by grow_factor after at most this many iterations,
+    grow_correction_ratio: float = 0.1  # a correction below this times ds,
+    grow_curvature: float = 4.0  # and tangent curvature |t_new - t|/ds below this
     grow_factor: float = 1.25
-    shrink_min_iter: int = 8
-    shrink_curvature: float = 10.0
+    shrink_min_iter: int = 8  # shrink ds by shrink_factor after more iterations than this,
+    shrink_curvature: float = 10.0  # or curvature above this
     shrink_factor: float = 0.65
-    near_boundary_tol: float = 3.0e-5
-    near_fold_tol: float = 0.08
-    near_unit_tol: float = 5.0e-3
-    boundary_fold_cap: float = 0.004
-    near_unit_cap: float = 0.006
+    near_boundary_tol: float = 3.0e-5  # min(|X|, |A X|) below this is near a support boundary
+    near_fold_tol: float = 0.08  # |t_kappa| below this is near a fold
+    near_unit_tol: float = 5.0e-3  # some |mu| within this of 1 is near the unit circle
+    boundary_fold_cap: float = 0.004  # ds cap near a boundary or fold
+    near_unit_cap: float = 0.006  # ds cap near the unit circle
+    # Floor of the curvature shrink. With 0, the rule of the saved runs, the s1 corner traversal of
+    # Figure 2 stalls at ds_min after its fold (5002 nodes, 'max_steps'); Figure 2 uses 1e-3.
     curvature_ds_floor: float = 0.0
-    stop_kappa_high: float = 1.015
+    stop_kappa_high: float = 1.015  # after acceptance, stop when kappa leaves (stop_kappa_low, stop_kappa_high)
     stop_kappa_low: float = -0.005
-    stop_x: float = 0.50001
-    isola_min_points: int = 50
-    isola_min_arc: float = 0.5
-    isola_distance_factor: float = 3.0
-    stability: StabilityOptions = StabilityOptions()
+    stop_x: float = 0.50001  # or max|X| >= stop_x
+    isola_min_points: int = 50  # closed isola: more points than this,
+    isola_min_arc: float = 0.5  # arclength above this,
+    isola_distance_factor: float = 3.0  # and within this times ds of the first point
+    stability: StabilityOptions = StabilityOptions()  # used by the near-unit-circle test
 
     def __post_init__(self):
         area = "rmsprop_dynamics:period_two:BadPalcOptions"
@@ -188,34 +109,13 @@ class PalcOptions:
                 "landing must be SeedOptions and stability StabilityOptions")
 
 
-# ---------------------------------------------------------------------------
-# Scaled variables, tangent and corrector
-# ---------------------------------------------------------------------------
 def scaled_y(x, kappa, options=PalcOptions()):
-    """Scaled continuation variable y = (X / x_scale, kappa / k_scale).
-
-    Inputs
-    ------
-    x : (d,) float64;  kappa : float;  options : PalcOptions (x_scale, k_scale)
-
-    Outputs
-    -------
-    (d+1,) float64.
-    """
+    """Scaled continuation variable y = (X/x_scale, kappa/k_scale), of shape (d+1,)."""
     return np.r_[np.asarray(x, dtype=float) / options.x_scale, kappa / options.k_scale]
 
 
 def physical_y(y, options=PalcOptions()):
-    """Physical point (X, kappa) of a scaled continuation variable (inverse of ``scaled_y``).
-
-    Inputs
-    ------
-    y : (d+1,) float64;  options : PalcOptions (x_scale, k_scale)
-
-    Outputs
-    -------
-    (X (d,) float64, kappa float).
-    """
+    """Physical point (X, kappa) of a scaled variable y; the inverse of scaled_y."""
     return options.x_scale * y[:-1], options.k_scale * float(y[-1])
 
 
@@ -227,18 +127,7 @@ def _scaled_system(y, problem, options):
 
 
 def tangent_at(y, problem, previous=None, options=PalcOptions()):
-    """Unit tangent of the branch at y (last right singular vector of the scaled Jacobian).
-
-    Inputs
-    ------
-    y : (d+1,) scaled point;  problem : PeriodTwoProblem
-    previous : (d+1,) or None; the tangent is flipped when its dot product with
-               ``previous`` is negative;  options : PalcOptions
-
-    Outputs
-    -------
-    (d+1,) unit vector.
-    """
+    """Unit tangent at y (last right singular vector of the scaled Jacobian), flipped to agree with previous."""
     _, j = _scaled_system(y, problem, options)
     _, _, vh = svd(j, full_matrices=True)
     t = vh[-1]
@@ -249,27 +138,13 @@ def tangent_at(y, problem, previous=None, options=PalcOptions()):
 
 
 def palc_correct(y_pred, tangent, problem, options=PalcOptions()):
-    """Newton corrector on the pseudo-arclength system.
+    """Newton corrector on F(y) = [R(y); t . (y - y_pred)] = 0.
 
-    Equations
-    ---------
-    F(y) = [ R(y) ; t . (y - y_pred) ];  y <- y + alpha delta with
-    DF delta = -F, alpha the first of 1, 1/2, ... >= line_search_min whose
-    trial point stays in the corrector box and reduces ||F||_2.
-
-    Inputs
-    ------
-    y_pred : (d+1,) predictor;  tangent : (d+1,) t;  problem : PeriodTwoProblem
-    options : PalcOptions (corrector_tol, corrector_max_iter, line_search_min, boxes)
-
-    Outputs
-    -------
-    (y, converged, iterations, last_correction_norm). converged is True when
-    ||F||_inf < corrector_tol is found at the start of one of the
-    corrector_max_iter iterations. The update made in the last iteration is
-    never tested (as in the saved runs): after corrector_max_iter updates the
-    result is reported as not converged with iterations = corrector_max_iter.
-    A singular DF or a failed line search also returns converged = False.
+    Returns (y, converged, iterations, last_correction_norm). Each update is damped by the first
+    alpha = 1, 1/2, ... >= line_search_min whose trial point stays in the corrector box and reduces
+    ||F||_2. converged is True when ||F||_inf < corrector_tol at the start of an iteration; as in the
+    saved runs the last update is never tested, so after corrector_max_iter updates the result is not
+    converged. A singular system or a failed line search also returns converged = False.
     """
     y = y_pred.copy()
     correction_norm = np.inf
@@ -318,21 +193,11 @@ def _near_unit(x, kappa, problem, options):
 
 
 def continue_direction(problem, x0, k0, direction, options=PalcOptions()):
-    """Follow the branch from (x0, k0) with the initial kappa direction ``direction`` (+1 or -1).
+    """Follow the branch from (x0, k0) with initial kappa direction +1 (smaller h) or -1 (larger h).
 
-    Inputs
-    ------
-    problem : PeriodTwoProblem;  x0 : (d,) solution at k0;  k0 : kappa in (0, 1]
-    direction : +1 (toward smaller h) or -1 (toward larger h); PALC may turn
-                around at a fold;  options : PalcOptions
-
-    Outputs
-    -------
-    (points, reason, history): points is a list of dicts with y, tangent, ds,
-    iterations, correction and near_unit_fallback (True when the multiplier
-    evaluation of the step control raised); reason is the stop reason
-    ('max_steps', 'corrector_failed', 'kappa_min', 'origin_threshold',
-    'computational_boundary', 'closed_isola').
+    Returns (points, reason, history). Each point is a dict with y, tangent, ds, iterations, correction
+    and near_unit_fallback; reason is 'max_steps', 'corrector_failed', 'kappa_min', 'origin_threshold',
+    'computational_boundary' or 'closed_isola'. The branch may turn around at a fold.
     """
     require(direction in (-1, 1, -1.0, 1.0), "rmsprop_dynamics:period_two:BadDirection", f"direction={direction}")
     require(np.isfinite(k0) and 0 < k0 <= 1, "rmsprop_dynamics:period_two:BadKappa", f"k0={k0}")
@@ -417,35 +282,19 @@ def continue_direction(problem, x0, k0, direction, options=PalcOptions()):
 
 @dataclass(frozen=True)
 class PalcPath(ResultBase):
-    """A continued branch through one seed (both initial kappa directions merged).
+    """A continued branch through one seed, both initial kappa directions merged into one order."""
 
-    Fields (besides ResultBase)
-    ------
-    y             (n, d+1) scaled points, ordered along the branch
-    x, kappa      (n, d) and (n,) physical points (x as continued, not canonicalized)
-    tangent       (n, d+1) unit tangents oriented along the merged order
-    ds            (n,) step that produced each point (0 for the seed)
-    iterations    (n,) int corrector iterations
-    correction    (n,) last corrector update norm
-    arc           (n,) cumulative scaled arclength
-    seed_index    index of the seed in the merged order
-    reasons       (reason in the kappa-decreasing direction, reason in the increasing one)
-    near_unit_fallbacks  tuple of node indices (merged order) whose step-control
-                  multiplier evaluation raised and was counted as near the unit
-                  circle (empty for every Figure 2 path)
-    """
-
-    y: np.ndarray = None
-    x: np.ndarray = None
+    y: np.ndarray = None  # (n, d+1) scaled points in branch order
+    x: np.ndarray = None  # (n, d) as continued, not canonicalized
     kappa: np.ndarray = None
-    tangent: np.ndarray = None
-    ds: np.ndarray = None
+    tangent: np.ndarray = None  # (n, d+1) unit tangents oriented along the merged order
+    ds: np.ndarray = None  # (n,) step that produced each point, 0 for the seed
     iterations: np.ndarray = None
-    correction: np.ndarray = None
-    arc: np.ndarray = None
-    seed_index: int = 0
-    reasons: tuple = ()
-    near_unit_fallbacks: tuple = ()
+    correction: np.ndarray = None  # (n,) last corrector update norm
+    arc: np.ndarray = None  # (n,) cumulative scaled arclength
+    seed_index: int = 0  # index of the seed in the merged order
+    reasons: tuple = ()  # stop reasons of the kappa-decreasing and kappa-increasing runs
+    near_unit_fallbacks: tuple = ()  # nodes whose step-control multiplier evaluation raised (none in Figure 2)
 
     @property
     def rho(self):
@@ -459,19 +308,11 @@ class PalcPath(ResultBase):
 
 
 def continue_seed(problem, x0, k0, options=PalcOptions()):
-    """Continue a branch through a seed in both initial kappa directions and merge.
+    """Continue a branch through a seed in both kappa directions and merge the two runs into a PalcPath.
 
-    Inputs
-    ------
-    problem : PeriodTwoProblem;  x0 : (d,) solution of r = 0 at k0
-    k0 : kappa of the seed in (0, 1];  options : PalcOptions
-
-    Outputs
-    -------
-    PalcPath ordered from the end of the kappa-decreasing run (reversed, with
-    flipped tangents) through the seed to the end of the kappa-increasing run.
-    For a corner seed at kappa_min the first point is the kappa_min landing of
-    the decreasing run and the second is the seed itself (as in the saved runs).
+    The path runs from the end of the kappa-decreasing run (reversed, tangents flipped) through the
+    seed to the end of the kappa-increasing run. For a corner seed at kappa_min the first point is the
+    kappa_min landing of the decreasing run and the second is the seed, as in the saved runs.
     """
     down, down_reason, down_history = continue_direction(problem, x0, k0, -1.0, options)
     up, up_reason, up_history = continue_direction(problem, x0, k0, +1.0, options)
@@ -491,23 +332,11 @@ def continue_seed(problem, x0, k0, options=PalcOptions()):
                     near_unit_fallbacks=tuple(i for i, p in enumerate(merged) if p["near_unit_fallback"]))
 
 
-# ---------------------------------------------------------------------------
-# Branch analysis: multipliers, folds, stability changes
-# ---------------------------------------------------------------------------
 def match_multipliers(values):
-    """Order multipliers continuously along a branch.
+    """Order the (n, m) multiplier sets of a branch continuously; undefined rows stay NaN.
 
-    The first finite set is sorted lexicographically by (|mu|, arg mu, Re, Im);
-    each later finite set is permuted by minimum-cost assignment of
-    |mu_prev - mu_new| (scipy linear_sum_assignment). Undefined sets stay NaN.
-
-    Inputs
-    ------
-    values : (n, m) complex
-
-    Outputs
-    -------
-    (n, m) complex, matched columns.
+    The first finite set is sorted by (|mu|, arg mu, Re, Im), and each later one is permuted by a
+    minimum-cost assignment of |mu_prev - mu_new|.
     """
     values = np.asarray(values, dtype=complex)
     if not len(values):
@@ -533,27 +362,16 @@ def match_multipliers(values):
 
 @dataclass(frozen=True)
 class FoldOptions:
-    """Levenberg-Marquardt fold refinement and acceptance (defaults = the values of the saved runs).
+    """Levenberg-Marquardt fold refinement and its acceptance test (defaults of the saved runs)."""
 
-    Fields
-    ------
-    ftol, xtol        scipy.optimize.root(method='lm') tolerances (1e-13)
-    kappa_range       accepted open interval for the refined kappa (0, 1.02)
-    min_norm          ||X||_2 must exceed this (1e-4)
-    max_move          ||canon(X) - canon(X0)||_2 < max_move (5e-2)
-    max_residual      ||r||_inf < max_residual (1e-8)
-    max_det           |det D_X r| < max_det (1e-7)
-    dedupe_tol        folds on one branch closer than this in (X, kappa) are merged (1e-5)
-    """
-
-    ftol: float = 1.0e-13
+    ftol: float = 1.0e-13  # scipy root(method='lm') tolerances
     xtol: float = 1.0e-13
-    kappa_range: tuple = (0.0, 1.02)
-    min_norm: float = 1.0e-4
-    max_move: float = 5.0e-2
-    max_residual: float = 1.0e-8
-    max_det: float = 1.0e-7
-    dedupe_tol: float = 1.0e-5
+    kappa_range: tuple = (0.0, 1.02)  # open interval for the refined kappa
+    min_norm: float = 1.0e-4  # ||X||_2 must exceed this
+    max_move: float = 5.0e-2  # bound on ||canon(X) - canon(X0)||_2
+    max_residual: float = 1.0e-8  # bound on ||r||_inf
+    max_det: float = 1.0e-7  # bound on |det D_X r|
+    dedupe_tol: float = 1.0e-5  # folds of one branch closer than this in (X, kappa) are merged
 
     def __post_init__(self):
         area = "rmsprop_dynamics:period_two:BadFoldOptions"
@@ -565,40 +383,21 @@ class FoldOptions:
 
 @dataclass(frozen=True)
 class FoldPoint(ResultBase):
-    """A refined fold (limit point) of the reduced equation.
+    """A refined fold of the reduced equation; converged means the acceptance test passed."""
 
-    Fields (besides ResultBase; converged = the acceptance test passed)
-    ------
-    x, kappa, rho, h        refined fold (x canonical)
-    x_guess, kappa_guess    continuation node used as the initial guess
-    bracket                 (i, i+1) indices of the tangent sign change
-    guess_index             index of the node used as the guess
-    defect                  ||[r ; det D_X r]||_inf at the refined point
-    """
-
-    x: np.ndarray = None
+    x: np.ndarray = None  # refined fold, canonical
     kappa: float = float("nan")
     rho: float = float("nan")
     h: float = float("nan")
-    x_guess: np.ndarray = None
+    x_guess: np.ndarray = None  # continuation node used as the initial guess
     kappa_guess: float = float("nan")
-    bracket: tuple = ()
+    bracket: tuple = ()  # (i, i+1) indices of the tangent sign change
     guess_index: int = -1
-    defect: float = float("nan")
+    defect: float = float("nan")  # ||[r; det D_X r]||_inf at the refined point
 
 
 def refine_fold(problem, x0, k0, options=FoldOptions()):
-    """Refine a fold from a nearby node by solving r = 0, det D_X r = 0.
-
-    Inputs
-    ------
-    problem : PeriodTwoProblem;  x0 : (d,) node near the fold;  k0 : its kappa
-    options : FoldOptions
-
-    Outputs
-    -------
-    (x canonical (d,), kappa, accepted bool, defect float).
-    """
+    """Refine a fold from a nearby node by solving r = 0, det D_X r = 0; returns (x, kappa, accepted, defect)."""
     x0 = np.asarray(x0, dtype=float)
 
     def fun(v):
@@ -619,20 +418,13 @@ def refine_fold(problem, x0, k0, options=FoldOptions()):
 
 @dataclass(frozen=True)
 class CrossingOptions:
-    """Refinement of a unit-circle crossing of the spectral radius between two nodes.
+    """Settings for refining a unit-circle crossing of the spectral radius between two nodes."""
 
-    Fields
-    ------
-    xtol, rtol     brentq tolerances in rho (2e-12, 2e-12)
-    max_iter       brentq iteration cap (200)
-    min_norm       a correction with ||X||_inf below this is rejected (1e-12)
-    corrector      SeedOptions of the fixed-rho corrections (bound 0.499999999, tolerances 2e-14, 1200 evaluations, cost <= 1e-18)
-    """
-
-    xtol: float = 2.0e-12
+    xtol: float = 2.0e-12  # brentq tolerances in rho
     rtol: float = 2.0e-12
     max_iter: int = 200
-    min_norm: float = 1.0e-12
+    min_norm: float = 1.0e-12  # a correction with ||X||_inf below this is rejected
+    # least-squares settings of the fixed-rho corrections
     corrector: SeedOptions = SeedOptions(bound=0.499999999, xtol=2e-14, ftol=2e-14, gtol=2e-14, max_nfev=1200)
 
     def __post_init__(self):
@@ -646,23 +438,13 @@ class CrossingOptions:
 
 @dataclass(frozen=True)
 class UnitCrossing:
-    """Outcome of ``refine_unit_crossing``.
-
-    Fields
-    ------
-    refined      True when a crossing rho was found
-    reason       '' when refined, otherwise why not ('no sign change of max|mu|-1 ...',
-                 'fixed-rho correction failed at rho=...')
-    rho          refined rho (NaN when not refined)
-    x            (d,) corrected orbit at rho (None when not refined)
-    multipliers  (2d,) complex multipliers at rho (None when not refined)
-    """
+    """Outcome of refine_unit_crossing."""
 
     refined: bool
-    reason: str = ""
-    rho: float = float("nan")
-    x: np.ndarray = None
-    multipliers: np.ndarray = None
+    reason: str = ""  # '' when refined, otherwise why not
+    rho: float = float("nan")  # NaN when not refined
+    x: np.ndarray = None  # (d,) corrected orbit at rho, None when not refined
+    multipliers: np.ndarray = None  # (2d,) complex multipliers at rho
 
 
 class _CorrectionFailed(Exception):
@@ -685,26 +467,11 @@ def _correct_at(problem, x_guess, rho, options, stability):
 
 def refine_unit_crossing(problem, x_a, rho_a, x_b, rho_b, options=CrossingOptions(),
                          stability=StabilityOptions()):
-    """Locate rho where the spectral radius crosses 1 between two nodes of one sheet.
+    """Locate rho where the spectral radius crosses 1 between two nodes of one sheet, with no fold between.
 
-    Equations
-    ---------
-    f(rho) = max|mu(X(rho))| - 1, with X(rho) the fixed-rho least-squares
-    correction of the linear interpolant of the two nodes; brentq on f. This
-    locates crossings where the strict unstable count changes to or from zero;
-    a change between two nonzero counts leaves max|mu| > 1 and has no root.
-
-    Inputs
-    ------
-    problem : PeriodTwoProblem
-    x_a, rho_a, x_b, rho_b : bracketing nodes ((d,) and float; same sheet, no fold between)
-    options : CrossingOptions;  stability : StabilityOptions
-
-    Outputs
-    -------
-    UnitCrossing. refined = False with a reason when f has no sign change on the
-    bracket or when a fixed-rho correction fails (the failure is caught and
-    recorded; brentq is never called with a non-finite value).
+    brentq solves max|mu(X(rho))| - 1 = 0, where X(rho) is the fixed-rho least-squares correction of
+    the linear interpolant of the nodes. A change between two nonzero unstable counts has no root. When
+    f has no sign change or a correction fails, refined is False and the reason is recorded.
     """
     x_a, x_b = np.asarray(x_a, dtype=float), np.asarray(x_b, dtype=float)
 
@@ -729,73 +496,31 @@ def refine_unit_crossing(problem, x_a, rho_a, x_b, rho_b, options=CrossingOption
 
 @dataclass(frozen=True)
 class StabilityChange:
-    """A change of the strict unstable dimension between consecutive defined nodes.
+    """A change of the strict unstable count between consecutive defined nodes."""
 
-    Fields
-    ------
-    bracket          (i, j) node indices (j > i)
-    rho_bracket      (rho_i, rho_j)
-    dimension        (strict count at i, at j)
-    types            (unstable type at i, at j)
-    across_fold      True when the kappa tangent component changes sign in between
-    refined          True when the crossing was refined by ``refine_unit_crossing``
-    reason           '' when refined, otherwise why not (across a fold: the fold is
-                     refined by ``refine_fold``; both counts nonzero: max|mu| stays
-                     above 1; refinement disabled; or the UnitCrossing reason)
-    kind             'complex_pair' when the single multiplier nearest the unit
-                     circle at the refined point has |Im| > real_imag_tol, 'real'
-                     otherwise ('' when not refined)
-    rho, h           refined crossing (NaN when not refined)
-    x                (d,) refined orbit (None when not refined)
-    critical         (2,) complex: the multiplier nearest the unit circle and the
-                     next nearest (for a complex crossing, the conjugate pair);
-                     None when not refined
-    """
-
-    bracket: tuple
+    bracket: tuple  # (i, j) node indices, j > i
     rho_bracket: tuple
-    dimension: tuple
-    types: tuple
-    across_fold: bool
-    refined: bool = False
-    reason: str = ""
-    kind: str = ""
-    rho: float = float("nan")
+    dimension: tuple  # strict unstable counts at i and j
+    types: tuple  # unstable types at i and j
+    across_fold: bool  # the kappa tangent component changes sign in between
+    refined: bool = False  # refined by refine_unit_crossing
+    reason: str = ""  # '' when refined, otherwise why not
+    kind: str = ""  # 'complex_pair' when the multiplier nearest the unit circle has |Im| > real_imag_tol
+    rho: float = float("nan")  # refined crossing, NaN when not refined
     h: float = float("nan")
     x: np.ndarray = None
-    critical: np.ndarray = None
+    critical: np.ndarray = None  # (2,) the two multipliers nearest the unit circle, None when not refined
 
 
 @dataclass(frozen=True)
 class BranchAnalysis(ResultBase):
     """Full-map diagnostics at every node of a PalcPath.
 
-    Fields (besides ResultBase; residual = max two-step residual; converged =
-    reduced_pass and full_pass)
-    ------
-    x               (n,d) canonical representatives
-    w               (n,d) |A X|
-    kappa, rho, c, h            (n,) parameters
-    reduced_residual, gradient_residual, one_step_residual, two_step_residual   (n,)
-    multipliers     (n,2d) complex, matched along the branch (``match_multipliers``)
-    spectral_radius (n,)
-    unstable_strict, unstable_loose   (n,) float (NaN when undefined)
-    unstable_type   tuple of str per node
-    status          tuple of 'attracting' | 'unstable' | 'undefined' per node
-    tolerance_sensitive  (n,) bool
-    dkappa_ds       (n,) kappa component of the tangent
-    folds           tuple of FoldPoint (refined and accepted ones deduplicated;
-                    rejected refinements are kept with converged=False)
-    stability_changes  tuple of StabilityChange
-    gates           read-only mapping: max_reduced_residual, max_one_step_residual,
-                    max_two_step_residual, reduced_gate, full_gate, reduced_pass
-                    (max reduced < reduced_gate) and full_pass (max one-step
-                    full-map residual < full_gate; the
-                    two-step residual is reported, not gated)
+    residual is the largest two-step residual; converged means both reduced_pass and full_pass hold.
     """
 
-    x: np.ndarray = None
-    w: np.ndarray = None
+    x: np.ndarray = None  # (n, d) canonical representatives
+    w: np.ndarray = None  # (n, d) |A X|
     kappa: np.ndarray = None
     rho: np.ndarray = None
     c: np.ndarray = None
@@ -804,17 +529,17 @@ class BranchAnalysis(ResultBase):
     gradient_residual: np.ndarray = None
     one_step_residual: np.ndarray = None
     two_step_residual: np.ndarray = None
-    multipliers: np.ndarray = None
+    multipliers: np.ndarray = None  # (n, 2d) complex, matched along the branch
     spectral_radius: np.ndarray = None
-    unstable_strict: np.ndarray = None
+    unstable_strict: np.ndarray = None  # (n,) float, NaN when undefined
     unstable_loose: np.ndarray = None
     unstable_type: tuple = ()
-    status: tuple = ()
+    status: tuple = ()  # 'attracting', 'unstable' or 'undefined' per node
     tolerance_sensitive: np.ndarray = None
-    dkappa_ds: np.ndarray = None
-    folds: tuple = ()
+    dkappa_ds: np.ndarray = None  # (n,) kappa component of the tangent
+    folds: tuple = ()  # accepted folds deduplicated; rejected ones kept with converged=False
     stability_changes: tuple = ()
-    gates: object = None
+    gates: object = None  # maxima of the residuals and the reduced and one-step pass flags
 
     @property
     def accepted_folds(self):
@@ -848,26 +573,12 @@ def _stability_change(problem, rows, path, cls, strict, dk, i, j, crossing, stab
 
 def analyze_path(problem, path, stability=StabilityOptions(), folds=FoldOptions(), crossing=CrossingOptions(),
                  refine_crossings=True, reduced_gate=REDUCED_GATE, full_gate=FULL_GATE):
-    """Evaluate every node of a PalcPath, refine folds and locate stability changes.
+    """Evaluate every node of a PalcPath, refine its folds and locate its stability changes.
 
-    Inputs
-    ------
-    problem : PeriodTwoProblem;  path : PalcPath
-    stability : StabilityOptions;  folds : FoldOptions;  crossing : CrossingOptions
-    refine_crossings : refine unit-circle crossings (count change to or from zero,
-                       not across a fold) with ``refine_unit_crossing``
-    reduced_gate, full_gate : acceptance thresholds of the reduced residual and of
-                       the one-step full-map residual (2e-10 and 2e-10)
-
-    Outputs
-    -------
-    BranchAnalysis.
-
-    Fold detection
-    --------------
-    For each consecutive pair with t_kappa(i) t_kappa(i+1) < 0 the node with the
-    smaller |t_kappa| seeds ``refine_fold``; accepted folds closer than
-    dedupe_tol to an earlier accepted fold of the same branch are dropped.
+    At each tangent sign change the node with the smaller |t_kappa| seeds refine_fold, and accepted
+    folds within dedupe_tol of an earlier accepted fold are dropped. Crossings with a count change to
+    or from zero, not across a fold, are refined when refine_crossings is set. reduced_gate and
+    full_gate bound the reduced residual and the one-step full-map residual.
     """
     require(_positive(reduced_gate) and _positive(full_gate), "rmsprop_dynamics:period_two:BadGate",
             "gates must be positive")

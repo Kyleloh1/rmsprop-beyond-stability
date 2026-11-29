@@ -1,47 +1,10 @@
 """Figure 7: finite-window irregular dynamics at h = 1.06e-6 (Section 7.2).
 
-Paper
------
-main.tex, label ``fig:chaotic-attractor-1.06``, asset
-``Bif-Analysis-Images/chaotic_attractor_x_w_h106.pdf``. The caption shows
-iterates 250,000-300,000 of P from X = (0.3, 0.4, -0.3), W = 0 (Section 7.2).
-Tables SM3 and SM7 give a leading FTLE of 3.66e-3 per G step from the longer
-computation of ``tabSM03_individual_lyapunov``.
-
-Computation
------------
-One P-orbit (P = G o G) of the epsilon-outside map with A = A_sym,
-beta = 0.98, 1-beta = 1.0-0.98 (evaluated at run time),
-eps = 1e-7, h = 1.06e-6, from X = (0.3, 0.4, -0.3), W = 0:
-
-    g = A X,  W' = sqrt(beta W*W + (1-beta) g*g),  X' = X - g/(W' + eps/h).
-
-The kernel ``kernels.trajectories`` samples P returns
-last_return - window + stride, ..., last_return (every ``stride``-th); these
-are the returns 250,000..300,000, drawn in the X1-X2-X3 and W1-W2-W3
-projections (orthographic 3-D views). The kernel also returns a QR estimate
-of the leading rate: after a 2,048-return warm-up the final 10,000 P returns
-are split into 5 blocks of 2,000; lambda-hat per G is the mean of the 5 block
-rates divided by 2. This value is saved in data/h106_summary.json.
-
-Checks
-------
-The plotted states must be finite. The full run compares the arrays of
-data/h106_orbit.npz bit for bit with the content hashes of the zero-memory
-manuscript run of 2026-11-18 (``diagnostics.zero_memory_checks``).
-Evidence: REPRODUCIBLE_FLOATING_POINT; a positive finite-time exponent is not
-a proof of chaos.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/h106_orbit.npz   h, start, P_return (50001,), states (50001,6),
-                      rates_per_P (5,), terminal_state (6,)
-data/h106_summary.json  leading exponent per G and per P
-figures/chaotic_attractor_x_w_h106.pdf
+One P-orbit (P = G o G) of the A_sym map at h = 1.06e-6 from X = (0.3, 0.4, -0.3), W = 0, sampled at P
+returns 250,000 to 300,000 (kernels.trajectories) and drawn in the X1-X2-X3 and W1-W2-W3 projections. The
+kernel also gives a QR estimate of the leading rate: after a 2,048-return warm-up the last 10,000 P returns
+are split into 5 blocks, and the rate per G step is the block mean divided by 2. The 3.66e-3 per G step of
+Tables SM3 and SM7 comes from the longer computation of tabSM03_individual_lyapunov.
 """
 
 from dataclasses import dataclass
@@ -59,7 +22,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig07_chaotic_attractor_h1p06"
 TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
     "inputs/frozen/model/exact_model.json",
@@ -74,71 +36,39 @@ PAPER_FIGURES = {"chaotic_attractor_x_w_h106.pdf": "Bif-Analysis-Images/chaotic_
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 7 workflow (defaults = the manuscript figure).
-
-    Fields
-    ------
-    style, design_width_pt  'paper', 444.6 (the printed width; see plotting.paper)
-    h              learning rate (1.06e-6)
-    start          initial state (X1,X2,X3,W1,W2,W3) (PAPER_START_Z0, W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the
-                   default) or 'literal' (0.02)
-    last_return    P return of the last plotted state (300,000)
-    window         P returns covered by the plotted window, ending at last_return
-                   (50,001: returns 250,000..300,000)
-    stride         keep every stride-th return of the window (1)
-    qr_warm, qr_measure, qr_blocks
-                   QR warm-up / measured returns / blocks (2048, 10,000, 5)
-    quick_last_return, quick_window   the same two quantities in quick mode (30,000, 10,001)
-    figsize        figure size in inches (10.6, 4.75)
-    rc_overrides   rcParams added to the 'sans_10p5' preset
-                   (('axes.labelsize', 11), ('axes.titlesize', 11.5))
-    colour, marker_size, alpha   scatter style ('#1261A0', 0.55, 0.28)
-    pad_fraction   axis padding as a fraction of the data span (0.045)
-    span_floor     smallest data span used for limits and box aspect (1e-14)
-    view           (elevation, azimuth) of both 3-D panels (23, -54)
-    title_pad      title padding in points (8)
-    label_pad, tick_pad, tick_labelsize   axis label / tick layout (7, 1.5, 9); the X1 label of
-                   panel (a) has 5 pt more padding and the z tick labels 2.5 pt more
-    max_ticks      MaxNLocator bins of the thinned axes (4)
-    w3_label_xy    axes-fraction position of the W3 label (1.16, 0.58)
-    w3_fontsize    font size of the W3 label (11)
-    pane_edge      RGBA edge colour of the 3-D panes ((1, 1, 1, 0): invisible)
-    subplots_adjust (left, right, top, bottom, wspace) = (.03, .95, .93, .08, .08)
-    dpi            raster resolution of the scatter layers (320)
-    """
+    """Options of the Figure 7 workflow; the defaults draw the published figure (style='paper', width 444.6 pt)."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
     h: float = 1.06e-6
-    start: tuple = PAPER_START_Z0
-    one_minus_beta: str = "runtime"
-    last_return: int = 300_000
-    window: int = 50_001
-    stride: int = 1
-    qr_warm: int = 2048
-    qr_measure: int = 10_000
-    qr_blocks: int = 5
-    quick_last_return: int = 30_000
+    start: tuple = PAPER_START_Z0  # (X1, X2, X3, W1, W2, W3) with W = 0
+    one_minus_beta: str = "runtime"  # 1 - beta of the trajectory kernel: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    last_return: int = 300_000  # P return of the last plotted state
+    window: int = 50_001  # P returns in the plotted window, ending at last_return
+    stride: int = 1  # keep every stride-th return of the window
+    qr_warm: int = 2048  # QR warm-up P returns
+    qr_measure: int = 10_000  # QR measured P returns
+    qr_blocks: int = 5  # QR blocks
+    quick_last_return: int = 30_000  # last_return and window in quick mode
     quick_window: int = 10_001
     figsize: tuple = (10.6, 4.75)
-    rc_overrides: tuple = (("axes.labelsize", 11), ("axes.titlesize", 11.5))
+    rc_overrides: tuple = (("axes.labelsize", 11), ("axes.titlesize", 11.5))  # rcParams added to the 'sans_10p5' preset
     colour: str = "#1261A0"
     marker_size: float = 0.55
     alpha: float = 0.28
-    pad_fraction: float = 0.045
-    span_floor: float = 1e-14
-    view: tuple = (23.0, -54.0)
-    title_pad: float = 8.0
-    label_pad: float = 7.0
-    tick_pad: float = 1.5
+    pad_fraction: float = 0.045  # axis padding as a fraction of the data span
+    span_floor: float = 1e-14  # smallest data span used for limits and box aspect
+    view: tuple = (23.0, -54.0)  # elevation, azimuth of both 3-D panels
+    title_pad: float = 8.0  # in points
+    label_pad: float = 7.0  # axis label pad; the X1 label of panel (a) gets 5 pt more
+    tick_pad: float = 1.5  # tick pad; the z tick labels get 2.5 pt more
     tick_labelsize: float = 9.0
-    max_ticks: int = 4
-    w3_label_xy: tuple = (1.16, 0.58)
+    max_ticks: int = 4  # MaxNLocator bins of the thinned axes
+    w3_label_xy: tuple = (1.16, 0.58)  # axes-fraction position of the W3 label
     w3_fontsize: float = 11.0
-    pane_edge: tuple = (1.0, 1.0, 1.0, 0.0)
-    subplots_adjust: tuple = (0.03, 0.95, 0.93, 0.08, 0.08)
-    dpi: int = 320
+    pane_edge: tuple = (1.0, 1.0, 1.0, 0.0)  # RGBA edge colour of the 3-D panes (invisible)
+    subplots_adjust: tuple = (0.03, 0.95, 0.93, 0.08, 0.08)  # left, right, top, bottom, wspace
+    dpi: int = 320  # raster resolution of the scatter layers
 
     def __post_init__(self):
         super().__post_init__()
@@ -152,24 +82,12 @@ class Options(BaseOptions):
 
 
 def sample_returns(last_return, window, stride):
-    """P-return indices of the samples taken by ``kernels.trajectories``.
-
-    Inputs
-    ------
-    last_return : checkpoint (P return of the last sample)
-    window      : P returns covered by the window (a multiple of ``stride``)
-    stride      : sampling stride in P returns
-
-    Outputs
-    -------
-    (window // stride,) int64 array last_return - window + (s+1) stride,
-    s = 0 .. window//stride - 1 (the kernel convention).
-    """
+    """P-return indices last_return - window + (s + 1) stride, s < window // stride, of the kernel samples."""
     return last_return - window + stride * np.arange(1, window // stride + 1, dtype=np.int64)
 
 
 def run(options=None):
-    """Compute the orbit, draw Figure 7 and verify it (see module docstring)."""
+    """Compute the orbit, draw Figure 7 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

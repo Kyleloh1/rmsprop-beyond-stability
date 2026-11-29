@@ -1,14 +1,7 @@
 """Symmetric period-two orbits of the normalized RMSProp map (Figures 2 and 4).
 
-Modules
--------
-symmetric      the reduced equation A X = 2cX/(1-2|X|), corner classes and seeds,
-               fixed-parameter solvers, full-map orbit evaluation and Floquet
-               multipliers eig(DG(z_odd) DG(z_even)) with the stability labels
-continuation   pseudo-arclength continuation in (X, kappa = 1/rho) with
-               step control, fold refinement and unit-circle crossings
-corners        the four-corner experiment of Figure 2 (seeds, paths, markers, sheets)
-crossing       the primary orbit and its unit-modulus crossing h_c (Figure 4)
-
-All computations are binary64 floating-point diagnostics (REPRODUCIBLE_FLOATING_POINT).
+symmetric holds the reduced equation, corner classes and seeds, fixed-parameter solvers and Floquet
+multipliers; continuation the pseudo-arclength continuation in (X, kappa = 1/rho) with folds and
+unit-circle crossings; corners the four-corner experiment of Figure 2; crossing the primary orbit
+and its unit-modulus crossing h_c (Figure 4).
 """

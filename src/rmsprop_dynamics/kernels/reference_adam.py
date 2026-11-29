@@ -1,26 +1,8 @@
-"""Pure-Python twins of the autonomous-Adam numba kernels (``kernels.adam``).
+"""Pure-Python twins of the autonomous-Adam kernels of ``kernels.adam``, used as test oracles.
 
-Each function repeats the arithmetic of a compiled kernel with plain Python
-floats (``math.sqrt``, ``math.log``) and no NumPy vector operations. They are
-slow and exist only so the tests can confirm, on short runs, that the compiled
-kernels compute exactly what their source says (bit for bit).
-
-Equations: see ``rmsprop_dynamics.kernels.adam``.
-
-Conventions
------------
-Lists of floats in the Adam state order (X1..X3, M1..M3, W1..W3); time per G step.
-
-Arithmetic
-----------
-Every function takes ``fused``: False twins the default FMA-free kernels,
-True twins the ``_clang`` kernels (fp_contract='legacy_clang'), with each fused
-multiply-add evaluated exactly in rational arithmetic and rounded once
-(``reference_sweeps.fma_exact``). Plain binary64 otherwise.
-
-Not claimed
------------
-Test fixtures only; floating-point evaluation, no interval enclosure.
+Lists of floats in the order (X1..X3, M1..M3, W1..W3). ``fused`` = False twins the FMA-free kernels
+and True the ``_clang`` kernels, each fused multiply-add being computed exactly and rounded once
+(``reference_sweeps.fma_exact``).
 """
 
 import math
@@ -29,7 +11,7 @@ from .reference_sweeps import fma_exact
 
 
 def _madd(a, b, c, fused):
-    """a*b + c: one rounding when ``fused`` (legacy clang contraction), two otherwise."""
+    """a*b + c, rounded once when ``fused`` and twice otherwise."""
     return fma_exact(a, b, c) if fused else a * b + c
 
 
@@ -74,7 +56,7 @@ def _e1():
 
 
 def renormalize_atlas(t, norm_floor, fused=False):
-    """Twin of ``kernels.adam._guard_atlas`` applied to the tangent norm; returns (norm, new t, reset)."""
+    """Twin of ``kernels.adam._guard_atlas``; returns (norm, new t, reset)."""
     norm = math.sqrt(_sum_squares(t, fused))
     reset = 0
     if not (norm > 0) and math.isfinite(norm):
@@ -87,7 +69,7 @@ def renormalize_atlas(t, norm_floor, fused=False):
 
 
 def renormalize_gallery(t, fused=False):
-    """Twin of ``kernels.adam._guard_gallery`` applied to the tangent norm; returns (norm, new t)."""
+    """Twin of ``kernels.adam._guard_gallery``; returns (norm, new t)."""
     norm = math.sqrt(_sum_squares(t, fused))
     if not (norm > 0) or not math.isfinite(norm):
         norm = 1.0
@@ -96,7 +78,7 @@ def renormalize_gallery(t, fused=False):
 
 
 def median(values):
-    """Twin of ``kernels.orientation.median_of`` (the atlas median)."""
+    """Twin of ``kernels.orientation.median_of``."""
     s = sorted(values)
     n = len(s)
     hi = s[n // 2]
@@ -104,7 +86,7 @@ def median(values):
 
 
 def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, fused=False):
-    """Twin of ``gallery_orbit`` (``gallery_orbit_clang`` when fused); [X1, X2] of the final ``kept`` states."""
+    """Twin of ``kernels.adam.gallery_orbit`` (``gallery_orbit_clang`` when fused)."""
     z = list(start)
     t = [0.0] * 9
     for _ in range(burn):
@@ -118,7 +100,7 @@ def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, ke
 
 
 def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, fused=False):
-    """Twin of ``ftle_gallery_guard`` (``ftle_gallery_guard_clang`` when fused)."""
+    """Twin of ``kernels.adam.ftle_gallery_guard`` (``ftle_gallery_guard_clang`` when fused)."""
     z = list(start)
     t = _e1()
     for _ in range(burn):

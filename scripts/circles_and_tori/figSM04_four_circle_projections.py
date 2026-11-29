@@ -1,38 +1,9 @@
-"""Figure SM4: six projections of the four circle pairs at h = 1.0514e-6.
+"""Figure SM4: six coordinate projections of the four circle pairs at h = 1.0514e-6.
 
-Paper
------
-supplement.tex, label ``fig:same-plot-circles``, asset
-``Multistability/four_circles_projections.pdf``. Caption: upper row X1-X2,
-X1-X3, X2-X3; lower row W1-W2, W1-W3, W2-W3; both components exchanged by
-G_h; C0, C1, C2 attracting and C_NS a saddle.
-
-Computation
------------
-No new numerics: circles, rate sign counts and basin screen from
-``compute_circles_h1p0514``. Each component is FFT-resampled to max(8192, 8 M) points
-and drawn in the six coordinate projections; one shared legend. Panel letters
-and axis labels come from ``plotting.projections`` (shared with Figure SM5).
-
-Inputs
-------
-Upstream outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
-basin_screen.json.
-
-Outputs
--------
-figures/four_circles_projections.pdf
-
-Submitted version (``style='paper'``)
--------------------------------------
-With ``style='paper'`` this workflow draws the submitted figure:
-the 8.0 x 4.25 in geometry of ``plotting.paper_projections.SixProjectionPaperLayout``,
-the circles drawn in the order C2 (alpha 0.65), C1, C0, C_NS, no panel
-letters, fixed ticks with mathtext labels, the legend lowered by 38 pt and the
-fixed 573.817 x 280.425 pt page box. The autoscaled axis limits are checked
-against the limits of the submitted asset.
-
-Evidence: REPRODUCIBLE_FLOATING_POINT.
+Draws the circles of compute_circles_h1p0514 (each component FFT-resampled to max(8192, 8 M) points) in
+X1-X2, X1-X3, X2-X3, W1-W2, W1-W3, W2-W3 and checks the caption's stability statements as Figure 5 does.
+With style='paper' it draws the submitted layout (circles drawn C2 first at alpha 0.65, C_NS last) and
+checks the autoscaled axis limits against those of the submitted figure.
 """
 
 import json
@@ -53,7 +24,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM04_four_circle_projections"
 TITLE = "Figure SM4: six projections of the four circle pairs at h = 1.0514e-6"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
@@ -73,46 +43,27 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM4 workflow (defaults = the paper's settings: style='paper' at the
-    design width 420.73 pt, which uses the paper_* fields; the other fields keep the values of
-    the published figure).
+    """Options of the Figure SM4 workflow; the defaults draw the published figure.
 
-    Fields
-    ------
-    one_minus_beta  'runtime' or 'literal'; must match the upstream circles
-                    (recorded in the model binding)
-    colors, labels  per-circle colours and legend labels
-    projections     (i, j) state-coordinate pairs of the six panels (SIX_PROJECTIONS)
-    min_points      minimum plotted points per component (8192; also >= 8 M)
-    figsize         inches (7.2, 3.2)
-    line_width      0.9
-    label_size      axis-label font size (9; the base font is DejaVu Serif 8 pt)
-    legend_anchor   bbox_to_anchor of the shared legend (0.5, 1.03), 4 columns
-    layout          subplots_adjust (left, right, bottom, top, wspace, hspace)
-                    (0.07, 0.995, 0.13, 0.85, 0.34, 0.42)
-    paper_layout    geometry with style='paper' (SixProjectionPaperLayout(): figure
-                    size, subplot geometry, legend anchor, page box, ticks)
-    paper_draw_order  drawing order with style='paper' (C2, C1, C0, C_NS: C_NS on top)
-    paper_alphas    (name, alpha) of translucent circles with style='paper' ((C2, 0.65))
-    limits_atol     tolerance of the autoscaled limits against the submitted asset (1e-12)
+    The default style='paper' (width 420.73 pt) uses the paper_* fields.
     """
     style: str = "paper"
     design_width_pt: float = 420.73
 
-    one_minus_beta: str = "runtime"
+    one_minus_beta: str = "runtime"  # must match the upstream circles
     colors: tuple = (("C_NS", "#0072B2"), ("C0", "#E69F00"), ("C1", "#009E73"), ("C2", "#CC79A7"))
     labels: tuple = (("C_NS", r"$C_{\mathrm{NS}}$"), ("C0", r"$C_0$"), ("C1", r"$C_1$"), ("C2", r"$C_2$"))
-    projections: tuple = SIX_PROJECTIONS
-    min_points: int = 8192
+    projections: tuple = SIX_PROJECTIONS  # (i, j) state-coordinate pairs of the six panels
+    min_points: int = 8192  # minimum plotted points per component (also at least 8 M)
     figsize: tuple = (7.2, 3.2)
     line_width: float = .9
-    label_size: float = 9
-    legend_anchor: tuple = (.5, 1.03)
-    layout: tuple = (.07, .995, .13, .85, .34, .42)
-    paper_layout: SixProjectionPaperLayout = SixProjectionPaperLayout()
-    paper_draw_order: tuple = ("C2", "C1", "C0", "C_NS")
-    paper_alphas: tuple = (("C2", .65),)
-    limits_atol: float = 1e-12
+    label_size: float = 9  # axis-label font size
+    legend_anchor: tuple = (.5, 1.03)  # bbox_to_anchor of the shared legend
+    layout: tuple = (.07, .995, .13, .85, .34, .42)  # subplots_adjust left, right, bottom, top, wspace, hspace
+    paper_layout: SixProjectionPaperLayout = SixProjectionPaperLayout()  # geometry used with style='paper'
+    paper_draw_order: tuple = ("C2", "C1", "C0", "C_NS")  # drawing order with style='paper' (C_NS on top)
+    paper_alphas: tuple = (("C2", .65),)  # (name, alpha) of translucent circles with style='paper'
+    limits_atol: float = 1e-12  # autoscaled limits vs the submitted figure
 
     def __post_init__(self):
         super().__post_init__()
@@ -130,19 +81,7 @@ class Options(BaseOptions):
 
 
 def caption_stability_checks(ctx, caption):
-    """Checks of the caption's stability statements from the upstream receipts.
-
-    Inputs
-    ------
-    ctx : the WorkflowContext (reads normal_rates.json and basin_screen.json of compute_circles_h1p0514)
-    caption  : reference_values caption dict (attracting, saddle, expected_sign_counts, source)
-
-    Outputs
-    -------
-    list of verification.Check (same checks as Figure 5): every normal-rate
-    trial of each attracting circle has the expected sign counts and its basin
-    starts stay nearest to it; every trial of the saddle has one positive count.
-    """
+    """The caption checks of Figure 5, from the receipts of compute_circles_h1p0514."""
     rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     basin = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/basin_screen.json").read_text())
     counts = {r["label"]: r["sign_counts"] for r in rates["rows"]}
@@ -216,7 +155,7 @@ def _plot(ctx, options, curves):
 
 
 def _plot_paper(ctx, options, curves):
-    """The submitted layout (module docstring, 'Submitted version')."""
+    """Draw the submitted layout (style='paper')."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     layout = options.paper_layout

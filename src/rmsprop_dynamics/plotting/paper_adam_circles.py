@@ -1,19 +1,11 @@
-"""Layout of the Adam circle figure SM10 of the submitted manuscript.
+"""Layout of the Adam circle Figure SM10 as printed.
 
-``continued_circles_figure_paper`` draws the figure as printed, from the same
-curves as the helpers of ``plotting.adam``. Every size, colour and spacing is
-an argument whose default is the submitted value. The figure is drawn at its
-printed size (0.95 x 6.151 in by 3.98 in, 9 pt text, ``SM10_RC``). Colour is
-a function of beta1 shared by both columns: viridis at the piecewise-linear
-interpolant through the Fig. 16 pairs (beta1_j, 0.05 + 0.2 j).
-
-Conventions: sizes in inches unless stated; PDF points are 1/72 in. The curves
-are (u, v, beta1) triples, u = K(theta) and v = G_{beta1}(u), as returned by
-``circles.adam_circle.circle_pair_curves``.
-
-Not claimed: layout only; nothing here changes plotted data.
-
-References: none (Matplotlib layout code).
+``continued_circles_figure_paper`` draws the figure at its printed size (0.95 x 6.151 in by
+3.98 in, 9 pt text, ``SM10_RC``) from the same curves as ``plotting.adam``; every size, colour
+and spacing is an argument defaulting to the printed value. Colour is a function of beta1 shared
+by both columns, viridis at the piecewise-linear interpolant through the Figure 16 pairs
+(beta1_j, 0.05 + 0.2 j). Curves are (u, v, beta1) triples, u = K(theta) and v = G_{beta1}(u),
+from ``circles.adam_circle.circle_pair_curves``. Sizes are in inches unless stated.
 """
 
 from types import MappingProxyType
@@ -23,13 +15,13 @@ import numpy as np
 
 SM10_WIDTH_IN = 0.95 * 6.151
 SM10_HEIGHT_IN = 3.98
-# rcParams of the submitted SM10 (passed to plotting.style.apply_style as overrides).
+# rcParams of the printed SM10 (passed to plotting.style.apply_style as overrides).
 SM10_RC = MappingProxyType({
     "font.size": 9.0, "axes.titlesize": 9.0, "axes.labelsize": 9.0, "xtick.labelsize": 9.0,
     "ytick.labelsize": 9.0, "legend.fontsize": 9.0, "axes.linewidth": 0.7, "xtick.major.width": 0.7,
     "ytick.major.width": 0.7, "xtick.major.size": 3.0, "ytick.major.size": 3.0, "xtick.major.pad": 2.5,
     "ytick.major.pad": 2.5, "axes.labelpad": 2.5, "axes.titlepad": 4.0})
-# Tick positions of the four SM10 panels (row-major), fixed in the submitted figure.
+# Tick positions of the four SM10 panels, row-major, as printed.
 SM10_TICKS = (((-.4, -.2, 0, .2, .4), (-.4, -.2, 0, .2, .4)),
               ((-.5, 0, .5), (-.4, -.2, 0, .2, .4)),
               ((-.4, -.2, 0, .2, .4), (-.2, 0, .2)),
@@ -39,19 +31,7 @@ FIG15_COLOR_POSITIONS = (0.05, 0.25, 0.45, 0.65, 0.85)
 
 
 def beta1_colour(beta1, knots, positions=FIG15_COLOR_POSITIONS, cmap="viridis"):
-    """Colour of a circle as a function of beta1 (Fig. SM10 rule).
-
-    Inputs
-    ------
-    beta1     : momentum of the circle
-    knots     : increasing beta1 of the Fig. 16 circles
-    positions : colormap positions of the knots ((0.05, 0.25, 0.45, 0.65, 0.85))
-    cmap      : colormap name ("viridis")
-
-    Outputs
-    -------
-    RGBA tuple cmap(np.interp(beta1, knots, positions)).
-    """
+    """RGBA colour cmap(np.interp(beta1, knots, positions)) of a circle, ``knots`` the beta1 of Figure 16."""
     import matplotlib
     return matplotlib.colormaps[cmap](float(np.interp(beta1, knots, positions)))
 
@@ -60,28 +40,14 @@ def continued_circles_figure_paper(columns, knots, size=(SM10_WIDTH_IN, SM10_HEI
                                    diamond=SM10_DIAMOND, ticks=SM10_TICKS,
                                    margins_in=(0.53, 0.05, 0.80, 0.22), gaps_in=(0.56, 0.44),
                                    legend_rows_in=(0.27, 0.09), label_x_pt=3.0, legend_gap_pt=5.0):
-    """Figure SM10 as submitted: X and M projections of two continued branches.
+    """Figure SM10 as printed: X and M projections of two continued branches.
 
-    Inputs
-    ------
-    columns        : list of (h, curves, last) per column; curves = [(u, v, beta1), ...], last =
-                     (u, v, beta1) of the last circle (black diamonds at phase 0)
-    knots          : beta1 of the Fig. 16 circles (colour rule, ``beta1_colour``)
-    size           : figure size in inches ((0.95 x 6.151, 3.98), the printed size)
-    line_pt        : curve width in points (0.8)
-    diamond        : scatter style of the last-circle markers (``SM10_DIAMOND``)
-    ticks          : ((xticks, yticks), ...) per panel, row-major (``SM10_TICKS``)
-    margins_in     : (left, right, bottom, top) margins in inches ((0.53, 0.05, 0.80, 0.22))
-    gaps_in        : (horizontal, vertical) gaps between panels in inches ((0.56, 0.44))
-    legend_rows_in : heights of the two legend rows above the bottom edge ((0.27, 0.09))
-    label_x_pt     : left offset of the legend row labels in points (3)
-    legend_gap_pt  : gap between the longer row label and the legends in points (5)
-
-    Outputs
-    -------
-    (fig, layout) with layout a dict of the colour positions per column and the
-    legend widths in points. Axis limits are autoscaled from the curves; every
-    text object is created at rcParams font.size (9 pt with ``SM10_RC``).
+    ``columns`` is a list of (h, curves, last), curves a list of (u, v, beta1) and last the triple of
+    the last circle, marked by black diamonds at phase 0. ``margins_in`` is (left, right, bottom,
+    top), ``gaps_in`` (horizontal, vertical), ``legend_rows_in`` the heights of the two legend rows
+    above the bottom edge; ``label_x_pt`` and ``legend_gap_pt`` place the legend row labels. Returns
+    (fig, layout), layout holding the colour positions per column and the legend widths in points.
+    Axis limits are autoscaled from the curves.
     """
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D

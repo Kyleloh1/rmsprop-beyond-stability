@@ -1,32 +1,9 @@
-"""Figure SM3, enlarged sections of the attractor followed from C2 across the onset.
+"""Figure SM3: enlarged sections of the attractor followed from C2 across the onset near h = 1.05309e-6.
 
-Draws four enlarged views of the section X1 = 0.18905212 (X1 increasing) of
-the attractor carried along the C2 branch, in the (W1, W3) plane, at two
-learning rates below and two above the onset near h = 1.05309e-6.
-
-Conventions
------------
-State order (X1, X2, X3, W1, W2, W3); columns 3 and 5 of a section point are
-W1 and W3, column 0 is X1 and column 6 is the return time stored by the
-carried kernel. One update is G and the section is taken along the orbit of
-G after the measured window of 10^7 P = G o G returns of chain S4 of the
-saved runs of 2026-11-24 (3,000,000 P discarded, 10,000 P QR warm-up). Up to 1000 section points are
-stored per learning rate. Learning-rate titles are 10^6 h printed with seven
-decimals and trailing zeros removed.
-
-Arithmetic
-----------
-No map evaluation. The saved float32 section points of
-``routes_to_chaos/c2_onset_sections_S4.npz`` (extracted unchanged from rows
-0, 64, 90 and 200 of saved ``carry_S4.npz``) are filtered to the plotted
-window and drawn, as in the saved drawing script ``round51_draw_c2.py``.
-
-Not claimed
------------
-Floating-point orbits only (REPRODUCIBLE_FLOATING_POINT); no interval
-enclosure. That the points form separated groups below the onset and fill
-curve segments above it is a visual OBSERVATION; no circle, torus or chaotic
-attractor is validated.
+Draws the section X1 = 0.18905212 (X1 increasing) in the (W1, W3) plane at two learning rates below and two
+above the onset. No map is evaluated: the saved float32 section points of chain S4 (rows 0, 64, 90, 200 of
+the saved carried run, taken along the G orbit after 10^7 measured P returns) are filtered to the plotted
+window and drawn. Column 0 of a section point is X1, columns 3 and 5 are W1 and W3, column 6 the return time.
 """
 
 from dataclasses import dataclass
@@ -42,7 +19,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 
 WORKFLOW_ID = "figSM03_c2_onset_sections"
 TITLE = "Figure SM3: C2-cascade attractor sections across the onset"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/routes_to_chaos/c2_onset_sections_S4.npz",
 )
@@ -57,31 +33,18 @@ EXTRACTED_ROWS = (0, 64, 90, 200)
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM3 workflow (defaults = the manuscript figure, drawn as round51_draw_c2.py).
-
-    Fields
-    ------
-    style, design_width_pt  'paper', 0.85 x 6.151 in = 376.44 pt (the printed width; see plotting.paper)
-    picks       rows of chain S4 drawn, reading order (0, 64, 90, 200), i.e.
-                h = 1.05306, 1.053092 (below) and 1.053105, 1.05316 (above) x 1e-6;
-                only the extracted rows EXTRACTED_ROWS are available
-    w1_window   plotted W1 range ((0.28095, 0.28170)); points strictly inside are drawn
-    w3_window   plotted W3 range ((0.288845, 0.289255))
-    w1_ticks    (0.2810, 0.2813, 0.2816)
-    w3_ticks    (0.2889, 0.2891)
-    figsize     (5.4, 3.9) inches, 2 x 2 panels with shared axes
-    marker_size 2.2 (Matplotlib '.' marker, black, no edge)
-    """
+    """Options of the Figure SM3 workflow; the defaults draw the published figure (style='paper', width 376.44 pt)."""
     style: str = "paper"
     design_width_pt: float = 0.85 * SIAM_TEXT_WIDTH_PT
 
+    # rows of chain S4 in reading order (h = 1.05306, 1.053092, 1.053105, 1.05316 x 1e-6)
     picks: tuple = (0, 64, 90, 200)
-    w1_window: tuple = (0.28095, 0.28170)
-    w3_window: tuple = (0.288845, 0.289255)
+    w1_window: tuple = (0.28095, 0.28170)  # plotted W1 range; points strictly inside are drawn
+    w3_window: tuple = (0.288845, 0.289255)  # plotted W3 range
     w1_ticks: tuple = (0.2810, 0.2813, 0.2816)
     w3_ticks: tuple = (0.2889, 0.2891)
-    figsize: tuple = (5.4, 3.9)
-    marker_size: float = 2.2
+    figsize: tuple = (5.4, 3.9)  # 2 x 2 panels with shared axes
+    marker_size: float = 2.2  # Matplotlib '.' marker, black, no edge
 
     def __post_init__(self):
         super().__post_init__()
@@ -96,32 +59,12 @@ class Options(BaseOptions):
 
 
 def title_h(h):
-    """Panel title value of a learning rate.
-
-    Inputs
-    ------
-    h : float, learning rate
-
-    Outputs
-    -------
-    str, 10^6 h with seven decimals and trailing zeros removed (as in Figure SM3).
-    """
+    """Panel title of a learning rate: 10^6 h with seven decimals, trailing zeros removed."""
     return f"{h * 1e6:.7f}".rstrip("0")
 
 
 def run(options=None):
-    """Check the frozen section extract and draw Figure SM3.
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    WorkflowResult with figures/c2_onset_sections.pdf and
-    data/c2_onset_sections.npz (h of the four panels and the plotted W1, W3
-    points of each panel, keys W1_<k>, W3_<k>).
-    """
+    """Check the saved section extract and draw Figure SM3."""
     import matplotlib.pyplot as plt
 
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)

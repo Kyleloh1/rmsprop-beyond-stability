@@ -1,29 +1,8 @@
-"""Figure 5: the four circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 (X1-X2 projection).
+"""Figure 5: the four circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 in the X1-X2 projection.
 
-Paper
------
-main.tex, Section 7.2, label ``fig:four-panel-circles``, asset
-``Multistability/four_circles_h10514.pdf``. Caption: both components
-exchanged by G in the X1-X2 projection; C0, C1, C2 attract nearby
-trajectories; C_NS has one unstable normal direction.
-
-Computation
------------
-No new numerics: the circle pairs, normal-rate sign counts and basin screen
-come from ``compute_circles_h1p0514``. Each component is FFT-resampled
-(scipy.signal.resample) to max(8192, 8 M) points and drawn in (X1, X2); one
-panel per circle, fixed limits X1 in [-1.25, 1.30], X2 in [-0.90, 0.92].
-
-Inputs
-------
-Upstream outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz, normal_rates.json,
-basin_screen.json.
-
-Outputs
--------
-figures/four_circles_h10514.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT.
+Draws the circles of compute_circles_h1p0514, each component FFT-resampled to max(8192, 8 M) points, one
+panel per circle. The caption's stability statements (C0, C1, C2 attracting, C_NS with one unstable normal
+direction) are checked against that workflow's normal-rate sign counts and basin screen.
 """
 
 import json
@@ -41,7 +20,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig05_four_circles"
 TITLE = "Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2)"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
@@ -61,43 +39,25 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 5 workflow (defaults = the paper's settings: style='paper' at the
-    design width 444.6 pt; the drawing fields keep the values of the published figure).
-
-    Fields
-    ------
-    one_minus_beta  'runtime' or 'literal'; must match the upstream circles
-                    (recorded in the model binding)
-    colors          per-circle colours (Okabe-Ito blue, yellow, green, pink)
-    labels          panel labels (C_NS is never renamed 'Primary saddle')
-    min_points      minimum plotted points per component (8192; also >= 8 M)
-    xlim, ylim      axis limits
-    xticks, yticks  tick positions
-    figsize         inches (6.6, 4.5)
-    line_width      1.1
-    label_size      panel-label font size (11)
-    axis_label_size axis-label font size (9; base font serif 9 pt)
-    label_position  panel-label position in axes fractions (0.04, 0.96)
-    layout          subplots_adjust (left, right, bottom, top, wspace, hspace)
-                    (0.09, 0.99, 0.11, 0.99, 0.25, 0.30)
-    """
+    """Options of the Figure 5 workflow; the defaults draw the published figure (style='paper', width 444.6 pt)."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
-    one_minus_beta: str = "runtime"
+    one_minus_beta: str = "runtime"  # must match the upstream circles
     colors: tuple = (("C_NS", "#0072B2"), ("C0", "#E69F00"), ("C1", "#009E73"), ("C2", "#CC79A7"))
+    # panel labels
     labels: tuple = (("C_NS", r"$C_{\mathrm{NS}}$"), ("C0", r"$C_0$"), ("C1", r"$C_1$"), ("C2", r"$C_2$"))
-    min_points: int = 8192
+    min_points: int = 8192  # minimum plotted points per component (also at least 8 M)
     xlim: tuple = (-1.25, 1.30)
     ylim: tuple = (-.9, .92)
     xticks: tuple = (-1, 0, 1)
     yticks: tuple = (-.8, 0, .8)
     figsize: tuple = (6.6, 4.5)
     line_width: float = 1.1
-    label_size: float = 11
+    label_size: float = 11  # panel-label font size
     axis_label_size: float = 9
-    label_position: tuple = (.04, .96)
-    layout: tuple = (.09, .99, .11, .99, .25, .30)
+    label_position: tuple = (.04, .96)  # panel-label position in axes fractions
+    layout: tuple = (.09, .99, .11, .99, .25, .30)  # subplots_adjust left, right, bottom, top, wspace, hspace
 
     def __post_init__(self):
         super().__post_init__()
@@ -108,18 +68,10 @@ class Options(BaseOptions):
 
 
 def caption_stability_checks(ctx, caption):
-    """Checks of the caption's stability statements from the upstream receipts.
+    """Checks of the caption's stability statements from the receipts of compute_circles_h1p0514.
 
-    Inputs
-    ------
-    ctx : the WorkflowContext (reads normal_rates.json and basin_screen.json of compute_circles_h1p0514)
-    caption  : reference_values caption dict (attracting, saddle, expected_sign_counts, source)
-
-    Outputs
-    -------
-    list of verification.Check: every normal-rate trial of each attracting
-    circle has the expected (positive, negative) sign counts and its basin
-    starts stay nearest to it; every trial of the saddle has one positive count.
+    Every normal-rate trial of each attracting circle has the expected sign counts and its basin starts stay
+    nearest to it; every trial of the saddle has one positive count. Returns a list of verification.Check.
     """
     rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     basin = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/basin_screen.json").read_text())

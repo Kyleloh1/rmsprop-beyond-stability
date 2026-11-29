@@ -1,17 +1,10 @@
-"""Figure SM1, Lyapunov exponent protocols.
+"""Figure SM1: short- and long-window finite-time Lyapunov exponents on the 336 learning rates of Figure 3 (b).
 
-Recomputes the short- and long-window finite-time exponent curves at the 336 learning rates of the archived sweep
-inputs/frozen/routes_to_chaos/fig3b_corrected.npz, from X = (0.3, 0.4, -0.3), W = 0. Returns use P = G² for
-iteration counts in the long protocol and estimates are per G. The long curve is also drawn in the middle panel of
-Figure 3 (fig03_master_bifurcation).
-
-Manuscript protocol: the long curve discards 1.6e7 P returns,
-warms the QR frame up for 10^4 P returns and measures 10^7 P returns in ten blocks (``PAPER_LONG``; the legend
-counts 3.2e7 discarded and 2e7 measured G steps). The short curve keeps 50,000 discarded and 20,000 measured G
-steps. A full run checks that below h_* the long curve agrees with the linear contraction rate at the origin
-(``origin_exponent``) within 1e-6, and compares protocols.npz and long_blocks.npz bit for bit with the saved
-10^7-iteration runs (diagnostics.long_window_checks).
-Evidence: REPRODUCIBLE_FLOATING_POINT; the class reading at +-2e-4 is a numerical diagnostic.
+Both curves start from X = (0.3, 0.4, -0.3), W = 0 and are reported per G step. The long curve discards
+1.6e7 P returns, warms the QR frame up for 10^4 and measures 10^7 P returns in ten blocks (the legend counts
+3.2e7 discarded and 2e7 measured G steps); the short curve discards 50,000 and measures 20,000 G steps.
+The long curve is also panel (b) of Figure 3. Below h_* it must agree with the linear contraction rate at
+the origin within 1e-6.
 """
 
 from dataclasses import dataclass, replace
@@ -28,7 +21,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'figSM01_lyapunov_protocols'
 TITLE = 'Figure SM1, Lyapunov exponent protocols'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/model/exact_model.json",
@@ -44,7 +36,7 @@ PAPER_FIGURES = {'fig3b_protocols.pdf': 'Bif-Analysis-Images/fig3b_protocols.pdf
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of this workflow: those of BaseOptions, with style='paper' and design_width_pt = 468.0."""
+    """Options of the Figure SM1 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
 
     style: str = "paper"
     design_width_pt: float = 468.0
@@ -55,7 +47,7 @@ PAPER_LONG = LongProtocolOptions(retry_disagreements=False, measure=PAPER_MEASUR
 LONG_LABEL = r"$3.2\times10^{7}$ discarded, $2\times10^{7}$ measured"
 
 def run(options=None):
-    """Generate the short/long protocol comparison."""
+    """Compute the short and long protocol curves and draw Figure SM1."""
     from matplotlib import pyplot as plt
     from rmsprop_dynamics.plotting.style import apply_style
 

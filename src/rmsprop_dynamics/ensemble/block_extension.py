@@ -1,65 +1,24 @@
-"""Bifurcation sweeps of the coupled d = 4, 5 extensions A_d(eta) (Figure 12).
+"""Bifurcation sweeps of the coupled extensions A_d(eta), d = 4, 5 (Figure 12).
 
-All learning rates are advanced together as rows of NumPy arrays.
+All learning rates advance together as rows. One G step with one tangent (tX, tW), with q the
+literal 0.02 (not 1 - 0.98, see constants.py), c = eps/h per row and floor = 1e-300, is
+    g = A_d X,  dg = A_d tX,  W' = sqrt((0.98 W) W + (q g) g),  s = max(W', floor),
+    dW = ((q g)/s) dg + ((0.98 W)/s) tW,  den = W' + c,  tX' = (tX - dg/den) + (g/(den den)) dW,
+    n = max(sqrt(sum_i (tX'_i tX'_i + dW_i dW_i)), floor)   (sum left to right),
+    X' = X - g/den,  W <- W',  (tX, tW) <- (tX', dW)/n.
+The state part is ``model.maps.rmsprop_step`` (tests/test_survey.py checks one step bit for
+bit); it is repeated here so that state and tangent share the same A X. The FTLE per G step is
+the sum of log n over the ``measure`` steps after ``burn``, divided by ``measure``, and the
+plotted cloud is X_1 after each of the last ``cloud`` steps.
 
-Equations (one G step with one tangent vector, all rows at once)
-----------------------------------------------------------------
-With q the binary64 literal 0.02 (not 1 - 0.98; see constants.py),
-c = eps/h per row and floor = MEMORY_FLOOR = 1e-300:
-
-    g    = A_d X,  dg = A_d tX                       (row-wise matrix-vector products)
-    W'   = sqrt( (0.98 W) W + (q g) g )
-    s    = max(W', floor)
-    dW   = ((q g)/s) dg + ((0.98 W)/s) tW
-    den  = W' + c
-    tX'  = (tX - dg/den) + (g/(den den)) dW
-    n    = max( sqrt( sum_i (tX'_i tX'_i + dW_i dW_i) ), floor )   (sum over i left to right)
-    X'   = X - g/den,  W <- W',  (tX, tW) <- (tX', dW)/n
-
-The state update (X', W') is ``model.maps.rmsprop_step`` with an
-``RMSPropMapSpec`` of A_d, beta = 0.98, one_minus_beta = 0.02 (explicit
-mode; tests/test_survey.py checks one step bit for bit). It is repeated here
-in vectorized form because the tangent (the directional derivative of G) is
-advanced together with the state and the state/tangent pair must use the
-same A X.
-
-FTLE per G step = (sum of log n over steps burn..burn+measure-1)/measure.
-The plotted cloud is X_1 after each of the final ``cloud`` steps.
-
-Matrix-vector product: two arithmetics
---------------------------------------
-The saved arrays formed g and dg with ``np.einsum('ij,kj->ki', A, x)``.
-NumPy 2.1's einsum on arm64 accumulates with two-lane NEON fused
-multiply-adds and then adds the lanes:
-
-    lane_0 = fma(A_i4, x_4, fma(A_i2, x_2, fma(A_i0, x_0, 0)))   (even j)
-    lane_1 = fma(A_i3, x_3, fma(A_i1, x_1, 0))                   (odd j)
-    g_i    = lane_0 + lane_1
-
-(identified by testing against exact rational fma on this machine for
-d = 4 and d = 5). The default ``matvec='explicit'`` is the repository's
-left-to-right sum ((A_i0 x_0 + A_i1 x_1) + A_i2 x_2) + ... without FMA
-(``model.maps.matvec``); in the chaotic range its trajectories differ from
-the saved arrays macroscopically and Figure 12 is checked statistically.
-``matvec='einsum_legacy'`` evaluates the lane formula above with explicit
-fused multiply-adds (``einsum_lane_matvec``, independent of the installed
-NumPy); it reproduces the saved arrays bit for bit and serves only to
-confirm the code and the printed values.
-
-Conventions
------------
-One-step map G (code name F); FTLE per G step; state (X_1..X_d, W_1..W_d);
-learning rates h = unique([linspace(0.05e-6, 1.4e-6, 620), 1.06e-6]).
-
-Arithmetic
-----------
-binary64 NumPy element-wise operations (no BLAS). Default: no FMA.
-Opt-in 'einsum_legacy': the matrix-vector products use ``kernels._jit.llvm_fma``
-(the only fused operations; ``einsum_lane_matvec`` has a positive-control test).
-
-Not claimed
------------
-Floating-point orbits and finite-time exponents only (REPRODUCIBLE_FLOATING_POINT).
+The saved arrays formed g and dg with ``np.einsum('ij,kj->ki', A, x)``, which in NumPy 2.1 on
+arm64 accumulates in two NEON lanes of fused multiply-adds, even j in one and odd j in the
+other, and then adds the lanes (identified against exact rational fma for d = 4, 5). The default
+``matvec='explicit'`` sums left to right without FMA (``model.maps.matvec``); in the chaotic
+range its orbits differ macroscopically from the saved ones and Figure 12 is checked
+statistically. ``matvec='einsum_legacy'`` evaluates the lane formula with explicit fused
+multiply-adds (``einsum_lane_matvec``, independent of the installed NumPy) and reproduces the
+saved arrays bit for bit; it exists only to confirm the code and the printed values.
 """
 
 from dataclasses import dataclass
@@ -79,18 +38,10 @@ MATVEC_MODES = ("explicit", "einsum_legacy")
 
 @jit
 def einsum_lane_matvec(a, x, out):
-    """Row-wise A x with the two-lane fused accumulation of NumPy 2.1 einsum on arm64.
+    """Row-wise A x into ``out`` with the two-lane fused accumulation of NumPy 2.1 einsum on arm64.
 
-    Inputs
-    ------
-    a   : (d,d) float64, d < 8 (the lane pattern was identified for d = 3, 4, 5)
-    x   : (n,d) float64 rows
-    out : (n,d) float64, overwritten
-
-    Outputs
-    -------
-    None; out[r, i] = lane_0 + lane_1 with lane_p = fma chains over the
-    indices j = p, p+2, p+4, ... (module docstring).
+    out[r, i] = lane_0 + lane_1, where lane_p is an fma chain over j = p, p+2, p+4, ...; the
+    pattern was identified for d = 3, 4, 5 and holds for d < 8.
     """
     d = a.shape[0]
     for r in range(x.shape[0]):
@@ -107,41 +58,23 @@ def einsum_lane_matvec(a, x, out):
 
 @dataclass(frozen=True)
 class BlockSweepOptions:
-    """Options of ``block_extension_sweep`` (defaults = Figure 12).
+    """Options of ``block_extension_sweep``; the defaults are those of Figure 12."""
 
-    Fields
-    ------
-    h_linspace      (start, stop, count) of the uniform learning rates (0.05e-6, 1.4e-6, 620)
-    h_extra         extra learning rates merged with np.unique ((1.06e-6,))
-    burn            discarded G steps (55,000 = 50,000 + 5,000)
-    measure         measured G steps for the FTLE (20,000)
-    cloud           final X_1 values kept per learning rate (150)
-    beta            0.98
-    one_minus_beta  the literal 0.02 (ONE_MINUS_BETA_LITERAL)
-    epsilon         1e-7
-    x_head, w_head  initial (X_1..X_3) = (0.3, 0.4, -0.3), (W_1..W_3) = 0.2
-    x_tail_d4       initial X_4 for d = 4 (1e-5)
-    x_tail_d5       initial (X_4, X_5) for d = 5 (1e-5, -5e-6)
-    w_tail          initial W_4.. (1e-5)
-    floor           lower bound applied to W' in divisions and to n (MEMORY_FLOOR = 1e-300)
-    matvec          'explicit' (default) or 'einsum_legacy' (see module docstring)
-    """
-
-    h_linspace: tuple = (0.05e-6, 1.4e-6, 620)
-    h_extra: tuple = (1.06e-6,)
-    burn: int = 55_000
-    measure: int = 20_000
-    cloud: int = 150
+    h_linspace: tuple = (0.05e-6, 1.4e-6, 620)  # (start, stop, count) of the uniform learning rates
+    h_extra: tuple = (1.06e-6,)  # extra rates merged with np.unique
+    burn: int = 55_000  # discarded G steps (50,000 + 5,000)
+    measure: int = 20_000  # measured G steps for the FTLE
+    cloud: int = 150  # final X_1 values kept per learning rate
     beta: float = BETA
     one_minus_beta: float = ONE_MINUS_BETA_LITERAL
     epsilon: float = EPSILON
-    x_head: tuple = (0.3, 0.4, -0.3)
-    w_head: tuple = (0.2, 0.2, 0.2)
-    x_tail_d4: tuple = (1e-5,)
-    x_tail_d5: tuple = (1e-5, -5e-6)
-    w_tail: float = 1e-5
-    floor: float = MEMORY_FLOOR
-    matvec: str = "explicit"
+    x_head: tuple = (0.3, 0.4, -0.3)  # initial X_1..X_3
+    w_head: tuple = (0.2, 0.2, 0.2)  # initial W_1..W_3
+    x_tail_d4: tuple = (1e-5,)  # initial X_4 for d = 4
+    x_tail_d5: tuple = (1e-5, -5e-6)  # initial (X_4, X_5) for d = 5
+    w_tail: float = 1e-5  # initial W_4, W_5
+    floor: float = MEMORY_FLOOR  # lower bound of W' in divisions and of the tangent norm
+    matvec: str = "explicit"  # 'explicit' or 'einsum_legacy' (module docstring)
 
     def __post_init__(self):
         require(len(self.h_linspace) == 3 and int(self.h_linspace[2]) >= 1, "rmsprop_dynamics:block:BadGrid",
@@ -154,36 +87,25 @@ class BlockSweepOptions:
         require(self.floor > 0, "rmsprop_dynamics:block:BadFloor", "floor must be positive")
 
     def learning_rates(self):
-        """h = unique([linspace(*h_linspace), *h_extra]) (sorted, duplicates removed)."""
+        """Sorted, duplicate-free h = unique([linspace(*h_linspace), *h_extra])."""
         start, stop, count = self.h_linspace
         return np.unique(np.r_[np.linspace(start, stop, int(count)), list(self.h_extra)])
 
 
 @dataclass(frozen=True)
 class BlockSweepResult(ResultBase):
-    """Output of ``block_extension_sweep``.
+    """Output of ``block_extension_sweep``; the state order is X1..Xd, W1..Wd."""
 
-    Fields (besides ResultBase)
-    ------
-    a           (d,d) the Hessian A_d(eta)
-    h           (n,) learning rates
-    cloud       (n, cloud) final X_1 values (key 'X1' of the saved files)
-    ftle        (n,) leading FTLE per G step (key 'leading_ftle_per_G' of the saved files)
-    matvec      'explicit' or 'einsum_legacy'
-    time_unit   'G step'
-    (state_order is X1..Xd, W1..Wd)
-    """
-
-    a: np.ndarray = None
+    a: np.ndarray = None  # (d,d) the Hessian A_d(eta)
     h: np.ndarray = None
-    cloud: np.ndarray = None
-    ftle: np.ndarray = None
+    cloud: np.ndarray = None  # (n, cloud) final X_1 values, key 'X1' of the saved files
+    ftle: np.ndarray = None  # (n,) leading FTLE per G step, key 'leading_ftle_per_G' of the saved files
     matvec: str = "explicit"
     time_unit: str = "G step"
 
 
 def _row_sum(values):
-    """Sum over the last axis, left to right (equals np.sum(axis=1) for these small widths)."""
+    """Sum over the last axis, left to right (equal to np.sum(axis=1) for these small widths)."""
     total = values[:, 0].copy()
     for j in range(1, values.shape[1]):
         total = total + values[:, j]
@@ -191,23 +113,11 @@ def _row_sum(values):
 
 
 def block_extension_sweep(a, options=BlockSweepOptions(), h=None, x0=None):
-    """Run all learning rates of one extension A_d(eta) (Figure 12, one panel).
+    """Run all learning rates of one extension A_d(eta), one panel of Figure 12.
 
-    Inputs
-    ------
-    a       : (d,d) float64, d = 4 or 5 (``model.matrices.block_extension_matrix``)
-    options : BlockSweepOptions
-    h       : optional (n,) learning rates replacing ``options.learning_rates()``
-              (used for start ensembles at one learning rate)
-    x0      : optional (n,d) initial X replacing the rows built from
-              ``x_head`` and ``x_tail_d4``/``x_tail_d5`` (W and the tangent
-              always take the Figure 12 values)
-
-    Outputs
-    -------
-    BlockSweepResult (schema 'rmsprop-block-extension-sweep-v1', state_order
-    X1..Xd, W1..Wd); raises rmsprop_dynamics:block:NonFinite if a cloud value or
-    FTLE is not finite.
+    ``h`` replaces ``options.learning_rates()``, for example to run a start ensemble at one rate,
+    and ``x0`` (n, d) replaces the initial X; W and the tangent always start at the Figure 12
+    values. Raises rmsprop_dynamics:block:NonFinite if a cloud value or FTLE is not finite.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]

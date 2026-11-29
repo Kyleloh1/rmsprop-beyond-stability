@@ -1,78 +1,11 @@
-"""Shared step: attracting and saddle two-tori at h = 1.0514e-6, recomputed under A_sym.
+"""Attracting and saddle two-tori at h = 1.0514e-6 under A_sym, for Figures 6, SM5, SM6 and Tables SM4, SM5.
 
-Paper
------
-main.tex Section 7.2 (label ``sec:c0-secondary-response``) and the captions
-of Figures 6 and SM6: section X1 = 0.18905212. An earlier version of the
-text, which this workflow also checks, gave the rotation vectors
-Omega/(2 pi) ~ (0.01226026, 0.00502821) (attracting) and
-(0.01226366, 0.00507259) (saddle) cycles per P return, and stated
-"the two-tori shown nearby have defects below 3e-12". Section SM3.6 prints the
-leading weighted normal rates -2.288e-6 and +1.178e-6 per P return. The
-outputs feed Figure 6, Figure SM6 and Figure SM5.
-
-Owner model decision
---------------------
-The earlier figures plotted A_old torus fields (inputs/frozen/tori_h1p0514/
-attracting_common.npz, 321x81x6, solved one ulp below H_COMMON, and
-saddle_common.npz, 257x65x6) that had only been *checked* under A_sym. Here
-both fields are used only as initial guesses. Each is corrected by
-Newton-Krylov (``rmsprop_dynamics.tori.correct.correct_torus``) under the A_sym
-map at exactly h = H_COMMON = 0x1.1a3ba86837a39p-20, re-solving the rotation
-vector Omega. Because the A_old guesses already satisfy the A_sym collocation
-equations to about 5e-15, the stopping rule min_steps = 0, gmres_atol = 1e-13
-would accept them at iteration 0 unchanged; the default ``correction.min_steps = 1`` with GMRES
-absolute tolerance ``correction.gmres_atol = 0`` forces one genuine A_sym
-Newton-Krylov step, whose size is recorded as the distance of the A_sym
-torus from the A_old guess.
-
-Computation
------------
-For each torus (G = normalized RMSProp map with A = A_sym, P = G o G):
-
-1. Newton-Krylov correction of  P(K(theta)) = K(theta + Omega)  plus two
-   phase-gauge rows, real-FFT block preconditioner.
-2. Quality: nodal residual, off-grid defects on
-   (2n1+1, 2n2+1) and (3n1, 3n2) grids at offsets (0.371, 0.237) and
-   (0.1414, 0.618), min tangent singular value, min memory, spectral tails.
-   The same diagnostics of the A_old guess under A_sym are recorded.
-3. Normal rates (Tables SM4 and SM5): base trial
-   n1=2048, n2=256, phase 0, seed 2 (``PAPER_NORMAL_BASE``); finer cross-check
-   n1=4096, n2=512, phase (0.73, 1.17), seed 7 (``PAPER_NORMAL_FINE``). Both
-   trials discard 100,000 P returns and measure 10^6 and 10^7 returns; the
-   cocycle is formed and reduced in chunks of 2^17 returns (``normal_chunk``,
-   ``diagnostics.streamed_normal_rates``). The full run checks the tori and
-   every weighted and ordinary rate vector bit for bit against the saved
-   10^7-return runs (``diagnostics.long_window_checks``, pull 100,000).
-4. Section X1 = cut, cut = mean X1 of the attracting torus resampled to
-   384 x 128, 257 theta2 values,
-   increasing crossings with X2 > -0.5.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json; inputs/frozen/tori_h1p0514/{attracting,saddle}_common.npz
-(A_old initial guesses only).
-
-Outputs
--------
-data/attracting_torus.npz, data/saddle_torus.npz  keys K, Omega, h (torus contract)
-data/correction.json   Newton-Krylov histories, residuals, distance from the guesses
-data/quality.json      quality of the corrected tori and of the A_old guesses under A_sym
-data/normal_rates.json base and fine normal-rate trials
-data/sections.npz      attracting (257,6), saddle (257,6), phi (257,), X1, h,
-                       plus attracting_guess / saddle_guess sections of the A_old guesses
-
-Quick mode
-----------
-Guesses resampled to 129 x 33, at most 6 Newton iterations, normal rates on
-512 x 64 (fine: 1024 x 128) over 16384/32768 returns; relaxed bounds
-(Options quick_*), no paper-number checks.
-
-Checks
-------
-Bounds, tolerances and the rate-sign threshold are Options fields; printed
-paper values, expected sign patterns and saved values are in
-reference/printed_values/compute_tori_h1p0514.json.
+The saved A_old torus fields (321 x 81 and 257 x 65 nodes) are initial guesses only. Each is corrected by
+Newton-Krylov for P(K(theta)) = K(theta + Omega) at exactly h = H_COMMON, re-solving the rotation vector.
+The guesses already satisfy the A_sym equations to about 5e-15, so min_steps = 1 with GMRES absolute
+tolerance 0 forces one genuine A_sym step. Normal rates come from a 2048 x 256 base trial and a 4096 x 512
+cross-check, each discarding 100,000 P returns and measuring 10^6 and 10^7. The section is X1 = mean X1 of
+the attracting torus, increasing crossings with X2 > -0.5.
 """
 
 import time
@@ -99,7 +32,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_tori_h1p0514"
 TITLE = "Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov)"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/model/exact_model.json",
@@ -128,73 +60,37 @@ GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.np
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared torus workflow (defaults = the paper's settings, with
-    the manuscript's normal-rate trials and normal_chunk = 2^17).
-
-    Fields
-    ------
-    h                   learning rate of the solve (H_COMMON, exactly 0x1.1a3ba86837a39p-20)
-    one_minus_beta      binary64 value of 1 - beta: 'runtime' (1.0 - 0.98, default)
-                        or 'literal' (0.02)
-    correction          TorusCorrectionOptions: tolerance 1e-12,
-                        min_steps 1 and gmres_atol 0.0 (forced A_sym step, see module
-                        docstring; the original rule is min_steps 0, gmres_atol 1e-13), other
-                        GMRES/damping settings at the library defaults
-    quality             TorusQualityOptions (default grid rules and offsets)
-    normal_base         PAPER_NORMAL_BASE (2048 x 256, phase 0, seed 2, pull 100,000, horizons
-                        (10^6, 10^7); earlier trials used pull 8192 and horizons
-                        (131072, 262144))
-    normal_fine         cross-check PAPER_NORMAL_FINE (4096 x 512, phase (0.73, 1.17), seed 7,
-                        same pull and horizons)
-    normal_chunk        n > 0: the normal cocycle of each trial is formed and reduced in chunks
-                        of n returns (``diagnostics.streamed_normal_rates``; 2^17, the manuscript
-                        computation); 0: it is formed at once (``tori.normal.torus_normal_rates``)
-    rate_sign_threshold tau of the normal-rate sign counts, passed to both trials (0.0:
-                        strict signs)
-    section             TorusSectionOptions (257 phi, 513 bracket nodes, increasing, X2 > -0.5)
-    cut_surface_grid    grid of the attracting-torus surface whose mean X1 is the cut ((384, 128))
-    accept_residual     final max-norm Newton residual bound (1e-12)
-    accept_offgrid      off-grid defect acceptance bound (1e-10)
-    paper_offgrid       bound quoted in the paper ("below 3e-12")
-    accept_tangent      min tangent singular value bound (1e-5)
-    accept_min_memory   min memory must exceed this (0.0, strict)
-    accept_tail         spectral tail bound (1e-10)
-    accept_plane_error  max |X1 - cut| of the section points (1e-12)
-    fine_rate_rtol      relative agreement of the base and fine leading rates (0.01)
-    legacy_offgrid_rtol relative tolerance of the guess off-grid defect vs the saved value (1e-6)
-    legacy_nodal_atol   absolute tolerance of the guess nodal residual vs the saved value (1e-14)
-    legacy_rate_rtol    relative tolerance of the corrected leading rate vs the saved A_sym
-                        check of the guess (1e-3)
-    quick_grid          grid of the resampled guesses in quick mode ((129, 33))
-    quick_accept_residual, quick_accept_offgrid, quick_accept_tail, quick_fine_rate_rtol
-                        relaxed quick-mode bounds (1e-10, 1e-4, 1e-6, 0.2)
+    """Options of the torus workflow; the defaults are the paper's settings.
 
     In quick mode, fields still at their defaults are replaced by QUICK_OVERRIDES.
     """
 
-    h: float = H_COMMON
-    one_minus_beta: str = "runtime"
+    h: float = H_COMMON  # learning rate of the solve (H_COMMON)
+    one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    # tolerance 1e-12; min_steps 1 and gmres_atol 0 force one A_sym step
     correction: TorusCorrectionOptions = TorusCorrectionOptions(tolerance=1e-12, min_steps=1, gmres_atol=0.0)
     quality: TorusQualityOptions = TorusQualityOptions()
+    # 2048 x 256, phase 0, seed 2, pull 100,000, horizons (10^6, 10^7)
     normal_base: TorusNormalOptions = PAPER_NORMAL_BASE
-    normal_fine: TorusNormalOptions = PAPER_NORMAL_FINE
-    normal_chunk: int = CHUNK
-    rate_sign_threshold: float = 0.0
+    normal_fine: TorusNormalOptions = PAPER_NORMAL_FINE  # 4096 x 512, phase (0.73, 1.17), seed 7, same pull, horizons
+    normal_chunk: int = CHUNK  # n > 0: form and reduce the cocycle in chunks of n returns; 0: all at once
+    rate_sign_threshold: float = 0.0  # sign threshold of the normal-rate counts (0: strict signs)
+    # 257 phi, 513 bracket nodes, increasing crossings with X2 > -0.5
     section: TorusSectionOptions = TorusSectionOptions()
-    cut_surface_grid: tuple = (384, 128)
-    accept_residual: float = 1e-12
-    accept_offgrid: float = 1e-10
-    paper_offgrid: float = 3e-12
-    accept_tangent: float = 1e-5
-    accept_min_memory: float = 0.0
-    accept_tail: float = 1e-10
-    accept_plane_error: float = 1e-12
-    fine_rate_rtol: float = 0.01
-    legacy_offgrid_rtol: float = 1e-6
-    legacy_nodal_atol: float = 1e-14
-    legacy_rate_rtol: float = 1e-3
-    quick_grid: tuple = (129, 33)
-    quick_accept_residual: float = 1e-10
+    cut_surface_grid: tuple = (384, 128)  # grid of the attracting-torus surface whose mean X1 is the cut
+    accept_residual: float = 1e-12  # final Newton residual bound (max norm)
+    accept_offgrid: float = 1e-10  # off-grid defect acceptance bound
+    paper_offgrid: float = 3e-12  # bound printed in the paper
+    accept_tangent: float = 1e-5  # min tangent singular value bound
+    accept_min_memory: float = 0.0  # the minimum memory must exceed this
+    accept_tail: float = 1e-10  # spectral tail bound
+    accept_plane_error: float = 1e-12  # max |X1 - cut| of the section points
+    fine_rate_rtol: float = 0.01  # relative agreement of the base and fine leading rates
+    legacy_offgrid_rtol: float = 1e-6  # guess off-grid defect vs the saved value
+    legacy_nodal_atol: float = 1e-14  # guess nodal residual vs the saved value
+    legacy_rate_rtol: float = 1e-3  # corrected leading rate vs the saved A_sym check of the guess
+    quick_grid: tuple = (129, 33)  # grid of the resampled guesses in quick mode
+    quick_accept_residual: float = 1e-10  # this and the next three: quick-mode bounds
     quick_accept_offgrid: float = 1e-4
     quick_accept_tail: float = 1e-6
     quick_fine_rate_rtol: float = 0.2
@@ -219,23 +115,14 @@ QUICK_OVERRIDES = MappingProxyType(dict(
 
 
 def quick_options(options):
-    """Replace the fields still at their defaults by QUICK_OVERRIDES (quick mode).
-
-    Inputs
-    ------
-    options : Options
-
-    Outputs
-    -------
-    Options with the quick-mode correction and normal-rate trials.
-    """
+    """Replace the fields still at their defaults by QUICK_OVERRIDES."""
     defaults = Options.__dataclass_fields__
     return replace(options, **{k: v for k, v in QUICK_OVERRIDES.items()
                                if getattr(options, k) == defaults[k].default})
 
 
 def run(options=None):
-    """Correct both tori under A_sym, measure them, cut them and verify (module docstring)."""
+    """Correct both tori under A_sym, measure them, cut them and run the checks."""
     options = options or Options()
     if options.quick:
         options = quick_options(options)

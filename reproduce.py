@@ -106,13 +106,11 @@ def expand(names, modules):
 
 
 def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
-    """Run ``ids`` (and, unless ``with_deps`` is False, their upstream workflows).
+    """Run ``ids`` and, unless ``with_deps`` is False, their upstream workflows, all with default options.
 
-    An upstream workflow is skipped only when its receipt exists, has no
-    failed check and was produced by the current package sources and
-    workflow file; otherwise it is rerun. A workflow whose upstream failed in
-    this invocation is not run. Every script, upstream ones included, runs
-    with its default options, which are the paper's settings.
+    An upstream workflow is skipped only when its receipt exists, has no failed check and
+    matches the current package sources and workflow file. A workflow whose upstream failed in
+    this invocation is not run.
     """
     paths = setup_project_paths()
     plan = order(ids, modules, with_deps)
@@ -288,7 +286,10 @@ def _page_size(pdf):
 
 
 def collect_paper_figures(quick):
-    """Copy every paper figure to outputs/paper_figures/<asset>; write outputs/SUMMARY.json (quick: under outputs/quick/)."""
+    """Copy every paper figure to outputs/paper_figures/<asset> and write outputs/SUMMARY.json.
+
+    A quick run uses outputs/quick/ instead.
+    """
     paths = setup_project_paths()
     paper_map = load_paper_map(paths)
     target = paths.outputs / "quick" if quick else paths.outputs
@@ -351,9 +352,8 @@ def script_index(modules):
              "One script per figure, table or shared computation of the paper. Scripts whose",
              "names start with `compute_` produce data that several figures or tables use.",
              "Each script lists the files it reads in `INPUTS` and the files it writes in",
-             "`OUTPUTS`; reading or writing any other file is an error. The notes on each",
-             "script are in the `.md` file of the same name, and the printed numbers it is",
-             "checked against are in `reference/printed_values/<script>.json`.", "",
+             "`OUTPUTS`; reading or writing any other file is an error. The printed numbers",
+             "a script is checked against are in `reference/printed_values/<script>.json`.", "",
              "Run one script, and the scripts whose outputs it reads, with",
              "`python reproduce.py run <script>` (a unique prefix such as `fig05` is enough).", "",
              "This page is written by `python reproduce.py index`.", ""]
@@ -367,7 +367,7 @@ def script_index(modules):
             reads = "<br>".join(f"`{p}`" for p in module.INPUTS) or "-"
             prefix = f"outputs/{workflow_id}/"
             writes = "<br>".join(f"`{p[len(prefix):]}`" for p in module.OUTPUTS) or "-"
-            lines.append(f"| [`{workflow_id}`]({group}/{workflow_id}.py) ([notes]({group}/{workflow_id}.md)) | "
+            lines.append(f"| [`{workflow_id}`]({group}/{workflow_id}.py) | "
                          f"{used} | {reads} | {writes} |")
         lines.append("")
     lines += ["Paths under Writes are relative to `outputs/<script>/`. Every script also writes",
@@ -377,6 +377,7 @@ def script_index(modules):
 
 
 def main():
+    """Parse the command line and run the chosen command."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["list", "run", "verify", "figures-compare", "index"])
     parser.add_argument("ids", nargs="*")

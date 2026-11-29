@@ -1,40 +1,10 @@
-"""Figure 16: an RMSProp circle pair continued in beta1 into autonomous Adam (Section 9.1).
+"""Figure 16: an RMSProp circle pair continued in beta1 into autonomous Adam at h = 7.80889203e-7.
 
-Paper
------
-main.tex, Section 9.1, label ``fig:adam-continued-circles-visible``, asset
-``Adam/circle_continuation_x1x3_m1m3.pdf``. Caption: h = 7.80889203e-7; X1-X3
-(left) and M1-M3 (right) projections; colours encode beta1; black diamonds mark
-the last computed period-two circle, near beta1 = 0.21550.
-
-Computation
------------
-The pseudo-arclength path at the higher learning rate (branch 1) is read from
-``inputs/frozen/adam/adam_continuation.npz``, the saved run of 2026-10-07
-(``circles.paper_adam.paper_adam_branch``). The coloured circles have the
-source indices 0, 4, 8, 11 and 13. Index 0 is the first point of the path; the
-others are the circles solved where the path crosses the beta1 of those nodes
-of the secant branch. Each circle is drawn as K at 1,000 phases together with
-its image G_beta1(K). Black diamonds mark phase 0 of the last circle on the
-path, and the legend gives its beta1 to five decimals.
-
-Verification
-------------
-bound: for each drawn circle and for the last circle on the path, the return
-defect under P = G_beta1^2 on a shifted grid is below 1e-10.
-rounds_to: the learning rate against the caption's 7.80889203e-7 and the last
-circle's beta1 against the caption's 0.21550.
-
-Inputs
-------
-inputs/frozen/adam/adam_continuation.npz.
-
-Outputs
--------
-figures/circle_continuation_x1x3_m1m3.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT. The end of the path near the period-two
-orbit is a numerical stop rule; the limiting bifurcation is not resolved.
+Reads the saved pseudo-arclength path of branch 1 (inputs/frozen/adam/adam_continuation.npz) and draws the
+circles with source indices 0, 4, 8, 11 and 13 in the X1-X3 and M1-M3 projections, each at 1,000 phases with
+its image G_beta1(K). Index 0 is the first point of the path; the others are solved where the path crosses
+the beta1 of those nodes of the secant branch. Black diamonds mark phase 0 of the last circle on the path,
+near beta1 = 0.21550.
 """
 
 from dataclasses import dataclass
@@ -50,7 +20,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig16_adam_circle_continuation"
 TITLE = "Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/adam/adam_continuation.npz",
     "inputs/frozen/model/exact_model.json",
@@ -63,23 +32,13 @@ PAPER_FIGURES = {"circle_continuation_x1x3_m1m3.pdf": "Adam/circle_continuation_
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 16 workflow.
+    """Options of the Figure 16 workflow."""
+    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    design_width_pt: float = 458.64  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt  'paper' at 458.64 pt, the figure as printed ('as_published' draws the
-             figure's own font setup)
-    nodes    source indices of the coloured circles ((0, 4, 8, 11, 13))
-    samples  phases per drawn curve (1000)
-    width    figure width in inches (6.8; the height is 3.1)
-    dpi      savefig resolution (300)
-    """
-    style: str = "paper"
-    design_width_pt: float = 458.64
-
-    nodes: tuple = (0, 4, 8, 11, 13)
-    samples: int = 1000
-    width: float = 6.8
+    nodes: tuple = (0, 4, 8, 11, 13)  # source indices of the coloured circles
+    samples: int = 1000  # phases per drawn curve
+    width: float = 6.8  # inches; the height is 3.1
     dpi: int = 300
 
     def __post_init__(self):
@@ -91,16 +50,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure 16 and verify the plotted circles (module docstring).
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    workflow.WorkflowResult.
-    """
+    """Draw Figure 16 and check the plotted circles."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

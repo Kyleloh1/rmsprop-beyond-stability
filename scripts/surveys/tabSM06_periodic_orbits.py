@@ -1,50 +1,11 @@
-"""Supplement Table SM6: higher-period orbits refined by multiple shooting (Section SM3.7).
+"""Table SM6: five higher-period orbits refined by multiple shooting (Section SM3.7).
 
-Paper
------
-supplement.tex, Section SM3.7 (``sec:higher-period-motion``), Table SM6
-(``tab:survey-periodic-shooting``): five periodic orbits, two of RMSProp at
-the magenta samples of Figure 10 (periods 108 and 1,814), one more of
-RMSProp (4,706) and two of Adam (6,455 and 7,077), each with the residual
-norm ||R_p||_inf of eq:multiple-shooting-residual after refinement.
-reference/printed_values/tabSM06_periodic_orbits.json ``printed`` holds the five rows.
-
-Computation
------------
-For each table row (``Options.orbits``: survey grid cell, map, h, beta or
-beta1, period p, burn):
-
-1. Seed (``diagnostics.shooting.forward_seed``): 12,256 consecutive states
-   after ``burn`` steps (400,000 for the two magenta samples, 10^7 for the
-   others) of G (RMSProp, A_sym, eps = 1e-7, 1-beta at run time) or G_{beta1}
-   (Adam, beta2 = 0.98) from X = (0.3, 0.4, -0.3), M = W = 0. The smallest
-   return lag is found by comparing the last state with the 12,000 states
-   before it and then the last 256 states with the states one lag earlier
-   (max-norm, tolerance 1e-6 max(1, max |z|)); it must equal p. The final p
-   states are the seed.
-2. Newton refinement of all p states on the cyclic multiple-shooting
-   equations (``diagnostics.shooting.refine_cycle``), at least one correction.
-3. Residual ||R_p||_inf of the refined cycle, and the lag-d separations S_d of
-   the refined cycle for every proper divisor d of p.
-4. Identity with the saved refined cycles: cycle means of W and maxima of
-   |X| (invariant under phase shifts and under (X, M, W) -> (-X, -M, W)).
-
-The (h, parameter) of every survey cell in ``Options.orbits`` is checked
-against the survey grid. The cell R-29375 (period None) is not a table row:
-from zero memory its orbit after 10^7 steps has no return lag up to 12,000,
-which a full run checks.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/periodic_orbits.npz   refined states '<id>' (p, 6) or (p, 9), seeds '<id>_seed'
-data/table_sm6.csv         id, map, h, parameter, period, burn, residual, seed closure,
-                           largest correction, smallest divisor separation
-data/table_sm6.tex         the table body in the layout of supplement Table SM6
-data/shooting_summary.json residual histories and divisor separations
+Two RMSProp orbits at the magenta samples of Figure 10 (periods 108 and 1,814), a third RMSProp orbit (4,706)
+and two Adam orbits (6,455 and 7,077), all with A = A_sym and eps = 1e-7. Each seed is taken from 12,256
+consecutive states of G (1-beta at run time) or G_beta1 (beta2 = 0.98) after `burn` steps from
+X = (0.3, 0.4, -0.3), M = W = 0. The smallest return lag (max-norm, tolerance 1e-6 max(1, max |z|)) must equal
+the period p, and the final p states are refined by Newton on the cyclic multiple-shooting equations. The cell
+R-29375 is not a table row; a full run checks that its orbit has no return lag up to 12,000 after 10^7 steps.
 """
 
 from dataclasses import dataclass
@@ -63,7 +24,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "tabSM06_periodic_orbits"
 TITLE = "Table SM6: higher-period orbits refined by multiple shooting"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
 )
@@ -75,8 +35,10 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {}
 
-# Survey cells in the order of the saved records. Period None marks the cell of the former
-# period-214 row, which is followed for 10^7 steps and checked to have no return lag.
+# Survey cells (id, map, h, beta or beta1, period, burn) in the order of the saved records. h and the
+# parameter are the binary64 values of the grid cells, and burn is the number of steps discarded before
+# the seed. Period None marks the cell of the former period-214 row, which is followed for 10^7 steps and
+# checked to have no return lag.
 ORBITS = (
     ("R-29376", "rmsprop", 2.652604166666667e-6, 0.93031875, 108, 400_000),
     ("R-29375", "rmsprop", 2.6375e-6, 0.93031875, None, 10_000_000),
@@ -90,22 +52,11 @@ SEED_STATES = 12_256
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Table SM6 workflow.
+    """Options of the Table SM6 workflow."""
 
-    Fields
-    ------
-    orbits     ((id, map, h, parameter, period, burn), ...): the survey cells; h and the
-               parameter are the binary64 values of the survey grid cells; burn is the
-               number of discarded G steps before the seed states (400,000 for the two
-               magenta samples, 10,000,000 for the others); period None marks a cell
-               that is not a table row and is checked to have no return lag
-    shooting   ShootingOptions (at least one Newton correction, at most 6, stop at 2e-15)
-    quick_rows number of table rows in quick mode (2: periods 108 and 1,814)
-    """
-
-    orbits: tuple = ORBITS
-    shooting: ShootingOptions = ShootingOptions()
-    quick_rows: int = 2
+    orbits: tuple = ORBITS  # survey cells, as in ORBITS
+    shooting: ShootingOptions = ShootingOptions()  # at least one Newton correction, at most 6, stop at 2e-15
+    quick_rows: int = 2  # table rows in quick mode (periods 108 and 1,814)
 
     def __post_init__(self):
         super().__post_init__()
@@ -119,11 +70,7 @@ class Options(BaseOptions):
 
 
 def format_error(value):
-    """LaTeX scientific notation with two decimals, as in Table SM6.
-
-    Inputs: value (float).
-    Outputs: str such as '$6.66\\times10^{-16}$'.
-    """
+    """LaTeX scientific notation with two decimals as in Table SM6, such as '$6.66\\times10^{-16}$'."""
     mantissa, exponent = f"{value:.2e}".split("e")
     return f"${mantissa}\\times10^{{{int(exponent)}}}$"
 
@@ -196,7 +143,7 @@ def run(options=None):
                                      _return_lag(tail) is None, "Zero-memory follow-up"))
     ctx.save_npz("periodic_orbits.npz", **arrays)
     _write_table(ctx, table)
-    ctx.save_json("shooting_summary.json", dict(evidence="REPRODUCIBLE_FLOATING_POINT", rows=table,
+    ctx.save_json("shooting_summary.json", dict(rows=table,
                                                 details=summary, time_unit="G step (G_beta1 step for Adam)",
                                                 residual="||R_p||_inf, supplement eq:multiple-shooting-residual"))
     ctx.note(residuals={r["id"]: r["residual"] for r in table},
@@ -210,7 +157,7 @@ def _start(kind):
 
 
 def _return_lag(tail):
-    """Smallest lag matching the last 256 states of the survey follow-up."""
+    """Smallest lag up to 12,000 at which the last state and then the last 256 states recur, or None."""
     scale = max(1., np.max(np.abs(tail)))
     candidates = np.flatnonzero(np.max(np.abs(tail[-1] - tail[-12001:-1][::-1]), axis=1) < 1e-6 * scale) + 1
     for lag in candidates:
@@ -220,7 +167,7 @@ def _return_lag(tail):
 
 
 def _cell_checks(ctx, options, reference):
-    """The (h, parameter) of every row equal the survey grid cell named by its identifier."""
+    """Check that the (h, parameter) of every row equals the survey grid cell named by its identifier."""
     _, _, cells = h_beta_grid()
     adam = AdamAtlasOptions()
     hs, betas = adam.h_grid(), adam.beta1_grid()

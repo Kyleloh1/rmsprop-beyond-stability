@@ -1,54 +1,11 @@
-"""Shared: long autonomous-Adam orbits for the galleries and the h = 1.05e-6 FTLE scan.
+"""Orbit data of Figures SM11-SM16 and FTLE data of Figure SM17 for autonomous Adam.
 
-Paper
------
-Orbit data of supplementary Figures SM11-SM16 and FTLE data of Figure SM17.
-Table SM10 gives 100,000 discarded iterates of G_beta1 and 240,000 further
-states (50,000 at h = 1.05e-6), and Section SM8.2 the plotted final 50,000
-states and the FTLE scan over beta1 = 0, 0.01, ..., 0.80 with 100,000
-discarded and 10^7 measured iterates.
-
-Computation
------------
-``kernels.adam.adam_gallery`` computes 46 orbits of G_beta1 with A = A_sym,
-beta2 = 0.98, eps = 1e-7: h = 1.92e-6 with 16 momenta, 3e-6 with 15 and
-1.05e-6 with 15. Each starts at X = (0.3, 0.4, -0.3), M = W = 0, and the
-final 50,000 (X1, X2) are stored. ``kernels.adam.adam_ftle_scan`` computes
-the leading FTLE per G step at h = 1.05e-6 for 81 momenta from the same
-start, with 100,000 discarded and 10^7 measured iterates
-(``PAPER_FTLE_SCAN``) and the gallery norm guard of ``kernels.adam``.
-
-Both are computed twice: in the FMA-free arithmetic and with
-``fp_contract='legacy_clang'``, the fused multiply-adds of the legacy Apple
-clang build (kernels/adam.py). ``Options.legacy_clang = False`` skips the
-second computation.
-
-Verification
-------------
-config: the gallery groups and the scan grid against the caption values in
-reference/printed_values/compute_adam_gallery.json (``caption``, ``scan_caption``), the start against
-Section 6.1; in a full run also the orbit windows (``caption``) and the scan
-window (``paper_scan_caption``, Section SM4).
-exact: every scan exponent with beta1 above the analytic origin threshold
-beta1* (0.72203 at h = 1.05e-6) is negative.
-bitwise (full runs): the gallery arrays in both arithmetics against the
-zero-memory manuscript run of 2026-11-18
-(``diagnostics.zero_memory_checks.check_paper_arrays``), and both scans
-against the saved 10^7-iteration arrays
-(``diagnostics.long_window_checks.check_long_window_arrays``).
-The receipt also records the number of scan momenta with exponent above 1e-3.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/adam_gallery.npz    h, beta1, burn, measure, kept, xy (46, 50000, 2) (kernels.adam.load_gallery)
-data/adam_ftle_scan.npz  beta1 (81,), ftle (81,) per G step, h, burn, measure
-data/adam_gallery_legacy_clang.npz, data/adam_ftle_scan_legacy_clang.npz   the same under fp_contract='legacy_clang'
-
-Evidence: REPRODUCIBLE_FLOATING_POINT.
+Computes 46 orbits of G_beta1 with A = A_sym, beta2 = 0.98, eps = 1e-7 (16 momenta at h = 1.92e-6, 15 at
+3e-6 and 15 at 1.05e-6) from X = (0.3, 0.4, -0.3), M = W = 0. Each discards 100,000 iterates and keeps the
+final 50,000 (X1, X2) of 240,000 further states (50,000 at h = 1.05e-6). The scan gives the leading FTLE per
+G step at h = 1.05e-6 for beta1 = 0, 0.01, ..., 0.80 after 100,000 discarded and 10^7 measured iterates.
+Both are computed FMA-free and again with fp_contract='legacy_clang', the fused multiply-adds of the legacy
+Apple clang build.
 """
 
 from dataclasses import dataclass, replace
@@ -66,7 +23,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_adam_gallery"
 TITLE = "Autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
@@ -79,33 +35,23 @@ OUTPUTS = (
     "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
 )
 PAPER_FIGURES = {}
-# Manuscript orbits (Table SM10): zero memory and momentum, the gallery windows.
+# Orbit windows of Table SM10, started with zero memory and momentum.
 PAPER_GALLERY = AdamGalleryOptions(start=PAPER_ADAM_START)
-# Manuscript FTLE scan (Section SM4): zero memory, 100,000 discarded and 10^7 measured G_beta1 iterates.
+# FTLE scan of Section SM4: 100,000 discarded and 10^7 measured G_beta1 iterates from zero memory.
 PAPER_FTLE_SCAN = AdamFtleScanOptions(start=PAPER_ADAM_START, burn=paper_discard(AdamFtleScanOptions().burn),
                                       measure=PAPER_MEASURE)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the gallery workflow.
-
-    Fields
-    ------
-    gallery          AdamGalleryOptions (PAPER_GALLERY: Table SM10 windows from zero memory)
-    ftle_scan        AdamFtleScanOptions (PAPER_FTLE_SCAN)
-    quick_gallery    (burn, measure, kept) in quick mode ((2000, 6000, 4000); h = 1.05e-6 uses measure = kept)
-    quick_ftle       (burn, measure) of the quick FTLE scan ((3000, 2000))
-    chaotic_threshold   exponent above which a scan momentum is counted in the receipt (1e-3)
-    legacy_clang     also compute the orbits and the scan with fp_contract='legacy_clang' (True)
-    """
+    """Options of the gallery workflow."""
 
     gallery: AdamGalleryOptions = PAPER_GALLERY
     ftle_scan: AdamFtleScanOptions = PAPER_FTLE_SCAN
-    quick_gallery: tuple = (2000, 6000, 4000)
-    quick_ftle: tuple = (3000, 2000)
-    chaotic_threshold: float = 1e-3
-    legacy_clang: bool = True
+    quick_gallery: tuple = (2000, 6000, 4000)  # (burn, measure, kept) in quick mode; at h = 1.05e-6 measure = kept
+    quick_ftle: tuple = (3000, 2000)  # (burn, measure) of the quick FTLE scan
+    chaotic_threshold: float = 1e-3  # scan exponents above this are counted in the receipt
+    legacy_clang: bool = True  # also compute the orbits and the scan with fp_contract='legacy_clang'
 
 
 def _quick(options):
@@ -120,7 +66,7 @@ def _quick(options):
 
 
 def run(options=None):
-    """Compute the orbits and the FTLE scan, save and verify them (module docstring)."""
+    """Compute, save and check the orbits and the FTLE scan."""
     options = _quick(options or Options())
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -155,7 +101,7 @@ def run(options=None):
                   check_equal("FTLE scan burn / measure", [scan.burn, scan.measure],
                               [scan_window["burn"], scan_window["measure"]], scan_window["source"]))
 
-    # FTLE scan: deterministic part above the analytic origin threshold
+    # Above the origin threshold beta1* every scan exponent must be negative.
     lambda_max = float(np.linalg.eigvalsh(model.a).max())
     beta1_star = origin_threshold_beta1(scan.h, lambda_max, model.epsilon)
     upper = scan.beta1 > beta1_star
@@ -176,7 +122,7 @@ def run(options=None):
 
 
 def _save(ctx, fp_contract, gallery, scan):
-    """Save orbits and scan under the data-contract names of their arithmetic (kernels.adam.data_file)."""
+    """Save orbits and scan under the file names of their arithmetic (kernels.adam.data_file)."""
     ctx.save_npz(data_file("adam_gallery", fp_contract), **gallery.to_arrays())
     ctx.save_npz(data_file("adam_ftle_scan", fp_contract), beta1=scan.beta1, ftle=scan.ftle, h=np.float64(scan.h),
                  burn=np.int64(scan.burn), measure=np.int64(scan.measure))

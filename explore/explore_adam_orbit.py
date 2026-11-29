@@ -1,34 +1,18 @@
 #!/usr/bin/env python3
 """Plot one autonomous-Adam orbit and compute its full Lyapunov spectrum and Kaplan-Yorke dimension.
 
-The Adam counterpart of explore_orbit.py. Choose the dimension d (1 to 5), the
-Hessian, the learning rate, the momentum beta1 and the other hyperparameters,
-the initial state and the window of iterates. The orbit is iterated from the
-initial state (iterate 0); iterates before --start are discarded, and the plot
-and the exponents use iterates start..end-1.
+The Adam counterpart of explore_orbit.py, in the normalized variables X = x/h, M = m/h, W = sqrt(v)/h; the
+window and the output folder are as there. beta1 must satisfy 0 < beta1 < 1; at beta1 = 0 the map is RMSProp
+with a Jacobian singular in the M directions, so use explore_orbit.py.
 
-Examples
---------
-    .venv/bin/python explore/explore_adam_orbit.py                          # d = 3, h = 1.92e-6, beta1 = 0.01 (Table SM3)
+    .venv/bin/python explore/explore_adam_orbit.py              # d = 3, h = 1.92e-6, beta1 = 0.01 (Table SM3)
     .venv/bin/python explore/explore_adam_orbit.py --beta1 0.02 --plot X1,M1
     .venv/bin/python explore/explore_adam_orbit.py --h 1.05e-6 --beta1 0.3 --start 200000 --end 1200000
     .venv/bin/python explore/explore_adam_orbit.py --d 5 --h 1.06e-6 --beta1 0.01 --plot X1,X4
 
-Without --matrix, --h or a start:
-
-    d = 3   A = A_sym, h = 1.92e-6, X = (0.3, 0.4, -0.3), M = W = 0, the setting
-            of the Adam rows of Table SM3
-    other d the matrix, h and (X, W) start of explore_orbit.py for that d, with
-            M = 0; the paper has no Adam computation in these dimensions
-
-beta1 must satisfy 0 < beta1 < 1. At beta1 = 0 the map is RMSProp with
-beta = beta2 and its Jacobian is singular in the M directions; use
-explore_orbit.py there.
-
-The variables are the normalized ones of the paper, X = x/h, M = m/h and
-W = sqrt(v)/h. The figure, the orbit and the exponents are written to
-outputs/explore/. The estimates are finite-time floating-point values
-(NUMERICAL_DIAGNOSTIC).
+Without --matrix, --h or a start: for d = 3, A = A_sym, h = 1.92e-6, X = (0.3, 0.4, -0.3), M = W = 0 (the
+Adam rows of Table SM3); for other d, the matrix, h and (X, W) start of explore_orbit.py with M = 0, which
+are not paper settings.
 """
 
 import argparse
@@ -50,16 +34,10 @@ TABLE_SM3_H = 1.92e-6
 
 
 def adam_paper_setting(d):
-    """Matrix, learning rate, initial state (X, M, W) and 1-beta2 of the default run for dimension ``d``.
+    """Matrix, learning rate, initial state (X, M, W) and 1-beta2 of the default run for dimension d.
 
-    Inputs
-    ------
-    d : int, 1 to 5
-
-    Outputs
-    -------
-    (a, h, z0, one_minus_beta2, label): d = 3 is the Table SM3 setting; for
-    other d the RMSProp explorer's setting with M = 0 (not a paper setting).
+    Returns (a, h, z0, one_minus_beta2, label); d = 3 is the Table SM3 setting, other d the RMSProp explorer's
+    setting with M = 0.
     """
     a, h, z, q, label = paper_setting(d)
     if d == 3:
@@ -73,6 +51,7 @@ def coordinate_labels(d):
 
 
 def main(argv=None):
+    """Parse the command line, compute the Adam orbit and its spectrum, report them and save the plot."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--d", type=int, default=3, choices=[1, 2, 3, 4, 5], help="dimension (3)")
     p.add_argument("--matrix", help="Hessian as JSON, e.g. \"[[1.0, 0.2], [0.2, 0.5]]\" (default: as above)")

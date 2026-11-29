@@ -8,16 +8,7 @@ import numpy as np
 
 
 def sha256_file(path):
-    """SHA-256 hex digest of a file's bytes.
-
-    Inputs
-    ------
-    path : path-like
-
-    Outputs
-    -------
-    str, 64 hex characters.
-    """
+    """SHA-256 hex digest of a file's bytes."""
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
@@ -26,16 +17,9 @@ def sha256_file(path):
 
 
 def sha256_array(array):
-    """SHA-256 of an array's raw little-endian C-order bytes (dtype and shape excluded).
+    """SHA-256 of an array's raw little-endian C-order bytes, without dtype or shape.
 
-    Inputs
-    ------
-    array : array-like
-
-    Outputs
-    -------
-    str, 64 hex characters. This "content hash" is used instead of file
-    hashes for ``.npz`` files, whose zip timestamps change on every write.
+    This content hash replaces file hashes for .npz files, whose zip timestamps change on every write.
     """
     array = np.ascontiguousarray(array)
     if array.dtype.byteorder == ">":
@@ -44,16 +28,7 @@ def sha256_array(array):
 
 
 def write_manifest(folder):
-    """Write ``MANIFEST.sha256`` (``sha256  relative/path`` lines) for all files under ``folder``.
-
-    Inputs
-    ------
-    folder : path-like
-
-    Outputs
-    -------
-    Path of the manifest. The manifest itself is excluded from the listing.
-    """
+    """Write MANIFEST.sha256 ('sha256  relative/path' lines) for the other files under folder; return its path."""
     folder = Path(folder)
     lines = []
     for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "MANIFEST.sha256"):
@@ -64,35 +39,14 @@ def write_manifest(folder):
 
 
 def save_npz(path, **arrays):
-    """Save arrays with ``np.savez_compressed`` and return their content hashes.
-
-    Inputs
-    ------
-    path   : destination (.npz)
-    arrays : name=array keyword arguments
-
-    Outputs
-    -------
-    dict name -> dict(sha256=<content hash>, shape=[...], dtype=str)
-    """
+    """Save arrays with np.savez_compressed and return {name: {sha256, shape, dtype}} of their contents."""
     np.savez_compressed(path, **arrays)
     return {name: dict(sha256=sha256_array(np.asarray(value)), shape=list(np.shape(value)),
                        dtype=str(np.asarray(value).dtype)) for name, value in arrays.items()}
 
 
 def write_json(path, payload):
-    """Write ``payload`` as indented JSON (NumPy scalars/arrays converted).
-
-    Inputs
-    ------
-    path    : destination
-    payload : JSON-friendly object (NumPy arrays, scalars, Paths and
-              dataclasses are converted)
-
-    Outputs
-    -------
-    Path of the written file.
-    """
+    """Write payload as indented JSON, converting NumPy values, Paths and dataclasses; returns the path."""
     Path(path).write_text(json.dumps(payload, indent=2, default=_json_default) + "\n")
     return Path(path)
 

@@ -1,62 +1,21 @@
 """Long-protocol Lyapunov exponents: the Figure 3(b) strip and multi-start estimates.
 
-Python front end of ``kernels.lyapunov_qr``. Two computations of the
-submitted manuscript use it.
+Front end of ``kernels.lyapunov_qr`` (the QR method of Benettin, Galgani, Giorgilli and
+Strelcyn, 1980). ``long_protocol_strip`` follows one orbit per learning rate (Figure 3(b),
+Figure SM1): each lane discards ``burn`` P returns, warms a generic two-column frame for ``warm``
+returns and averages ``blocks`` blocks over ``measure`` returns. A check window after
+``burn_check`` returns is measured on the way, and a lane whose class differs between the two
+windows is run again with ``burn_retry`` returns discarded; that window replaces the main one.
+States are rescaled by an exact power of two near the origin. ``qr_exponents`` runs independent
+long orbits from given starts (the h = 1.06e-6 estimate of Tables SM3 and SM7 and the
+2e8-return persistence blocks).
 
-* ``long_protocol_strip``: one orbit per learning rate (Figure 3(b),
-  supplement Figure SM1). Each lane discards ``burn`` P returns, sets a
-  generic two-column frame, warms it up for ``warm`` returns and averages
-  ``blocks`` blocks over ``measure`` returns. A check window after
-  ``burn_check`` returns is measured on the way; lanes whose class (sign
-  with threshold ``class_threshold``) differs between the two windows are run
-  again with ``burn_retry`` returns discarded, and that window replaces the
-  main one. States are rescaled by an exact power of two near the origin.
-* ``qr_exponents``: independent long runs from given starts (the
-  h = 1.06e-6 estimate of supplement Tables SM3 and SM7 and the 2e8-return
-  persistence blocks).
-
-Equations
----------
-Kernel formulas: ``kernels.lyapunov_qr``. With per-P block rates r_b
-(b = 0..B-1), the estimate per G step is
-
-    lambda = (((r_0/2 + r_1/2) + ...) + r_{B-1}/2) / B
-
-(blocks summed in order, then divided by B; the order of the NumPy
-reduction ``(blocks/2).mean(axis=0)``). At the origin, for h < h_*, the
-tangent cocycle has exponents log rho(h) on the X block,
-rho(h) = max_i |1 - lambda_i(A) h/eps|, and (1/2) log beta on the W block,
-so the leading exponent per G step is max((1/2) log beta, log rho(h))
-(``origin_exponent``).
-
-Conventions
------------
-* State order (X1, X2, X3, W1, W2, W3); P = G o G.
-* Window lengths are numbers of P returns; every exponent returned is per G step.
-* Classes: 'positive' if lambda > threshold, 'negative' if lambda < -threshold,
-  else 'neutral' (threshold 2e-4 per G step, the chaotic threshold of the
-  submitted survey rule).
-
-Arithmetic
-----------
-binary64, FMA-free kernels (``kernels.lyapunov_qr``); the means over blocks
-and starts are evaluated in a stated order (Equations), so they are
-reproducible bit for bit.
-
-Not claimed
------------
-Finite-time Lyapunov estimates of floating-point orbits; floating-point
-only, no interval enclosure; the classes are labels of finite-time numbers,
-not statements about attractors.
-
-References
-----------
-G. Benettin, L. Galgani, A. Giorgilli, J.-M. Strelcyn (1980). Lyapunov
-characteristic exponents for smooth dynamical systems and for Hamiltonian
-systems; a method for computing all of them. Part 1: Theory. Meccanica 15,
-9-20. doi:10.1007/BF02128236.
-G. Benettin, L. Galgani, A. Giorgilli, J.-M. Strelcyn (1980). Part 2:
-Numerical application. Meccanica 15, 21-30. doi:10.1007/BF02128237.
+The state order is (X1, X2, X3, W1, W2, W3) and P = G o G. Window lengths count P returns;
+every exponent returned is per G step. With per-P block rates r_b the estimate is
+(((r_0/2 + r_1/2) + ...) + r_{B-1}/2)/B, summed in block order, so means over blocks and
+starts are reproducible bit for bit. Classes are 'positive' above the threshold, 'negative'
+below minus the threshold and 'neutral' otherwise; the default threshold 2e-4 per G step is the
+chaos threshold of the survey classification rule.
 """
 
 import math
@@ -87,39 +46,21 @@ def _validate_rescaling(below, factor, area):
 
 @dataclass(frozen=True)
 class LongProtocolOptions:
-    """Options of ``long_protocol_strip`` (defaults = the Figure 3(b) protocol of the submitted manuscript).
+    """Options of ``long_protocol_strip``; the defaults are the Figure 3(b) protocol."""
 
-    Fields
-    ------
-    burn_check       P returns before the check window (4,000,000)
-    burn             P returns before the main window (16,000,000, i.e. 3.2e7 G steps)
-    burn_retry       P returns before the window of a lane whose class changes
-                     between the two windows (64,000,000)
-    retry_disagreements  retry when the two windows give different classes
-    warm             QR warm-up before each window (10,000 P returns)
-    measure          measured P returns per window (1,000,000, i.e. 2e6 G steps)
-    blocks           blocks per window (10)
-    columns          frame columns (2); the frame is the generic one
-    rescale_below    rescale when 0 < max|z| < this (2^-332; 0 disables)
-    rescale_factor   power-of-two scaling factor (2^200)
-    class_threshold  class threshold per G step (2e-4)
-    beta, one_minus_beta, epsilon
-                     map constants (0.98, 1.0-0.98 at run time, 1e-7)
-    """
-
-    burn_check: int = 4_000_000
-    burn: int = 16_000_000
-    burn_retry: int = 64_000_000
-    retry_disagreements: bool = True
-    warm: int = 10_000
-    measure: int = 1_000_000
+    burn_check: int = 4_000_000  # P returns before the check window
+    burn: int = 16_000_000  # P returns before the main window (3.2e7 G steps)
+    burn_retry: int = 64_000_000  # P returns before the window of a lane whose class changed
+    retry_disagreements: bool = True  # retry lanes whose two windows disagree
+    warm: int = 10_000  # QR warm-up P returns before each window
+    measure: int = 1_000_000  # measured P returns per window (2e6 G steps)
     blocks: int = 10
-    columns: int = 2
-    rescale_below: float = RESCALE_BELOW
-    rescale_factor: float = RESCALE_FACTOR
-    class_threshold: float = 2e-4
+    columns: int = 2  # columns of the generic frame
+    rescale_below: float = RESCALE_BELOW  # rescale when 0 < max|z| < this; 0 disables
+    rescale_factor: float = RESCALE_FACTOR  # power-of-two scaling factor
+    class_threshold: float = 2e-4  # per G step
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME
+    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1.0 - 0.98 at run time
     epsilon: float = EPSILON
 
     def __post_init__(self):
@@ -139,47 +80,23 @@ class LongProtocolOptions:
 
 @dataclass(frozen=True)
 class LongProtocolResult(ResultBase):
-    """Output of ``long_protocol_strip``.
-
-    Fields (besides ResultBase)
-    ------
-    h               (n,) learning rates
-    exponents       (n, columns) estimates per G step from the reported window
-    block_rates     (n, blocks, columns) block rates per G step of the reported window
-    check_exponents (n, columns) estimates per G step from the check window
-    check_block_rates (n, blocks, columns) per G step, check window
-    window          (n,) str: 'main' or 'retry' (the reported window)
-    classes         (n,) str class of exponents[:, 0] ('negative', 'neutral' or 'positive')
-    rescalings      (n,) int64 number of power-of-two rescalings
-    final_state     (n, 6) final state of the reported run (rescaled units)
-    final_max_abs   (n,) max|final_state|
-    time_unit       'G step'
-    """
+    """Output of ``long_protocol_strip``; arrays have one row per learning rate, exponents per G step."""
 
     h: np.ndarray = None
-    exponents: np.ndarray = None
-    block_rates: np.ndarray = None
+    exponents: np.ndarray = None  # (n, columns) estimates from the reported window
+    block_rates: np.ndarray = None  # (n, blocks, columns) block rates of the reported window
     check_exponents: np.ndarray = None
-    check_block_rates: np.ndarray = None
-    window: np.ndarray = None
-    classes: np.ndarray = None
-    rescalings: np.ndarray = None
-    final_state: np.ndarray = None
+    check_block_rates: np.ndarray = None  # (n, blocks, columns), check window
+    window: np.ndarray = None  # 'main' or 'retry', the reported window
+    classes: np.ndarray = None  # class of exponents[:, 0]
+    rescalings: np.ndarray = None  # number of power-of-two rescalings
+    final_state: np.ndarray = None  # (n, 6) final state of the reported run, in rescaled units
     final_max_abs: np.ndarray = None
     time_unit: str = "G step"
 
 
 def block_mean(block_rates_per_g):
-    """Mean over blocks, summed in block order (module docstring).
-
-    Inputs
-    ------
-    block_rates_per_g : (..., blocks, k) array of block rates per G step
-
-    Outputs
-    -------
-    (..., k) array: (((r_0 + r_1) + ...) + r_{B-1}) / B.
-    """
+    """Mean over the blocks axis of a (..., blocks, k) array, (((r_0 + r_1) + ...) + r_{B-1})/B."""
     rates = np.asarray(block_rates_per_g, dtype=np.float64)
     total = np.zeros(rates.shape[:-2] + rates.shape[-1:])
     for b in range(rates.shape[-2]):
@@ -188,36 +105,17 @@ def block_mean(block_rates_per_g):
 
 
 def classify_exponents(values, threshold):
-    """Sign classes of finite-time exponents.
-
-    Inputs
-    ------
-    values    : array of exponents per G step
-    threshold : positive class threshold per G step
-
-    Outputs
-    -------
-    array of str: 'positive' (> threshold), 'negative' (< -threshold) or 'neutral'.
-    """
+    """Labels 'positive' (> threshold), 'negative' (< -threshold) or 'neutral' of exponents per G step."""
     values = np.asarray(values, dtype=np.float64)
     return np.where(values > threshold, "positive", np.where(values < -threshold, "negative", "neutral"))
 
 
 def origin_exponent(h, a, beta, epsilon):
-    """Leading exponent per G step of the tangent cocycle at the origin.
+    """Leading exponent per G step of the tangent cocycle at the origin, for h < h_*.
 
-    Inputs
-    ------
-    h        : array of learning rates
-    a        : (3,3) symmetric Hessian
-    beta     : second-moment decay
-    epsilon  : regularizer
-
-    Outputs
-    -------
-    array max((1/2) log beta, log rho(h)), rho(h) = max_i |1 - lambda_i(A) h/epsilon|
-    (eigenvalues from ``np.linalg.eigvalsh``). Meaningful where the origin
-    attracts the orbit, i.e. for h < h_*.
+    It is max((1/2) log beta, log rho(h)) with rho(h) = max_i |1 - lambda_i(A) h/eps|, since the X
+    block has exponent log rho(h) and the W block (1/2) log beta; eigenvalues come from
+    ``np.linalg.eigvalsh``.
     """
     eig = np.sort(np.linalg.eigvalsh(np.asarray(a, dtype=np.float64)))
     h = np.asarray(h, dtype=np.float64)
@@ -242,19 +140,9 @@ def _lanes(h, starts, a, o, burn_check, burn, threads):
 def long_protocol_strip(h, starts, a, options=LongProtocolOptions(), threads=0):
     """Leading exponents of one orbit per learning rate with the long protocol.
 
-    Inputs
-    ------
-    h       : (n,) float64 learning rates, > 0
-    starts  : (n, 6) initial states
-    a       : (3,3) float64 Hessian (A_sym)
-    options : LongProtocolOptions
-    threads : numba threads (0 = numba default)
-
-    Outputs
-    -------
-    LongProtocolResult (schema 'rmsprop-lyapunov-long-strip-v1'). A lane whose
-    class differs between the check and the main window is reported from the
-    retry window (``window == 'retry'``).
+    h has shape (n,) and starts (n, 6); threads = 0 uses the numba default. A lane whose class
+    differs between the check and main windows is reported from the retry window
+    (``window == 'retry'``).
     """
     o = options
     h = np.asarray(h, dtype=np.float64)
@@ -292,32 +180,18 @@ def long_protocol_strip(h, starts, a, options=LongProtocolOptions(), threads=0):
 
 @dataclass(frozen=True)
 class QRExponentOptions:
-    """Options of ``qr_exponents`` (defaults = the four-start estimate at h = 1.06e-6, Table SM3).
+    """Options of ``qr_exponents``; the defaults give the four-start estimate at h = 1.06e-6 (Table SM3)."""
 
-    Fields
-    ------
-    burn            discarded P returns (250,000)
-    warm            QR warm-up P returns (10,000)
-    measure         measured P returns (10,000,000), divisible by ``blocks``
-    blocks          number of blocks (10)
-    columns         frame columns (1: leading exponent only; the first column of a
-                    k-column QR does not depend on the others)
-    frame           'identity' (e_1, ..., e_k) or 'generic' (columns <= 2)
-    rescale_below   rescaling threshold (0: off; ``kernels.lyapunov_qr``)
-    rescale_factor  power-of-two scaling factor (2^200)
-    beta, one_minus_beta, epsilon   map constants (0.98, 1.0-0.98 at run time, 1e-7)
-    """
-
-    burn: int = 250_000
-    warm: int = 10_000
-    measure: int = 10_000_000
+    burn: int = 250_000  # discarded P returns
+    warm: int = 10_000  # QR warm-up P returns
+    measure: int = 10_000_000  # measured P returns, divisible by blocks
     blocks: int = 10
-    columns: int = 1
-    frame: str = "identity"
-    rescale_below: float = 0.0
+    columns: int = 1  # 1 gives the leading exponent, which does not depend on further columns
+    frame: str = "identity"  # 'identity' (e_1..e_k) or 'generic' (at most 2 columns)
+    rescale_below: float = 0.0  # rescaling threshold, 0 for none
     rescale_factor: float = RESCALE_FACTOR
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME
+    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1.0 - 0.98 at run time
     epsilon: float = EPSILON
 
     def __post_init__(self):
@@ -334,42 +208,21 @@ class QRExponentOptions:
 
 @dataclass(frozen=True)
 class QRExponentResult(ResultBase):
-    """Output of ``qr_exponents``.
-
-    Fields (besides ResultBase)
-    ------
-    h            (n,) learning rates
-    starts       (n, 6) initial states
-    block_rates  (n, blocks, columns) block rates per G step
-    exponents    (n, columns) estimates per G step (``block_mean``)
-    final_state  (n, 6) final states
-    rescalings   (n,) int64
-    time_unit    'G step'
-    """
+    """Output of ``qr_exponents``; exponents and block rates are per G step."""
 
     h: np.ndarray = None
     starts: np.ndarray = None
-    block_rates: np.ndarray = None
-    exponents: np.ndarray = None
+    block_rates: np.ndarray = None  # (n, blocks, columns)
+    exponents: np.ndarray = None  # (n, columns), the block_mean of block_rates
     final_state: np.ndarray = None
     rescalings: np.ndarray = None
     time_unit: str = "G step"
 
 
 def qr_exponents(starts, h, a, options=QRExponentOptions(), threads=0):
-    """Independent long QR runs from given starts.
+    """Independent long QR runs from starts of shape (n, 6); h is a float or an (n,) array.
 
-    Inputs
-    ------
-    starts  : (n, 6) initial states
-    h       : float or (n,) learning rates, > 0
-    a       : (3,3) float64 Hessian
-    options : QRExponentOptions
-    threads : numba threads (0 = numba default; runs are parallel over starts)
-
-    Outputs
-    -------
-    QRExponentResult (schema 'rmsprop-lyapunov-qr-runs-v1').
+    The runs are parallel over starts; threads = 0 uses the numba default.
     """
     o = options
     starts = np.ascontiguousarray(np.atleast_2d(np.asarray(starts, dtype=np.float64)))

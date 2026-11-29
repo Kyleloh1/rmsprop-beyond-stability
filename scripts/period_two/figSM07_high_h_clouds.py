@@ -1,42 +1,11 @@
-"""Figure SM7: normalized post-transient orbit clouds at large h.
+"""Figure SM7: normalized post-transient orbit clouds of RMSProp at large h.
 
-Paper
------
-supplement.tex, label ``fig:high-h-clouds``, asset
-``high-h/high_h_normalized_clouds.pdf``. Caption: X1-X2 projections at
-h in {2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1}; each panel samples every
-fourth state from the final 20,000 one-step G states of a 50,000-step
-measurement window following a 100,000-step transient.
-
-Computation
------------
-For each h, one orbit of the epsilon-outside map with A = A_sym,
-beta = 0.98, 1-beta = 1.0-0.98 (evaluated at run time),
-eps = 1e-7 from X = (0.3, 0.4, -0.3), W = 0 is sampled after every P return
-for P returns 50,001..75,000 (``kernels.trajectories``). The published
-figure completed the odd parity, interleaved both classes into 50,000
-consecutive G states and plotted every fourth of the last 20,000. Because 4 (and
-20,000) are even, every plotted state is a P-sampled (even-parity) state:
-the plotted points are even[-10,000::2], and the odd parity never enters
-the figure, so it is not computed here. For an odd stride the odd parity is
-completed with the FMA-free step (``kernels.sweeps.odd_parity_states``,
-literal 0.02) and interleaved.
-
-A supplementary check quantifies the caption's "approximately saturated
-spatial scale": the centered 95% radius of the plotted X states
-(``kernels.sweeps.centered_radius``) is compared across h in {1e-4, 1e-2, 1}.
-The full run checks the arrays of high_h_clouds.npz bit for bit against the
-zero-memory manuscript run of 2026-11-18
-(inputs/frozen/checksums/array_hashes_zero_memory.json).
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/high_h_clouds.npz   h, even (6, 25000, 6), plotted (6, 5000, 3), plotted_radius (6,)
-figures/high_h_normalized_clouds.pdf
+For h = 2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2 and 1, one orbit of the epsilon-outside map with A = A_sym,
+beta = 0.98 (1-beta = 1.0-0.98 at run time), eps = 1e-7 from X = (0.3, 0.4, -0.3), W = 0 is sampled after every
+P return for returns 50,001..75,000. Each panel shows every fourth of the final 20,000 G states in the X1-X2
+plane. Since the stride and the count are even, every plotted state is a P-sampled (even-parity) state, namely
+even[-10,000::2], so the odd parity is not computed; for an odd stride it is completed with the FMA-free step
+(literal 0.02) and interleaved.
 """
 
 from dataclasses import dataclass
@@ -45,7 +14,7 @@ import numpy as np
 
 from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
 from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL, START_Z0
+from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.sweeps import centered_radius, interleave_parities, odd_parity_states
@@ -58,7 +27,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM07_high_h_clouds"
 TITLE = "Figure SM7: normalized orbit clouds at large h"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
     "inputs/frozen/model/exact_model.json",
@@ -68,85 +36,51 @@ OUTPUTS = (
     "outputs/figSM07_high_h_clouds/figures/high_h_normalized_clouds.pdf",
 )
 PAPER_FIGURES = {"high_h_normalized_clouds.pdf": "high-h/high_h_normalized_clouds.pdf"}
-# The Options defaults are the submitted manuscript's version, drawn at its printed size
-# 0.95 x 6.151 in by 3.27 in with 9 pt text and saved uncropped (fixed_page).
-# design_width_pt is the printed width the figure was laid out for; see plotting.paper.
+# Printed size of the submitted figure in inches (0.95 x 6.151 by 3.27).
 PAPER_FIGSIZE = (5.84345, 3.27)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM7 workflow (defaults = the paper's settings).
+    """Options of the Figure SM7 workflow; the defaults are the paper's settings."""
+    style: str = "paper"  # 'paper' draws the figure as printed, with 9 pt text
+    design_width_pt: float = 420.7284  # printed width in points
 
-    Fields
-    ------
-    h              learning rates, reading order (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1)
-    start          initial state (X = (0.3, 0.4, -0.3), W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, default) or 'literal'
-    last_return    P return of the last sample (75,000: 150,000 G steps in all)
-    window         P returns sampled, every return (25,000 = 50,000 G steps)
-    plotted_last   final consecutive G states used for plotting (20,000)
-    plot_every     plot every n-th of them (4)
-    odd_beta, odd_one_minus_beta, odd_epsilon
-                   constants of the odd-parity step, used only for an odd plot_every or
-                   plotted_last (literals .98, .02, 1e-7; FMA-free sum)
-    quick_last_return, quick_window, quick_plotted_last   quick mode (16,000, 4,000, 4,000)
-    saturation_h   learning rates compared by the saturation check (1e-4, 1e-2, 1)
-    saturation_quantile  radius quantile of the saturation check (0.95)
-    saturation_band largest accepted relative range of the plotted radius (0.05)
-    figsize, dpi   PAPER_FIGSIZE = (5.84345, 3.27) (the printed size), 600
-    colour, marker_size, alpha   ('#145a87', 0.5, 0.6)
-    title_fontsize 9
-    tick_params    (labelsize, length, pad) = (9, 2.5, 2)
-    subplots_adjust (left, right, top, bottom, hspace, wspace): margins of 0.40, 0.05, 0.19 and
-                   0.36 in, hspace 0.20, wspace 0.07
-    rc_overrides   rcParams added to the 'serif_dejavu_8' preset (font size 9, axes and major
-                   tick widths 0.6, title pad 3, label pad 1.5)
-    title_style    'power_of_ten' (h=2.4x10^-6, 10^-5, ..., 1) or 'g' (h=%g, as in an earlier
-                   version of the figure)
-    shared_axes    share both axes; X_1 labels and tick labels only on the bottom row, X_2 only
-                   on the left column (True)
-    plot_window    common (lower, upper) limits of X_1 and X_2 in every panel, or None for
-                   Matplotlib's limits ((-2, 2))
-    ticks          ticks of both axes, or None for Matplotlib's ticks ((-1, 0, 1))
-    fixed_page     with style='paper', save the whole canvas uncropped (plotting.paper_rmsprop.pin_page)
-                   at dpi, instead of the tight bounding box (True)
-    """
-    style: str = "paper"
-    design_width_pt: float = 420.7284
-
-    h: tuple = (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1.0)
-    start: tuple = PAPER_START_Z0
-    one_minus_beta: str = "runtime"
-    last_return: int = 75_000
-    window: int = 25_000
-    plotted_last: int = 20_000
-    plot_every: int = 4
+    h: tuple = (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1.0)  # learning rates in reading order
+    start: tuple = PAPER_START_Z0  # X = (0.3, 0.4, -0.3), W = 0
+    one_minus_beta: str = "runtime"  # 1-beta computed as 1.0-0.98 at run time ('runtime') or 'literal'
+    last_return: int = 75_000  # P return of the last sample (150,000 G steps in all)
+    window: int = 25_000  # P returns sampled, every return (50,000 G steps)
+    plotted_last: int = 20_000  # final consecutive G states used for plotting
+    plot_every: int = 4  # plot every n-th of them
+    # Constants of the odd-parity step (FMA-free), used only for an odd plot_every or plotted_last.
     odd_beta: float = BETA
     odd_one_minus_beta: float = ONE_MINUS_BETA_LITERAL
     odd_epsilon: float = EPSILON
-    quick_last_return: int = 16_000
+    quick_last_return: int = 16_000  # last_return, window and plotted_last in quick mode
     quick_window: int = 4000
     quick_plotted_last: int = 4000
-    saturation_h: tuple = (1e-4, 1e-2, 1.0)
-    saturation_quantile: float = 0.95
-    saturation_band: float = 0.05
+    saturation_h: tuple = (1e-4, 1e-2, 1.0)  # learning rates compared by the saturation check
+    saturation_quantile: float = 0.95  # radius quantile of the saturation check
+    saturation_band: float = 0.05  # largest accepted relative range of the plotted radius
     figsize: tuple = PAPER_FIGSIZE
     dpi: int = 600
     colour: str = "#145a87"
     marker_size: float = 0.5
     alpha: float = 0.6
     title_fontsize: float = 9.0
-    tick_params: tuple = (9.0, 2.5, 2.0)
+    tick_params: tuple = (9.0, 2.5, 2.0)  # labelsize, length, pad
+    # left, right, top, bottom, hspace, wspace: margins of 0.40, 0.05, 0.19 and 0.36 in.
     subplots_adjust: tuple = (0.40 / PAPER_FIGSIZE[0], 1 - 0.05 / PAPER_FIGSIZE[0], 1 - 0.19 / PAPER_FIGSIZE[1],
                      0.36 / PAPER_FIGSIZE[1], 0.20, 0.07)
+    # rcParams added to the 'serif_dejavu_8' preset.
     rc_overrides: tuple = (("font.size", 9.0), ("axes.linewidth", 0.6), ("xtick.major.width", 0.6),
                   ("ytick.major.width", 0.6), ("axes.titlepad", 3.0), ("axes.labelpad", 1.5))
-    title_style: str = "power_of_ten"
-    shared_axes: bool = True
-    plot_window: object = (-2.0, 2.0)
-    ticks: object = (-1.0, 0.0, 1.0)
-    fixed_page: bool = True
+    title_style: str = "power_of_ten"  # titles h = 2.4x10^-6, 10^-5, ..., 1; 'g' prints h with %g
+    shared_axes: bool = True  # share both axes; X_1 labels only on the bottom row, X_2 only on the left
+    plot_window: object = (-2.0, 2.0)  # common limits of X_1 and X_2, or None for Matplotlib's
+    ticks: object = (-1.0, 0.0, 1.0)  # ticks of both axes, or None for Matplotlib's
+    fixed_page: bool = True  # with style='paper', save the whole canvas uncropped, not the tight bounding box
 
     def __post_init__(self):
         super().__post_init__()
@@ -163,20 +97,11 @@ class Options(BaseOptions):
 
 
 def plotted_states(even, h, a, options, plotted_last):
-    """X states drawn in each panel: every plot_every-th of the last ``plotted_last`` G states.
+    """X states drawn in each panel, every plot_every-th of the last ``plotted_last`` G states.
 
-    Inputs
-    ------
-    even         : (n, m, 6) P-return samples (consecutive returns)
-    h            : (n,) learning rates
-    a            : (3,3) Hessian
-    options      : Options (plot_every and the odd-parity constants)
-    plotted_last : number of final consecutive G states considered
-
-    Outputs
-    -------
-    (n, plotted_last // plot_every, 3) float64 X states; with an even stride
-    and window these are even[:, -plotted_last/2 :: plot_every/2, :3].
+    ``even`` holds (n, m, 6) samples at consecutive P returns for the n learning rates ``h``. Returns an
+    (n, plotted_last // plot_every, 3) array, equal to even[:, -plotted_last/2 :: plot_every/2, :3]
+    when the stride and the count are even.
     """
     if options.plot_every % 2 == 0 and plotted_last % 2 == 0:
         return even[:, -(plotted_last // 2)::options.plot_every // 2, :3].copy()
@@ -187,7 +112,7 @@ def plotted_states(even, h, a, options, plotted_last):
 
 
 def run(options=None):
-    """Compute the six orbits, draw Figure SM7 and verify the configuration."""
+    """Compute the six orbits, draw Figure SM7 and check the configuration."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -246,15 +171,9 @@ def run(options=None):
 
 
 def power_of_ten_label(value):
-    """TeX of ``value`` as m x 10^e with the mantissa printed by %g (1 for value = 1).
+    """TeX of a positive ``value`` as m x 10^e with the mantissa printed by %g, such as '2.4\\times10^{-6}'.
 
-    Inputs
-    ------
-    value : positive float
-
-    Outputs
-    -------
-    str such as '2.4\\times10^{-6}', '10^{-5}' (mantissa 1 dropped) or '1'.
+    A mantissa 1 is dropped ('10^{-5}'), and value = 1 gives '1'.
     """
     if value == 1:
         return "1"

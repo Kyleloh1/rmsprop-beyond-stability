@@ -1,42 +1,10 @@
-"""Figure 8: the q = 3, 6, 12, 24 numerical circle-doubling sequence near h = 1.95e-6.
+"""Figure 8: the q = 3, 6, 12, 24 numerical circle-doubling sequence near h = 1.95e-6 (Section 7.3).
 
-Paper
------
-main.tex, Section 7.3, label ``fig:second-locking-cascade``, asset
-``Second-crossing/q3_doubling_cascade.pdf``. Panels at
-h = 1.950, 1.953, 1.960, 1.96150 times 1e-6 in reading order (Table SM7);
-insets enlarge the boxed regions. Section SM3.4 gives the start,
-500,000 discarded P returns and 262,144 plotted returns.
-
-Computation
------------
-For each h, one P-orbit (P = G o G) of the epsilon-outside map with
-A = A_sym, beta = 0.98, 1-beta = 1.0-0.98 (evaluated at run time;
-Options.one_minus_beta), eps = 1e-7 from X = (0.3, 0.4, -0.3),
-W = 0 (``kernels.trajectories``). The P returns 500,001..762,144 are sampled,
-and the figure draws, in the X1-X2 projection, the state one G step after
-each sampled return (``kernels.sweeps.odd_parity_states`` with the constants
-of the trajectory). Each panel has an inset on the box
-[1.0, 1.11] x [-0.72, -0.54]. The labels q = 3, 6, 12, 24 are the visible
-layer counts reported by the paper; they are not computed here.
-
-Checks
-------
-The full run compares h, z0, odd and returns of data/q3_odd_orbits.npz bit
-for bit with the content hashes of the zero-memory manuscript run of
-2026-11-18 (``diagnostics.zero_memory_checks``). Evidence:
-REPRODUCIBLE_FLOATING_POINT; these finite trajectories do not establish a
-bifurcation.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym).
-
-Outputs
--------
-data/q3_doubling_orbits.npz   h, q, starts, points (4, 262144, 6), terminal_states (4, 6)
-data/q3_odd_orbits.npz        h, z0, odd (4, 262144, 6), returns
-figures/second_doubling_cascade.pdf
+For h = 1.950, 1.953, 1.960, 1.96150 (x 1e-6), one P-orbit of the A_sym map from X = (0.3, 0.4, -0.3),
+W = 0 (kernels.trajectories); P returns 500,001 to 762,144 are sampled and the figure draws, in the X1-X2
+projection, the state one G step after each sampled return (kernels.sweeps.odd_parity_states). Each panel has
+an inset on the box [1.0, 1.11] x [-0.72, -0.54]. The labels q are the visible layer counts given in the
+paper; they are not computed here.
 """
 
 from dataclasses import dataclass
@@ -55,7 +23,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig08_second_doubling_cascade"
 TITLE = "Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
     "inputs/frozen/model/exact_model.json",
@@ -70,71 +37,38 @@ PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cas
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 8 workflow (defaults = the manuscript figure).
-
-    The figure is drawn at its printed size 0.95 x 6.151 in = 420.7284 pt with 9 pt text.
-
-    Fields
-    ------
-    style, design_width_pt  'paper', 420.7284 (the printed width; see plotting.paper)
-    h             learning rates, reading order (1.950, 1.953, 1.960, 1.96150) x 1e-6
-    q             layer-count labels shown in the titles (3, 6, 12, 24)
-    start         initial state (PAPER_START_Z0, W = 0)
-    one_minus_beta 1-beta of the trajectory kernel: 'runtime' (1.0-0.98, the default) or 'literal'
-    last_return   P return of the last plotted state (762,144 = 500,000 + 262,144)
-    window        P returns covered by the plotted window, ending at last_return (262,144)
-    stride        keep every stride-th return of the window (1)
-    quick_last_return, quick_window   the same two quantities in quick mode (40,000, 16,384)
-    rc_overrides  rcParams added to the 'serif_9' preset (('axes.labelsize', 9), ('axes.titlesize', 9))
-    colours       panel colours ('#00689D', '#B74600', '#007853', '#63458F')
-    xlim, ylim    main-panel limits ((-1.05, 1.15), (-1.29, 0.09))
-    inset_box     (x0, y0, width, height) of the magnified box (1.0, -0.72, 0.11, 0.18)
-    inset_axes    inset position in axes fractions (0.035, 0.035, 0.36, 0.43)
-    marker_sizes  (main, inset) scatter sizes (0.085, 0.12)
-    alpha         1.0
-    box_edge      (colour, width) of the magnified-box outline ('.2', 0.85)
-    inset_spine   (colour, width) of the inset frame ('.2', 0.8)
-    figsize, dpi  (5.84345, 3.55), 500
-    subplots_adjust (left, right, bottom, top, wspace, hspace) = (.088, .995, .105, .945, .06, .17)
-    shared_axes   share X_1 and X_2 between panels; only the bottom row has X_1 labels and
-                  tick labels and only the left column X_2 ones (True)
-    ticks         (X_1 ticks, X_2 ticks), or None for Matplotlib's ticks ((-1, 0, 1), (-1.2, -0.6, 0))
-    tick_pad, title_pad  tick-label and title padding in pt, or None for the defaults (2.0, 3.0)
-    inset_box_points_only  the inset draws only the states inside the magnified box (True)
-    fixed_page    with style='paper', save the whole canvas uncropped (plotting.paper_rmsprop.pin_page)
-                  at dpi, instead of the tight bounding box (True)
-    """
+    """Options of the Figure 8 workflow; the defaults draw the published figure at its printed width 420.7284 pt."""
     style: str = "paper"
     design_width_pt: float = 420.7284
 
-    h: tuple = (1.950e-6, 1.953e-6, 1.960e-6, 1.96150e-6)
-    q: tuple = (3, 6, 12, 24)
-    start: tuple = PAPER_START_Z0
-    one_minus_beta: str = "runtime"
-    last_return: int = 762_144
-    window: int = 262_144
-    stride: int = 1
-    quick_last_return: int = 40_000
+    h: tuple = (1.950e-6, 1.953e-6, 1.960e-6, 1.96150e-6)  # learning rates in reading order
+    q: tuple = (3, 6, 12, 24)  # layer-count labels shown in the titles
+    start: tuple = PAPER_START_Z0  # W = 0
+    one_minus_beta: str = "runtime"  # 1 - beta of the trajectory kernel: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    last_return: int = 762_144  # P return of the last plotted state (500,000 + 262,144)
+    window: int = 262_144  # P returns in the plotted window, ending at last_return
+    stride: int = 1  # keep every stride-th return of the window
+    quick_last_return: int = 40_000  # last_return and window in quick mode
     quick_window: int = 16_384
-    rc_overrides: tuple = (("axes.labelsize", 9), ("axes.titlesize", 9))
+    rc_overrides: tuple = (("axes.labelsize", 9), ("axes.titlesize", 9))  # rcParams added to the 'serif_9' preset
     colours: tuple = ("#00689D", "#B74600", "#007853", "#63458F")
-    xlim: tuple = (-1.05, 1.15)
+    xlim: tuple = (-1.05, 1.15)  # main-panel limits
     ylim: tuple = (-1.29, 0.09)
-    inset_box: tuple = (1.0, -0.72, 0.11, 0.18)
-    inset_axes: tuple = (0.035, 0.035, 0.36, 0.43)
-    marker_sizes: tuple = (0.085, 0.12)
+    inset_box: tuple = (1.0, -0.72, 0.11, 0.18)  # (x0, y0, width, height) of the magnified box
+    inset_axes: tuple = (0.035, 0.035, 0.36, 0.43)  # inset position in axes fractions
+    marker_sizes: tuple = (0.085, 0.12)  # (main, inset) scatter sizes
     alpha: float = 1.0
-    box_edge: tuple = (".2", 0.85)
-    inset_spine: tuple = (".2", 0.8)
+    box_edge: tuple = (".2", 0.85)  # (colour, width) of the magnified-box outline
+    inset_spine: tuple = (".2", 0.8)  # (colour, width) of the inset frame
     figsize: tuple = (5.84345, 3.55)
     dpi: int = 500
-    subplots_adjust: tuple = (0.088, 0.995, 0.105, 0.945, 0.06, 0.17)
-    shared_axes: bool = True
-    ticks: object = ((-1.0, 0.0, 1.0), (-1.2, -0.6, 0.0))
-    tick_pad: object = 2.0
-    title_pad: object = 3.0
-    inset_box_points_only: bool = True
-    fixed_page: bool = True
+    subplots_adjust: tuple = (0.088, 0.995, 0.105, 0.945, 0.06, 0.17)  # left, right, bottom, top, wspace, hspace
+    shared_axes: bool = True  # share X_1, X_2 between panels; labels only on the bottom row and left column
+    ticks: object = ((-1.0, 0.0, 1.0), (-1.2, -0.6, 0.0))  # (X_1 ticks, X_2 ticks), or None for Matplotlib's
+    tick_pad: object = 2.0  # in pt, or None for the default
+    title_pad: object = 3.0  # in pt, or None for the default
+    inset_box_points_only: bool = True  # the inset draws only the states inside the magnified box
+    fixed_page: bool = True  # with style='paper', save the whole canvas uncropped instead of the tight bounding box
 
     def __post_init__(self):
         super().__post_init__()
@@ -150,7 +84,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the four orbits and their odd-parity states, draw Figure 8 and verify them."""
+    """Compute the four orbits and their odd-parity states, draw Figure 8 and run the checks."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

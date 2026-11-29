@@ -1,39 +1,10 @@
 """Table 1: return rotations and leading normal rates of the four circles at h = 1.0514e-6.
 
-Paper
------
-main.tex, Sections 7.1 and 7.2, label ``tab:asym-common-circles``: for C_NS, C0, C1,
-C2 the return rotation rho_P = omega/pi and the leading normal rate
-lambda_perp,1^(P) per P = G^2 return.
-
-Computation
------------
-No new numerics. The circle pairs and normal-rate trials come from the shared
-workflow ``compute_circles_h1p0514`` (A_sym Newton correction at h = H_COMMON and
-weighted-Birkhoff normal rates). The table entry is
-
-    rho_P             = omega / pi                          (8 decimals)
-    lambda_perp,1^(P) = ``table_leading_rate`` of compute_circles_h1p0514
-                        normal_rates.json: the first weighted QR rate of the
-                        trial that discards 100,000 P returns and measures
-                        10^7 P returns from phase 0 (4 significant digits,
-                        explicit sign)
-
-There is a single definition of the tabulated trial: the upstream options
-``table_horizon`` / ``table_phase`` of compute_circles_h1p0514 (its defaults, checked
-bit for bit against the saved 10^7-iteration runs there). This workflow checks the trial against reference/printed_values/tab01_common_circles.json
-``paper_trial``.
-
-Inputs
-------
-Upstream outputs/compute_circles_h1p0514/data/{C_NS,C0,C1,C2}.npz and normal_rates.json.
-
-Outputs
--------
-data/table01.csv    circle, omega, rho_P, leading rate, rank-two mean, trial spread
-data/table01.tex    the LaTeX table in the layout of main.tex
-
-Evidence: REPRODUCIBLE_FLOATING_POINT.
+For C_NS, C0, C1, C2 the table gives rho_P = omega/pi (8 decimals) and the leading normal rate per P = G^2
+return (4 significant digits, explicit sign): the first weighted rate of the compute_circles_h1p0514 trial
+that discards 100,000 P returns and measures 10^7 from phase 0. That trial is set only by the upstream
+options table_horizon and table_phase; this workflow checks it against the printed trial. Writes the table
+as CSV and LaTeX.
 """
 
 import json
@@ -49,7 +20,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "tab01_common_circles"
 TITLE = "Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
@@ -70,19 +40,11 @@ LATEX_NAMES = MappingProxyType({"C_NS": r"$C_{\mathrm{NS}}$", "C0": r"$C_0$", "C
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Table 1 workflow.
+    """Options of the Table 1 workflow."""
 
-    Fields
-    ------
-    one_minus_beta   'runtime' or 'literal'; must match the upstream circles
-                     (recorded in the model binding; 'runtime' = 1.0-0.98)
-    rho_decimals     decimals of rho_P (8)
-    rate_digits      decimals of the rate mantissa (3)
-    """
-
-    one_minus_beta: str = "runtime"
+    one_minus_beta: str = "runtime"  # must match the upstream circles
     rho_decimals: int = 8
-    rate_digits: int = 3
+    rate_digits: int = 3  # decimals of the rate mantissa
 
     def __post_init__(self):
         super().__post_init__()
@@ -91,21 +53,13 @@ class Options(BaseOptions):
 
 
 def format_rate(value, digits=3):
-    """LaTeX scientific notation with explicit sign.
-
-    Inputs: value (float), digits (mantissa decimals, 3).
-    Outputs: str such as '+6.086\\times10^{-2}'.
-    """
+    r"""LaTeX scientific notation with explicit sign, e.g. '+6.086\times10^{-2}'."""
     mantissa, exponent = f"{value:+.{digits}e}".split("e")
     return f"{mantissa}\\times10^{{{int(exponent)}}}"
 
 
 def format_rate_plain(value, digits=3):
-    """Plain scientific notation with explicit sign.
-
-    Inputs: value (float), digits (mantissa decimals, 3).
-    Outputs: str such as '+6.086e-2'.
-    """
+    """Plain scientific notation with explicit sign, e.g. '+6.086e-2'."""
     mantissa, exponent = f"{value:+.{digits}e}".split("e")
     return f"{mantissa}e{int(exponent)}"
 

@@ -1,44 +1,32 @@
 """Common machinery of the scripts that reproduce the paper.
 
-Each figure, table or shared computation of the paper has one script,
-``scripts/<group>/<name>.py``, with notes in ``<name>.md`` beside it and the
-printed numbers it is checked against in ``reference/printed_values/<name>.json``.
-A script defines
+Each figure, table or shared computation has one script ``scripts/<group>/<name>.py``, checked
+against the printed numbers in ``reference/printed_values/<name>.json``. A script defines
 
-    WORKFLOW_ID : str          its file name without .py
-    TITLE : str                one line, e.g. 'Figure 1: normalized radius scaling'
-    INPUTS : tuple of str      every file it reads, as a path from the repository
-                               root: saved inputs under inputs/frozen/, and files
-                               written by other scripts under outputs/<script>/
-    OUTPUTS : tuple of str     every file it writes, under outputs/<WORKFLOW_ID>/
-    PAPER_FIGURES : dict       output figure file name -> paper asset path
-                               (relative to reference/paper_figures), for
-                               ``reproduce.py figures-compare``
-    Options : frozen dataclass deriving from BaseOptions; its defaults are the
-              settings of the paper
+    WORKFLOW_ID    its file name without .py
+    TITLE          one line, e.g. 'Figure 1: normalized radius scaling'
+    INPUTS         every file it reads, from the repository root: saved inputs under
+                   inputs/frozen/ and files of other scripts under outputs/<script>/
+    OUTPUTS        every file it writes, under outputs/<WORKFLOW_ID>/
+    PAPER_FIGURES  output figure name -> paper asset path below reference/paper_figures,
+                   for ``reproduce.py figures-compare``
+    Options        a frozen dataclass deriving from BaseOptions, defaulting to the paper's settings
     run(options=None) -> WorkflowResult
 
-The scripts that a script depends on are those whose outputs appear in its
-INPUTS; ``reproduce.py`` runs them first. Inside ``run`` a ``WorkflowContext``
-opens the inputs (``ctx.input``), saves the outputs (``ctx.save_npz``,
-``ctx.save_figure``, ...), records both with SHA-256, collects the checks and
-writes
-
-    outputs/<id>/data/...        arrays (npz, json, csv, bin)
-    outputs/<id>/figures/...     figures (pdf)
-    outputs/<id>/receipt.json    inputs, outputs, options, checks, environment
-    outputs/<id>/MANIFEST.sha256
-
-Reading a file that is not in INPUTS, or writing one that is not in OUTPUTS,
-is an error. In a full run every declared file must be read and written;
-this is recorded as a check. A quick run (``--quick``) writes to
-outputs/quick/<id>/ and reads the quick outputs of other scripts.
+``reproduce.py`` first runs the scripts whose outputs appear in INPUTS. Inside ``run`` a
+``WorkflowContext`` opens inputs (``ctx.input``), saves outputs (``ctx.save_npz``,
+``ctx.save_figure``, ...) with their SHA-256, collects the checks and writes
+outputs/<id>/data/, outputs/<id>/figures/, outputs/<id>/receipt.json (inputs, outputs, options,
+checks, environment) and outputs/<id>/MANIFEST.sha256. Reading a file not in INPUTS or writing
+one not in OUTPUTS is an error, and a full run checks that every declared file was read and
+written. A quick run (``--quick``) writes to outputs/quick/<id>/ and reads the quick outputs of
+other scripts.
 """
 
 import json
 import shutil
 import time
-from dataclasses import asdict, dataclass, field, fields
+from dataclasses import dataclass, fields
 from datetime import datetime, timezone
 from pathlib import Path, PurePosixPath
 
@@ -49,35 +37,14 @@ from .io.manifest import save_npz, sha256_file, write_json, write_manifest
 from .paths import printed_values_file, setup_project_paths
 from .verification import check_equal, info
 
-EVIDENCE = "REPRODUCIBLE_FLOATING_POINT"
-NOT_CLAIMED = ("Floating-point computation only. No interval enclosure, no existence, "
-               "stability, chaos or bifurcation proof is claimed.")
-
-
 @dataclass(frozen=True)
 class BaseOptions:
-    """Options shared by every script.
+    """Options shared by every script."""
 
-    Fields
-    ------
-    quick    : reduced-size run for smoke testing; checks are relaxed and marked;
-               outputs go to outputs/quick/<id>
-    workers  : threads for parallel numba kernels (0 = numba default)
-    style    : 'as_published' draws the figure with its own font preset;
-               'stix_uniform' applies STIX fonts everywhere; 'paper' draws the
-               figure as printed in the submitted manuscript (STIX text that
-               prints at 9 pt at ``design_width_pt``; see plotting.paper).
-               The default here is 'as_published'; every script that draws a
-               paper figure overrides it with 'paper' in its own Options
-    design_width_pt : printed width of the paper figure in pt, used only with
-               style='paper' (0 = not a paper figure; every figure script
-               sets its own value)
-    """
-
-    quick: bool = False
-    workers: int = 0
-    style: str = "as_published"
-    design_width_pt: float = 0.0
+    quick: bool = False  # reduced-size smoke run; checks relaxed and marked, outputs in outputs/quick/<id>
+    workers: int = 0  # threads of parallel numba kernels (0 = numba default)
+    style: str = "as_published"  # 'as_published', 'stix_uniform' or 'paper' (as printed; figure scripts set it)
+    design_width_pt: float = 0.0  # printed width in pt with style='paper'; 0 for no paper figure
 
     def __post_init__(self):
         require(self.workers >= 0, "rmsprop_dynamics:workflow:BadWorkers", f"workers={self.workers}")
@@ -89,13 +56,7 @@ class BaseOptions:
 
 @dataclass(frozen=True)
 class WorkflowResult:
-    """What ``run`` returns.
-
-    Fields
-    ------
-    workflow_id, output_dir, figures (tuple of Path), data (tuple of Path),
-    receipt_path, checks (tuple of Check), passed (bool: no check failed)
-    """
+    """What a script's ``run`` returns; ``passed`` is True when no check failed."""
 
     workflow_id: str
     output_dir: Path
@@ -107,30 +68,12 @@ class WorkflowResult:
 
 
 def output_folder(paths, workflow_id, quick=False):
-    """Folder holding the outputs of a script.
-
-    Inputs
-    ------
-    paths : ProjectPaths;  workflow_id : str;  quick : bool
-
-    Outputs
-    -------
-    Path ``outputs/<workflow_id>`` (quick: ``outputs/quick/<workflow_id>``), not created here.
-    """
+    """Folder ``outputs/<workflow_id>`` (quick: ``outputs/quick/<workflow_id>``) of a script; not created here."""
     return (paths.outputs / "quick" if quick else paths.outputs) / workflow_id
 
 
 def upstream_ids(inputs):
-    """The scripts whose outputs are among ``inputs``.
-
-    Inputs
-    ------
-    inputs : iterable of declared paths (a script's INPUTS)
-
-    Outputs
-    -------
-    tuple of script names, in order of first appearance.
-    """
+    """Scripts whose outputs appear among ``inputs``, in order of first appearance."""
     ids = []
     for path in inputs:
         parts = PurePosixPath(path).parts
@@ -140,17 +83,10 @@ def upstream_ids(inputs):
 
 
 def resolve_declared(paths, declared, quick=False):
-    """File of a declared path in this run.
+    """File of a declared path ('inputs/frozen/...' or 'outputs/<script>/...') in this run.
 
-    Inputs
-    ------
-    paths : ProjectPaths
-    declared : str, 'inputs/frozen/...' or 'outputs/<script>/...'
-    quick : bool (outputs of other scripts are read from their quick run)
-
-    Outputs
-    -------
-    Path. Raises rmsprop_dynamics:workflow:BadDeclaredPath for any other form.
+    In a quick run outputs of other scripts are read from their quick run. Any other form raises
+    rmsprop_dynamics:workflow:BadDeclaredPath.
     """
     parts = PurePosixPath(declared).parts
     if parts[:2] == ("inputs", "frozen") and len(parts) > 2:
@@ -164,13 +100,7 @@ def resolve_declared(paths, declared, quick=False):
 class WorkflowContext:
     """Bookkeeping for one script run.
 
-    Inputs
-    ------
-    workflow_file : the ``__file__`` of the script
-    workflow_id   : its WORKFLOW_ID
-    options       : its Options instance
-    inputs        : its INPUTS (declared files it reads)
-    outputs       : its OUTPUTS (declared files it writes)
+    It is built from the script's ``__file__``, WORKFLOW_ID, Options instance, INPUTS and OUTPUTS.
     """
 
     def __init__(self, workflow_file, workflow_id, options, inputs, outputs):
@@ -206,24 +136,14 @@ class WorkflowContext:
         self.extra = {}
         self.started = time.time()
 
-    # ----- inputs -------------------------------------------------------
+    # Reading declared inputs.
     def input(self, declared, expected_sha256=None):
-        """Open one declared input.
+        """Open the declared input ``declared`` (exactly as in INPUTS) and return its path in this run.
 
-        Inputs
-        ------
-        declared : str, exactly as listed in the script's INPUTS
-        expected_sha256 : optional SHA-256 the file must have
-
-        Outputs
-        -------
-        Path of the file in this run (outputs of other scripts are read from
-        outputs/quick/ in a quick run). The file and its SHA-256 are recorded in
-        the receipt; for another script's output, so are that script's
-        manifest hash and whether it was produced by the current sources.
-        Raises ``rmsprop_dynamics:workflow:UndeclaredInput`` when ``declared``
-        is not in INPUTS, ``MissingInput`` when the file does not exist and
-        ``FailedUpstream`` when the script that wrote it has failed checks.
+        The file and its SHA-256 go into the receipt; for another script's output so do that script's
+        manifest hash and whether the current sources produced it. Raises
+        ``rmsprop_dynamics:workflow:UndeclaredInput`` for a path not in INPUTS, ``MissingInput`` for a
+        missing file and ``FailedUpstream`` when the producing script has failed checks.
         """
         require(declared in self.declared_inputs, "rmsprop_dynamics:workflow:UndeclaredInput",
                 f"{self.workflow_id} reads {declared!r}, which is not in its INPUTS")
@@ -274,7 +194,7 @@ class WorkflowContext:
         path = printed_values_file(self.paths, self.workflow_id)
         return json.loads(path.read_text()) if path.is_file() else {}
 
-    # ----- outputs ------------------------------------------------------
+    # Writing declared outputs.
     def _output_path(self, folder, name):
         path = folder / name
         declared = f"outputs/{self.workflow_id}/{path.relative_to(self.output_dir).as_posix()}"
@@ -298,7 +218,7 @@ class WorkflowContext:
         return path
 
     def save_bytes(self, name, payload):
-        """Write raw bytes (e.g. a .bin array layout) to data/<name> (a declared output) and record it."""
+        """Write raw bytes, e.g. a .bin array layout, to data/<name> (a declared output) and record it."""
         path = self._output_path(self.data_dir, name)
         path.write_bytes(payload)
         self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="bytes",
@@ -314,13 +234,11 @@ class WorkflowContext:
         return path
 
     def save_figure(self, fig, name, paper_typography=None, **savefig_kwargs):
-        """Save a matplotlib figure to figures/<name> (a declared output) with deterministic PDF metadata.
+        """Save a figure to figures/<name> (a declared output) with deterministic PDF metadata.
 
-        With ``style='paper'`` and a PDF name, the text is set by
-        ``plotting.paper.paper_pdf_bytes`` at ``options.design_width_pt`` and
-        the typography record is stored in the receipt; ``savefig_kwargs`` are
-        then ignored. ``paper_typography`` passes keyword arguments to
-        ``paper_pdf_bytes`` (for example ``uniform_text=False``).
+        With ``style='paper'`` and a PDF name, ``plotting.paper.paper_pdf_bytes`` sets the text at
+        ``options.design_width_pt``, its typography record goes into the receipt and ``savefig_kwargs``
+        are ignored; ``paper_typography`` passes keyword arguments to ``paper_pdf_bytes``.
         """
         import matplotlib.pyplot as plt
         path = self._output_path(self.figure_dir, name)
@@ -343,7 +261,7 @@ class WorkflowContext:
         self.outputs.append(entry)
         return path
 
-    # ----- checks -------------------------------------------------------
+    # Checks and notes.
     def check(self, *checks):
         """Record one or more ``verification.Check`` objects."""
         self.checks.extend(checks)
@@ -352,7 +270,7 @@ class WorkflowContext:
         """Record extra JSON-friendly values in the receipt under 'results'."""
         self.extra.update(values)
 
-    # ----- finish -------------------------------------------------------
+    # Receipt and manifest.
     def _declaration_checks(self):
         written = {f"outputs/{self.workflow_id}/{o['path']}" for o in self.outputs}
         unread = sorted(set(self.declared_inputs) - self.read)
@@ -365,13 +283,11 @@ class WorkflowContext:
                 check_equal("declared outputs that were not written", unwritten, [], source, mode="exact")]
 
     def finish(self, model_binding=None):
-        """Write receipt.json and MANIFEST.sha256; return a WorkflowResult.
+        """Write receipt.json and MANIFEST.sha256 and return a WorkflowResult.
 
-        Before writing, two checks compare the files read and written with
-        INPUTS and OUTPUTS (in a quick run they are recorded as info). The
-        receipt records the SHA-256 of every source file of the package
-        (``package_source_sha256``), one digest of that whole listing
-        (``package_tree_sha256``) and the hash of the script, so a later run
+        Two checks first compare the files read and written with INPUTS and OUTPUTS (info in a quick
+        run). The receipt records the SHA-256 of every package source file (``package_source_sha256``),
+        one digest of that listing (``package_tree_sha256``) and the hash of the script, so a later run
         can tell whether the outputs are stale.
         """
         self.checks.extend(self._declaration_checks())
@@ -380,8 +296,6 @@ class WorkflowContext:
         receipt = dict(
             schema="rmsprop-supp-receipt-v1",
             workflow_id=self.workflow_id,
-            evidence=EVIDENCE,
-            not_claimed=NOT_CLAIMED,
             generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             wall_seconds=round(time.time() - self.started, 3),
             options=_options_dict(self.options),
@@ -409,50 +323,20 @@ class WorkflowContext:
 
 
 def package_source_hashes(paths):
-    """SHA-256 of every ``.py`` file of the package.
-
-    Inputs
-    ------
-    paths : ProjectPaths (the package must be the repository checkout, as
-            installed by ``pip install -e .``)
-
-    Outputs
-    -------
-    dict relative path -> SHA-256 for every file under src/rmsprop_dynamics.
-    """
+    """Relative path -> SHA-256 of every ``.py`` file under src/rmsprop_dynamics (the editable checkout)."""
     files = sorted(paths.src.rglob("*.py"))
     return {str(f.relative_to(paths.root)): sha256_file(f) for f in files}
 
 
 def tree_digest(hashes):
-    """One SHA-256 summarizing a hash listing.
-
-    Inputs
-    ------
-    hashes : dict path -> sha256 (e.g. from ``package_source_hashes``)
-
-    Outputs
-    -------
-    SHA-256 of the sorted ``path  sha256`` lines.
-    """
+    """SHA-256 of the sorted ``path  sha256`` lines of a hash listing."""
     import hashlib
     text = "\n".join(f"{path}  {digest}" for path, digest in sorted(hashes.items()))
     return hashlib.sha256(text.encode()).hexdigest()
 
 
 def receipt_is_current(paths, receipt, workflow_file):
-    """True when a receipt passed all checks and matches the current sources.
-
-    Inputs
-    ------
-    paths         : ProjectPaths
-    receipt       : parsed receipt.json dict
-    workflow_file : Path of the workflow.py that produced it
-
-    Outputs
-    -------
-    (current: bool, reason: str)
-    """
+    """(current, reason): whether a receipt passed all checks and matches the current sources and script."""
     if receipt.get("check_summary", {}).get("fail", 0):
         return False, "upstream receipt has failed checks"
     if receipt.get("package_tree_sha256") != tree_digest(package_source_hashes(paths)):
@@ -471,17 +355,9 @@ def _options_dict(options):
 
 
 def model_binding(spec, exact_model=None):
-    """Receipt record of the map parameters actually used.
+    """Receipt record of the map parameters used.
 
-    Inputs
-    ------
-    spec : RMSPropMapSpec (or a list of them)
-    exact_model : ExactModelSpec or None
-
-    Outputs
-    -------
-    dict with the exact-model path and SHA-256 (when given) and the hex bit
-    patterns of A, beta, 1-beta and epsilon of every spec.
+    It holds the hex bit patterns of each spec and, when given, the exact-model path and SHA-256.
     """
     specs = spec if isinstance(spec, (list, tuple)) else [spec]
     record = dict(maps=[s.describe() for s in specs])

@@ -1,45 +1,9 @@
-"""Figure 15: an RMSProp circle pair and its autonomous-Adam continuations at beta1 = 0.01, 0.02 (Section 9.1).
+"""Figure 15: an RMSProp circle pair and its autonomous-Adam continuations at beta1 = 0.01, 0.02.
 
-Paper
------
-main.tex, label ``fig:adam-small-circle``, asset ``Adam/small_momentum_circles.pdf``.
-Caption: "An RMSProp invariant-circle pair at h = 7.80889203e-7 and its
-autonomous-Adam continuations at beta1 = 0.01, 0.02, with beta2 = 0.98,
-eps = 1e-7, and A = A_sym." Text: "At small momentum, the RMSProp invariant
-circle persists in autonomous Adam."
-
-Owner model decision
---------------------
-In the saved reference circles the beta1 = 0 panel was node 0 of an A_old continuation.
-Here all three panels are A_sym solutions from ``compute_adam_circles``: node 0 of
-the A-0055 branch (the lifted A_sym RMSProp pair corrected at beta1 = 0) and
-the corrections at beta1 = 0.01, 0.02.
-
-Computation
------------
-For each circle K (49 nodes) the X1-X3 projections of K at 1,000 phases
-(blue) and of its image G_{beta1}(K), the partner component (orange)
-(``circles.adam_circle.circle_pair_curves``).
-
-Verification
-------------
-config: h rounds to the caption value; beta1 panels (0, 0.01, 0.02).
-bound: for each circle, the invariance residual < 2e-11 and the off-grid P
-defect < 1e-8 (recomputed here).
-tolerance: phase-invariant geometry (``circles.adam_circle.geometry_summary``)
-and delta agree with the saved circles to 1e-8 (the saved K0 is the A_old node;
-A_sym and A_old differ by about 1e-16 relative); the off-grid defects of the
-beta1 = 0.01, 0.02 circles agree with the saved receipt values to 1%.
-
-Inputs
-------
-outputs/compute_adam_circles/data/adam_small_momentum.npz.
-
-Outputs
--------
-figures/small_momentum_circles.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT (numerical collocation solutions; persistence is not proved).
+Draws, for each A_sym circle K (49 nodes) of compute_adam_circles at h = 7.80889203e-7, the X1-X3
+projection of K at 1,000 phases together with its image G_beta1(K). The circles are node 0 of the A-0055
+branch and its corrections at beta1 = 0.01 and 0.02. The invariance residual and off-grid P defect of each
+circle are recomputed; the saved reference circles were computed under A_old and are matched to 1e-8.
 """
 
 from dataclasses import dataclass
@@ -58,7 +22,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig15_adam_small_momentum_circles"
 TITLE = "Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_adam_circles/data/adam_small_momentum.npz",
@@ -71,34 +34,20 @@ PAPER_FIGURES = {"small_momentum_circles.pdf": "Adam/small_momentum_circles.pdf"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 15 workflow.
+    """Options of the Figure 15 workflow."""
+    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    design_width_pt: float = 468.0  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt  'paper' at 468.0 pt, the figure as printed ('as_published' draws the
-                    figure's own font setup)
-    panels          ((npz key of K, npz key of delta, beta1), ...) in panel order
-                    ((K0, delta0, 0), (K001, delta001, 0.01), (K002, delta002, 0.02))
-    samples         phases per drawn curve (1000)
-    width, height   figure size in inches (6.8, 2.0)
-    dpi             savefig resolution (300)
-    residual_bound  on-grid invariance defect bound (2e-11, the Newton tolerance)
-    defect_bound    off-grid P defect bound (1e-8, the assertion of the saved figure)
-    legacy_atol     tolerance of the geometry summaries and delta vs the saved circles (1e-8)
-    defect_rtol     relative tolerance of the off-grid defects vs the saved receipt (0.01)
-    """
-    style: str = "paper"
-    design_width_pt: float = 468.0
-
+    # (npz key of K, npz key of delta, beta1) of each panel, left to right.
     panels: tuple = (("K0", "delta0", 0.0), ("K001", "delta001", 0.01), ("K002", "delta002", 0.02))
-    samples: int = 1000
-    width: float = 6.8
-    height: float = 2.0
+    samples: int = 1000  # phases per drawn curve
+    width: float = 6.8  # inches
+    height: float = 2.0  # inches
     dpi: int = 300
-    residual_bound: float = 2e-11
-    defect_bound: float = 1e-8
-    legacy_atol: float = 1e-8
-    defect_rtol: float = 0.01
+    residual_bound: float = 2e-11  # on-grid invariance defect bound (the Newton tolerance)
+    defect_bound: float = 1e-8  # off-grid P defect bound
+    legacy_atol: float = 1e-8  # tolerance of the geometry summaries and delta vs the saved circles
+    defect_rtol: float = 0.01  # relative tolerance of the off-grid defects vs the saved values
 
     def __post_init__(self):
         super().__post_init__()
@@ -111,16 +60,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure 15 and verify its circles (module docstring).
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    workflow.WorkflowResult.
-    """
+    """Draw Figure 15 and check its circles."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

@@ -1,33 +1,13 @@
-"""Separately specified Hessians of the parameter survey (Section 8).
+"""The other Hessians of the parameter survey (Section 8); none of them is A_sym.
 
-None of these matrices is A_sym. Each keeps its own identity:
-
-* the Euler-angle orientation family A(theta) of Figure 9,
-* the two-dimensional matrix A_2 of Figure 11,
-* the four- and five-dimensional block extensions A_d(eta) of Figure 12
-  (which contain the rounded A_sym as their leading 3x3 block).
-
-Every constructor repeats the operation order of the published matrices
-exactly, because the figures are reproduced bit for bit and one ulp in a
-matrix entry changes a chaotic orbit completely.
-
-Conventions
------------
-Euler angles are integers in degrees; Q = R_z(theta_z) R_y(theta_y) R_x(theta_x)
-(ZYX convention); A = Q diag(lambda) Q^T.
-
-Arithmetic
-----------
-binary64 with Python floats; ``math.sin``/``math.cos``/``math.acos`` call the
-platform libm. The published matrices were built in C++ (Apple clang -O3),
-which evaluated each sin/cos pair with ``__sincos_stret``. On the six-degree Euler grid and at theta = 0.84975
-that routine and separate ``sin``/``cos`` agree bit for bit (checked in
-tests/test_survey.py on macOS); at some other angles (for example +-26 and
-+-27 degrees) they differ by one ulp.
-
-Not claimed
------------
-Floating-point construction only.
+They are the Euler-angle family A(theta) of Figure 9, the 2x2 matrix A_2 of Figure 11, and
+the block extensions A_d(eta) of Figure 12, whose leading 3x3 block is the rounded A_sym.
+Each constructor repeats the operation order of the published matrices, because one ulp in
+an entry changes a chaotic orbit completely. Binary64 without FMA, as the published C++
+(Apple clang -O3, -ffp-contract=off). The C++ evaluated each sin/cos pair with
+``__sincos_stret``; on the six-degree Euler grid and at theta = 0.84975 it agrees bit for bit
+with separate ``math.sin``/``math.cos`` (tests/test_survey.py, macOS), but at some other
+angles, for example +-26 and +-27 degrees, they differ by one ulp.
 """
 
 import math
@@ -42,41 +22,14 @@ A2_THETA = 0.84975
 
 
 def euler_orientation_matrix(theta_x_deg, theta_y_deg, theta_z_deg, spectrum=EULER_SPECTRUM):
-    """Hessian A = Q diag(spectrum) Q^T of the Euler-angle survey (Figure 9).
+    """Hessian A = Q diag(spectrum) Q^T of the Euler-angle survey (Figure 9), angles in integer degrees.
 
-    Equations
-    ---------
-        r  = acos(-1)/180
-        sx = sin(theta_x r), cx = cos(theta_x r)   (likewise y, z)
-        Q  = [[cz cy, cz sy sx - sz cx, cz sy cx + sz sx],
-              [sz cy, sz sy sx + cz cx, sz sy cx - cz sx],
-              [-sy,   cy sx,            cy cx          ]]
-        A_ij = ((0 + (Q_i0 l_0) Q_j0) + (Q_i1 l_1) Q_j1) + (Q_i2 l_2) Q_j2
-
-    Inputs
-    ------
-    theta_x_deg, theta_y_deg, theta_z_deg : int
-        Euler angles in degrees (integers, as in the published survey).
-    spectrum : 3-tuple of float
-        Eigenvalues (0.5, 0.8, 1.18).
-
-    Outputs
-    -------
-    (3,3) float64 array (symmetric up to rounding; the published matrix is not
-    symmetrized and neither is this one).
-
-    Conventions
-    -----------
-    ZYX: Q = R_z R_y R_x. Products such as ``cz*sy*sx`` are evaluated left to
-    right, ``(cz*sy)*sx``.
-
-    Arithmetic
-    ----------
-    binary64, no FMA (the published survey was built with -ffp-contract=off).
-
-    Not claimed
-    -----------
-    Floating-point construction only.
+    With r = acos(-1)/180, sx = sin(theta_x r), cx = cos(theta_x r) and likewise for y and z,
+        Q = [[cz cy, cz sy sx - sz cx, cz sy cx + sz sx],
+             [sz cy, sz sy sx + cz cx, sz sy cx - cz sx],
+             [-sy,   cy sx,            cy cx          ]]      (Q = R_z R_y R_x),
+        A_ij = ((0 + (Q_i0 l_0) Q_j0) + (Q_i1 l_1) Q_j1) + (Q_i2 l_2) Q_j2,
+    with products evaluated left to right. Like the published matrix, A is not symmetrized.
     """
     require(all(float(v) == int(v) for v in (theta_x_deg, theta_y_deg, theta_z_deg)),
             "rmsprop_dynamics:matrices:NonIntegerAngle", "Euler angles must be integers (degrees)")
@@ -102,21 +55,11 @@ def euler_orientation_matrix(theta_x_deg, theta_y_deg, theta_z_deg, spectrum=EUL
 
 @dataclass(frozen=True)
 class EulerGrid:
-    """Uniform integer Euler-angle grid of Figure 9 and its index map.
+    """Uniform integer Euler-angle grid of Figure 9 and its flat index map.
 
-    Fields (defaults = the six-degree grid of Figure 9, 111,600 triples)
-    ------
-    step_deg        grid spacing in degrees (6)
-    x_start, nx     theta_x = x_start + step k_x, k_x = 0..nx-1 (-180, 60)
-    y_start, ny     theta_y = y_start + step k_y, k_y = 0..ny-1 (-90, 31)
-    z_start, nz     theta_z = z_start + step k_z, k_z = 0..nz-1 (-180, 60)
-
-    Index map
-    ---------
-        k   = k_x + nx (k_y + ny k_z)
-        k_x = k mod nx,  k_y = (k div nx) mod ny,  k_z = k div (nx ny)
-
-    theta_x varies fastest, then theta_y, then theta_z.
+    The defaults give the six-degree grid of 111,600 triples. theta_x = x_start + step_deg k_x
+    for k_x = 0..nx-1, and likewise for y and z. The flat index is k = k_x + nx (k_y + ny k_z),
+    so theta_x varies fastest and theta_z slowest.
     """
 
     step_deg: int = 6
@@ -140,7 +83,7 @@ class EulerGrid:
         return self.nx * self.ny * self.nz
 
     def angles(self, index):
-        """(theta_x, theta_y, theta_z) in degrees for a flat index (index map above)."""
+        """(theta_x, theta_y, theta_z) in degrees for a flat index."""
         k = int(index)
         require(0 <= k < self.size, "rmsprop_dynamics:matrices:BadIndex", f"index {k} outside 0..{self.size - 1}")
         return (self.x_start + self.step_deg * (k % self.nx),
@@ -165,18 +108,7 @@ class EulerGrid:
 
 
 def euler_grid_matrices(angles, spectrum=EULER_SPECTRUM):
-    """Stack ``euler_orientation_matrix`` over an angle array.
-
-    Inputs
-    ------
-    angles : (n,3) integer array of (theta_x, theta_y, theta_z) in degrees
-             (e.g. ``EulerGrid().all_angles()``)
-    spectrum : eigenvalues (0.5, 0.8, 1.18)
-
-    Outputs
-    -------
-    (n,3,3) float64, entry k = euler_orientation_matrix(*angles[k]).
-    """
+    """Stack ``euler_orientation_matrix`` over an (n, 3) array of angle triples; returns (n, 3, 3)."""
     angles = np.asarray(angles)
     require(angles.ndim == 2 and angles.shape[1] == 3, "rmsprop_dynamics:matrices:WrongShape",
             "angles must be (n,3)")
@@ -187,33 +119,13 @@ def euler_grid_matrices(angles, spectrum=EULER_SPECTRUM):
 
 
 def a2_matrix(theta=A2_THETA, lam1=0.5, lam2=0.8, off_coefficient=-0.3):
-    """The two-dimensional Hessian A_2 of Figure 11 (literal form of the published sweeps).
+    """The 2x2 Hessian A_2 of Figure 11, in the literal form of the published sweeps.
 
-    Equations
-    ---------
-        c = cos(theta), s = sin(theta)
-        A_2 = [[(lam1 c) c + (lam2 s) s, (off c) s],
-               [(off c) s,               (lam1 s) s + (lam2 c) c]]
-
-    This equals Q(theta) diag(lam1, lam2) Q(theta)^T with the off-diagonal
-    coefficient written as the literal -0.3 (not the binary64 value of
-    0.5 - 0.8, which is -0.30000000000000004).
-
-    Inputs
-    ------
-    theta : float, radians (0.84975)
-    lam1, lam2 : float eigenvalues (0.5, 0.8)
-    off_coefficient : float, the literal used off the diagonal (-0.3)
-
-    Outputs
-    -------
-    (2,2) float64, exactly symmetric.
-
-    Arithmetic
-    ----------
-    binary64, no FMA (the published sweeps were built with
-    -ffp-contract=off). The numpy construction Q @ diag @ Q.T gives a
-    different, unsymmetric rounding; it is not used.
+    With c = cos(theta), s = sin(theta),
+        A_2 = [[(lam1 c) c + (lam2 s) s, (off c) s], [(off c) s, (lam1 s) s + (lam2 c) c]].
+    This is Q(theta) diag(lam1, lam2) Q(theta)^T with the off-diagonal coefficient written as
+    the literal -0.3, not the binary64 value -0.30000000000000004 of 0.5 - 0.8. The result is
+    exactly symmetric; Q @ diag @ Q.T would round differently and is not used.
     """
     c, s = math.cos(theta), math.sin(theta)
     diag0 = lam1 * c * c + lam2 * s * s
@@ -224,32 +136,13 @@ def a2_matrix(theta=A2_THETA, lam1=0.5, lam2=0.8, off_coefficient=-0.3):
 
 def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_block=(0.15,),
                            d5_columns=((0.50, -0.35, 0.60), (-0.20, 0.75, 0.45)), d5_block=(0.15, 0.12)):
-    """Coupled extension A_d(eta) = [[A_3, eta B_d], [eta B_d^T, D_d]] of Figure 12.
+    """Coupled extension A_d(eta) = [[A_3, eta B_d], [eta B_d^T, D_d]] of Figure 12, d = 4 or 5.
 
-    Equations
-    ---------
-        d = 4:  B_4 = b / ||b||_2,  b = (0.40, -0.70, 0.55)^T,  D_4 = [0.15]
-        d = 5:  B_5 columns b_k / ||b_k||_2 with b_1 = (0.50,-0.35,0.60),
-                b_2 = (-0.20,0.75,0.45);  D_5 = diag(0.15, 0.12)
-        coupling entries: eta * (b_i / ||b||)
-
-    Inputs
-    ------
-    a3 : (3,3) float64, the rounded A_sym (the leading block)
-    d : 4 or 5
-    eta : coupling strength (0.1)
-    d4_column, d4_block, d5_columns, d5_block : literals of Figure 12
-
-    Outputs
-    -------
-    (d,d) float64 symmetric matrix.
-
-    Arithmetic
-    ----------
-    ||b||_2 = sqrt((b_0 b_0 + b_1 b_1) + b_2 b_2), evaluated left to right.
-    The published figure used ``np.linalg.norm``; for these vectors its value is
-    identical (checked against the published matrices, whose hex entries are in
-    reference/printed_values/fig12_d4_d5.json).
+    For d = 4, B_4 = b/||b||_2 with b = (0.40, -0.70, 0.55)^T and D_4 = [0.15]. For d = 5 the
+    columns of B_5 are b_k/||b_k||_2 with b_1 = (0.50, -0.35, 0.60), b_2 = (-0.20, 0.75, 0.45),
+    and D_5 = diag(0.15, 0.12). The norm is sqrt((b_0 b_0 + b_1 b_1) + b_2 b_2); the published
+    figure used ``np.linalg.norm``, which gives the same values for these vectors (checked
+    against the hex entries in reference/printed_values/fig12_d4_d5.json).
     """
     a3 = np.asarray(a3, dtype=np.float64)
     require(a3.shape == (3, 3), "rmsprop_dynamics:matrices:WrongShape", "a3 must be 3x3")
@@ -275,16 +168,9 @@ def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_blo
 
 
 def stability_threshold(a, epsilon=1e-7):
-    """Matrix-specific threshold h_* = 2 eps / lambda_max(A).
+    """Threshold h_* = 2 eps/lambda_max(A).
 
-    Inputs
-    ------
-    a : (d,d) symmetric float64; epsilon : 1e-7
-
-    Outputs
-    -------
-    float. lambda_max comes from ``numpy.linalg.eigvalsh`` (LAPACK), as in
-    the published figure; the value is the published one on this platform but
-    is not claimed to be correctly rounded.
+    lambda_max comes from ``numpy.linalg.eigvalsh``, as in the published figure, and is not
+    claimed to be correctly rounded.
     """
     return 2 * epsilon / np.linalg.eigvalsh(np.asarray(a, dtype=np.float64))[-1]

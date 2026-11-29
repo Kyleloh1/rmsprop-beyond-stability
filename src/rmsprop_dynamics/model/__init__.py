@@ -1,1 +1,1 @@
-"""Model layer: exact A_sym specification, matrices, maps and Jacobians."""
+"""The model: the exact A_sym, the survey Hessians, and the RMSProp and Adam maps with their Jacobians."""

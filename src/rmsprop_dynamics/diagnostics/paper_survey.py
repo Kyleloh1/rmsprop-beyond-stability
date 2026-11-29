@@ -1,22 +1,11 @@
-"""Recompute the manuscript's parameter surveys with the uniform Lyapunov window.
+"""Recompute the paper's three parameter surveys with the uniform Lyapunov window.
 
-Conventions
------------
-The archived arrays supply the grid coordinates. Each trajectory starts
-at zero memory. We discard 100,000 iterates and measure the next 10^7
-iterates of G (RMSProp and the orientation survey) or G_beta1 (Adam), and
-record the running log sum at every 10^6 measured iterates. Rates are per
-one-step map in normalized coordinates.
-
-Arithmetic
-----------
-Binary64, with the source kernels' contraction order retained per survey.
-The block-recording kernels of ``kernels/survey_blocks.py`` only read the
-accumulator, so the FTLEs and classes equal those of the original kernels.
-
-Not claimed
------------
-Finite-window labels and block FTLEs are numerical diagnostics.
+The saved grids supply the coordinates. Each trajectory starts at zero memory, discards 100,000
+iterates and measures the next 10^7 iterates of G (RMSProp and the orientation survey) or G_beta1
+(Adam), recording the running log sum every 10^6 measured iterates; rates are per step of the
+one-step map. Each survey keeps the contraction order of its original kernel, and the
+block-recording kernels of kernels/survey_blocks.py only read the accumulator, so the FTLEs and
+classes equal those of the original kernels.
 """
 
 import json
@@ -50,36 +39,18 @@ EXPECTED = {
 
 
 def survey_protocol(quick):
-    """Discarded and measured iterates and the recorded block ends.
-
-    Inputs
-    ------
-    quick : True for the short installation check.
-
-    Outputs
-    -------
-    (burn, measure, ends), with ``ends`` the int64 measured counts at which
-    the running log sum is recorded.
-    """
+    """(burn, measure, ends) of the full or quick protocol; ends are the counts where the log sum is recorded."""
     burn, measure, block = ((QUICK_DISCARD, QUICK_MEASURE, QUICK_BLOCK) if quick
                             else (PAPER_DISCARD, PAPER_MEASURE, PAPER_BLOCK))
     return burn, measure, np.arange(block, measure + 1, block, dtype=np.int64)
 
 
 def run_survey(family, a, coords, burn, ends, threads):
-    """Run one survey family over the given grid points with recorded block sums.
+    """Run survey family 'R' (RMSProp), 'A' (Adam) or 'E' (Euler orientations) with recorded block sums.
 
-    Inputs
-    ------
-    family : R (RMSProp), A (Adam) or E (Euler orientations).
-    a : fixed symmetric Hessian for R or A (ignored for E).
-    coords : grid coordinates, {"h", "beta"}, {"h", "beta1"} or {"angles"}.
-    burn : discarded iterates; ends : recorded measured counts, the last is the window.
-    threads : worker threads.
-
-    Outputs
-    -------
-    dict of ftle, e1, e2, ftle_status, state_status and cumulative_log_sums.
+    coords holds {"h", "beta"}, {"h", "beta1"} or {"angles"}; a is the fixed Hessian (ignored for E),
+    and the last entry of ends is the window. Returns a dict of ftle, e1, e2, ftle_status,
+    state_status and cumulative_log_sums.
     """
     measure = int(ends[-1])
     count = len(next(iter(coords.values())))
@@ -127,19 +98,11 @@ def run_survey(family, a, coords, burn, ends, threads):
 
 
 def block_diagnostics(sums, ends, kind, ftle):
-    """Block FTLEs and the block-based counts reported in Section SM3.4.
+    """Block FTLEs and the block-based counts of Section SM3.4.
 
-    Inputs
-    ------
-    sums : (n, B) cumulative log sums; ends : (B,) measured counts.
-    kind : class codes; ftle : full-window leading FTLE.
-
-    Outputs
-    -------
-    dict with block_ftle and the boolean arrays quiet_tail (chaotic, each of
-    the last five block FTLEs within 2e-5 of zero), torus_above and
-    torus_below (torus, every block FTLE above 2e-5, or below -2e-5), and the
-    FTLE over the first half of the window.
+    quiet_tail marks chaotic cells whose last five block FTLEs are within 2e-5 of zero; torus_above and
+    torus_below mark torus cells whose every block FTLE is above 2e-5 or below -2e-5. first_half_ftle
+    is the FTLE over the first half of the window.
     """
     previous = np.column_stack((np.zeros(len(sums)), sums[:, :-1]))
     blocks = (sums - previous) / np.diff(ends, prepend=0)
@@ -155,18 +118,7 @@ def block_diagnostics(sums, ends, kind, ftle):
 
 
 def paper_survey(ctx, family, a):
-    """Compute and save one of the three surveys in Sections 8 and 9.
-
-    Inputs
-    ------
-    ctx : workflow context for output, input provenance and checks.
-    family : R (RMSProp), A (Adam) or E (Euler orientations).
-    a : fixed symmetric Hessian for R or A.
-
-    Outputs
-    -------
-    Class codes and the regenerated coordinate and diagnostic arrays.
-    """
+    """Compute, save and check one survey family; returns the class codes and the saved arrays."""
     quick = ctx.options.quick
     burn, measure, ends = survey_protocol(quick)
     with np.load(ctx.frozen(f"surveys/{family}_standard_grid.npz")) as grid:
@@ -227,18 +179,7 @@ def _check_counts(ctx, family, kinds, ftle_status, blocks, counts):
 
 
 def mark_atlas_samples(ax, portraits, offsets):
-    """Label each sample with a black dot and a letter in a white circle.
-
-    Inputs
-    ------
-    ax : an atlas axes with horizontal coordinates in units of 1e-6
-    portraits : sequences (letter, learning rate, memory or momentum parameter)
-    offsets : point offsets of the letters from their samples
-
-    Outputs
-    -------
-    None. The labels and marks are added to ax.
-    """
+    """Mark each (letter, h, parameter) sample on an atlas axes (h in units of 1e-6) with a dot and a letter."""
     for (letter, h, parameter), offset in zip(portraits, offsets, strict=True):
         point = (h * 1e6, parameter)
         ax.scatter(*point, c="black", edgecolors="white", s=11, linewidths=0.4, zorder=5)

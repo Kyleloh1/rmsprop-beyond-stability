@@ -1,54 +1,14 @@
-"""Off-grid invariance defects, Fourier tails and the numerical acceptance gate.
+"""Off-grid invariance defects of circle pairs, Fourier tails, and the numerical acceptance gate.
 
-Equations
----------
-``circle_quality``
-    Direct trigonometric interpolation of the grid data at m phases
-    theta = 2 pi (j + offset)/m, j = 0..m-1, for three offsets, with
-    m = max(2048, 4 M):
-
-        offgrid = max over offsets of max( |G(K1(t)) - K2(t+omega)|_max,
-                                           |G(K2(t)) - K1(t+omega)|_max )
-
-    together with the Fourier tail ratio (``fourier.tail_ratio``, the larger
-    of K1 and K2), the minimum tangent norm |K1'(t)| and the minimum memory
-    coordinate W over both components at the test phases.
-
-``verify_pair_fft``
-    FFT resampling (scipy.signal.resample) to m points and spectral phase
-    shifts; reports the exchange defect and the P = G o G return defect
-
-        |G(G(K1(t))) - K1(t + 2 omega)|_max
-
-    on three displaced grids, plus the same quantities at random phases
-    (``direct_point_defects``, numpy default_rng(935), 41 phases) evaluated
-    by direct interpolation.
-
-``invariance_gate`` applies the acceptance thresholds:
-converged Newton, max(offgrid, independent offgrid, independent return
-offgrid) < 1e-10, tail < 1e-8, min tangent > 1e-8, min memory > 0.
-
-``solve_and_verify`` runs the sequence correct -> circle_quality ->
-verify_pair_fft -> invariance_gate used by every circle workflow.
-
-Conventions
------------
-State order X1..W3; F (code) == G (paper); P = G o G; grids theta_j =
-2 pi j / M; test offsets (sqrt(2)/10, 0.371, (sqrt(5)-1)/2) in units of
-2 pi / m; defects are max norms over states and phases.
-
-Arithmetic
-----------
-binary64; G from ``model.maps.rmsprop_step`` (explicit sums; the saved values
-were computed with BLAS for A X, so defects agree with them to rounding level).
-Complex products run inside ``numerics.fp_flags_silenced`` and every reported
-quantity passes ``numerics.require_finite``.
-
-Not claimed
------------
-Sampled floating-point defects; no enclosure of the defect between samples.
-Passing the gate is an acceptance criterion, not a proof that an invariant
-circle exists.
+``circle_quality`` interpolates the grids directly at theta = 2 pi (j + offset) / m, j = 0..m-1,
+m = max(2048, 4 M), for three offsets, and reports the exchange defect max |G(K1(t)) - K2(t + omega)|,
+|G(K2(t)) - K1(t + omega)|, the tail ratio, the minimum tangent norm |K1'| and the minimum memory coordinate.
+``verify_pair_fft`` repeats the exchange defect and the return defect |G(G(K1(t))) - K1(t + 2 omega)| with FFT
+resampling and spectral shifts, plus a direct check at random phases. ``invariance_gate`` accepts a circle
+when Newton converged, the worst of the three off-grid defects is below 1e-10, the tail is below 1e-8, the
+minimum tangent norm exceeds 1e-8 and the minimum memory coordinate is positive. Defects are max norms over
+states and phases. G is that of model.maps with explicit sums; the saved values used BLAS for A X, so
+defects agree with them to rounding level.
 """
 
 from dataclasses import dataclass
@@ -67,50 +27,32 @@ QUALITY_OFFSETS = (float(np.sqrt(2) / 10), 0.371, float((np.sqrt(5) - 1) / 2))
 
 @dataclass(frozen=True)
 class QualityOptions:
-    """Options of ``circle_quality``.
+    """Options of ``circle_quality``."""
 
-    Fields
-    ------
-    min_test_nodes  lower bound of the test grid, m = max(min_test_nodes, 4 M) (2048)
-    test_nodes      explicit m overriding the rule above (None)
-    offsets         grid offsets in units of 2 pi / m (sqrt(2)/10, 0.371, (sqrt(5)-1)/2)
-    """
-
-    min_test_nodes: int = 2048
-    test_nodes: object = None
-    offsets: tuple = QUALITY_OFFSETS
+    min_test_nodes: int = 2048  # m = max(min_test_nodes, 4 M)
+    test_nodes: object = None  # explicit m overriding the rule above
+    offsets: tuple = QUALITY_OFFSETS  # grid offsets in units of 2 pi / m
 
     def __post_init__(self):
         require(int(self.min_test_nodes) >= 3 and (self.test_nodes is None or int(self.test_nodes) >= 3)
                 and len(self.offsets) >= 1, "rmsprop_dynamics:circles:BadQualityOptions", f"{self}")
 
     def grid(self, nodes):
-        """Test-grid size m for an M-node circle (Inputs: nodes M; Outputs: int m)."""
+        """Test-grid size m for an M-node circle."""
         return int(self.test_nodes) if self.test_nodes is not None else max(int(self.min_test_nodes), 4 * int(nodes))
 
 
 @dataclass(frozen=True)
 class CircleQualityResult(ResultBase):
-    """Output of ``circle_quality`` (schema 'rmsprop-circle-quality-v1').
+    """Output of ``circle_quality``."""
 
-    Fields (besides ResultBase)
-    ------
-    offgrid        max exchange defect over the offsets
-    offgrid_each   per-offset exchange defects
-    test_nodes     m
-    offsets        offsets used
-    tail           max Fourier tail ratio of K1, K2
-    min_tangent    min |K1'(t)| at the test phases
-    min_memory     min memory coordinate W of K1, K2 at the test phases
-    """
-
-    offgrid: float = None
-    offgrid_each: tuple = ()
-    test_nodes: int = None
+    offgrid: float = None  # max exchange defect over the offsets
+    offgrid_each: tuple = ()  # exchange defect per offset
+    test_nodes: int = None  # m
     offsets: tuple = ()
-    tail: float = None
-    min_tangent: float = None
-    min_memory: float = None
+    tail: float = None  # larger Fourier tail ratio of K1, K2
+    min_tangent: float = None  # min |K1'(t)| at the test phases
+    min_memory: float = None  # min memory coordinate of K1, K2 at the test phases
 
     def as_dict(self):
         """JSON-friendly dict with the key names of the saved files."""
@@ -119,18 +61,7 @@ class CircleQualityResult(ResultBase):
 
 
 def circle_quality(k1, k2, omega, h, spec, options=QualityOptions()):
-    """Direct-interpolation off-grid exchange defect and circle diagnostics.
-
-    Inputs
-    ------
-    k1, k2  : (M,6) grid values;  omega : rotation (radians);  h : learning rate
-    spec    : RMSPropMapSpec
-    options : QualityOptions (test grid and offsets)
-
-    Outputs
-    -------
-    CircleQualityResult (see module docstring for the formulas).
-    """
+    """Off-grid exchange defect by direct interpolation, with tail, tangent and memory diagnostics."""
     m = options.grid(len(k1))
     tangent_grid = fourier.spectral_derivative(k1)
     defects, tangents, memories = [], [], []
@@ -153,22 +84,9 @@ def circle_quality(k1, k2, omega, h, spec, options=QualityOptions()):
 
 
 def direct_point_defects(k1, k2, omega, h, spec, theta):
-    """Exchange and return defects at explicit phases by direct interpolation.
+    """Exchange and return defects of a pair at the phases ``theta`` by direct interpolation.
 
-    Equations
-    ---------
-    exchange = max(|G(K1(t)) - K2(t+omega)|, |G(K2(t)) - K1(t+omega)|)
-    return   = |G(G(K1(t))) - K1(t + 2 omega)|,   max over t in theta
-
-    Inputs
-    ------
-    k1, k2, omega, h, spec : circle pair, rotation, learning rate, map spec
-    theta : (n,) phases (radians)
-
-    Outputs
-    -------
-    (exchange, return) floats; rmsprop_dynamics:circles:NonFiniteDefect when
-    either is not finite.
+    Returns the floats (max over t of the exchange defect, max over t of |G(G(K1(t))) - K1(t + 2 omega)|).
     """
     theta = np.asarray(theta, dtype=float)
     with fp_flags_silenced():
@@ -185,17 +103,9 @@ def direct_point_defects(k1, k2, omega, h, spec, theta):
 
 
 def exchange_defect_at_phases(k1, k2, omega, h, spec, theta):
-    """Max exchange defect of a pair at explicit phases (direct interpolation).
+    """Max exchange defect of a pair at the phases ``theta`` by direct interpolation.
 
-    Inputs
-    ------
-    k1, k2, omega, h, spec : circle pair, rotation, learning rate, map spec
-    theta : (n,) phases (radians)
-
-    Outputs
-    -------
-    float max(|G(K1(t)) - K2(t+omega)|, |G(K2(t)) - K1(t+omega)|) over t in
-    theta. Used for caption checks such as Figure 4 (512 phases, offset 0.213).
+    Used for caption checks such as Figure 4 (512 phases, offset 0.213).
     """
     theta = np.asarray(theta, dtype=float)
     with fp_flags_silenced():
@@ -209,51 +119,32 @@ def exchange_defect_at_phases(k1, k2, omega, h, spec, theta):
 
 @dataclass(frozen=True)
 class FFTVerificationOptions:
-    """Options of ``verify_pair_fft``.
+    """Options of ``verify_pair_fft``."""
 
-    Fields
-    ------
-    min_test_nodes  lower bound of the FFT grid, m = max(min_test_nodes, 4 max(M1, M2))
-                    (2048; the circle workflows use 4096, as the saved runs did)
-    test_nodes      explicit m overriding the rule above (None)
-    offsets         grid offsets in units of 2 pi / m (as QUALITY_OFFSETS)
-    direct_points   random phases of the direct check (41)
-    direct_seed     numpy default_rng seed of those phases (935)
-    """
-
-    min_test_nodes: int = 2048
-    test_nodes: object = None
-    offsets: tuple = QUALITY_OFFSETS
-    direct_points: int = 41
-    direct_seed: int = 935
+    min_test_nodes: int = 2048  # m = max(min_test_nodes, 4 M); the circle workflows use 4096, as the saved runs did
+    test_nodes: object = None  # explicit m overriding the rule above
+    offsets: tuple = QUALITY_OFFSETS  # grid offsets in units of 2 pi / m
+    direct_points: int = 41  # random phases of the direct check
+    direct_seed: int = 935  # numpy default_rng seed of those phases
 
     def __post_init__(self):
         require(int(self.min_test_nodes) >= 3 and (self.test_nodes is None or int(self.test_nodes) >= 3)
                 and int(self.direct_points) >= 1, "rmsprop_dynamics:circles:BadVerificationOptions", f"{self}")
 
     def grid(self, nodes):
-        """FFT grid size m for an M-node circle (Inputs: nodes M; Outputs: int m)."""
+        """FFT grid size m for an M-node circle."""
         return int(self.test_nodes) if self.test_nodes is not None else max(int(self.min_test_nodes), 4 * int(nodes))
 
 
 @dataclass(frozen=True)
 class FFTVerificationResult(ResultBase):
-    """Output of ``verify_pair_fft`` (schema 'rmsprop-circle-fft-verification-v1').
+    """Output of ``verify_pair_fft``."""
 
-    Fields (besides ResultBase)
-    ------
-    grid                    m
-    rows                    per offset: offset, exchange_defect, return_defect
-    offgrid, return_offgrid max over the offsets
-    direct_point_exchange, direct_point_return   defects at the random phases
-    direct_points, direct_seed                   their number and seed
-    """
-
-    grid: int = None
-    rows: tuple = ()
-    offgrid: float = None
-    return_offgrid: float = None
-    direct_point_exchange: float = None
+    grid: int = None  # m
+    rows: tuple = ()  # per offset: offset, exchange_defect, return_defect
+    offgrid: float = None  # max exchange defect over the offsets
+    return_offgrid: float = None  # max return defect over the offsets
+    direct_point_exchange: float = None  # defects at the random phases
     direct_point_return: float = None
     direct_points: int = None
     direct_seed: int = None
@@ -266,22 +157,10 @@ class FFTVerificationResult(ResultBase):
 
 
 def verify_pair_fft(k1, k2, omega, h, spec, options=FFTVerificationOptions()):
-    """FFT-resampled exchange and return defects (independent of ``circle_quality``).
+    """Exchange and return defects on FFT-resampled grids, independent of ``circle_quality``.
 
-    Equations
-    ---------
-    With B1 = resample(K1, m), B2 = resample(K2, m) and s = 2 pi offset / m:
-        exchange = max(|G(S_s B1) - S_{s+omega} B2|, |G(S_s B2) - S_{s+omega} B1|)
-        return   = |G(G(S_s B1)) - S_{s+2 omega} B1|
-
-    Inputs
-    ------
-    k1, k2, omega, h, spec : as in ``circle_quality``
-    options : FFTVerificationOptions
-
-    Outputs
-    -------
-    FFTVerificationResult.
+    With B = resample(K, m) and s = 2 pi offset / m, the defects are |G(S_s B1) - S_{s+omega} B2| (and with 1 and
+    2 swapped) and |G(G(S_s B1)) - S_{s+2 omega} B1|.
     """
     m = options.grid(max(len(k1), len(k2)))
     base_a = fourier.resample(k1, m)
@@ -310,21 +189,12 @@ def verify_pair_fft(k1, k2, omega, h, spec, options=FFTVerificationOptions()):
 
 @dataclass(frozen=True)
 class InvarianceGateOptions:
-    """Numerical acceptance thresholds (the values of the saved runs).
+    """Thresholds of the numerical acceptance gate (the values of the saved runs)."""
 
-    Fields
-    ------
-    max_offgrid   bound on max(offgrid, independent offgrid, independent
-                  return offgrid) (1e-10)
-    max_tail      bound on the Fourier tail ratio (1e-8)
-    min_tangent   lower bound on the sampled tangent norm (1e-8)
-    min_memory    strict lower bound on the sampled memory coordinates (0)
-    """
-
-    max_offgrid: float = 1e-10
-    max_tail: float = 1e-8
-    min_tangent: float = 1e-8
-    min_memory: float = 0.0
+    max_offgrid: float = 1e-10  # bound on the worst of the three off-grid defects
+    max_tail: float = 1e-8  # bound on the Fourier tail ratio
+    min_tangent: float = 1e-8  # lower bound on the sampled tangent norm
+    min_memory: float = 0.0  # strict lower bound on the sampled memory coordinates
 
     def __post_init__(self):
         require(self.max_offgrid > 0 and self.max_tail > 0 and self.min_tangent >= 0,
@@ -333,20 +203,10 @@ class InvarianceGateOptions:
 
 @dataclass(frozen=True)
 class InvarianceGateResult(ResultBase):
-    """Output of ``invariance_gate`` (schema 'rmsprop-circle-invariance-gate-v1').
+    """Output of ``invariance_gate``; ``converged`` is the Newton flag passed in."""
 
-    Fields (besides ResultBase; converged = the Newton flag passed in)
-    ------
-    passed          all five criteria hold
-    max_offgrid     max(offgrid, FFT exchange, FFT return defect); offgrid_pass
-    tail            Fourier tail ratio; tail_pass
-    min_tangent     sampled minimum tangent norm; tangent_pass
-    min_memory      sampled minimum memory coordinate; memory_pass
-    options         the InvarianceGateOptions applied
-    """
-
-    passed: bool = None
-    max_offgrid: float = None
+    passed: bool = None  # convergence and all four thresholds hold
+    max_offgrid: float = None  # max(offgrid, FFT exchange, FFT return defect)
     offgrid_pass: bool = None
     tail: float = None
     tail_pass: bool = None
@@ -357,7 +217,7 @@ class InvarianceGateResult(ResultBase):
     options: InvarianceGateOptions = None
 
     def as_dict(self):
-        """JSON-friendly dict (the gate keys of the saved files plus the thresholds)."""
+        """JSON-friendly dict of the gate keys of the saved files plus the thresholds."""
         return dict(converged=self.converged, max_offgrid=self.max_offgrid, offgrid_pass=self.offgrid_pass,
                     tail=self.tail, tail_pass=self.tail_pass, min_tangent=self.min_tangent,
                     tangent_pass=self.tangent_pass, min_memory=self.min_memory, memory_pass=self.memory_pass,
@@ -368,20 +228,7 @@ class InvarianceGateResult(ResultBase):
 
 
 def invariance_gate(converged, quality, independent, options=InvarianceGateOptions()):
-    """Apply the numerical invariance gate.
-
-    Inputs
-    ------
-    converged   : Newton convergence flag
-    quality     : CircleQualityResult
-    independent : FFTVerificationResult
-    options     : InvarianceGateOptions
-
-    Outputs
-    -------
-    InvarianceGateResult; ``passed`` requires convergence and all four
-    thresholds.
-    """
+    """Apply the acceptance gate to a Newton flag, a CircleQualityResult and an FFTVerificationResult."""
     worst = float(np.max([quality.offgrid, independent.offgrid, independent.return_offgrid]))
     offgrid_pass = bool(worst < options.max_offgrid)
     tail_pass = bool(quality.tail < options.max_tail)
@@ -397,15 +244,7 @@ def invariance_gate(converged, quality, independent, options=InvarianceGateOptio
 
 @dataclass(frozen=True)
 class VerifiedCircleResult(ResultBase):
-    """Output of ``solve_and_verify`` (schema 'rmsprop-verified-circle-v1').
-
-    Fields (besides ResultBase; converged and residual are the corrector's)
-    ------
-    correction   CircleCorrectionResult
-    quality      CircleQualityResult
-    independent  FFTVerificationResult
-    gate         InvarianceGateResult
-    """
+    """Output of ``solve_and_verify``; ``converged`` and ``residual`` are the corrector's."""
 
     correction: CircleCorrectionResult = None
     quality: CircleQualityResult = None
@@ -413,7 +252,7 @@ class VerifiedCircleResult(ResultBase):
     gate: InvarianceGateResult = None
 
     def record(self):
-        """JSON-friendly record (corrector summary, quality, FFT check, gate)."""
+        """JSON-friendly record of the corrector summary, quality, FFT check and gate."""
         return dict(corrector=self.correction.summary(), on_grid_quality=self.quality.as_dict(),
                     independent_offgrid=self.independent.as_dict(), gate=self.gate.as_dict(),
                     numerical_invariance_gate_pass=self.gate.passed, rho_P=self.correction.omega / np.pi)
@@ -422,21 +261,7 @@ class VerifiedCircleResult(ResultBase):
 def solve_and_verify(k1, k2, omega, h, spec, correction=CircleCorrectionOptions(), quality=QualityOptions(),
                      verification=FFTVerificationOptions(), gate=InvarianceGateOptions(), anchor=None,
                      direction=None):
-    """Newton-correct a circle pair and apply the quality, FFT and gate checks.
-
-    Inputs
-    ------
-    k1, k2, omega, h, spec : seed pair, rotation, learning rate, RMSPropMapSpec
-    correction   : CircleCorrectionOptions (``correct.correct_circle_pair``)
-    quality      : QualityOptions (``circle_quality``)
-    verification : FFTVerificationOptions (``verify_pair_fft``)
-    gate         : InvarianceGateOptions (``invariance_gate``)
-    anchor, direction : optional phase condition passed to the corrector
-
-    Outputs
-    -------
-    VerifiedCircleResult. The sequence is exactly the one of the saved runs.
-    """
+    """Newton-correct a circle pair, then run the quality, FFT and gate checks in the order of the saved runs."""
     result = correct_circle_pair(k1, k2, omega, h, spec, correction, anchor=anchor, direction=direction)
     q = circle_quality(result.k1, result.k2, result.omega, h, spec, quality)
     independent = verify_pair_fft(result.k1, result.k2, result.omega, h, spec, verification)

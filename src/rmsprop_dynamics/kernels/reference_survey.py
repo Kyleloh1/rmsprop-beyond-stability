@@ -1,25 +1,8 @@
 """Pure-Python twins of the parameter-survey kernels (orientation, atlases, lowdim, block extension).
 
-Each function repeats the arithmetic of a compiled kernel with plain Python
-floats (``math.sqrt``, ``math.log``), lists and no NumPy vector operations.
-They are slow and exist only so that tests/test_survey.py can confirm on
-short runs that the numba kernels compute exactly what their source says
-(bit for bit), independently of numba.
-
-Conventions
------------
-Same argument order, state order (X_1..X_d, W_1..W_d) and time unit (G step)
-as the kernel each twin mirrors; results are returned instead of written
-into output arrays.
-
-Arithmetic
-----------
-binary64 Python floats, no FMA, except ``einsum_lane_matvec`` which evaluates
-each fused multiply-add exactly with ``fractions.Fraction`` and rounds once.
-
-Not claimed
------------
-Test oracles only; floating-point evaluation, no interval enclosure.
+Test oracles that repeat each kernel's operation order with Python floats and lists, independently of
+numba. They take the kernel's arguments and return results instead of writing output arrays. All are
+FMA-free except ``einsum_lane_matvec``, which rounds each fused multiply-add once from its exact value.
 """
 
 import math
@@ -35,7 +18,7 @@ def _median(values):
 
 
 def tangent_step(z, t, a, beta, q, c, floor=MEMORY_FLOOR):
-    """Twin of ``orientation.tangent_step``; returns (z_new, t_new, log growth) as new lists."""
+    """Twin of ``orientation.tangent_step``; returns (z_new, t_new, log growth)."""
     n = len(a)
     zn = [0.0] * (2 * n)
     tn = [0.0] * (2 * n)
@@ -62,7 +45,7 @@ def tangent_step(z, t, a, beta, q, c, floor=MEMORY_FLOOR):
 
 def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=True, floor=MEMORY_FLOOR, tau=2e-4,
                  delta=1e-7, spread_min=1e-5):
-    """Twin of ``orientation.euler_sample``; returns the 10-tuple of its ``out`` (finite orbits)."""
+    """Twin of ``orientation.euler_sample`` for finite orbits; returns the 10 entries of ``out``."""
     dim = len(z0)
     z, t = list(z0), list(t0)
     total = burn + measure
@@ -191,7 +174,7 @@ def atlas_cell(a, h, beta, eps, z0, t0, burn, measure, m, first_index=2, tau=1e-
 
 
 def lowdim_sample(a, z0, t0, beta, q, c, steps, measure, cloud_length, floor=MEMORY_FLOOR):
-    """Twin of ``lowdim.lowdim_sample``; returns (ftle, cloud list)."""
+    """Twin of ``lowdim.lowdim_sample``; returns (ftle, cloud)."""
     z, t = list(z0), list(t0)
     s = 0.0
     cloud = []
@@ -205,7 +188,7 @@ def lowdim_sample(a, z0, t0, beta, q, c, steps, measure, cloud_length, floor=MEM
 
 
 def lowdim_orbit(a, z0, t0, beta, q, c, steps, record_from, floor=MEMORY_FLOOR):
-    """Twin of ``lowdim.lowdim_orbit``; returns (states, growth) lists."""
+    """Twin of ``lowdim.lowdim_orbit``; returns (states, growth)."""
     z, t = list(z0), list(t0)
     states, growth = [], []
     for k in range(steps):
@@ -217,10 +200,7 @@ def lowdim_orbit(a, z0, t0, beta, q, c, steps, record_from, floor=MEMORY_FLOOR):
 
 
 def block_step(x, w, tx, tw, a, beta, q, c, floor=MEMORY_FLOOR):
-    """Twin of one step of ``ensemble.block_extension_sweep`` (explicit matvec) for a single row.
-
-    Returns (x, w, tx, tw, norm) as new lists / float.
-    """
+    """Twin of one step of ``ensemble.block_extension_sweep`` for one row; returns (x, w, tx, tw, norm)."""
     d = len(a)
     g = [0.0] * d
     dg = [0.0] * d
@@ -246,12 +226,12 @@ def block_step(x, w, tx, tw, a, beta, q, c, floor=MEMORY_FLOOR):
 
 
 def fma_exact(a, b, c):
-    """Twin of ``kernels._jit.llvm_fma``: a*b + c evaluated exactly (Fraction), rounded once."""
+    """Twin of ``kernels._jit.llvm_fma``: a*b + c computed exactly and rounded once."""
     return float(Fraction(a) * Fraction(b) + Fraction(c))
 
 
 def einsum_lane_matvec(a, x):
-    """Twin of ``ensemble.block_extension.einsum_lane_matvec``; returns the (n,d) list of rows."""
+    """Twin of ``ensemble.block_extension.einsum_lane_matvec``; returns the (n, d) rows."""
     d = len(a)
     out = []
     for row in x:

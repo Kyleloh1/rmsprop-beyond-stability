@@ -1,59 +1,17 @@
-"""Multiple-shooting refinement of higher-period orbits (supplement Section SM3.7, Table SM6).
+"""Multiple-shooting refinement of higher-period orbits (Section SM3.7, Table SM6).
 
-For a proposed period p, all consecutive states z_0, ..., z_{p-1} of a periodic
-orbit of the one-step map G (RMSProp) or G_{beta1} (autonomous Adam) are refined
-together by Newton's method on the cyclic multiple-shooting equations.
+For a proposed period p, the consecutive states z_0, ..., z_{p-1} of a cycle of G (RMSProp) or
+G_beta1 (autonomous Adam) are refined together by Newton's method on the cyclic residual
+R_p = (G(z_j) - z_{j+1})_{j=0}^{p-1}, z_p = z_0. The Jacobian is the sparse cyclic block matrix
+with blocks DG(z_j) on the diagonal and -I in block column j+1 (mod p) of block row j; it is
+invertible exactly when 1 is not an eigenvalue of the monodromy DG(z_{p-1}) ... DG(z_0). For each
+proper divisor d of p the separation S_d = max_j ||z_{(j+d) mod p} - z_j||_inf is reported, which
+vanishes for a cycle of exact period d.
 
-Equations
----------
-Residual (supplement label eq:multiple-shooting-residual):
-
-    R_p(z_0, ..., z_{p-1}) = ( G(z_j) - z_{j+1} )_{j=0}^{p-1},   z_p = z_0,
-    ||R_p||_inf = max_j max_i | (G(z_j) - z_{j+1})_i |.
-
-Newton step: solve J dz = -R_p, z <- z + dz, where J is the sparse cyclic block
-matrix with diagonal blocks DG(z_j) and the blocks -I in block column j+1 (mod p)
-of block row j. J is invertible exactly when 1 is not an eigenvalue of the
-monodromy matrix DG(z_{p-1}) ... DG(z_0); for an attracting orbit, as here, all
-of its eigenvalues lie inside the unit circle.
-
-Proper divisors: for each divisor d < p of p the lag-d separation
-S_d = max_j || z_{(j+d) mod p} - z_j ||_inf of the refined cycle is reported;
-a cycle of exact period d would have S_d = 0.
-
-Seeds (``forward_seed``): the p consecutive states after ``burn`` steps of G
-from the survey start state, computed with the compiled FMA-free kernels
-(``kernels.atlases.state_tail``, ``kernels.survey_adam.adam_state_tail``).
-Consecutive forward-iterated states satisfy G(z_j) = z_{j+1} exactly, so the
-seed residual is the closure error |G(z_{p-1}) - z_0|.
-
-Conventions
------------
-State order (X1,X2,X3,W1,W2,W3) for RMSProp and (X1,X2,X3,M1,M2,M3,W1,W2,W3)
-for Adam; the period counts G steps (G_{beta1} steps for Adam); 1-beta and
-1-beta2 are evaluated at run time (``model.maps``, ``model.adam``).
-
-Arithmetic
-----------
-binary64. G and DG are ``model.maps.rmsprop_step``/``rmsprop_jacobian`` and
-``model.adam.adam_step``/``adam_jacobian`` (explicit left-to-right A X, no
-BLAS); the linear solve is SciPy's SuperLU (``scipy.sparse.linalg.spsolve``),
-whose rounding does not enter the reported residual. The residual is evaluated
-in the same binary64 arithmetic, so its last digits depend on the operation
-order; values near the rounding level (a few 1e-16 for states of size one) are
-the expected outcome, not exact digits.
-
-Not claimed
------------
-Floating-point only, no interval enclosure: a small residual and large divisor
-separations are numerical evidence of a periodic orbit of the stated period,
-not a proof of its existence, period or stability.
-
-References
-----------
-J. Stoer and R. Bulirsch (2002), Introduction to Numerical Analysis, 3rd ed.,
-Texts in Applied Mathematics 12, Springer, Chapter 7 (the multiple shooting method),
-doi:10.1007/978-0-387-21738-3.
+Seeds are p consecutive forward states of the compiled FMA-free kernels, so their only residual is
+the closure error |G(z_{p-1}) - z_0|. State order (X, W) for RMSProp and (X, M, W) for Adam; the
+period counts G steps. The residual is evaluated in binary64 with model.maps and model.adam, so
+values of a few 1e-16 are the expected outcome rather than exact digits.
 """
 
 from dataclasses import dataclass
@@ -70,18 +28,11 @@ from ..model.spec import RMSPropMapSpec
 
 @dataclass(frozen=True)
 class ShootingOptions:
-    """Options of ``refine_cycle``.
+    """Newton iteration settings of refine_cycle."""
 
-    Fields
-    ------
-    min_iterations   Newton corrections always applied (1: the cycle is always refined)
-    max_iterations   bound on the Newton corrections (6)
-    tolerance        stop once ||R_p||_inf <= tolerance after min_iterations (2e-15)
-    """
-
-    min_iterations: int = 1
+    min_iterations: int = 1  # Newton corrections always applied
     max_iterations: int = 6
-    tolerance: float = 2e-15
+    tolerance: float = 2e-15  # stop once ||R_p||_inf <= tolerance after min_iterations
 
     def __post_init__(self):
         require(0 <= self.min_iterations <= self.max_iterations and self.max_iterations >= 1,
@@ -91,26 +42,15 @@ class ShootingOptions:
 
 @dataclass(frozen=True)
 class CycleResult:
-    """Output of ``refine_cycle``.
+    """Output of refine_cycle."""
 
-    Fields
-    ------
-    states            (p, n) refined consecutive states z_0..z_{p-1}
-    period            p (G steps)
-    residual          ||R_p||_inf of the refined cycle
-    history           ||R_p||_inf before the first and after every Newton correction
-    max_correction    largest |entry| of the total correction (refined - seed)
-    divisors          proper divisors d of p
-    separations       S_d for each divisor (module docstring)
-    """
-
-    states: np.ndarray
-    period: int
-    residual: float
-    history: tuple
-    max_correction: float
-    divisors: tuple
-    separations: tuple
+    states: np.ndarray  # (p, n) refined consecutive states
+    period: int  # p, in G steps
+    residual: float  # ||R_p||_inf of the refined cycle
+    history: tuple  # ||R_p||_inf before the first and after every Newton correction
+    max_correction: float  # largest |entry| of refined - seed
+    divisors: tuple  # proper divisors d of p
+    separations: tuple  # S_d for each divisor
 
 
 def _map_and_jacobian(states, h, parameter, spec):
@@ -122,55 +62,24 @@ def _map_and_jacobian(states, h, parameter, spec):
 
 
 def proper_divisors(p):
-    """Divisors d of p with 1 <= d < p.
-
-    Inputs
-    ------
-    p : int >= 1
-
-    Outputs
-    -------
-    tuple of ints in increasing order.
-    """
+    """Divisors d of p with 1 <= d < p, in increasing order."""
     p = int(p)
     require(p >= 1, "rmsprop_dynamics:shooting:BadPeriod", f"p={p}")
     return tuple(d for d in range(1, p) if p % d == 0)
 
 
 def divisor_separations(states):
-    """Lag-d separations S_d of a cycle for every proper divisor d of its length.
-
-    Inputs
-    ------
-    states : (p, n) consecutive cycle states
-
-    Outputs
-    -------
-    (divisors, separations) as tuples; S_d = max_j || z_{(j+d) mod p} - z_j ||_inf.
-    """
+    """Divisors and lag-d separations S_d = max_j ||z_{(j+d) mod p} - z_j||_inf of a (p, n) cycle."""
     states = np.asarray(states, dtype=np.float64)
     divisors = proper_divisors(states.shape[0])
     return divisors, tuple(float(np.max(np.abs(np.roll(states, -d, axis=0) - states))) for d in divisors)
 
 
 def forward_seed(a, h, parameter, period, burn, model="rmsprop", epsilon=1e-7, start=None, beta2=0.98):
-    """Seed states of a period-``period`` cycle: consecutive states after ``burn`` G steps from the survey start.
+    """The (period, n) states after G steps burn+1 .. burn+period from the survey start state.
 
-    Inputs
-    ------
-    a         : (3,3) float64 Hessian (A_sym)
-    h         : learning rate
-    parameter : beta (RMSProp) or beta1 (Adam)
-    period    : number of states returned (p)
-    burn      : discarded G steps
-    model     : 'rmsprop' or 'adam'
-    epsilon   : regularizer (1e-7)
-    start     : start state (default: X = (0.3,0.4,-0.3), W = (0.2,0.2,0.2), and M = 0 for Adam)
-    beta2     : Adam second-moment decay (0.98; 1-beta2 evaluated at run time)
-
-    Outputs
-    -------
-    (p, n) float64 array: the states after G steps burn+1 .. burn+p.
+    The default start is X = (0.3, 0.4, -0.3), W = (0.2, 0.2, 0.2), and M = 0 for Adam; parameter is
+    beta (RMSProp) or beta1 (Adam), and 1-beta2 is evaluated at run time.
     """
     require(model in ("rmsprop", "adam"), "rmsprop_dynamics:shooting:BadModel", f"model={model!r}")
     require(int(period) >= 1 and int(burn) >= 0, "rmsprop_dynamics:shooting:BadWindow", "period >= 1, burn >= 0")
@@ -190,20 +99,10 @@ def forward_seed(a, h, parameter, period, burn, model="rmsprop", epsilon=1e-7, s
 
 
 def refine_cycle(seed, h, spec, parameter=None, options=ShootingOptions()):
-    """Refine a period-p cycle by Newton's method on the multiple-shooting equations.
+    """Refine a (p, n) seed cycle by Newton's method on the multiple-shooting equations.
 
-    Inputs
-    ------
-    seed      : (p, n) float64 approximate consecutive cycle states
-    h         : learning rate
-    spec      : RMSPropMapSpec (beta inside) or AdamMapSpec
-    parameter : beta1 for Adam; ignored for RMSProp
-    options   : ShootingOptions
-
-    Outputs
-    -------
-    CycleResult. Raises rmsprop_dynamics:shooting:SingularJacobian when the linear
-    solve does not return a finite correction.
+    parameter is beta1 for Adam and ignored for RMSProp. Raises SingularJacobian when the sparse solve
+    does not return a finite correction.
     """
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve

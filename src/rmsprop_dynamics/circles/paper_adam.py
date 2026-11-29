@@ -1,17 +1,7 @@
-"""Plot samples from the archived November manuscript's Adam continuation paths.
+"""Plot samples from the archived Adam continuation paths of the November manuscript.
 
-Conventions
------------
-The autonomous Adam state is (X, M, W). One iterate is G_beta1; P is its square.
-The angular shift at a stored node is for P.
-
-Arithmetic
-----------
-NumPy binary64 Fourier interpolation and the fixed symmetric Hessian.
-
-Not claimed
------------
-An off-grid residual check does not certify existence or termination of a branch.
+The autonomous Adam state is (X, M, W); one iterate is G_beta1 and P is its square. The angular shift
+stored at a node is that of P.
 """
 
 import numpy as np
@@ -21,18 +11,10 @@ from ..verification import check_bound
 
 
 def paper_adam_branch(ctx, branch, indices, spec):
-    """Return plotted pairs under G and verify their sampled P = G² defects.
+    """Plotted pairs of one Adam branch, with a shifted-grid check of the P = G² defect at each node.
 
-    Inputs
-    ------
-    ctx : output context; records receipted input and checks
-    branch : 0 for the lower learning rate, 1 for the higher
-    indices : source indices of plotted nodes; 0 selects the initial point
-    spec : autonomous Adam map specification
-
-    Outputs
-    -------
-    Learning rate, selected triples (K, G_beta1(K), beta1), and the last triple.
+    ``branch`` is 0 for the lower learning rate and 1 for the higher; index 0 in ``indices`` selects the initial
+    point. Returns h, the selected triples (K, G_beta1(K), beta1), and the triple of the last node.
     """
     with np.load(ctx.frozen("adam/adam_continuation.npz")) as data:
         h = float(data[f"h_{branch}"])

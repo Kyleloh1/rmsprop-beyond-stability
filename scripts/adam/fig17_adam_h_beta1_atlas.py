@@ -1,49 +1,10 @@
-"""Figure 17: autonomous Adam in the (h, beta1) plane (Section 9).
+"""Figure 17: the autonomous-Adam class map in the (h, beta1) plane, with orbit panels A-F.
 
-Paper
------
-main.tex, Section 9, label ``fig:adam-h-beta1-diagram``, asset
-``Adam/h_beta1_atlas.pdf``. The text classifies the 195 x 181 grid of
-Table SM2 (193 uniformly sampled learning rates in [0.10, 3.20]e-6 plus
-h = 1.92, 3.00e-6, and 181 values of beta1 in [0, 0.90]) with
-eq:survey-classification after 100,000 discarded and 10^7 measured iterates
-of G_beta1, and prints 6,868 / 1,999 / 8,422 / 18,006 samples as origin,
-period two, torus and chaotic. The dashed curve is the linear stability
-boundary of the origin, h = 2 eps (1+beta1)/((1-beta1) lambda_max), derived
-in Section SM9.6. Bock and Weiss (Cor. III.5) prove local exponential
-convergence below it for 0 < beta1 < 1. Panels A-F show X1-X2 projections at
-(h/1e-6, beta1) = (1.05, 0), (1.92, 0), (1.92, 0.02), (3.00, 0.30),
-(2.40, 0.75), (3.00, 0.40), with the trajectory lengths of Table SM10.
-
-Computation
------------
-Class map: the survey of ``compute_adam_atlas`` (data/paper_survey.npz), arranged
-with h across and beta1 up.
-Dashed curve: ``model.adam.origin_threshold_h`` with the constants
-2 eps = 2e-7 and lambda_max = 1.18 (A_sym's largest eigenvalue equals 1.18
-to about 1e-16).
-Panels A-F: the six orbits recomputed by ``kernels.adam.adam_gallery`` from
-X = (0.3, 0.4, -0.3), M = W = 0, with 100,000 discarded iterates and
-240,000 more (50,000 at h = 1.05e-6), in the arithmetic ``fp_contract``
-('legacy_clang' by default: the fused multiply-adds of the legacy clang
-build). Labelled dots mark the six samples on the class map.
-
-Verification
-------------
-config: the class map has 195 x 181 grid points. The survey itself is
-checked in ``compute_adam_atlas``.
-
-Inputs
-------
-outputs/compute_adam_atlas/data/paper_survey.npz;
-inputs/frozen/model/exact_model.json.
-
-Outputs
--------
-figures/h_beta1_atlas.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT (finite-time classification; no proof
-of chaos, tori or attraction).
+The class map is the survey of compute_adam_atlas, h across and beta1 up. The dashed curve is the linear
+stability boundary of the origin (model.adam.origin_threshold_h) with 2 eps = 2e-7 and lambda_max = 1.18,
+the largest eigenvalue of A_sym to about 1e-16. Panels A-F are X1-X2 projections of orbits recomputed at
+(h/1e-6, beta1) = (1.05, 0), (1.92, 0), (1.92, 0.02), (3.00, 0.30), (2.40, 0.75), (3.00, 0.40) from
+X = (0.3, 0.4, -0.3), M = W = 0 with the windows of Table SM10, by default with fp_contract='legacy_clang'.
 """
 
 from dataclasses import dataclass
@@ -63,7 +24,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig17_adam_h_beta1_atlas"
 TITLE = "Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_adam_atlas/data/paper_survey.npz",
@@ -78,36 +38,22 @@ PANEL_GROUPS = ((1.05e-6, (0.,)), (1.92e-6, (0., .02)), (2.4e-6, (.75,)), (3e-6,
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 17 workflow.
+    """Options of the Figure 17 workflow."""
+    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    design_width_pt: float = 421.2  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt 'paper' at 421.2 pt, the figure as printed ('as_published' draws the
-                           figure's own font setup)
-    portraits              ((label, h, beta1), ...) of panels A-F
-    sample_offsets         point offsets of the letters A-F from their samples
-    threshold_two_epsilon  2 eps of the dashed curve (2e-7)
-    threshold_lambda_max   lambda_max of the dashed curve (1.18)
-    width, height          figure size in inches (6.8, 5.6)
-    dpi                    raster resolution (320)
-    fp_contract            arithmetic of the panel orbits: 'legacy_clang' (default, the legacy
-                           clang build's fused multiply-adds) or 'off' (FMA-free)
-    coloring               orbit panels: 'uniform' (default, one colour) or 'parity'
-                           (alternating blue/orange colouring)
-    """
-    style: str = "paper"
-    design_width_pt: float = 421.2
-
+    # (label, h, beta1) of panels A-F.
     portraits: tuple = (("A", 1.05e-6, 0.0), ("B", 1.92e-6, 0.0), ("C", 1.92e-6, 0.02),
                         ("D", 3e-6, 0.30), ("E", 2.4e-6, 0.75), ("F", 3e-6, 0.40))
-    sample_offsets: tuple = ((6, 6), (-7, 6), (7, 6), (-8, 1), (8, 0), (-8, 1))
-    threshold_two_epsilon: float = 2e-7
-    threshold_lambda_max: float = 1.18
-    width: float = 6.8
-    height: float = 5.6
-    dpi: int = 320
+    sample_offsets: tuple = ((6, 6), (-7, 6), (7, 6), (-8, 1), (8, 0), (-8, 1))  # letter offsets in points
+    threshold_two_epsilon: float = 2e-7  # 2 eps of the dashed curve
+    threshold_lambda_max: float = 1.18  # lambda_max of the dashed curve
+    width: float = 6.8  # inches
+    height: float = 5.6  # inches
+    dpi: int = 320  # raster resolution
+    # Arithmetic of the panel orbits: 'legacy_clang' (fused multiply-adds of the legacy clang build) or 'off'.
     fp_contract: str = "legacy_clang"
-    coloring: str = "uniform"
+    coloring: str = "uniform"  # panel orbits in one colour ('uniform') or alternating blue/orange ('parity')
 
     def __post_init__(self):
         super().__post_init__()
@@ -122,7 +68,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure 17 and verify it (module docstring)."""
+    """Draw Figure 17."""
     from matplotlib.ticker import MaxNLocator
 
     options = options or Options()

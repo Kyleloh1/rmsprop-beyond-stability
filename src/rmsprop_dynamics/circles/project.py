@@ -1,35 +1,10 @@
-"""Distance and phase of points relative to a circle pair (basin screens).
+"""Distance and phase of points relative to a circle pair, for basin screens.
 
-Equations
----------
-For a point z and a component K (spline of the FFT-resampled grid data):
-
-1. nearest sample: a k-d tree over resample(K1, grid) and resample(K2, grid)
-   gives the nearest sampled point, hence a component c and a phase t_0;
-2. refinement: ``newton_steps`` Newton steps on the stationarity condition
-
-       f(t) = < K(t) - z, K'(t) >,   f'(t) = |K'(t)|^2 + < K(t) - z, K''(t) >
-
-   with each iterate clipped to [t_0 - 2 dt, t_0 + 2 dt], dt = 2 pi / grid;
-3. distance d = |K(t) - z| (Euclidean in R^6); the phase is reported
-   modulo 2 pi in [0, 2 pi).
-
-Diagnostics: ``max_stationarity`` = max |f(t)| at the returned phases and
-``max_grid_distance_excess`` = max(nearest-sample distance - d).
-
-Conventions
------------
-State order X1..W3; phases in radians on the grid convention of
-circles.fourier; distances in the ambient Euclidean norm.
-
-Arithmetic
-----------
-binary64 (scipy cKDTree, CubicSpline).
-
-Not claimed
------------
-A small distance after a finite orbit is a numerical observation; it is not
-a proof that the orbit lies in the basin of the circle.
+A k-d tree over the FFT-resampled components gives the nearest sample, hence a component and a phase t_0.
+Newton steps on f(t) = <K(t) - z, K'(t)> = 0 for a periodic spline K refine the phase, each iterate clipped
+to [t_0 - 2 dt, t_0 + 2 dt] with dt = 2 pi / grid. The distance is |K(t) - z| in R^6 and the phase is
+reported in [0, 2 pi). The diagnostics are max |f(t)| and the largest excess of the nearest-sample distance
+over the refined one.
 """
 
 from dataclasses import dataclass
@@ -45,21 +20,13 @@ from .cocycle import periodic_spline
 
 @dataclass(frozen=True)
 class ProjectionResult(ResultBase):
-    """Output of ``CircleProjector.project`` (schema 'rmsprop-circle-projection-v1').
+    """Output of ``CircleProjector.project``; arrays have the leading shape of the points."""
 
-    Fields
-    ------
-    distance    (...) Euclidean distances to the pair (read-only)
-    phase       (...) refined phases in [0, 2 pi) (radians, read-only)
-    component   (...) int, 0 for K1 and 1 for K2 (read-only)
-    max_stationarity, max_grid_distance_excess : diagnostics (module docstring)
-    """
-
-    distance: np.ndarray = None
-    phase: np.ndarray = None
-    component: np.ndarray = None
-    max_stationarity: float = None
-    max_grid_distance_excess: float = None
+    distance: np.ndarray = None  # Euclidean distances to the pair
+    phase: np.ndarray = None  # refined phases in [0, 2 pi)
+    component: np.ndarray = None  # 0 for K1, 1 for K2
+    max_stationarity: float = None  # max |f(t)| at the returned phases
+    max_grid_distance_excess: float = None  # max(nearest-sample distance - distance)
 
     def diagnostics(self):
         """Diagnostic dict."""
@@ -68,18 +35,11 @@ class ProjectionResult(ResultBase):
 
 @dataclass(frozen=True)
 class ProjectionOptions:
-    """Options of the projection.
+    """Options of the projection."""
 
-    Fields
-    ------
-    grid          resampled points per component for the k-d tree and splines (32768)
-    newton_steps  Newton refinements of the phase (8)
-    workers       k-d tree query threads (4)
-    """
-
-    grid: int = 32768
-    newton_steps: int = 8
-    workers: int = 4
+    grid: int = 32768  # resampled points per component for the k-d tree and splines
+    newton_steps: int = 8  # Newton refinements of the phase
+    workers: int = 4  # k-d tree query threads
 
     def __post_init__(self):
         require(int(self.grid) >= 16 and int(self.newton_steps) >= 0 and int(self.workers) >= 1,
@@ -94,13 +54,7 @@ def _wrap(phase):
 
 
 class CircleProjector:
-    """Precomputed k-d tree and splines of a circle pair.
-
-    Inputs
-    ------
-    k1, k2  : (M,6) circle pair
-    options : ProjectionOptions
-    """
+    """Precomputed k-d tree and splines of an (M, 6) circle pair."""
 
     def __init__(self, k1, k2, options=ProjectionOptions()):
         self.options = options
@@ -110,10 +64,7 @@ class CircleProjector:
         self.splines = (periodic_spline(k1, grid), periodic_spline(k2, grid))
 
     def project(self, points):
-        """Project points onto the pair.
-
-        Inputs: points (..., 6). Outputs: ProjectionResult.
-        """
+        """Project (..., 6) points onto the pair."""
         points = np.asarray(points, dtype=float)
         require(points.shape[-1] == 6, "rmsprop_dynamics:circles:WrongShape", "points must have last axis 6")
         shape = points.shape[:-1]
@@ -152,16 +103,5 @@ class CircleProjector:
 
 
 def project_points(k1, k2, points, options=ProjectionOptions()):
-    """Distance and phase of points relative to a circle pair.
-
-    Inputs
-    ------
-    k1, k2  : (M,6) circle pair
-    points  : (..., 6) states
-    options : ProjectionOptions
-
-    Outputs
-    -------
-    ProjectionResult of ``CircleProjector(k1, k2, options).project(points)``.
-    """
+    """Distance and phase of (..., 6) points relative to a circle pair."""
     return CircleProjector(k1, k2, options).project(points)

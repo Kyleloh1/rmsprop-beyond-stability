@@ -1,19 +1,12 @@
 """Namespaced errors and precondition checks.
 
-Every precondition in the package is checked with ``require`` rather than a
-bare ``assert`` so that it survives ``python -O``. Error identifiers follow the
-pattern ``rmsprop_dynamics:<area>:<Id>``.
+Preconditions use ``require`` rather than ``assert`` so that they survive ``python -O``. Error
+identifiers have the form ``rmsprop_dynamics:<area>:<Id>``.
 """
 
 
 class RmspropError(RuntimeError):
-    """Error raised by a failed precondition or acceptance gate.
-
-    Attributes
-    ----------
-    identifier : str
-        Namespaced identifier, e.g. ``'rmsprop_dynamics:model:SpecHashMismatch'``.
-    """
+    """Error of a failed precondition or acceptance gate; ``identifier`` holds its namespaced id."""
 
     def __init__(self, identifier, message):
         super().__init__(f"{identifier}: {message}")
@@ -21,20 +14,6 @@ class RmspropError(RuntimeError):
 
 
 def require(condition, identifier, message):
-    """Raise ``RmspropError(identifier, message)`` unless ``condition`` holds.
-
-    Inputs
-    ------
-    condition : bool
-        The precondition that must be true.
-    identifier : str
-        Namespaced error identifier ``'rmsprop_dynamics:<area>:<Id>'``.
-    message : str
-        Human-readable explanation of what was expected.
-
-    Outputs
-    -------
-    None; raises ``RmspropError`` when the condition is false.
-    """
+    """Raise ``RmspropError(identifier, message)`` unless ``condition`` holds."""
     if not bool(condition):
         raise RmspropError(identifier, message)

@@ -1,77 +1,29 @@
-"""Batch finite-time Lyapunov exponents and orbit classification (NumPy).
+"""Batch finite-time Lyapunov exponents and orbit labels, the FTLE strip of Figure 3(b).
 
-This batch computation gives the FTLE strip of Figure 3(b) (matrix A_sym).
-Every array operation is kept in the order of the computation behind the
-saved strip except the matrix products ``x @ A.T`` and ``tx @ A.T``: those
-were computed with BLAS (Apple Accelerate dgemm), whose rounding is machine
-dependent; this module sums explicitly in a stated order
-(``kernels.sweeps.matvec_rows``). The default is the repository convention
-'left_to_right'; 'blas_fma_chain' reproduces the Accelerate rounding
-identified on the pinned environment.
+Each lane r iterates the map of ``model.maps`` with one tangent t = (t_X, t_W), q = 1 - beta:
+    g = A X,  dg = A t_X,  s2 = (beta W) W + (q g) g,  s = sqrt(max(s2, 0)),  s~ = max(s, s_floor),
+    dW = ((q (g/s~)) dg) + ((beta (W/s~)) t_W),   X' = X - g/den,   W' = s,
+    t_X' = (t_X - dg/den) + c dW,   with den = s + eps/h, c = g/(den den) (outside)
+    or den = sqrt(s2 + eps/(h h)), c = (g s)/((den den) den) (inside, Figure SM8);
+then t is normalized and log |(t_X', dW)|_2 accumulated. The first tangent is (1,...,1)/sqrt(6).
+A lane diverges once the tangent norm is non-finite or zero (it is then replaced by 1), the
+state is non-finite, or max|state| > divergence_bound. Exponents are per G step.
 
-Equations (per lane r, one G step; q = one_minus_beta)
-------------------------------------------------------
-    g   = A X                      dg = A t_X          (t = (t_X, t_W) tangent)
-    s2  = (beta W) W + (q g) g ;   s = sqrt(max(s2, 0)) ;  s~ = max(s, s_floor)
-    dW  = ((q (g/s~)) dg) + ((beta (W/s~)) t_W)
-    outside: den = s + eps/h,              c = g/(den den)
-    inside : den = sqrt(s2 + eps/(h h)),   c = (g s)/((den den) den)
-    X'  = X - g/den ;   t_X' = (t_X - dg/den) + c dW ;   W' = s
-    t   <- (t_X', dW)/|(t_X', dW)|_2 ,  log |(t_X', dW)|_2 is accumulated
+After ``burn`` steps the ``measure`` steps form ``blocks`` equal blocks; block_le[b] is the sum
+of the log norms in block b over its length, and largest_le is their mean. Over the last
+``tail_length`` states, scale = max(median |z_k|, machine eps), p1 and p2 are the medians of
+|z_{k+1} - z_k| and |z_{k+2} - z_k| over scale, spread = sqrt(sum_c var z_c)/scale and
+tail_max = max |z_kc|.
+Labels, each rule overriding the earlier ones: 'regular-negative' by default; 'near-neutral' if
+|largest_le| <= neutral_tol and spread > spread_tol; 'positive-block-sensitive' if largest_le >
+positive_tol and min block_le <= positive_tol; 'positive-block-robust' if min block_le >
+positive_tol; 'period-2' if p2 < period_tol <= p1; 'origin' if p1 < period_tol and tail_max <
+origin_tail_max; 'diverged' if divergent.
 
-The initial tangent is (1,...,1)/sqrt(6). A lane is "divergent" once the
-tangent norm is non-finite or zero, the state is non-finite, or
-max|state| > divergence_bound; its tangent norm is then replaced by 1.
-
-After ``burn`` steps, ``measure`` steps are split into ``blocks`` equal
-blocks: block_le[b] = (sum of log norms in block b)/block_size (the last
-block absorbs no remainder; measure must be divisible by blocks);
-largest_le = mean over blocks. The last ``tail_length`` states (X, W) give
-
-    scale  = max( median_k |z_k|_2 , machine eps )
-    p1     = median_k |z_{k+1} - z_k|_2 / scale
-    p2     = median_k |z_{k+2} - z_k|_2 / scale
-    spread = sqrt( sum_c var_k z_kc ) / scale
-    tail_max = max_{k,c} |z_kc|
-
-Classification (later rules override earlier ones):
-    'regular-negative'                    default
-    'near-neutral'              |largest_le| <= neutral_tol and spread > spread_tol
-    'positive-block-sensitive'  largest_le > positive_tol and min block_le <= positive_tol
-    'positive-block-robust'     min block_le > positive_tol
-    'period-2'                  p2 < period_tol and p1 >= period_tol
-    'origin'                    p1 < period_tol and tail_max < origin_tail_max
-    'diverged'                  divergent
-
-Relation to model.maps
-----------------------
-The state update is the map of ``model.maps.rmsprop_step``. For outside
-lanes with matvec_order='left_to_right' one batch step equals
-``rmsprop_step`` (spec with 1-beta = 1.0-0.98) bit for bit, because both sum
-A X left to right and evaluate W', den and X' in the same order; inside
-lanes use sqrt(s2 + eps/h^2) with s2 before the square root, where
-``rmsprop_step`` uses sqrt(W'*W' + eps/h^2), so they agree to rounding.
-Both statements are tested (tests/test_batch_ftle.py). The tangent update is
-the Jacobian-vector product of that map (tested against central differences).
-
-Conventions
------------
-* Exponents are per G step (one step of the map, not P = G o G).
-* State order (X1, X2, X3, W1, W2, W3); ``tail[r, k]`` is the state after
-  step burn + measure - tail_length + k + 1.
-* 'inside' lanes use the epsilon-inside map (Fig. SM8 convention); Figure 3
-  uses only 'outside' lanes.
-
-Arithmetic
-----------
-binary64. Matrix products as stated by ``matvec_order``; every other
-operation is a NumPy expression (elementwise ufuncs,
-``np.linalg.norm`` / ``np.median`` / ``np.var`` / ``np.mean`` reductions).
-
-Not claimed
------------
-Finite-time exponents of floating-point orbits and heuristic labels; no
-proof of chaos, periodicity or attraction.
+The saved strip formed A X and A t_X with Accelerate dgemm; ``matvec_order`` gives the summation
+order ('left_to_right' by default, 'blas_fma_chain' for the Accelerate rounding found on the
+pinned platform). With 'left_to_right' an outside lane step equals ``rmsprop_step`` (1-beta =
+1.0-0.98) bit for bit; inside lanes agree to rounding (tests/test_batch_ftle.py).
 """
 
 import math
@@ -91,42 +43,24 @@ CLASS_LABELS = ("regular-negative", "near-neutral", "positive-block-sensitive", 
 
 @dataclass(frozen=True)
 class BatchFTLEOptions:
-    """Options of ``batch_ftle`` (defaults = the values used for Figure 3).
+    """Options of ``batch_ftle``; the defaults are those of Figure 3."""
 
-    Fields
-    ------
-    burn             discarded G steps (50,000)
-    measure          measured G steps (20,000); divisible by ``blocks``
-    tail_length      final states kept for the recurrence tests (256)
-    blocks           number of measurement blocks (4)
-    beta, one_minus_beta, epsilon
-                     map constants; 1-beta is (1.0 - 0.98) evaluated at run time
-    s_floor          lower bound of s in the tangent formula (1e-300)
-    divergence_bound lane diverged when max|state| exceeds this (1e8)
-    period_tol       PERIOD_TOL (1e-8)
-    neutral_tol      NEUTRAL_TOL (3e-4)
-    positive_tol     POSITIVE_TOL (1e-3)
-    spread_tol       near-neutral needs spread > spread_tol (1e-6)
-    origin_tail_max  origin needs tail_max < origin_tail_max (1e-7)
-    matvec_order     summation order of A X and A t_X ('left_to_right';
-                     'blas_fma_chain' = Accelerate rounding of the saved strip)
-    """
-
-    burn: int = 50_000
-    measure: int = 20_000
-    tail_length: int = 256
+    burn: int = 50_000  # discarded G steps
+    measure: int = 20_000  # measured G steps, divisible by blocks
+    tail_length: int = 256  # final states kept for the recurrence tests
     blocks: int = 4
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME
+    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1.0 - 0.98 evaluated at run time
     epsilon: float = EPSILON
-    s_floor: float = 1e-300
-    divergence_bound: float = 1e8
+    s_floor: float = 1e-300  # lower bound of s in the tangent formula
+    divergence_bound: float = 1e8  # a lane diverges once max|state| exceeds this
+    # Thresholds of the labels (module docstring).
     period_tol: float = 1e-8
     neutral_tol: float = 3e-4
     positive_tol: float = 1e-3
     spread_tol: float = 1e-6
     origin_tail_max: float = 1e-7
-    matvec_order: str = "left_to_right"
+    matvec_order: str = "left_to_right"  # summation order of A X and A t_X
 
     def __post_init__(self):
         require(self.measure % self.blocks == 0, "rmsprop_dynamics:batch_ftle:BadBlocks",
@@ -141,56 +75,29 @@ class BatchFTLEOptions:
 
 @dataclass(frozen=True)
 class BatchFTLEResult(ResultBase):
-    """Output of ``batch_ftle``.
-
-    Fields (besides ResultBase)
-    ------
-    h               (n,) learning rates
-    inside          (n,) bool, epsilon-inside lanes
-    largest_le      (n,) mean of the block exponents (per G step)
-    block_le        (n, blocks) block exponents (per G step)
-    block_min_le, block_max_le  (n,) extremes over blocks
-    period1_error, period2_error, tail_spread, tail_max_abs  (n,) tail statistics
-    classification  (n,) str labels (CLASS_LABELS)
-    diverged        (n,) bool
-    tail            (n, tail_length, 6) final states
-    time_unit       'G step'
-    """
+    """Output of ``batch_ftle``; every array has one row per lane and exponents are per G step."""
 
     h: np.ndarray = None
-    inside: np.ndarray = None
-    largest_le: np.ndarray = None
-    block_le: np.ndarray = None
+    inside: np.ndarray = None  # True for epsilon-inside lanes
+    largest_le: np.ndarray = None  # mean of the block exponents
+    block_le: np.ndarray = None  # (n, blocks) block exponents
     block_min_le: np.ndarray = None
     block_max_le: np.ndarray = None
     period1_error: np.ndarray = None
     period2_error: np.ndarray = None
     tail_spread: np.ndarray = None
     tail_max_abs: np.ndarray = None
-    classification: np.ndarray = None
+    classification: np.ndarray = None  # labels of CLASS_LABELS
     diverged: np.ndarray = None
+    # (n, tail_length, 6) final states; tail[r, k] follows step burn + measure - tail_length + k + 1
     tail: np.ndarray = None
     time_unit: str = "G step"
 
 
 def batch_ftle(h, inside, initial_states, a, options=BatchFTLEOptions()):
-    """Iterate independent lanes with one tangent vector each; classify their tails.
+    """Iterate n lanes with one tangent vector each and label their tails (module docstring).
 
-    Equations
-    ---------
-    Module docstring.
-
-    Inputs
-    ------
-    h              : (n,) float64 learning rates, > 0
-    inside         : (n,) bool, True for epsilon-inside lanes
-    initial_states : (n,6) float64 (X1,X2,X3,W1,W2,W3)
-    a              : (3,3) float64 Hessian (A_sym for Figure 3)
-    options        : BatchFTLEOptions
-
-    Outputs
-    -------
-    BatchFTLEResult (schema 'rmsprop-batch-ftle-v1').
+    h and inside have shape (n,), initial_states (n, 6) in the order (X1, X2, X3, W1, W2, W3).
     """
     h = np.asarray(h, dtype=np.float64)
     inside = np.asarray(inside, dtype=bool)

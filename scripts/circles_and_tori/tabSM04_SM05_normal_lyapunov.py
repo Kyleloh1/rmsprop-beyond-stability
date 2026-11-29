@@ -1,12 +1,9 @@
-"""Tables SM4 and SM5, normal Lyapunov exponent checks.
+"""Tables SM4 and SM5: normal Lyapunov exponents of the circles and tori at h = 1.0514e-6.
 
-Reports the interpolation and QR windows and derives the ranges of leading weighted and ordinary estimates from the regenerated common-parameter trials, per P = G².
-
-The upstream trials discard 100,000 P returns and measure 10^6 and 10^7 returns (the default Options of
-compute_circles_h1p0514 and compute_tori_h1p0514, checked bit for bit against the saved 10^7-iteration runs there). The printed range
-endpoints of Table SM5 are rounded to nearest, so they are compared with round-half-even rounding
-(reference/printed_values/tabSM04_SM05_normal_lyapunov.json ``paper``).
-Evidence: REPRODUCIBLE_FLOATING_POINT finite-horizon estimates; signs are numerical diagnostics.
+Reports the interpolation and QR windows and the ranges of the leading weighted and ordinary rates per
+P = G^2 return, from the trials of compute_circles_h1p0514 and compute_tori_h1p0514 (100,000 P returns
+discarded, 10^6 and 10^7 measured). The printed range endpoints of Table SM5 are rounded to nearest, so they
+are compared with round-half-even rounding.
 """
 
 from decimal import Decimal, ROUND_HALF_EVEN
@@ -18,7 +15,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM04_SM05_normal_lyapunov'
 TITLE = 'Tables SM4 and SM5, normal Lyapunov exponent checks'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/normal_rates.json",

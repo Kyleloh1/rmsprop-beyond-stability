@@ -1,63 +1,11 @@
-"""Shared: the primary circle C_NS solved under A_sym at four PALC-record learning rates.
+"""The primary circle C_NS solved under A_sym at four saved pseudo-arclength continuation records.
 
-Paper
------
-D-0003 (h = 5.579260172307548e-7) and A-0009 (h = 6.043069398690025e-7) are
-the circles of Figure 4 panels (b, c) (``fig:primary-crossing-composite``,
-Section 7.1); A-0011 (h = 6.302610510821272e-7) and A-0055
-(h = 7.808892030379195e-7) seed the autonomous-Adam continuation (Section 9.1).
-The earlier version of Figure 4 only evaluated the A_old PALC records under
-A_sym; here each record is Newton-corrected under A_sym at its own h.
-
-Computation
------------
-Route A (all four records)
-  1. The centered Fourier record (modes -N..N, columns K1 | K2) is evaluated
-     on M nodes (``circles.fourier.centered_to_grid``): M = 64 for D-0003,
-     A-0009, A-0011 and M = 96 for A-0055 (at 64 nodes its FFT off-grid
-     defect is 2.3e-12, at 96 it is at rounding level; the A-0055 record has
-     N = 24 and a 7e-10 truncation defect).
-  2. ``circles.quality.solve_and_verify`` under A_sym with Newton tolerance
-     1e-14 instead of the default 2e-11 (every record already meets 2e-11
-     under A_sym, so the default tolerance would return the A_old record
-     unchanged; 1e-14 is above the observed rounding floor 3e-16 to 5e-16),
-     invariance gate (off-grid < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0).
-  3. Changed-resolution control: the record is solved independently on 2M
-     nodes and compared with the M-node solution resampled to 2M (both use the
-     record's theta = 0 as phase anchor).
-  4. Figure 4 caption check: exchange defect at 512 phases
-     2 pi (j + 0.213)/512 below 5e-14 (D-0003 and A-0009).
-  5. Normal rates (phases 0, 0.713; horizons 65536, 131072; grid 16384;
-     threshold 1e-7 per P return): all five negative in every trial.
-
-Route B (independent cross-check of D-0003)
-  1. h_c and the period-two orbit at h_c from ``period_two.crossing.primary_crossing``
-     (the single h_c of the repository, shared with Figure 4); the
-     printed period-two moduli from ``period_two.crossing.primary_orbits``.
-  2. The eigenpair (mu, v), Im mu > 0, of DP(z) = ``model.maps.rmsprop_return_jacobian``
-     at the orbit node z; seed K1 = z + r Re(v e^{i theta}), omega = arg(mu)/2,
-     K2 = S_{-omega} G(K1) (``circles.continuation.seed_from_floquet``).
-  3. Amplitude-anchored Newton (h unknown) at amplitudes s0 and 2 s0
-     (s0 = 1e-3), continuation with the amplitude as parameter (factor 1.25
-     per step) until h - h_c exceeds a quarter of hD - h_c, then natural
-     continuation in h (8 equal steps, secant predictor) to D-0003's h.
-  4. Comparison with route A after phase alignment and component matching
-     (``circles.fourier.align_pair_phase``); target max node distance
-     below 1e-10.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json; inputs/frozen/primary_circles/palc_records.npz.
-
-Outputs
--------
-data/D_0003.npz, A_0009.npz, A_0011.npz, A_0055.npz   circle pairs (K1, K2, omega, h)
-data/D_0003_route_B.npz                            the route-B circle at D-0003's h
-data/primary_circles.json                              records, gates, rates, cross-check
-
-Evidence: REPRODUCIBLE_FLOATING_POINT. The period-two multiplier crossing is
-a floating-point eigenvalue computation, not a validated Neimark-Sacker
-bifurcation.
+D-0003 and A-0009 are the circles of Figure 4 (b, c); A-0011 and A-0055 seed the Adam continuation of
+Section 9.1. Route A evaluates each centered Fourier record on 64 nodes (96 for A-0055) and Newton-corrects
+it under A_sym with tolerance 1e-14, since every record already meets the default 2e-11 and would come back
+unchanged; it then re-solves on twice the nodes and measures normal rates. Route B rebuilds D-0003
+independently from the complex period-two multipliers at h_c, by continuation in the amplitude and then
+in h, and compares it with route A after phase alignment.
 """
 
 from dataclasses import dataclass, replace
@@ -83,7 +31,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_primary_circles"
 TITLE = "Primary circle C_NS at the PALC-record learning rates"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "inputs/frozen/primary_circles/palc_records.npz",
@@ -105,12 +52,7 @@ ATTRACTING = (("positive", 0), ("negative", 5))
 
 @dataclass(frozen=True)
 class QuickSettings:
-    """Reduced normal-rate settings of the quick run.
-
-    Fields
-    ------
-    rate_horizons (8192, 16384);  rate_pull 1024;  rate_grid 4096
-    """
+    """Reduced normal-rate settings of the quick run."""
 
     rate_horizons: tuple = (8192, 16384)
     rate_pull: int = 1024
@@ -119,71 +61,39 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the primary-circle workflow.
+    """Options of the primary-circle workflow; the defaults are the paper's settings."""
 
-    Fields
-    ------
-    one_minus_beta      'runtime' (1.0-0.98, default) or 'literal'
-    records             (record id, nodes M) pairs
-    correction          CircleCorrectionOptions (tolerance 1e-14; see module docstring)
-    quality             QualityOptions (m = max(2048, 4M))
-    verification        FFTVerificationOptions (m = max(4096, 4M))
-    gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
-    resolution_factor   the record is also solved on factor*M nodes (2)
-    resolution_bound    max node difference between the M and factor*M solutions (1e-12)
-    figure4_phases, figure4_offset   Figure 4 caption check grid (512, 0.213);
-                        the bound 5e-14 is in reference/printed_values/compute_primary_circles.json
-    record_defect_atol  A_old record defect vs the saved value (1e-15)
-    rates               NormalRateOptions (grid 16384, pull 8192, horizons
-                        (65536, 131072), frame seed 2, sign threshold 1e-7 per P)
-    rate_phases         normal-rate start phases (0, 0.713)
-    crossing            period_two PrimaryCrossingOptions (Brent on (5.494, 5.58) x 1e-7)
-    orbits              period_two PrimaryOrbitOptions (sequential hybr from x0)
-    hc_rtol             h_c vs the independent value 5.52222459685552e-7 (1e-12)
-    modulus_atol        period-two moduli vs the saved values (1e-13)
-    orbit_defect_bound  period-two exchange defect bound (2e-14)
-    route_b_nodes       grid of the route-B circle (64)
-    route_b_amplitude   first amplitude s0 (1e-3; second 2 s0)
-    route_b_growth      amplitude factor per continuation step (1.25)
-    route_b_max_steps   cap on amplitude-continuation steps (400)
-    route_b_switch      switch to h continuation when (h - h_c)/(hD - h_c)
-                        exceeds this fraction (0.25)
-    route_b_h_steps     natural-continuation steps in h (8)
-    route_b_amplitude_options   AmplitudeCorrectionOptions (tol 1e-14, 40 iterations)
-    route_b_omega_atol  omega of route B vs route A (1e-12)
-    route_b_target      target max node distance to route A after alignment (1e-10)
-    route_b_projection_points   points per component for the projection distance (1024)
-    quick_settings      QuickSettings used when quick = True
-    """
-
-    one_minus_beta: str = "runtime"
-    records: tuple = RECORDS
-    correction: CircleCorrectionOptions = CircleCorrectionOptions(tolerance=1e-14)
-    quality: QualityOptions = QualityOptions()
-    verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)
-    gate: InvarianceGateOptions = InvarianceGateOptions()
-    resolution_factor: int = 2
-    resolution_bound: float = 1e-12
-    figure4_phases: int = 512
+    one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    records: tuple = RECORDS  # (record id, nodes M) pairs
+    correction: CircleCorrectionOptions = CircleCorrectionOptions(tolerance=1e-14)  # Newton tolerance 1e-14
+    quality: QualityOptions = QualityOptions()  # m = max(2048, 4M)
+    verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)  # m = max(4096, 4M)
+    gate: InvarianceGateOptions = InvarianceGateOptions()  # off-grid < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0
+    resolution_factor: int = 2  # the record is also solved on factor*M nodes
+    resolution_bound: float = 1e-12  # max node difference between the M- and factor*M-node solutions
+    figure4_phases: int = 512  # Figure 4 caption check at the phases 2 pi (j + offset)/figure4_phases
     figure4_offset: float = 0.213
-    record_defect_atol: float = 1e-15
+    record_defect_atol: float = 1e-15  # record defect vs the saved value
+    # grid 16384, pull 8192, frame seed 2, sign threshold 1e-7 per P return
     rates: NormalRateOptions = NormalRateOptions(horizons=(65536, 131072), sign_threshold=1e-7)
-    rate_phases: tuple = (0.0, 0.713)
-    crossing: PrimaryCrossingOptions = PrimaryCrossingOptions()
-    orbits: PrimaryOrbitOptions = PrimaryOrbitOptions()
-    hc_rtol: float = 1e-12
-    modulus_atol: float = 1e-13
-    orbit_defect_bound: float = 2e-14
-    route_b_nodes: int = 64
-    route_b_amplitude: float = 1e-3
-    route_b_growth: float = 1.25
-    route_b_max_steps: int = 400
+    rate_phases: tuple = (0.0, 0.713)  # normal-rate start phases
+    crossing: PrimaryCrossingOptions = PrimaryCrossingOptions()  # Brent search for h_c on (5.494, 5.58) x 1e-7
+    orbits: PrimaryOrbitOptions = PrimaryOrbitOptions()  # period-two orbits by sequential hybr solves
+    hc_rtol: float = 1e-12  # h_c vs the independent value 5.52222459685552e-7
+    modulus_atol: float = 1e-13  # period-two multiplier moduli vs the saved values
+    orbit_defect_bound: float = 2e-14  # period-two exchange defect bound
+    route_b_nodes: int = 64  # grid of the route-B circle
+    route_b_amplitude: float = 1e-3  # first amplitude s0; the second is 2 s0
+    route_b_growth: float = 1.25  # amplitude factor per continuation step
+    route_b_max_steps: int = 400  # cap on amplitude-continuation steps
+    # switch to continuation in h once (h - h_c)/(h_D - h_c) exceeds this (h_D: h of D-0003)
     route_b_switch: float = 0.25
-    route_b_h_steps: int = 8
+    route_b_h_steps: int = 8  # steps of the continuation in h
+    # tolerance 1e-14, 40 iterations
     route_b_amplitude_options: AmplitudeCorrectionOptions = AmplitudeCorrectionOptions()
-    route_b_omega_atol: float = 1e-12
-    route_b_target: float = 1e-10
-    route_b_projection_points: int = 1024
+    route_b_omega_atol: float = 1e-12  # route-B omega vs route A
+    route_b_target: float = 1e-10  # max node distance to route A after alignment
+    route_b_projection_points: int = 1024  # points per component for the projection distance
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
@@ -225,7 +135,7 @@ def run(options=None):
         solved[rid] = result
     cross = _route_b(ctx, options, spec, solved.get("D-0003"), records.get("D-0003"), legacy, paper)
     ctx.save_json("primary_circles.json", dict(
-        evidence="REPRODUCIBLE_FLOATING_POINT", map="G(X,W) with gradient A_sym X; P = G o G",
+        map="G(X,W) with gradient A_sym X; P = G o G",
         tolerance_note=(f"Newton tolerance {options.correction.tolerance} (legacy 2e-11 would accept the A_old records "
                         "unchanged); rounding floor about 3e-16 to 5e-16 on these grids"),
         records=rows, route_b_cross_check=cross,

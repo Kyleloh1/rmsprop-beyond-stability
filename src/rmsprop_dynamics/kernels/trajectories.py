@@ -1,49 +1,19 @@
 """Long trajectories of P = G o G with windowed samples and QR Lyapunov rates.
 
-numba kernels for the published A_sym orbit arrays. Those arrays were
-computed by a C++ program built with ``-O3 -fno-fast-math -ffp-contract=off``.
-The arithmetic below follows it statement by statement so that the results
-agree bit for bit: the unit tests compare the kernel with its pure-Python
-twin, and the fig08 and figS06 workflows compare its output with the
-published orbit arrays by content hash (decisive bitwise checks).
+These kernels follow, statement by statement, the C++ program (built with -ffp-contract=off) behind
+the published A_sym orbit arrays and reproduce them bit for bit; they are FMA-free. State
+(X1, X2, X3, W1, W2, W3); time counts P returns (two G steps) and rates are per P return. One G step
+and its Jacobian at the pre-step state are, with b = (q g_i)/W'_i and c = (beta W_i)/W'_i,
 
-Equations
----------
-One step G (d = 3, epsilon outside), for i = 0, 1, 2:
+    g_i = (A_i0 X_0 + A_i1 X_1) + A_i2 X_2,  W'_i = sqrt(((beta W_i) W_i) + ((q g_i) g_i)),
+    den = W'_i + eps/h,  X'_i = X_i - g_i/den,
+    J[i, j] = delta_ij - (1/den - (g_i b)/(den den)) A_ij,  J[i+3, j] = b A_ij,
+    J[i, i+3] = (g_i c)/(den den),  J[i+3, i+3] = c.
 
-    g_i  = (A_i0 X_0 + A_i1 X_1) + A_i2 X_2
-    W'_i = sqrt( ((beta W_i) W_i) + ((q g_i) g_i) )
-    den  = W'_i + eps/h
-    X'_i = X_i - g_i/den
-
-Tangent (Jacobian at the pre-step state):
-
-    b = (q g_i)/W'_i,  c = (beta W_i)/W'_i
-    J[i,j]     = delta_ij - (1/den - (g_i b)/(den den)) A_ij
-    J[i+3,j]   = b A_ij
-    J[i,i+3]   = (g_i c)/(den den)
-    J[i+3,i+3] = c
-
-Lyapunov rates: Q <- J Q after each G step (sums from 0 over l = 0..5), then a
-two-pass modified Gram-Schmidt QR after each P return; log|r_jj| is added,
-divided by the block length, to one of ``qr_blocks`` blocks covering the final
-``qr_measure`` P returns before each checkpoint. Q is reset to the identity
-``qr_warm + qr_measure`` returns before the checkpoint.
-
-Conventions
------------
-* Time is counted in P returns (two G steps); rates are per P return.
-* State order X1, X2, X3, W1, W2, W3.
-* ``samples[job, c, s]`` is the state after P return
-  ``end_c - window + (s+1) stride`` for checkpoint ``end_c``.
-
-Arithmetic
-----------
-binary64, no FMA (numba fastmath=False); libm sqrt/log.
-
-Not claimed
------------
-Finite-time Lyapunov estimates from floating-point orbits; no proof of chaos.
+For the rates Q <- J Q after each G step (sums from 0 over l = 0..5) and a two-pass modified
+Gram-Schmidt QR follows each P return. Q is reset to the identity qr_warm + qr_measure returns before
+each checkpoint, and log|r_jj| over the final qr_measure returns is averaged in ``qr_blocks`` blocks.
+samples[job, c, s] is the state after P return end_c - window + (s+1) stride.
 """
 
 from dataclasses import dataclass
@@ -58,21 +28,7 @@ from ._jit import jit, jit_parallel, prange
 
 @jit
 def step3(z, h, a, beta, q, eps, jac, want_jacobian):
-    """One G step in place, optionally with its Jacobian.
-
-    Inputs
-    ------
-    z             (6,) float64 state, overwritten with G(z)
-    h             learning rate
-    a             (3,3) float64 Hessian
-    beta, q, eps  map constants (q = binary64 value of 1 - beta)
-    jac           (6,6) float64 work array, filled with DG(z) when requested
-    want_jacobian bool
-
-    Outputs
-    -------
-    None (``z`` and ``jac`` are modified in place). Formulas: module docstring.
-    """
+    """One G step of the (6,) state ``z`` in place; with ``want_jacobian`` also fills ``jac`` (6, 6) with DG(z)."""
     g0 = a[0, 0] * z[0] + a[0, 1] * z[1] + a[0, 2] * z[2]
     g1 = a[1, 0] * z[0] + a[1, 1] * z[1] + a[1, 2] * z[2]
     g2 = a[2, 0] * z[0] + a[2, 1] * z[1] + a[2, 2] * z[2]
@@ -107,17 +63,9 @@ def step3(z, h, a, beta, q, eps, jac, want_jacobian):
 
 @jit
 def mgs_qr(v, logs):
-    """Two-pass modified Gram-Schmidt on the columns of ``v``, in place.
+    """Two-pass modified Gram-Schmidt on the columns of ``v`` (d, r) in place; logs[j] = log of column j's norm.
 
-    Inputs
-    ------
-    v    (d, r) float64 matrix, overwritten by its orthonormalized columns
-    logs (r,) float64 output
-
-    Outputs
-    -------
-    None; ``logs[j] = log(norm_j)`` of the j-th column after orthogonalization.
-    Zero growth is never floored (log(0) = -inf).
+    Zero growth is not floored, so it gives log(0) = -inf.
     """
     d, rank = v.shape
     for j in range(rank):
@@ -153,18 +101,9 @@ def _left_multiply(jac, frame, work):
 
 @jit
 def qr_chain(matrices, frame, logs):
-    """Propagate an orthonormal ``frame`` through ``matrices`` with QR after each.
+    """Propagate an orthonormal ``frame`` (d, r) through ``matrices`` (n, d, d) with a QR after each.
 
-    Inputs
-    ------
-    matrices (n, d, d) float64
-    frame    (d, r) float64, modified in place
-    logs     (n, r) float64 output
-
-    Outputs
-    -------
-    None; ``logs[k, j]`` is the log of the j-th diagonal entry of R after
-    step k, and ``frame`` holds the final orthonormal frame.
+    logs[k, j] is the log of the j-th diagonal entry of R after step k; ``frame`` ends as the last frame.
     """
     n = matrices.shape[0]
     work = np.empty(frame.shape)
@@ -230,30 +169,17 @@ def _all_jobs(starts, hs, a, beta, q, eps, checkpoints, window, stride, qr_warm,
 
 @dataclass(frozen=True)
 class TrajectoryWindowOptions:
-    """Options of ``trajectory_windows`` (defaults = the published orbit arrays).
+    """Options of ``trajectory_windows``; the defaults are those of the published orbit arrays."""
 
-    Fields
-    ------
-    checkpoints  increasing P-return counts at which windows end
-                 (default (50000, 150000, 300000, 1000000, 2000000))
-    window       P returns per sampled window (16384)
-    stride       keep every ``stride``-th P return of the window (128)
-    qr_warm      QR warm-up returns before the measured part (2048)
-    qr_measure   P returns over which rates are averaged (10000)
-    qr_blocks    number of equal blocks of the measured part (5)
-    beta, one_minus_beta, epsilon
-                 map constants; defaults are the values of the published orbit arrays
-                 (1 - beta evaluated at run time)
-    """
-
+    # increasing P-return counts at which windows end
     checkpoints: tuple = (50_000, 150_000, 300_000, 1_000_000, 2_000_000)
-    window: int = 16384
-    stride: int = 128
-    qr_warm: int = 2048
-    qr_measure: int = 10_000
-    qr_blocks: int = 5
+    window: int = 16384  # P returns per sampled window
+    stride: int = 128  # keep every stride-th P return of the window
+    qr_warm: int = 2048  # QR warm-up returns before the measured part
+    qr_measure: int = 10_000  # P returns over which rates are averaged
+    qr_blocks: int = 5  # number of equal blocks of the measured part
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME
+    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1 - beta evaluated at run time
     epsilon: float = EPSILON
 
     def __post_init__(self):
@@ -275,45 +201,22 @@ class TrajectoryWindowOptions:
 
 @dataclass(frozen=True)
 class TrajectoryWindowResult(ResultBase):
-    """Output of ``trajectory_windows``.
-
-    Fields (besides ResultBase)
-    ------
-    starts       (n,6) initial states
-    h            (n,) learning rates
-    checkpoints  (nc,) P-return counts
-    samples      (n, nc, window//stride, 6) sampled states
-    ends         (n, nc, 6) state at each checkpoint
-    ftle_blocks  (n, nc, qr_blocks, 6) block-mean log growth per P return
-                 (column 0 = leading exponent)
-    time_unit    'P return'
-    """
+    """Output of ``trajectory_windows``."""
 
     starts: np.ndarray = None
     h: np.ndarray = None
-    checkpoints: np.ndarray = None
-    samples: np.ndarray = None
-    ends: np.ndarray = None
-    ftle_blocks: np.ndarray = None
+    checkpoints: np.ndarray = None  # (nc,) P-return counts
+    samples: np.ndarray = None  # (n, nc, window//stride, 6) sampled states
+    ends: np.ndarray = None  # (n, nc, 6) state at each checkpoint
+    ftle_blocks: np.ndarray = None  # (n, nc, qr_blocks, 6) block-mean log growth per P return, leading exponent first
     time_unit: str = "P return"
 
 
 def trajectory_windows(starts, h, a, options=TrajectoryWindowOptions(), threads=0):
-    """Run independent P-orbits and return windows, end states and QR rates.
+    """Run independent P-orbits from ``starts`` (n, 6) and return windows, end states and QR rates.
 
-    Inputs
-    ------
-    starts : (n,6) float64 initial states (X1,X2,X3,W1,W2,W3)
-    h      : (n,) float64 learning rates (one per start) or a scalar
-    a      : (3,3) float64 Hessian (A_sym for the paper figures)
-    options: TrajectoryWindowOptions
-    threads: numba threads (0 = numba default)
-
-    Outputs
-    -------
-    TrajectoryWindowResult (schema 'rmsprop-trajectory-window-v1');
-    raises rmsprop_dynamics:kernels:NonFiniteTrajectory if any sample, end state or
-    rate is not finite.
+    ``h`` is (n,) or a scalar. Raises rmsprop_dynamics:kernels:NonFiniteTrajectory if a sample, end
+    state or rate is not finite.
     """
     starts = np.ascontiguousarray(np.atleast_2d(starts), dtype=np.float64)
     require(starts.ndim == 2 and starts.shape[1] == 6, "rmsprop_dynamics:kernels:WrongShape", "starts must be (n,6)")
@@ -347,18 +250,7 @@ def trajectory_windows(starts, h, a, options=TrajectoryWindowOptions(), threads=
 
 
 def qr_cocycle_chain(matrices, frame):
-    """QR-propagate a frame through a sequence of matrices (wrapper of ``qr_chain``).
-
-    Inputs
-    ------
-    matrices : (n, d, d) float64 (e.g. normal cocycle matrices)
-    frame    : (d, r) float64 initial frame (copied)
-
-    Outputs
-    -------
-    (frame_out (d,r), logs (n,r)) with logs[k, j] = log of the j-th diagonal
-    entry of R after step k (two-pass modified Gram-Schmidt, as ``mgs_qr``).
-    """
+    """Return (frame (d, r), logs (n, r)) of ``qr_chain`` applied to a copy of ``frame``."""
     matrices = np.ascontiguousarray(matrices, dtype=np.float64)
     frame = np.array(frame, dtype=np.float64, order="C", copy=True)
     require(matrices.ndim == 3 and matrices.shape[1] == matrices.shape[2] == frame.shape[0],

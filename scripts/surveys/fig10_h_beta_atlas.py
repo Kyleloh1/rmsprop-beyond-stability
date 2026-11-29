@@ -1,48 +1,11 @@
-"""Figure 10: (h, beta) parameter diagram of epsilon-outside RMSProp with A_sym (Section 8.2).
+"""Figure 10: the (h, beta) class map of epsilon-outside RMSProp with A_sym (Section 8.2), with panels A-F.
 
-Paper
------
-main.tex, Section 8.2, label ``fig:rmsprop-h-beta-diagram``, asset
-``Parameter-Survey/rmsprop_h_beta_atlas.pdf``. Section 8.2 classifies the
-196 x 161 grid with eq:survey-classification (tau = 2e-4, delta = 1e-6),
-after 100,000 discarded and 10^7 measured iterates of G from zero memory
-(Section SM3.4, Table SM2), and prints the counts 805 origin / 28,157 period
-two / 1,821 torus / 771 chaotic, with 2 samples outside these classes. The
-caption gives panels A-F of 20,000 states after 50,000 discarded iterates.
-reference/printed_values/fig10_h_beta_atlas.json ``paper_printed`` records these values.
-
-Computation
------------
-The survey is recomputed by ``diagnostics.paper_survey`` (family R), which
-also checks the counts. The grid coordinates, 196 values of h and 161 values
-of beta, are read from inputs/frozen/surveys/R_standard_grid.npz. Each cell
-runs G for A_sym, eps = 1e-7, 1-beta evaluated at run time, from
-X = (0.3, 0.4, -0.3), W = 0. It discards 100,000 iterates and measures the
-leading FTLE over the next 10^7 iterates, recording the running log sum
-every 10^6 measured iterates. The final 128 states give the return errors.
-
-Panels A-F show 20,000 states (X1, X2) after 50,000 discarded iterates from
-the same start (``kernels.atlases.portrait_orbit``) at the (h, beta) of
-``Options.portraits``. A full run checks the panel arrays bit for bit
-against the zero-memory manuscript run of 2026-11-18
-(``diagnostics.zero_memory_checks.check_paper_arrays``).
-
-The figure is 6.8 x 5.5 in. The atlas fills the top row, with a
-three-column legend above it, a dashed line at h_* = 2e-7/1.18 and the six
-sample points marked by their letters. In a full run the fifth class is
-labelled "higher-period orbits" and its cells are circled. Panels A-F fill
-the two rows below and are drawn in one colour.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json (A_sym); inputs/frozen/surveys/R_standard_grid.npz.
-
-Outputs
--------
-data/paper_survey.npz                     grid, FTLE, return errors, status, class, running log sums,
-                                          block FTLEs
-data/A_sym_h_beta_portraits.npz           panels A-F
-figures/rmsprop_h_beta_atlas.pdf
+Classifies the 196 x 161 grid of inputs/frozen/surveys/R_standard_grid.npz by the survey classification rule
+(tau = 2e-4, delta = 1e-6). Each cell runs G with A = A_sym, eps = 1e-7 (1-beta evaluated at run time) from
+X = (0.3, 0.4, -0.3), W = 0, discards 100,000 iterates and measures the leading FTLE over the next 10^7; the
+final 128 states give the return errors. Panels A-F show 20,000 states (X1, X2) after 50,000 discarded iterates
+from the same start. The dashed line is h_* = 2e-7/1.18, and in a full run the cells of the fifth class are
+circled and labelled "higher-period orbits".
 """
 
 from dataclasses import dataclass
@@ -62,7 +25,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "fig10_h_beta_atlas"
 TITLE = "Figure 10: (h, beta) atlas of RMSProp"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_zero_memory.json",
     "inputs/frozen/checksums/survey_array_hashes.json",
@@ -80,77 +42,45 @@ PAPER_FIGURES = {"rmsprop_h_beta_atlas.pdf": "Parameter-Survey/rmsprop_h_beta_at
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 10.
+    """Plot geometry of Figure 10; the defaults give the published figure."""
 
-    Fields
-    ------
-    figsize               (6.8, 5.5) inches
-    font_size             8 ('font.size', 'axes.labelsize', 'axes.titlesize'; DejaVu Serif)
-    height_ratios         (2.25, 1, 1) of the atlas row and the two panel rows
-    hspace, wspace        grid spacing (0.72, 0.36)
-    h_star_line_width     0.7 (dashed line at h_*)
-    legend_columns        3
-    legend_font_size      6.8
-    legend_anchor         (0.5, 1.02) (lower centre of the legend, above the atlas)
-    legend_column_spacing 0.7;  legend_handle_length 1.0
-    sample_offsets        point offsets of the letters A-F from their samples
-    panel_title_size      6.6;  panel_title_pad 2
-    periodic_marker_size  13 (panels A and F)
-    cloud_marker_size     0.08;  cloud_alpha 0.4 (panels B-E)
-    panel_color           '#145a87' (every portrait point)
-    adjust                subplots_adjust (left, right, top, bottom) = (0.12, 0.98, 0.86, 0.10)
-    dpi                   320 (rasterized parts)
-    colors                class colours (grey, blue, green, vermilion, pink)
-    """
-
-    figsize: tuple = (6.8, 5.5)
-    font_size: float = 8
-    height_ratios: tuple = (2.25, 1, 1)
+    figsize: tuple = (6.8, 5.5)  # inches
+    font_size: float = 8  # text, axis labels and titles (DejaVu Serif)
+    height_ratios: tuple = (2.25, 1, 1)  # the atlas row and the two panel rows
     hspace: float = .72
     wspace: float = .36
-    h_star_line_width: float = 0.7
+    h_star_line_width: float = 0.7  # dashed line at h_*
     legend_columns: int = 3
     legend_font_size: float = 6.8
-    legend_anchor: tuple = (0.5, 1.02)
+    legend_anchor: tuple = (0.5, 1.02)  # lower centre of the legend, above the atlas
     legend_column_spacing: float = 0.7
     legend_handle_length: float = 1.0
-    sample_offsets: tuple = ((0, -6), (-6, -5), (6, -5), (6, -5), (-6, -5), (-7, 0))
+    sample_offsets: tuple = ((0, -6), (-6, -5), (6, -5), (6, -5), (-6, -5), (-7, 0))  # letter offsets in points
     panel_title_size: float = 6.6
     panel_title_pad: float = 2
-    periodic_marker_size: float = 13
-    cloud_marker_size: float = 0.08
-    cloud_alpha: float = 0.4
-    panel_color: str = "#145a87"
-    adjust: tuple = (.12, .98, .86, .10)
-    dpi: int = 320
-    colors: tuple = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")
+    periodic_marker_size: float = 13  # panels A and F
+    cloud_marker_size: float = 0.08  # panels B-E
+    cloud_alpha: float = 0.4  # panels B-E
+    panel_color: str = "#145a87"  # every portrait point
+    adjust: tuple = (.12, .98, .86, .10)  # subplots_adjust left, right, top, bottom
+    dpi: int = 320  # resolution of the rasterized parts
+    colors: tuple = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")  # one per class
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 10 workflow (defaults = the manuscript figure).
+    """Options of the Figure 10 workflow; the defaults draw the published figure."""
+    style: str = "paper"  # 'paper' draws the figure as printed
+    design_width_pt: float = 468.0  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt  'paper', 468.0 (the printed width; see plotting.paper)
-    portraits            (label, h, beta) of panels A-F (the manuscript samples)
-    periodic_panels      panels drawn with large markers (A, F)
-    portrait_burn, portrait_keep
-                         discarded and kept iterates of the panels (50,000; 20,000)
-    h_star_line          dashed line position (H_STAR_OUTSIDE = 2e-7/1.18)
-    labels               legend labels; a full run replaces the last by "higher-period orbits"
-    layout               PlotLayout
-    """
-    style: str = "paper"
-    design_width_pt: float = 468.0
-
+    # (label, h, beta) of panels A-F.
     portraits: tuple = (("A", 0.14e-6, .98), ("B", 1.01e-6, .98), ("C", 1.06e-6, .98),
                          ("D", 2.70e-6, .93), ("E", 2.39e-6, .90), ("F", 3.00e-6, .50))
-    periodic_panels: tuple = ("A", "F")
-    portrait_burn: int = 50_000
-    portrait_keep: int = 20_000
-    h_star_line: float = H_STAR_OUTSIDE
-    labels: tuple = TWO_PARAMETER_LABELS
+    periodic_panels: tuple = ("A", "F")  # panels drawn with large markers
+    portrait_burn: int = 50_000  # discarded iterates of each panel
+    portrait_keep: int = 20_000  # plotted iterates of each panel
+    h_star_line: float = H_STAR_OUTSIDE  # position of the dashed line, 2e-7/1.18
+    labels: tuple = TWO_PARAMETER_LABELS  # legend labels; a full run renames the last one
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
@@ -162,7 +92,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Recompute the survey and the panels, draw Figure 10 and verify (see module docstring)."""
+    """Recompute the survey and the panels, check them and draw Figure 10."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -208,6 +138,7 @@ def _plot(ctx, options, h, beta, kind, portraits):
               bbox_to_anchor=layout.legend_anchor, frameon=False, fontsize=layout.legend_font_size,
               columnspacing=layout.legend_column_spacing, handlelength=layout.legend_handle_length)
     mark_atlas_samples(ax, options.portraits, list(layout.sample_offsets))
+    # Circle the cells of the fifth class, which are too few to see otherwise.
     if not options.quick:
         y, x = np.nonzero(kind.reshape(beta.size, h.size) == 4)
         ax.scatter(h[x] * 1e6, beta[y], s=13, facecolors="none", edgecolors="#CC79A7",

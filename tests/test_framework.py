@@ -2,7 +2,6 @@
 
 import importlib.util
 import json
-from pathlib import Path
 
 import numpy as np
 import pytest
@@ -99,7 +98,6 @@ def test_every_workflow_follows_the_contract():
         assert issubclass(module.Options, BaseOptions)
         assert callable(module.run)
         assert module.__doc__ and len(module.__doc__.strip()) > 80, path
-        assert path.with_suffix(".md").is_file(), path
         json.loads(printed_values_file(paths, path.stem).read_text())
         for asset in getattr(module, "PAPER_FIGURES", {}).values():
             assert (paths.reference / "paper_figures" / asset).is_file(), asset

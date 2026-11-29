@@ -1,56 +1,11 @@
-"""Shared: the four A_sym circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6.
+"""The four circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6, used by Table 1, Figures 5 and SM4 and Section 7.2.
 
-Paper
------
-Used by Table 1 (``tab:asym-common-circles``), Figure 5
-(``fig:four-panel-circles``), Figure SM4 (``fig:same-plot-circles``), the
-Section 7.2 C0 bracket and the torus / six-set figures. Numbers checked here:
-Section 7.2 (C0, C1, C2 attracting, C_NS a saddle; nearby starts track each
-attracting circle for five million P returns), the Table 1 entries (checked
-again in common_circles_table), and two bounds printed in an earlier version
-of the text ("independent off-grid defects below 3e-14" and "off-grid P
-defects below 3e-14").
-
-Computation
------------
-1. Seeds (A_old solutions used only as Newton initial guesses):
-   C_NS and C0 at their native 384 nodes; C1 and C2 resampled from 1024 to
-   2048 nodes (scipy.signal.resample).
-2. ``circles.quality.solve_and_verify`` under A_sym at exactly h = H_COMMON =
-   0x1.1a3ba86837a39p-20: Newton correction (tol 2e-11, 18 iterations,
-   in-place LU), on-grid-offset quality, FFT check on max(4096, 4M) points and
-   the invariance gate (max defect < 1e-10, tail < 1e-8, tangent > 1e-8,
-   memory > 0). The C0 and C_NS seed files store h one ulp lower
-   (0x1.1a3ba86837a38p-20); that value is recorded, never used.
-3. Normal rates for all four circles (``PAPER_RATES``): phases 0 and 0.713,
-   100,000 P returns discarded and 10^6 and 10^7 measured, frame seed 2,
-   spline grid 16384; a rate counts as a sign beyond 1e-7 per P return
-   (stored in every trial). The cocycle is formed and reduced in chunks of
-   2^17 returns (``rate_chunk``, ``diagnostics.streamed_normal_rates``). The
-   Table 1 leading rate is the first weighted rate of the (10^7, phase 0)
-   trial. The full run checks the circle pairs and every weighted and ordinary
-   rate vector bit for bit against the saved 10^7-iteration runs
-   (``diagnostics.long_window_checks``, runs with pull 100,000).
-4. Basin screen: for C0, C1, C2 and nodes 20 and 100 of K1, a start
-   K1[node] + 1e-6 u (u a unit normal vector from default_rng(10514), drawn in
-   that order) is iterated for 5e6 P returns (kernels.trajectories); the 64
-   samples of the final 4096 returns before 1e6 and 5e6 are projected onto
-   each circle pair (circles.project).
-
-Inputs
-------
-inputs/frozen/model/exact_model.json; inputs/frozen/circles_h1p0514/*.npz.
-
-Outputs
--------
-data/C_NS.npz, C0.npz, C1.npz, C2.npz   circle pairs (K1, K2, omega, h)
-data/invariance.json                   Newton, quality and gate records
-data/normal_rates.json                 normal-rate trials, sign counts, Table 1 rate
-data/basin_screen.json                 basin screen distances
-data/basin_screen_orbits.npz           the sampled basin-screen orbits
-
-Evidence: REPRODUCIBLE_FLOATING_POINT (Newton residuals, sampled defects and
-finite-horizon normal rates; no interval enclosure).
+Each saved A_old circle is a Newton initial guess only; it is corrected under A_sym at exactly
+h = H_COMMON = 0x1.1a3ba86837a39p-20 (C1 and C2 resampled from 1024 to 2048 nodes) and passed through the
+invariance gate. The C0 and C_NS seed files store h one ulp lower; that value is recorded, never used.
+Normal rates are measured at phases 0 and 0.713 over 10^6 and 10^7 P returns after 100,000 discarded ones.
+The basin screen iterates starts at distance 1e-6 from C0, C1, C2 for 5e6 P returns and projects the orbits
+onto each circle.
 """
 
 from dataclasses import dataclass, field, replace
@@ -77,7 +32,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_circles_h1p0514"
 TITLE = "Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/checksums/array_hashes_nonsurvey.json",
     "inputs/frozen/circles_h1p0514/C0_1.05140000.npz",
@@ -110,22 +64,10 @@ SEEDS = (("C_NS", "circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz", Non
 
 @dataclass(frozen=True)
 class QuickSettings:
-    """Reduced settings of the quick run (seconds instead of minutes).
+    """Reduced settings of the quick run (seconds instead of minutes)."""
 
-    Fields
-    ------
-    seed_nodes      nodes of C1, C2 (None = the native 1024; these grids are
-                    aliased, FFT off-grid defect about 1.8e-9)
-    max_offgrid     relaxed off-grid gate bound for those grids (1e-8)
-    rate_horizons   (8192, 16384);  rate_pull 1024;  rate_grid 4096
-    table_horizon   16384
-    basin_checkpoints  (20000, 50000)
-    basin_bounds    per-circle distance bounds at those checkpoints (1e-4 for all)
-    projection_grid 8192
-    """
-
-    seed_nodes: object = None
-    max_offgrid: float = 1e-8
+    seed_nodes: object = None  # nodes of C1, C2 (None: the native 1024, aliased, off-grid defect about 1.8e-9)
+    max_offgrid: float = 1e-8  # relaxed off-grid gate bound for those grids
     rate_horizons: tuple = (8192, 16384)
     rate_pull: int = 1024
     rate_grid: int = 4096
@@ -137,75 +79,38 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the shared circle workflow (defaults = the paper's settings, with
-    the manuscript's normal-rate protocol PAPER_RATES, table_horizon = 10^7
-    and rate_chunk = 2^17).
+    """Options of the circle workflow; the defaults are the paper's settings."""
 
-    Fields
-    ------
-    h_hex               learning rate as a hex float (H_COMMON = 1.0514e-6)
-    one_minus_beta      'runtime' (1.0-0.98, default) or 'literal' (0.02)
-    seeds               (name, frozen path, nodes or None) per circle; C1, C2
-                        are resampled to 2048 nodes
-    correction          CircleCorrectionOptions (tol 2e-11, 18 iterations)
-    quality             QualityOptions (m = max(2048, 4M), three offsets)
-    verification        FFTVerificationOptions (m = max(4096, 4M))
-    gate                InvarianceGateOptions (1e-10, 1e-8, 1e-8, 0)
-    rates               NormalRateOptions PAPER_RATES (grid 16384, pull 100,000, horizons
-                        (10^6, 10^7), frame seed 2, sign threshold 1e-7 per P; earlier
-                        trials used pull 8192 and horizons (65536, 131072))
-    rate_phases         normal-rate start phases (0, 0.713)
-    table_horizon, table_phase   trial whose first weighted rate is the Table 1
-                        leading rate (10^7, 0)
-    rate_chunk          n > 0: the cocycle of each trial is formed and reduced in chunks of
-                        n returns (``diagnostics.streamed_normal_rates``; 2^17, the manuscript
-                        computation); 0: it is formed at once
-                        (``circles.cocycle.normal_rate_trials``)
-    basin_circles       circles screened (C0, C1, C2)
-    basin_phase_nodes   K1 nodes of the starts (20, 100)
-    basin_amplitude     displacement norm (1e-6)
-    basin_seed          numpy default_rng seed of the directions (10514)
-    basin_checkpoints   P returns at which windows end (1e6, 5e6)
-    basin_window, basin_stride   window length and stride (4096, 64)
-    basin_bounds        per circle, the bound on the max distance to its own
-                        circle at each checkpoint: C0 (1e-5, 1e-7) (C0
-                        contracts only at about -1.2e-6 per P), C1 and C2
-                        (1e-10, 1e-10)
-    projection          ProjectionOptions (grid 32768, 8 Newton steps)
-    legacy_omega_atol   omega vs the saved checkpoint (1e-14)
-    legacy_node_atol    node values vs the saved checkpoint (1e-12, the stated target)
-    legacy_start_atol   basin starts vs the saved screen (1e-13)
-    legacy_c0_distance_rtol   C0 basin distances vs the saved screen (1e-9; C0 is bitwise equal to its checkpoint)
-    legacy_distance_band      C1/C2 basin distances vs the saved screen (5e-11, projection accuracy)
-    quick_settings      QuickSettings used when quick = True
-    """
-
-    h_hex: str = H_COMMON.hex()
-    one_minus_beta: str = "runtime"
-    seeds: tuple = SEEDS
-    correction: CircleCorrectionOptions = CircleCorrectionOptions()
-    quality: QualityOptions = QualityOptions()
+    h_hex: str = H_COMMON.hex()  # learning rate as a hex float
+    one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    seeds: tuple = SEEDS  # (name, frozen path, nodes or None) per circle
+    correction: CircleCorrectionOptions = CircleCorrectionOptions()  # Newton tolerance 2e-11, 18 iterations
+    quality: QualityOptions = QualityOptions()  # m = max(2048, 4M), three offsets
+    # FFT check on max(4096, 4M) points
     verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)
-    gate: InvarianceGateOptions = InvarianceGateOptions()
-    rates: NormalRateOptions = PAPER_RATES
-    rate_phases: tuple = (0.0, 0.713)
+    gate: InvarianceGateOptions = InvarianceGateOptions()  # max defect < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0
+    rates: NormalRateOptions = PAPER_RATES  # grid 16384, frame seed 2, sign threshold 1e-7 per P return
+    rate_phases: tuple = (0.0, 0.713)  # normal-rate start phases
+    # the Table 1 leading rate is the first weighted rate of this (horizon, phase) trial
     table_horizon: int = PAPER_MEASURE
     table_phase: float = 0.0
-    rate_chunk: int = CHUNK
-    basin_circles: tuple = ("C0", "C1", "C2")
-    basin_phase_nodes: tuple = (20, 100)
-    basin_amplitude: float = 1e-6
-    basin_seed: int = 10514
-    basin_checkpoints: tuple = (1_000_000, 5_000_000)
-    basin_window: int = 4096
+    rate_chunk: int = CHUNK  # n > 0: form and reduce the cocycle in chunks of n returns; 0: all at once
+    basin_circles: tuple = ("C0", "C1", "C2")  # circles screened
+    basin_phase_nodes: tuple = (20, 100)  # K1 nodes of the basin starts
+    basin_amplitude: float = 1e-6  # norm of the start displacement
+    basin_seed: int = 10514  # default_rng seed of the displacement directions
+    basin_checkpoints: tuple = (1_000_000, 5_000_000)  # P returns at which the sample windows end
+    basin_window: int = 4096  # window length and sample stride (P returns)
     basin_stride: int = 64
+    # max distance to the own circle at each checkpoint; C0 contracts only at about -1.2e-6 per P
     basin_bounds: tuple = (("C0", (1e-5, 1e-7)), ("C1", (1e-10, 1e-10)), ("C2", (1e-10, 1e-10)))
-    projection: ProjectionOptions = field(default_factory=ProjectionOptions)
-    legacy_omega_atol: float = 1e-14
-    legacy_node_atol: float = 1e-12
-    legacy_start_atol: float = 1e-13
+    projection: ProjectionOptions = field(default_factory=ProjectionOptions)  # grid 32768, 8 Newton steps
+    legacy_omega_atol: float = 1e-14  # omega vs the saved checkpoint
+    legacy_node_atol: float = 1e-12  # node values vs the saved checkpoint
+    legacy_start_atol: float = 1e-13  # basin starts vs the saved screen
+    # C0 basin distances vs the saved screen (C0 equals its checkpoint bit for bit)
     legacy_c0_distance_rtol: float = 1e-9
-    legacy_distance_band: float = 5e-11
+    legacy_distance_band: float = 5e-11  # C1, C2 basin distances vs the saved screen (projection accuracy)
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
@@ -224,7 +129,7 @@ class Options(BaseOptions):
 
 
 def _quick(options):
-    """Apply options.quick_settings when quick = True (module docstring)."""
+    """Apply options.quick_settings when quick = True."""
     if not options.quick:
         return options
     q = options.quick_settings
@@ -267,7 +172,7 @@ def run(options=None):
         _check_circle(ctx, options, name, row, verified, legacy[name], paper)
     check_long_window_arrays(ctx, *(f"{name}.npz" for name in CIRCLES))
     ctx.save_json("invariance.json", dict(
-        evidence="REPRODUCIBLE_FLOATING_POINT", map="G(X,W) with gradient A_sym X; P = G o G",
+        map="G(X,W) with gradient A_sym X; P = G o G",
         newton_tolerance=options.correction.tolerance,
         h_hex=h.hex(), seed_file_h_note=(f"C_NS and C0 seed files store h = {H_COMMON_SEED_FILES.hex()} "
                                          f"(one ulp below H_COMMON); all corrections use {h.hex()}"),
@@ -350,7 +255,7 @@ def _normal_rates(ctx, options, spec, h, pairs, reference):
                   info(f"{name}: leading-rate spread over trials", trials.leading_spread))
     check_long_window_values(ctx, "normal rates", values)
     ctx.save_json("normal_rates.json", dict(
-        evidence="REPRODUCIBLE_FLOATING_POINT", time_unit="per P return", h_hex=h.hex(),
+        time_unit="per P return", h_hex=h.hex(),
         method="weighted Birkhoff averages of QR log growth of the 5x5 normal return cocycle (circles.cocycle)",
         options=dict(phases=list(options.rate_phases), horizons=list(options.rates.horizons), grid=options.rates.grid,
                      pull=options.rates.pull, frame_seed=options.rates.frame_seed,
@@ -397,10 +302,9 @@ def _basin_screen(ctx, options, spec, h, pairs, reference):
     ctx.save_npz("basin_screen_orbits.npz", starts=orbits.starts, h=orbits.h, checkpoints=orbits.checkpoints,
                  samples=orbits.samples, ends=orbits.ends, ftle_blocks=orbits.ftle_blocks)
     ctx.save_json("basin_screen.json", dict(
-        evidence="REPRODUCIBLE_FLOATING_POINT", h_hex=h.hex(), random_generator=f"numpy.default_rng({options.basin_seed})",
+        h_hex=h.hex(), random_generator=f"numpy.default_rng({options.basin_seed})",
         displacement_norm=options.basin_amplitude, starts=starts.tolist(), window=options.basin_window,
-        stride=options.basin_stride, distance_bounds=dict((k, list(v)) for k, v in options.basin_bounds), rows=rows,
-        not_claimed="Finite orbits approaching a circle; no basin or attraction theorem."))
+        stride=options.basin_stride, distance_bounds=dict((k, list(v)) for k, v in options.basin_bounds), rows=rows))
     matched = all(c["matched_start"] for r in rows for c in r["checks"])
     ctx.check(check_true("basin screen: every start stays nearest its source circle at every checkpoint", matched,
                          paper["basin_returns"]["source"], mode="exact"))

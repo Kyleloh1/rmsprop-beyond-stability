@@ -1,31 +1,15 @@
-"""Pure-Python twins of the numba kernels.
+"""Pure-Python twins of the numba kernels in ``kernels.trajectories``, used as test oracles.
 
-Each function here repeats the arithmetic of a compiled kernel with plain
-Python floats (``math.sqrt``, ``math.log``) and no NumPy vector operations.
-They are slow and exist only so the tests can confirm, on short runs, that
-the compiled kernels compute exactly what their source says (bit for bit).
-Topic modules ``reference_<topic>.py`` hold the twins of other kernels.
-
-Conventions
------------
-Same inputs and state order as the twinned kernels; lists of floats instead
-of arrays.
-
-Arithmetic
-----------
-Python floats (binary64), math.sqrt and math.log from the platform libm,
-the same operation order as the kernels.
-
-Not claimed
------------
-Test oracles only.
+Each twin repeats the operation order of its kernel with Python floats, ``math.sqrt`` and ``math.log``,
+so short runs can confirm the compiled kernels bit for bit. Lists replace arrays; the twins of other
+kernels are in ``reference_<topic>.py``.
 """
 
 import math
 
 
 def step3(z, h, a, beta, q, eps, want_jacobian):
-    """Twin of ``kernels.trajectories.step3``; returns (new z list, jac or None)."""
+    """Twin of ``kernels.trajectories.step3``; returns (new z, jac or None)."""
     g = [a[i][0] * z[0] + a[i][1] * z[1] + a[i][2] * z[2] for i in range(3)]
     jac = [[0.0] * 6 for _ in range(6)] if want_jacobian else None
     x_new, w_new = [0.0] * 3, [0.0] * 3
@@ -48,7 +32,7 @@ def step3(z, h, a, beta, q, eps, want_jacobian):
 
 
 def mgs_qr(v):
-    """Twin of ``kernels.trajectories.mgs_qr``; ``v`` is a list of rows, modified in place."""
+    """Twin of ``kernels.trajectories.mgs_qr``; ``v`` is a list of rows, changed in place."""
     d, rank = len(v), len(v[0])
     logs = [0.0] * rank
     for j in range(rank):
@@ -70,7 +54,7 @@ def mgs_qr(v):
 
 
 def left_multiply(jac, frame):
-    """Twin of ``kernels.trajectories._left_multiply``: returns J Q with sums from 0 over l."""
+    """Twin of ``kernels.trajectories._left_multiply``."""
     d, rank = len(frame), len(frame[0])
     out = [[0.0] * rank for _ in range(d)]
     for i in range(d):
@@ -83,7 +67,7 @@ def left_multiply(jac, frame):
 
 
 def trajectory_job(z, h, a, beta, q, eps, checkpoints, window, stride, qr_warm, qr_measure, qr_blocks):
-    """Twin of ``kernels.trajectories._one_job`` for one start; returns (samples, ends, exps) as nested lists."""
+    """Twin of ``kernels.trajectories._one_job``; returns (samples, ends, exps)."""
     z = list(z)
     nc = len(checkpoints)
     samples = [[] for _ in range(nc)]
@@ -119,7 +103,7 @@ def trajectory_job(z, h, a, beta, q, eps, checkpoints, window, stride, qr_warm, 
 
 
 def qr_chain(matrices, frame):
-    """Twin of ``kernels.trajectories.qr_chain``; returns (frame, logs) as nested lists."""
+    """Twin of ``kernels.trajectories.qr_chain``; returns (frame, logs)."""
     frame = [list(row) for row in frame]
     logs = []
     for matrix in matrices:

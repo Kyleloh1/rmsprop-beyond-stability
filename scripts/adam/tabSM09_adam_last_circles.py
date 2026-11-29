@@ -1,6 +1,7 @@
-"""Table SM9, last computed Adam circle centers.
+"""Table SM9: the last computed circles on the two saved autonomous-Adam continuation paths.
 
-Checks the last two archived pseudo-arclength centers using the autonomous Adam map P = G_beta1². Recomputes spatial amplitude and off-grid residual from the circle nodes and fitted rotation. The two archived branch paths are floating-point continuation results.
+Reads the last pseudo-arclength sample of each path in inputs/frozen/adam/adam_continuation.npz and
+recomputes its spatial amplitude and its off-grid residual under P = G_beta1^2 with A = A_sym.
 """
 
 import json
@@ -13,7 +14,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM09_adam_last_circles'
 TITLE = 'Table SM9, last computed Adam circle centers'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/adam/adam_continuation.npz",
     "inputs/frozen/adam/adam_terminations.json",

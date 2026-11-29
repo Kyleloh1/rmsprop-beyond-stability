@@ -1,76 +1,25 @@
-"""(h, beta) atlas kernel of Figure 10: one-vector FTLE and final-128 recurrence per grid cell.
+"""(h, beta) atlas kernel of Figure 10: one-vector FTLE and recurrence of the final 128 states per cell.
 
-The compiler flags of the C++ program behind the published atlas were not
-recorded and no binary was kept. On this platform the FMA-free kernel
-reproduces the published output array bit for bit (checked by the Figure 10
-workflow), which indicates an FMA-free build; because the flags are unknown
-the bitwise check is recorded as non-decisive and the class counts decide.
+State (X1, X2, X3, W1, W2, W3); the FTLE is per G step. The state update is that of
+``model.maps.rmsprop_step``; with q = 1.0 - beta evaluated per cell, the tangent (tX, tW) is
 
-Equations (one G step with tangent, i = 0,1,2; q = 1-beta evaluated per cell)
------------------------------------------------------------------------------
-    g_i  = (A_i0 X_0 + A_i1 X_1) + A_i2 X_2,   dg_i likewise with tX
-    W'_i = sqrt( (beta W_i) W_i + (q g_i) g_i )
-    s_i  = fmax(W'_i, floor)                         (floor = MEMORY_FLOOR = 1e-300)
-    dW_i = ((q g_i)/s_i) dg_i + ((beta W_i)/s_i) tW_i
-    den  = W'_i + eps/h
-    X'_i = X_i - g_i/den
-    tX'_i = (tX_i - dg_i/den) + (g_i/(den den)) dW_i
-    n    = sqrt( sum_i ((tX'_i tX'_i) + (dW_i dW_i)) )
+    dW_i = ((q g_i)/s_i) dg_i + ((beta W_i)/s_i) tW_i,   s_i = max(W'_i, floor),
+    tX'_i = tX_i - dg_i/den_i + (g_i/(den_i den_i)) dW_i,   den_i = W'_i + eps/h,
 
-The state update is ``model.maps.rmsprop_step``; the tangent is its
-directional derivative written in the operation order of the published atlas.
+with dg = A tX, and FTLE = (1/measure) sum of log |(tX', dW)| over the measured steps. The kernel is
+FMA-free. The compiler flags of the C++ program behind the published atlas were not kept, but this
+kernel reproduces its output bit for bit.
 
-FTLE = sum of log n over steps burn..burn+measure-1, divided by ``measure``.
+As in the published atlas, a cell stops when the tangent norm n is not finite or n <= 0, or when
+X' is not finite, and then has ftle = e1 = e2 = 0 and kind 4. Its status is 0 for a finished cell,
+1 for n == 0 exactly (every tangent component underflowed, as when an origin orbit reaches exact
+zero memory) and 2 for a non-finite norm or state.
 
-Stopped cells (status)
-----------------------
-The published atlas stopped a cell ('bad') when n was not finite or n <= 0
-(before the state update), or when X' was not finite, and wrote
-FTLE = e1 = e2 = 0 and kind 4. This kernel writes the same values (so the
-published output file is reproduced) and records why the cell stopped:
-
-    status 0  finished normally
-    status 1  tangent underflow: n == 0 exactly (every tangent component
-              underflowed to zero; happens when an origin orbit reaches
-              exact zero memory)
-    status 2  non-finite tangent norm or state
-
-Recurrence (quirk of the published atlas kept)
-----------------------------------------------
-The final m = 128 states Z_0..Z_127 are stored. The scale is
-max(1, max_k |Z_k|_2). Both lag-1 and lag-2 distances are formed for
-k = 2..127 only (126 values each), so lag 1 omits the pair (Z_1, Z_0) that
-the paper's recurrence error would include:
-
-    e_p = median_{2 <= k <= 127} |Z_k - Z_{k-p}|_2 / max(1, max_k |Z_k|_2)
-
-Option ``recurrence_first_index`` (default 2) reproduces this; 1 gives the
-paper's set for lag 1 (lag 2 always starts at k = 2).
-
-Classification: the two-parameter rule of the published atlas (the paper's
-survey classification is in ``diagnostics.paper_survey``), kinds 0..4.
-
-State-only replay (submitted survey protocol)
----------------------------------------------
-The submitted manuscript classifies a cell whose tangent computation
-stopped from a completed state-only replay of the same orbit
-(``state_tail``: the state update above without the tangent, run for
-burn + measure steps, final m states kept) and the same recurrence errors
-(``tail_recurrence``, k = first_index..m-1 for lag 1 and 2..m-1 for lag 2).
-``replay_recurrence`` applies this to a list of cells.
-
-Conventions
------------
-One-step map G; FTLE per G step; state (X1,X2,X3,W1,W2,W3).
-
-Arithmetic
-----------
-binary64, no FMA; libm sqrt/log; medians by sorting.
-
-Not claimed
------------
-REPRODUCIBLE_FLOATING_POINT finite-window classification of each cell; no
-statement about attractors, their basins or long-time behaviour.
+With the final m = 128 states Z_k, e_p = median_k |Z_k - Z_{k-p}| / max(1, max_k |Z_k|). Lag 2
+uses k = 2..m-1, and so does lag 1 by default (``recurrence_first_index`` = 2, the published atlas,
+which omits the pair (Z_1, Z_0)). Kinds 0..4 follow the two-parameter rule of the published atlas.
+The submitted survey classifies a stopped cell from a state-only replay of the same orbit
+(``state_tail``, ``tail_recurrence``, ``replay_recurrence``).
 """
 
 import math
@@ -89,24 +38,11 @@ from .orientation import MEMORY_FLOOR, STATUS_FINITE, STATUS_NONFINITE, STATUS_U
 
 @jit
 def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, out):
-    """One (h, beta) cell of the atlas.
+    """One (h, beta) cell of the atlas; writes (ftle, e1, e2, kind, status) into ``out`` (5,).
 
-    Inputs
-    ------
-    a            : (3,3) float64 Hessian
-    h, beta, eps : learning rate, memory decay, regularizer (1-beta is evaluated here)
-    z0, t0       : (6,) start state and tangent
-    floor        : lower bound of W' in the tangent division (MEMORY_FLOOR)
-    burn, measure: discarded and measured G steps
-    m            : stored final states (128)
-    first_index  : first k of the lag-1 differences (2 = quirk of the published atlas)
-    tau, delta   : classification thresholds (1e-3, 1e-6)
-    out          : (5,) float64, overwritten
-
-    Outputs
-    -------
-    ``out`` = (ftle, e1, e2, kind, status); stopped cells (status 1 or 2) have
-    ftle = e1 = e2 = 0 and kind 4, exactly as the published output.
+    ``a`` is the (3, 3) Hessian; ``z0`` and ``t0`` are the (6,) start state and tangent; ``floor``
+    bounds W' below in the tangent division; ``first_index`` is the first k of the lag-1 differences;
+    ``tau`` and ``delta`` are the FTLE and recurrence thresholds.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -214,34 +150,18 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
 
 @dataclass(frozen=True)
 class HBetaAtlasOptions:
-    """Options of the (h, beta) atlas cells (defaults = the published atlas of Figure 10).
-
-    Fields
-    ------
-    epsilon                 regularizer (1e-7); the kernel uses eps/h per cell
-    burn                    discarded G steps (12,000)
-    measure                 measured G steps (8,000)
-    tail                    stored final states m (128)
-    recurrence_first_index  first k of the lag-1 differences (2 = quirk of the published atlas)
-    tau, delta              thresholds of the two-parameter classification (1e-3, 1e-6)
-    z0                      start START_Z0 = (0.3, 0.4, -0.3, 0.2, 0.2, 0.2)
-    tangent0                initial tangent, each entry 1/sqrt(6)
-    memory_floor            lower bound of W' in the tangent division (MEMORY_FLOOR = 1e-300)
-
-    1-beta is evaluated per cell at run time, ``1.0 - beta`` (as in the
-    published atlas); beta varies continuously over the grid, so no literal value exists.
-    """
+    """Options of the (h, beta) atlas cells; the defaults are those of the published atlas of Figure 10."""
 
     epsilon: float = EPSILON
-    burn: int = 12_000
-    measure: int = 8_000
-    tail: int = 128
-    recurrence_first_index: int = 2
-    tau: float = 1e-3
-    delta: float = 1e-6
+    burn: int = 12_000  # discarded G steps
+    measure: int = 8_000  # measured G steps
+    tail: int = 128  # stored final states m
+    recurrence_first_index: int = 2  # first k of the lag-1 differences; 2 as in the published atlas
+    tau: float = 1e-3  # FTLE threshold of the classification
+    delta: float = 1e-6  # recurrence threshold of the classification
     z0: tuple = START_Z0
     tangent0: tuple = (1.0 / math.sqrt(6.0),) * 6
-    memory_floor: float = MEMORY_FLOOR
+    memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
 
     def __post_init__(self):
         require(self.measure >= 1 and self.burn >= 0, "rmsprop_dynamics:atlases:BadLengths",
@@ -258,23 +178,8 @@ class HBetaAtlasOptions:
 def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6), beta_linspace=(0.0, 0.999, 161)):
     """The Figure 10 grid, beta-major, exactly as the input of the published atlas.
 
-    Inputs
-    ------
-    h_linspace    : (start, stop, count) of the uniform learning rates (0.1e-6, 3e-6, 193)
-    h_extra       : extra learning rates merged with np.unique (1e-6, 1.06e-6, 1.92e-6)
-    beta_linspace : (start, stop, count) of beta (0, 0.999, 161)
-
-    Outputs
-    -------
-    (h (nh,), beta (nb,), cells (nb*nh, 2) with columns (h, beta)); cell
-    k = i_beta nh + i_h. The bytes of ``cells`` equal the input file
-    of the published atlas (checked by the workflow).
-
-    Equations
-    ---------
-        h    = unique( [linspace(0.1e-6, 3e-6, 193), 1e-6, 1.06e-6, 1.92e-6] )  (196 values)
-        beta = linspace(0, 0.999, 161)
-        (B, H) = meshgrid(beta, h, indexing='ij');  cells (H.ravel(), B.ravel())
+    h = unique([linspace(*h_linspace), *h_extra]) (196 values) and beta = linspace(*beta_linspace).
+    Returns h (nh,), beta (nb,) and cells (nb*nh, 2) with columns (h, beta) and row i_beta nh + i_h.
     """
     h = np.unique(np.r_[np.linspace(*h_linspace[:2], int(h_linspace[2])), list(h_extra)])
     beta = np.linspace(beta_linspace[0], beta_linspace[1], int(beta_linspace[2]))
@@ -283,26 +188,10 @@ def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6)
 
 
 def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=20_000):
-    """Post-transient (X1, X2) orbit points of the atlas panels A-F (Figure 10).
+    """(keep, 2) post-transient (X1, X2) after steps burn+1..burn+keep, for the atlas panels A-F of Figure 10.
 
-    Inputs
-    ------
-    a       : (3,3) float64 Hessian (A_sym)
-    h, beta : learning rate and memory decay; 1-beta is evaluated at run time
-    epsilon : regularizer (1e-7)
-    z0      : start state (START_Z0)
-    burn    : discarded G steps (12,000)
-    keep    : kept G steps (20,000)
-
-    Outputs
-    -------
-    (keep, 2) float64: X_1, X_2 after steps burn+1 .. burn+keep.
-
-    Arithmetic
-    ----------
-    ``model.maps.rmsprop_step`` (explicit left-to-right A X). The published panels
-    used NumPy ``A @ x`` (BLAS); on the pinned platform both give the same
-    bits (checked against the published panels by the Figure 10 workflow).
+    The published panels used NumPy ``A @ x``; ``model.maps.rmsprop_step`` gives the same bits on the
+    pinned platform.
     """
     spec = RMSPropMapSpec(a=a, beta=beta, one_minus_beta=None, epsilon=epsilon, label="A_sym (atlas panel)")
     z = np.array(z0, dtype=np.float64)
@@ -318,22 +207,10 @@ def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=2
 
 @jit
 def state_tail(a, h, beta, eps, z0, steps, out):
-    """State-only replay of an atlas orbit: the final ``out.shape[0]`` states of ``steps`` G steps.
+    """State-only replay of an atlas orbit: the final ``out.shape[0]`` of ``steps`` G steps into ``out`` (m, 6).
 
-    Inputs
-    ------
-    a        : (3,3) float64 Hessian
-    h, beta  : learning rate and memory decay (1-beta evaluated here, as in ``atlas_cell``)
-    eps      : regularizer (eps/h formed once, as in ``atlas_cell``)
-    z0       : (6,) start state
-    steps    : number of G steps (burn + measure of the atlas)
-    out      : (m, 6) float64, overwritten with the states after steps steps-m+1 .. steps
-
-    Outputs
-    -------
-    int: 0 if every stored state is finite, 2 (``STATUS_NONFINITE``) otherwise.
-    The state update is that of ``atlas_cell`` without the tangent, so the
-    orbit is the same bit for bit.
+    The update is that of ``atlas_cell`` without the tangent, so the orbit is the same bit for bit.
+    Returns 0 if every stored state is finite and 2 (``STATUS_NONFINITE``) otherwise.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -366,18 +243,9 @@ def state_tail(a, h, beta, eps, z0, steps, out):
 
 @jit
 def tail_recurrence(tail, first_index, out):
-    """Recurrence errors of a stored tail with the arithmetic of ``atlas_cell``.
+    """Write (e1, e2) of a stored (m, 6) tail into ``out``, with the arithmetic of ``atlas_cell``.
 
-    Inputs
-    ------
-    tail        : (m, 6) float64 consecutive G-step states
-    first_index : first k of the lag-1 differences (2 = the atlas convention)
-    out         : (2,) float64, overwritten with (e1, e2)
-
-    Outputs
-    -------
-    None (``out`` holds e_1 over k = first_index..m-1 and e_2 over k = 2..m-1,
-    both divided by max(1, max_k |Z_k|_2)).
+    Lag 1 uses k = first_index..m-1 and lag 2 uses k = 2..m-1.
     """
     m = tail.shape[0]
     maxnorm = 1.0
@@ -407,19 +275,10 @@ def tail_recurrence(tail, first_index, out):
 
 
 def replay_recurrence(a, hs, betas, options=HBetaAtlasOptions()):
-    """State-only replay and recurrence errors of selected atlas cells (submitted survey protocol).
+    """State-only replay and recurrence errors of selected atlas cells, the submitted survey protocol.
 
-    Inputs
-    ------
-    a       : (3,3) float64 Hessian (A_sym)
-    hs      : (n,) learning rates;  betas : (n,) memory decays
-    options : HBetaAtlasOptions (epsilon, z0, burn + measure steps, tail m, recurrence_first_index)
-
-    Outputs
-    -------
-    (e1 (n,), e2 (n,), status (n,) int64, tail_maxnorm (n,)): recurrence errors of the
-    final m states of a burn + measure step state-only run; status 0 when every stored
-    state is finite, 2 otherwise (then e1 = e2 = nan).
+    Returns (e1, e2, status, tail_maxnorm), each of shape (n,), for the final m states of a run of
+    burn + measure steps; status is 2 and e1 = e2 = nan when a stored state is not finite.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     hs = np.atleast_1d(np.asarray(hs, dtype=np.float64))

@@ -1,8 +1,7 @@
-"""Matplotlib style presets shared by the figure workflows.
+"""Matplotlib style presets of the figure workflows.
 
-The published figures used three different font setups; ``as_published``
-reproduces each figure's own setup (the workflow passes the preset name),
-``stix_uniform`` applies STIX fonts everywhere.
+The published figures used three font setups; 'as_published' reproduces each figure's own
+setup and 'stix_uniform' uses STIX fonts everywhere.
 """
 
 from types import MappingProxyType
@@ -13,34 +12,25 @@ ORANGE = "#D55E00"
 DARK_BLUE = "#145a87"
 
 PRESETS = MappingProxyType({
-    # DejaVu Serif 8.5 pt, TrueType fonts in PDF (Figs. 1 and 13-16)
+    # DejaVu Serif 8.5 pt, TrueType fonts in PDF (Figures 1 and 13-16)
     "serif_dejavu_8p5": {"font.family": "DejaVu Serif", "font.size": 8.5, "pdf.fonttype": 42},
     "serif_dejavu_8": {"font.family": "DejaVu Serif", "font.size": 8, "pdf.fonttype": 42},
     # generic serif 9 pt (h = 1.0514e-6 multistability figures)
     "serif_9": {"font.family": "serif", "font.size": 9, "pdf.fonttype": 42},
-    # DejaVu Sans 10.5 pt (Fig. 7)
+    # DejaVu Sans 10.5 pt (Figure 7)
     "sans_10p5": {"font.family": "DejaVu Sans", "font.size": 10.5, "pdf.fonttype": 42},
-    # STIX (Figs. 2, 9, 11 and the stix_uniform option)
+    # STIX (Figures 2, 9, 11 and the stix_uniform option)
     "stix": {"font.family": "STIXGeneral", "mathtext.fontset": "stix", "pdf.fonttype": 42},
 })
 
 
 def apply_style(preset, style="as_published", **overrides):
-    """Reset rcParams and apply a preset.
+    """Reset rcParams, apply ``preset`` and ``overrides``, and return the rcParams applied.
 
-    Inputs
-    ------
-    preset : key of PRESETS used by the published figure
-    style  : 'as_published' (use ``preset``), 'stix_uniform' (STIX fonts,
-             keeping the preset's font size) or 'paper' (as 'stix_uniform';
-             the final text size is set when the figure is saved, see
-             plotting.paper)
-    overrides : extra rcParams
-
-    Outputs
-    -------
-    dict of the rcParams applied. Selects the non-interactive Agg backend
-    (done here, not at import, so importing this module has no side effects).
+    ``style`` is 'as_published', 'stix_uniform' (STIX at the preset's font size) or 'paper' (as
+    'stix_uniform'; the final text size is set when the figure is saved, see plotting.paper).
+    The Agg backend is selected here rather than at import, so importing the module has no side
+    effects.
     """
     import matplotlib
     matplotlib.use("Agg")

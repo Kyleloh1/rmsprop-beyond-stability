@@ -1,8 +1,7 @@
 """Project path discovery.
 
-Every workflow builds its file locations from the ``ProjectPaths`` returned by
-``setup_project_paths``; no path is relative to the current working directory
-and no absolute path is hard-coded.
+Every workflow builds its file locations from the ``ProjectPaths`` of ``setup_project_paths``;
+no path is relative to the working directory and none is hard-coded.
 """
 
 from dataclasses import dataclass
@@ -13,48 +12,23 @@ from .errors import require
 
 @dataclass(frozen=True)
 class ProjectPaths:
-    """Locations used by the workflows.
+    """Folders of the repository used by the workflows."""
 
-    Fields
-    ------
-    root        repository root (contains reproduce.py)
-    src         src/rmsprop_dynamics
-    scripts     scripts/ (one script per figure, table or shared computation,
-                in folders by the part of the paper; see WORKFLOW_GROUPS)
-    inputs      inputs/ (frozen inputs live in inputs/frozen)
-    frozen      inputs/frozen
-    reference   reference/ (the paper's figures, and in printed_values/ the
-                printed numbers each script is checked against)
-    outputs     outputs/ (generated; git-ignored)
-    docs        docs/
-    tests       tests/
-    """
-
-    root: Path
+    root: Path  # repository root, containing reproduce.py
     src: Path
-    scripts: Path
+    scripts: Path  # one script per figure, table or shared computation, in WORKFLOW_GROUPS folders
     inputs: Path
-    frozen: Path
-    reference: Path
-    outputs: Path
+    frozen: Path  # inputs/frozen
+    reference: Path  # the paper's figures, and in printed_values/ the numbers each script is checked against
+    outputs: Path  # generated, git-ignored
     docs: Path
     tests: Path
 
 
 def setup_project_paths(root=None):
-    """Return the ``ProjectPaths`` of this repository.
+    """Return the ``ProjectPaths`` of the repository at ``root`` (None: the one holding this file).
 
-    Inputs
-    ------
-    root : path-like or None
-        Repository root. ``None`` locates it from this file
-        (``src/rmsprop_dynamics/paths.py`` -> two levels up from ``src``).
-
-    Outputs
-    -------
-    ProjectPaths
-        All folders listed in the class docstring. ``outputs`` is created if
-        missing; every other folder must already exist.
+    ``outputs`` is created if missing; every other folder must exist.
     """
     if root is None:
         root = Path(__file__).resolve().parents[2]
@@ -83,18 +57,7 @@ WORKFLOW_GROUPS = ("period_two", "circles_and_tori", "routes_to_chaos", "surveys
 
 
 def workflow_files(paths):
-    """Every script of the repository, folder by folder.
-
-    Inputs
-    ------
-    paths : ProjectPaths
-
-    Outputs
-    -------
-    list of Path
-        ``scripts/<group>/<id>.py`` for the groups in ``WORKFLOW_GROUPS``
-        order, sorted by name within each group.
-    """
+    """Every script ``scripts/<group>/<id>.py``, groups in ``WORKFLOW_GROUPS`` order and names sorted within each."""
     files = []
     for group in WORKFLOW_GROUPS:
         files += sorted((paths.scripts / group).glob("*.py"))
@@ -102,17 +65,7 @@ def workflow_files(paths):
 
 
 def script_file(paths, workflow_id):
-    """The script of ``workflow_id``.
-
-    Inputs
-    ------
-    paths : ProjectPaths;  workflow_id : str
-
-    Outputs
-    -------
-    Path ``scripts/<group>/<workflow_id>.py``; an error is raised if there is
-    none or more than one.
-    """
+    """The script ``scripts/<group>/<workflow_id>.py``; there must be exactly one."""
     matches = [f for f in workflow_files(paths) if f.stem == workflow_id]
     require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownWorkflow",
             f"script {workflow_id!r}: {len(matches)} files")
@@ -120,14 +73,5 @@ def script_file(paths, workflow_id):
 
 
 def printed_values_file(paths, workflow_id):
-    """The printed values a script is checked against.
-
-    Inputs
-    ------
-    paths : ProjectPaths;  workflow_id : str
-
-    Outputs
-    -------
-    Path ``reference/printed_values/<workflow_id>.json`` (it need not exist).
-    """
+    """Path ``reference/printed_values/<workflow_id>.json`` of a script's printed values (it need not exist)."""
     return paths.reference / "printed_values" / f"{workflow_id}.json"

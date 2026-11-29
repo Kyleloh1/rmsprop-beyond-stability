@@ -1,9 +1,8 @@
 """Names under which the saved manuscript runs recorded their arrays.
 
-The hash lists in inputs/frozen/checksums/ (array_hashes_zero_memory.json and
-array_hashes_nonsurvey.json) were written by the manuscript runs of 2026-11-18
-to 2026-11-24, which named each computation by its former workflow name. This
-table gives that name for each script that is checked against those lists.
+The hash lists inputs/frozen/checksums/array_hashes_zero_memory.json and array_hashes_nonsurvey.json
+were written by the saved manuscript runs, which named each computation by its former workflow
+name. This table gives that name for each script checked against those lists.
 """
 
 SAVED_RUN_NAMES = {
@@ -29,14 +28,5 @@ SAVED_RUN_NAMES = {
 
 
 def saved_run_name(workflow_id):
-    """The name of a script in the saved hash lists.
-
-    Inputs
-    ------
-    workflow_id : str, the script name
-
-    Outputs
-    -------
-    str, its former workflow name, the key in the saved hash lists.
-    """
+    """Former workflow name of a script, its key in the saved hash lists."""
     return SAVED_RUN_NAMES[workflow_id]

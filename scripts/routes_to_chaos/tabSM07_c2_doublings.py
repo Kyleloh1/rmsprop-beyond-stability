@@ -1,34 +1,11 @@
-"""Table SM7, C2 doublings, onset and 40-start census.
+"""Table SM7: doublings, onset and 40-start census of the attractor followed from C2.
 
-Replays the local linear fits of the parent and daughter second Lyapunov
-estimates from the carried C2 sweeps, the first exceedance of the onset
-cutoff and the multi-start census. The late events use the recorded fine-grid
-estimates.
-
-Conventions
------------
-Learning rates are compared in units of 10^-6 with the strings printed in
-Table SM7 and Section SM4.2. Carried-chain and census rates are stored per
-return P = G o G; the doubling fits use the second exponent per iterate of G
-(rate / 2), as in the original fit script. The saved runs are the carried
-chains S1-S4 and S7 (discard 3 or 5 million P, 10,000 P QR warm-up, 10^7
-measured P) and the census (2 x 10^6 P discarded, 10,000 P warm-up, 10^7 P
-measured), read from ``inputs/frozen/routes_to_chaos/``. The doubling fits
-are recomputed from the saved chain rates and compared with the saved fit
-record.
-
-Arithmetic
-----------
-Replay only: saved binary64 rates are read; local least-squares lines are
-refitted with ``numpy.polyfit``; the census classes are recomputed from the
-saved full-window rates with the classification rule of the original census.
-
-Not claimed
------------
-Floating-point only; no interval enclosure. Zeros of finite-window exponents,
-section-count doublings, spacing ratios, onset cutoffs and census labels are
-NUMERICAL_DIAGNOSTIC observations. No period-doubling bifurcation, torus or
-chaotic attractor is validated.
+Replays the saved carried C2 chains S1-S4 and S7 and the census (10^7 measured P returns each). The local
+linear fits of the parent and daughter second Lyapunov estimates are refitted with numpy.polyfit and compared
+with the saved fit record, the onset is the first exceedance of the cutoff on the fine chain S7, and the
+census classes are recomputed from the saved full-window rates. Chain and census rates are stored per
+P = G o G return; the fits use the second exponent per G step (rate / 2). Learning rates are compared in
+units of 1e-6 with the printed strings.
 """
 
 import json
@@ -42,7 +19,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = 'tabSM07_c2_doublings'
 TITLE = 'Table SM7, C2 doublings'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "inputs/frozen/routes_to_chaos/c2_carried_chains_10m.npz",
@@ -65,17 +41,7 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Recompute the sign-change fits and summarize the observed doubling sequence.
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    WorkflowResult; data/c2_doublings.json (events, spacing ratios),
-    data/c2_onset.json and data/c2_census.json.
-    """
+    """Refit the doublings, find the onset and recompute the census from the saved rates."""
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()["long_window"]
@@ -85,7 +51,7 @@ def run(options=None):
 
 
 def _fit_events(chains, events):
-    """Refit the doublings as the original fit_doublings.py does, from the saved chain rates (h in 10^-6, per G)."""
+    """Refit the doublings from the saved chain rates as the original fit script did (h in 1e-6, per G)."""
     out = []
     for segment, guess, width in events:
         h = chains[f"{segment}_h"] * 1e6

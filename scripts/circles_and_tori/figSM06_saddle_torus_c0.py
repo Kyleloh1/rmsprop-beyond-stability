@@ -1,46 +1,11 @@
 """Figure SM6: the saddle invariant torus and the circle C0 with a local section (Section SM5).
 
-Paper
------
-supplement.tex, label ``fig:saddle-torus-c0``, asset ``Multistability/saddle_torus_c0.pdf``.
-Caption: "Both lower panels show the same window of the section
-X1 = 0.18905212 in the W1-W3 plane. In this window, the torus section is a
-closed curve, and C0 crosses the section at one point inside it."
-
-Computation
------------
-G = normalized RMSProp map with A = A_sym, h = H_COMMON, P = G o G.
-
-* (a) the A_sym saddle invariant torus of ``compute_tori_h1p0514`` resampled to 512 x 192 and
-  drawn in ``coordinates`` (W1, W2, W3) with theta1 lines every 32 theta2
-  nodes; inset: its section curve (``compute_tori_h1p0514`` data/sections.npz) in
-  ``inset_coordinates`` (W1, W3).
-* (b) component K1 of the A_sym circle C0 of ``compute_circles_h1p0514`` resampled
-  (``circles.fourier.resample``) to 4096 nodes; inset: the section of K1 by
-  X1 = cut (``tori.section.circle_section``: sign changes on 2049 bracket
-  nodes, Brent refinement, filter X2 > -0.5).
-
-Section points of C0. K1 crosses the section at two filtered points. Both
-insets use the window of the torus section curve (its limits padded by
-``inset_margin``), and only the point nearest the mean of the torus section
-falls in that window. The workflow checks that exactly one point lies in the
-window, that this point lies inside the torus section curve, and that it is
-the point the published figure drew.
-
-Figure gate (as for the published figure): torus off-grid defect < 1e-10 and
-C0 off-grid defect < 1e-10 (``circles.quality.circle_quality``). Every number
-of the published drawing is a documented Options field. The text is STIX and prints at
-9 pt at the design width 468 pt (``style='paper'``, plotting.paper).
-
-Inputs
-------
-outputs/compute_tori_h1p0514/data/{saddle_torus.npz, sections.npz};
-outputs/compute_circles_h1p0514/data/C0.npz.
-
-Outputs
--------
-figures/saddle_torus_c0.pdf; data/figure_data.npz (saddle section, all
-filtered circle section points, the drawn point index).
+Panel (a) draws the saddle torus of compute_tori_h1p0514 (resampled to 512 x 192) in (W1, W2, W3), with its
+section curve at X1 = 0.18905212 as an inset in (W1, W3); panel (b) draws component K1 of C0 from
+compute_circles_h1p0514 (4096 nodes) with its section points. K1 crosses the section at two points with
+X2 > -0.5, and both insets show the window of the torus section curve. The checks are that exactly one C0
+point lies in that window, inside the torus section curve, and that it is the point the published figure
+drew. Figure gate: off-grid defects of the torus and of C0 below 1e-10.
 """
 
 from dataclasses import dataclass
@@ -62,7 +27,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM06_saddle_torus_c0"
 TITLE = "Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
@@ -78,81 +42,46 @@ PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM6 workflow (defaults = the paper's settings: style='paper' at the
-    design width 468 pt; the drawing fields keep the values of the
-    published figure).
-
-    Fields
-    ------
-    one_minus_beta         1 - beta of the gate maps: 'runtime' (1.0 - 0.98, default) or 'literal'
-    circle_section         CircleSectionOptions (2049 bracket nodes, either direction,
-                           X2 > -0.5, xtol 1e-14)
-    circle_component       'K1' (default) or 'K2'
-    surface_grid           torus resampling grid ((512, 192))
-    curve_nodes            circle resampling nodes (4096)
-    line_step              theta1 line every this many theta2 nodes (32)
-    coordinates            drawn 3-D coordinates ((3, 4, 5) = W1, W2, W3)
-    inset_coordinates      inset coordinates ((3, 5) = W1, W3)
-    torus_color, circle_color  ('#D55E00', '#222222')
-    surface_alpha, stride  torus surface transparency and plot_surface stride (0.8, 2)
-    torus_line_width, circle_width, section_width, marker_size
-                           line widths of the torus lines, C0 curve and torus section,
-                           and the circle-point marker size (0.6, 1.3, 1.3, 4)
-    view                   (elevation, azimuth) of the 3-D panels ((25, 35))
-    box_zoom               zoom argument of Axes3D.set_box_aspect (0.93)
-    margin                 relative padding of the common 3-D limits (0.04)
-    inset_margin           relative padding of the common inset window around the
-                           torus section curve (0.12)
-    panel_rects            3-D axes rectangles [left, bottom, width, height] of (a), (b)
-                           (((0.07, 0.36, 0.40, 0.54), (0.55, 0.36, 0.40, 0.54)))
-    inset_rects            inset rectangles of (a), (b)
-                           (((0.11, 0.09, 0.31, 0.23), (0.61, 0.09, 0.31, 0.23)))
-    title_pad              3-D title padding (7); title_size 3-D title font size (10)
-    inset_title_size       inset title font size (8); inset_title ('Local section (zoom)')
-    tick_bins              MaxNLocator bins of 3-D axes and insets (2)
-    tick_format_3d, tick_format_inset  ('%.2f', '%.3f')
-    figsize                ((6.5, 4.4))
-    gate_offgrid           gate of the published figure (1e-10); quick_gate_offgrid for quick tori (1e-4)
-    plane_error_bound      bound on |X1 - cut| of the circle section points (1e-12)
-    legacy_point_atol      tolerance of the nearest C0 section point vs the saved point (1e-8)
-    """
+    """Options of the Figure SM6 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    one_minus_beta: str = "runtime"
+    one_minus_beta: str = "runtime"  # 1 - beta of the gate maps: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
+    # 2049 bracket nodes, either direction, X2 > -0.5, xtol 1e-14
     circle_section: CircleSectionOptions = CircleSectionOptions()
-    circle_component: str = "K1"
-    surface_grid: tuple = (512, 192)
-    curve_nodes: int = 4096
-    line_step: int = 32
-    coordinates: tuple = (3, 4, 5)
-    inset_coordinates: tuple = (3, 5)
+    circle_component: str = "K1"  # 'K1' or 'K2'
+    surface_grid: tuple = (512, 192)  # torus resampling grid
+    curve_nodes: int = 4096  # circle resampling nodes
+    line_step: int = 32  # a theta1 line every this many theta2 nodes
+    coordinates: tuple = (3, 4, 5)  # W1, W2, W3
+    inset_coordinates: tuple = (3, 5)  # W1, W3
     torus_color: str = "#D55E00"
     circle_color: str = "#222222"
     surface_alpha: float = 0.8
-    stride: int = 2
+    stride: int = 2  # plot_surface stride
     torus_line_width: float = 0.6
     circle_width: float = 1.3
     section_width: float = 1.3
-    marker_size: float = 4
-    view: tuple = (25.0, 35.0)
-    box_zoom: float = 0.93
-    margin: float = 0.04
-    inset_margin: float = 0.12
+    marker_size: float = 4  # marker size of the circle section point
+    view: tuple = (25.0, 35.0)  # elevation, azimuth of the 3-D panels
+    box_zoom: float = 0.93  # zoom argument of Axes3D.set_box_aspect
+    margin: float = 0.04  # relative padding of the common 3-D limits
+    inset_margin: float = 0.12  # relative padding of the inset window around the torus section curve
+    # 3-D axes [left, bottom, width, height] of (a), (b)
     panel_rects: tuple = ((.07, .36, .40, .54), (.07 + .48, .36, .40, .54))
-    inset_rects: tuple = ((.11, .09, .31, .23), (.11 + .5, .09, .31, .23))
+    inset_rects: tuple = ((.11, .09, .31, .23), (.11 + .5, .09, .31, .23))  # inset rectangles of (a), (b)
     title_pad: float = 7
     title_size: float = 10
     inset_title_size: float = 8
     inset_title: str = "Local section (zoom)"
-    tick_bins: int = 2
+    tick_bins: int = 2  # MaxNLocator bins of the 3-D axes and insets
     tick_format_3d: str = "%.2f"
     tick_format_inset: str = "%.3f"
     figsize: tuple = (6.5, 4.4)
-    gate_offgrid: float = 1e-10
-    quick_gate_offgrid: float = 1e-4
-    plane_error_bound: float = 1e-12
-    legacy_point_atol: float = 1e-8
+    gate_offgrid: float = 1e-10  # figure gate: off-grid defect bound
+    quick_gate_offgrid: float = 1e-4  # relaxed gate for the quick tori
+    plane_error_bound: float = 1e-12  # bound on |X1 - cut| of the circle section points
+    legacy_point_atol: float = 1e-8  # drawn C0 section point vs the saved point
 
     def __post_init__(self):
         super().__post_init__()

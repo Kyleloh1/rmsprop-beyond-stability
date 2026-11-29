@@ -1,19 +1,19 @@
-"""Table SM1, Fourier grids and invariance errors.
+"""Table SM1: Fourier grids and invariance errors of the shared circles and tori.
 
-Assembles grid sizes and fresh one-step invariance checks from the shared circle and torus solvers. The residuals are compared at the order and scale of the published values because the fresh Newton centers and floating-point rounding can change the maximum at the last digits.
+Records the grid sizes and fresh one-step invariance checks from the circle and torus solvers. The residuals
+are compared with the printed values at their order and scale, since fresh Newton centers and rounding can
+change the maximum in the last digits.
 """
 
 import json
 
-import numpy as np
 
 from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.verification import check_bound, check_equal
 from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
 
 WORKFLOW_ID = 'tabSM01_fourier_settings'
 TITLE = 'Table SM1, Fourier grids and invariance errors'
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/invariance.json",

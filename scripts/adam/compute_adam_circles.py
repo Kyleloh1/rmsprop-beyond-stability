@@ -1,64 +1,11 @@
-"""Autonomous-Adam circle continuations in beta1 from the RMSProp circle pairs (Section 9).
+"""Figure 15 data: autonomous-Adam circles continued in beta1 from the RMSProp circle pairs.
 
-Paper
------
-Data of Figure 15 (``fig:adam-small-circle``: the circle at beta1 = 0 and its
-continuations at beta1 = 0.01, 0.02, h = 7.80889203e-7). Figure 16, Figure SM10
-and Table SM9 draw the pseudo-arclength paths saved in
-``inputs/frozen/adam/adam_continuation.npz`` and do not use this workflow. The
-caption learning rates of Figures 15, 16 and SM10 are checked here against the
-RMSProp circle pairs.
-
-Owner model decision
---------------------
-The saved reference branches were computed from an A_old seed whose momentum
-was lifted with the A_old matrix and continued under A_old. Here every node is solved under
-A_sym, starting from the A_sym RMSProp pairs A-0011 and A-0055 corrected by the
-upstream workflow ``compute_primary_circles`` and lifted with A_sym. The saved branches
-remain the reference for the node-by-node checks below.
-
-Computation
------------
-1. Load data/A_0055.npz and data/A_0011.npz of ``compute_primary_circles`` (circle-pair
-   contract: K1, K2, omega, h).
-2. Lift (``circles.adam_circle.lift_rmsprop_pair``, M = 49):
-   Ktilde_1(theta) = (X_1(theta), A_sym X_2(theta - omega), W_1(theta)), delta = 2 omega.
-3. Secant continuation (``continue_adam_circle``) with the controls of the saved branches:
-   Newton at beta1 = 0, bootstrap at 0.005, pseudo-arclength steps (initial
-   0.01, growth 1.2, halving on failure) until the X amplitude of a node falls
-   below 1e-6.
-4. On the A-0055 branch, ``correct_at_beta1`` at beta1 = 0.01 and 0.02
-   (linear interpolation between neighbouring nodes, Newton with node 0 as the
-   phase reference). These are the circles of Figure 15.
-
-Checks
-------
-exact: the node counts 15 (A-0055) and 8 (A-0011) of the saved branches, the
-branch ended by a stop rule (``converged``: not a Newton failure) and that stop
-rule is the amplitude collapse, the Newton steps per node and of the two
-Figure 15 corrections; rounds_to: endpoint beta1 0.21509 (not printed
-in the submitted manuscript) and the caption learning rates of
-Figures 15, 16 and SM10; tolerance: endpoints, per-node beta1, delta and spatial
-rms amplitude versus the saved A_old-computed branches (1e-8; A_sym and A_old
-differ by about 1e-16 relative), nearest normal cocycle exponents (1e-6) and
-the geometry and delta of the Figure 15 circles (1e-8); bound: every node
-residual < 2e-11, every off-grid P defect < 1e-8, lift consistency < 1e-8.
-
-Inputs
-------
-inputs/frozen/model/exact_model.json; outputs/compute_primary_circles/data/A_0011.npz, A_0055.npz.
-
-Outputs
--------
-data/adam_branch_A_0055.npz, data/adam_branch_A_0011.npz
-    h, K (n, 49, 9), delta (n,), beta1 (n,), seed_K (49, 9), seed_delta
-data/adam_small_momentum.npz
-    h, K0, delta0 (node 0), K001, delta001, K002, delta002 (key names of the saved files)
-data/adam_circles.json   per-node diagnostics, stop records, lift and small-momentum records
-
-Evidence: REPRODUCIBLE_FLOATING_POINT (collocation Newton, sampled defects and
-finite cocycle exponents; the stops near the period-two orbit are numerical
-stop rules, not a proof that the family ends or that it meets the period-two orbit).
+The A_sym circle pairs A-0055 and A-0011 of compute_primary_circles are lifted to Adam at beta1 = 0 by
+Ktilde_1(theta) = (X_1(theta), A_sym X_2(theta - omega), W_1(theta)), delta = 2 omega, on 49 nodes, and
+continued by secant pseudo-arclength steps (Newton at beta1 = 0, bootstrap at 0.005, initial step 0.01,
+growth 1.2, halving on failure) until the X amplitude of a node falls below 1e-6. On the A-0055 branch the
+Figure 15 circles at beta1 = 0.01 and 0.02 are solved by Newton from interpolated nodes. The saved reference
+branches were computed under A_old, which differs from A_sym by about 1e-16 relative, and are matched to 1e-8.
 """
 
 from dataclasses import dataclass, replace
@@ -77,7 +24,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "compute_adam_circles"
 TITLE = "Autonomous-Adam circle continuations in beta1 (Figure 15 data)"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/model/exact_model.json",
     "outputs/compute_primary_circles/data/A_0011.npz",
@@ -94,37 +40,21 @@ PAPER_FIGURES = {}
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Adam circle workflow.
+    """Options of the Adam circle workflow."""
 
-    Fields
-    ------
-    branches          upstream circle-pair stems to lift and continue (("A_0055", "A_0011"))
-    continuation      AdamContinuationOptions (library defaults)
-    one_minus_beta2   binary64 1-beta2 of the Adam map: 'runtime' (1.0-0.98, the value of
-                      the saved runs; default) or 'literal' (0.02)
-    small_branch      branch used for the Figure 15 circles ("A_0055")
-    small_beta1       momenta of the Figure 15 corrections ((0.01, 0.02))
-    residual_bound    per-node invariance residual bound (2e-11, the Newton tolerance)
-    defect_bound      per-node off-grid P defect bound (1e-8, the assertion of the saved figure)
-    lift_bound        bound of the lifted-seed residual and of the lift identity (1e-8)
-    legacy_atol       tolerance of beta1, delta, rms amplitude and endpoints vs the saved branches (1e-8)
-    exponent_atol     tolerance of the nearest normal cocycle exponent vs the saved branches (1e-6)
-    defect_rtol       relative tolerance of off-grid defects vs the saved receipt (0.01)
-    quick_cocycle_steps  cocycle steps in quick mode (0 = no cocycle diagnostic)
-    """
-
-    branches: tuple = ("A_0055", "A_0011")
+    branches: tuple = ("A_0055", "A_0011")  # circle pairs of compute_primary_circles to lift and continue
     continuation: AdamContinuationOptions = AdamContinuationOptions()
+    # binary64 1-beta2 of the map: 'runtime' computes 1.0-0.98 as the saved runs did, 'literal' uses 0.02.
     one_minus_beta2: str = "runtime"
-    small_branch: str = "A_0055"
-    small_beta1: tuple = (0.01, 0.02)
-    residual_bound: float = 2e-11
-    defect_bound: float = 1e-8
-    lift_bound: float = 1e-8
-    legacy_atol: float = 1e-8
-    exponent_atol: float = 1e-6
-    defect_rtol: float = 0.01
-    quick_cocycle_steps: int = 0
+    small_branch: str = "A_0055"  # branch of the Figure 15 circles
+    small_beta1: tuple = (0.01, 0.02)  # momenta of the Figure 15 circles
+    residual_bound: float = 2e-11  # node invariance residual bound (the Newton tolerance)
+    defect_bound: float = 1e-8  # node off-grid P defect bound
+    lift_bound: float = 1e-8  # bound on the lifted-seed residual and on the lift identity
+    legacy_atol: float = 1e-8  # tolerance of beta1, delta, rms amplitude and endpoints vs the saved branches
+    exponent_atol: float = 1e-6  # tolerance of the nearest normal cocycle exponent vs the saved branches
+    defect_rtol: float = 0.01  # relative tolerance of the off-grid defects vs the saved values
+    quick_cocycle_steps: int = 0  # cocycle steps in quick mode (0 skips the cocycle diagnostic)
 
     def __post_init__(self):
         super().__post_init__()
@@ -147,7 +77,7 @@ def _quick(options):
 
 
 def run(options=None):
-    """Lift, continue and verify the Adam circles (module docstring)."""
+    """Lift, continue and check the Adam circles."""
     options = _quick(options or Options())
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

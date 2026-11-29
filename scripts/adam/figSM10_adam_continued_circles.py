@@ -1,41 +1,10 @@
-"""Supplementary Figure SM10: X and M projections of two Adam circle continuations.
+"""Figure SM10: X and M projections of the two saved autonomous-Adam circle continuations.
 
-Paper
------
-Supplement Figure SM10, label ``fig:adam-extra-continuation``, asset
-``Adam/adam_continued_circles_xm.pdf``. Caption: h = 6.3026e-7 (left) and
-7.8089e-7 (right), beta2 = 0.98, eps = 1e-7; colour denotes beta1; black
-diamonds mark the last period-two circle on each branch, near beta1 = 0.08591
-and 0.21550.
-
-Computation
------------
-Columns are the pseudo-arclength paths at the lower (branch 0) and higher
-(branch 1) learning rate, read from ``inputs/frozen/adam/adam_continuation.npz``,
-the saved run of 2026-10-07 (``circles.paper_adam.paper_adam_branch``); rows are
-the X1-X3 and M1-M3 projections. The drawn circles have the source indices 0,
-2, 4, 6 on branch 0 and 0, 4, 8, 11, 13 on branch 1, as in Figure 16. Each is
-drawn as K at 1,000 phases together with G_beta1(K), and black diamonds mark
-phase 0 of the last circle on each path. The colour of a circle is a function
-of beta1 with the Figure 16 circles as knots
-(``plotting.paper_adam_circles.beta1_colour``).
-
-Verification
-------------
-bound: for each drawn circle and for the last circle on each path, the return
-defect under P = G_beta1^2 on a shifted grid is below 1e-10.
-rounds_to: both learning rates and the beta1 of both last circles against the
-caption.
-
-Inputs
-------
-inputs/frozen/adam/adam_continuation.npz.
-
-Outputs
--------
-figures/adam_continued_circles_xm.pdf
-
-Evidence: REPRODUCIBLE_FLOATING_POINT.
+Reads the pseudo-arclength paths at h = 6.3026e-7 (branch 0, left) and 7.8089e-7 (branch 1, right) from
+inputs/frozen/adam/adam_continuation.npz. In the X1-X3 and M1-M3 projections it draws the circles with source
+indices 0, 2, 4, 6 on branch 0 and 0, 4, 8, 11, 13 on branch 1 (as in Figure 16), each at 1,000 phases with
+its image G_beta1(K). Colour is a function of beta1 with the Figure 16 circles as knots, and black diamonds
+mark phase 0 of the last circle on each path, near beta1 = 0.08591 and 0.21550.
 """
 
 from dataclasses import dataclass
@@ -51,7 +20,6 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 
 WORKFLOW_ID = "figSM10_adam_continued_circles"
 TITLE = "Figure SM10: X and M projections of two Adam circle continuations"
-# Files this script reads (saved inputs, and outputs of other scripts) and writes.
 INPUTS = (
     "inputs/frozen/adam/adam_continuation.npz",
     "inputs/frozen/model/exact_model.json",
@@ -64,19 +32,11 @@ PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_x
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM10 workflow.
+    """Options of the Figure SM10 workflow."""
+    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    design_width_pt: float = 420.73  # printed width in points
 
-    Fields
-    ------
-    style, design_width_pt  'paper' at 420.73 pt, the figure as printed ('as_published' draws the
-             figure's own font setup)
-    samples  phases per drawn curve (1000)
-    dpi      savefig resolution (300)
-    """
-    style: str = "paper"
-    design_width_pt: float = 420.73
-
-    samples: int = 1000
+    samples: int = 1000  # phases per drawn curve
     dpi: int = 300
 
     def __post_init__(self):
@@ -86,16 +46,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure SM10 and verify the plotted circles (module docstring).
-
-    Inputs
-    ------
-    options : Options (default Options())
-
-    Outputs
-    -------
-    workflow.WorkflowResult.
-    """
+    """Draw Figure SM10 and check the plotted circles."""
     options = options or Options()
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

@@ -1,78 +1,50 @@
-"""The documentation contract of docs/DEVELOPER_GUIDE.md, checked mechanically.
+"""The documentation rule of docs/DEVELOPER_GUIDE.md: short docstrings, no in-house labels or banners."""
 
-* Numerical modules (model, kernels, ensemble, circles, tori, period_two,
-  diagnostics) have a module docstring with Conventions, Arithmetic and Not
-  claimed sections.
-* Every public function has a docstring with a one-line summary and Inputs
-  and Outputs sections. Pure-Python twins (``kernels/reference*.py``) may
-  instead start with "Twin of" and name the kernel they mirror.
-* Every public class has a docstring; dataclasses list their fields
-  ("Fields" section).
-"""
-
-import dataclasses
-import importlib
-import inspect
-import pkgutil
+import ast
+import io
+import re
+import tokenize
+from pathlib import Path
 
 import pytest
 
-import rmsprop_dynamics
-
-NUMERICAL = ("model", "kernels", "ensemble", "circles", "tori", "period_two", "diagnostics")
-
-
-def _modules():
-    for info in pkgutil.walk_packages(rmsprop_dynamics.__path__, "rmsprop_dynamics."):
-        yield importlib.import_module(info.name)
-
-
-def _public_members(module):
-    for name, obj in vars(module).items():
-        if name.startswith("_"):
-            continue
-        target = getattr(obj, "py_func", obj)
-        if getattr(target, "__module__", None) != module.__name__:
-            continue
-        if inspect.isfunction(target) or inspect.isclass(target):
-            yield name, obj, target
+ROOT = Path(__file__).resolve().parents[1]
+FILES = sorted(p for d in ("src", "scripts", "explore", "maintainers") for p in (ROOT / d).rglob("*.py")) + [
+    ROOT / "reproduce.py"]
+MODULE_LIMIT = 30
+DEFINITION_LIMIT = 15
+FORBIDDEN = re.compile(r"REPRODUCIBLE_FLOATING_POINT|NUMERICAL_DIAGNOSTIC|INTERVAL_VALIDATED|Not claimed|main\.tex|"
+                       r"\b(?:eq|fig|sec|tab|label|thm|lem|app):[A-Za-z]|^\s*#\s*[-=]{4,}")
 
 
-def _is_twin_module(module):
-    return module.__name__.startswith("rmsprop_dynamics.kernels.reference")
+def _docstrings(tree):
+    for node in ast.walk(tree):
+        if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)):
+            yield node, ast.get_docstring(node, clean=False)
 
 
-def test_numerical_module_docstrings():
+@pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_docstrings_are_short(path):
+    """Every module and top-level public definition has a docstring, and none is long."""
+    tree = ast.parse(path.read_text())
     problems = []
-    for module in _modules():
-        parts = module.__name__.split(".")
-        if len(parts) < 3 or parts[1] not in NUMERICAL or parts[-1] == "__init__" or module.__file__.endswith(
-                "__init__.py"):
+    for node, doc in _docstrings(tree):
+        name = getattr(node, "name", "module")
+        if doc is None:
+            if isinstance(node, ast.Module) or (node in tree.body and not node.name.startswith("_")):
+                problems.append(f"{name}: no docstring")
             continue
-        doc = module.__doc__ or ""
-        missing = [s for s in ("Conventions", "Arithmetic", "Not claimed") if s not in doc]
-        if missing:
-            problems.append(f"{module.__name__}: module docstring lacks {missing}")
+        limit = MODULE_LIMIT if isinstance(node, ast.Module) else DEFINITION_LIMIT
+        if len(doc.strip().splitlines()) > limit:
+            problems.append(f"{name}: docstring longer than {limit} lines")
     assert not problems, "\n".join(problems)
 
 
-def test_public_function_docstrings():
-    problems = []
-    for module in _modules():
-        for name, obj, target in _public_members(module):
-            doc = inspect.getdoc(target) or ""
-            where = f"{module.__name__}.{name}"
-            if not doc.strip():
-                problems.append(f"{where}: no docstring")
-                continue
-            if inspect.isclass(target):
-                if dataclasses.is_dataclass(target) and "Fields" not in doc and "Field" not in doc:
-                    problems.append(f"{where}: dataclass docstring lacks a Fields section")
-                continue
-            if _is_twin_module(module) and doc.startswith("Twin of"):
-                continue
-            missing = [s for s in ("Inputs", "Outputs") if s not in doc]
-            if missing:
-                problems.append(f"{where}: docstring lacks {missing}")
-    if problems:
-        pytest.fail(f"{len(problems)} documentation problems:\n" + "\n".join(problems))
+@pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(ROOT)))
+def test_no_in_house_labels_or_banners(path):
+    """Docstrings and comments cite the paper, not its LaTeX source, and have no divider banners."""
+    text = path.read_text()
+    pieces = [doc for _, doc in _docstrings(ast.parse(text)) if doc]
+    pieces += [t.string for t in tokenize.generate_tokens(io.StringIO(text).readline) if t.type == tokenize.COMMENT]
+    bad = [line.strip() for piece in pieces for line in piece.splitlines() if FORBIDDEN.search(line)]
+    assert not bad, "\n".join(bad[:10])
