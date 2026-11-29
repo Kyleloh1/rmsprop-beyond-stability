@@ -6,59 +6,59 @@ Status legend: pass / fail / warn (bitwise mismatch where a statistical check de
 
 | Script | Title | pass | fail | warn | info | wall s |
 |---|---|---|---|---|---|---|
-| `fig01_high_h_scaling` | Figure 1: normalized and physical orbit radii for large h | 15 | 0 | 0 | 0 | 0.822 |
-| `fig02_corner_continuation` | Figure 2: period-two branches continued from the asymptotic corners | 69 | 0 | 0 | 18 | 1.793 |
-| `figSM01_lyapunov_protocols` | Figure SM1, Lyapunov exponent protocols | 14 | 0 | 0 | 0 | 161.903 |
-| `fig03_master_bifurcation` | Figure 3: sequential bifurcation diagram and FTLE strip | 9 | 0 | 0 | 0 | 9.617 |
-| `compute_primary_circles` | Primary circle C_NS at the PALC-record learning rates | 27 | 0 | 0 | 28 | 3.47 |
-| `fig04_primary_circle_birth` | Figure 4: primary circle birth from the period-two orbit | 31 | 0 | 0 | 2 | 0.279 |
-| `compute_circles_h1p0514` | Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 | 120 | 0 | 4 | 28 | 295.203 |
-| `fig05_four_circles` | Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2) | 12 | 0 | 0 | 2 | 0.219 |
-| `compute_tori_h1p0514` | Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov) | 65 | 0 | 0 | 11 | 183.229 |
-| `fig06_attracting_saddle_tori` | Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section | 14 | 0 | 0 | 1 | 2.541 |
-| `fig07_chaotic_attractor_h1p06` | Figure 7: irregular orbit at h = 1.06e-6 (X and W projections) | 9 | 0 | 0 | 0 | 0.42 |
-| `fig08_second_doubling_cascade` | Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6 | 6 | 0 | 0 | 0 | 6.318 |
-| `fig09_hessian_orientation_atlas` | Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 | 24 | 0 | 0 | 0 | 10952.642 |
-| `fig10_h_beta_atlas` | Figure 10: (h, beta) atlas of RMSProp | 21 | 0 | 0 | 0 | 3877.941 |
-| `fig11_d2_coexistence` | Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit | 62 | 0 | 1 | 2 | 467.237 |
-| `fig12_d4_d5` | Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1 | 33 | 0 | 0 | 2 | 2965.793 |
-| `fig13_fixed_learning_rate` | Figure 13: fixed-learning-rate trajectory and loss (h = 0.1) | 6 | 0 | 1 | 0 | 1.239 |
-| `fig14_loss_triggered_schedule` | Figure 14: loss-triggered learning-rate schedule | 6 | 0 | 1 | 0 | 1.116 |
-| `compute_adam_circles` | Autonomous-Adam circle continuations in beta1 (Figure 15 data) | 54 | 0 | 0 | 1 | 25.662 |
-| `fig15_adam_small_momentum_circles` | Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 | 18 | 0 | 0 | 0 | 0.383 |
-| `fig16_adam_circle_continuation` | Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7 | 10 | 0 | 0 | 0 | 0.51 |
-| `compute_adam_atlas` | Autonomous-Adam (h, beta1) atlas (Figure 17 data) | 14 | 0 | 0 | 0 | 7992.343 |
-| `fig17_adam_h_beta1_atlas` | Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F | 3 | 0 | 0 | 0 | 1.167 |
-| `figSM02_cns_higher_strands` | Figure SM2, higher-strand primary circle components | 6 | 0 | 0 | 0 | 0.388 |
-| `figSM03_c2_onset_sections` | Figure SM3: C2-cascade attractor sections across the onset | 9 | 0 | 0 | 1 | 0.368 |
-| `figSM04_four_circle_projections` | Figure SM4: six projections of the four circle pairs at h = 1.0514e-6 | 13 | 0 | 0 | 2 | 0.556 |
-| `figSM05_six_coexisting_sets` | Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections | 9 | 0 | 0 | 2 | 10.499 |
-| `figSM06_saddle_torus_c0` | Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections | 11 | 0 | 0 | 2 | 4.603 |
-| `figSM07_high_h_clouds` | Figure SM7: normalized orbit clouds at large h | 17 | 0 | 0 | 1 | 0.743 |
-| `figSM08_epsilon_inside_atlas` | Figure SM8: epsilon-inside sequential bifurcation diagram | 19 | 0 | 0 | 1 | 27.752 |
-| `figSM09_strange_attractor_gallery` | Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs | 11 | 0 | 0 | 0 | 3.274 |
-| `figSM10_adam_continued_circles` | Figure SM10: X and M projections of two Adam circle continuations | 17 | 0 | 0 | 0 | 0.593 |
-| `compute_adam_gallery` | Autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan | 30 | 0 | 0 | 0 | 22.628 |
-| `figSM11_adam_h1p92_node_gallery` | Figure SM11: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.3 | 6 | 0 | 0 | 0 | 1.533 |
-| `figSM12_adam_h1p92_high_gallery` | Figure SM12: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9 | 9 | 0 | 0 | 0 | 1.058 |
-| `figSM13_adam_h3p00_node_gallery` | Figure SM13: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3 | 6 | 0 | 0 | 0 | 1.685 |
-| `figSM14_adam_h3p00_high_gallery` | Figure SM14: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9 | 8 | 0 | 0 | 0 | 1.203 |
-| `figSM15_adam_h1p05_attractors` | Figure SM15: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73 | 8 | 0 | 0 | 0 | 0.775 |
-| `figSM16_adam_h1p05_near_0p3` | Figure SM16: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28 | 6 | 0 | 0 | 0 | 1.164 |
-| `figSM17_adam_h1p05_ftle` | Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1* | 9 | 0 | 1 | 0 | 0.199 |
-| `tab01_common_circles` | Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6 | 20 | 0 | 0 | 5 | 0.022 |
-| `tabSM01_fourier_settings` | Table SM1, Fourier grids and invariance errors | 20 | 0 | 0 | 0 | 0.026 |
-| `tabSM03_individual_lyapunov` | Table SM3, individual Lyapunov estimates | 27 | 0 | 0 | 0 | 25.155 |
-| `tabSM04_SM05_normal_lyapunov` | Tables SM4 and SM5, normal Lyapunov exponent checks | 23 | 0 | 0 | 0 | 0.018 |
-| `tabSM06_periodic_orbits` | Table SM6: higher-period orbits refined by multiple shooting | 54 | 0 | 0 | 5 | 0.941 |
-| `text_c0_secondary_bracket` | Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6 | 85 | 0 | 0 | 8 | 275.978 |
-| `tabSM07_c2_doublings` | Table SM7, C2 doublings | 54 | 0 | 0 | 1 | 0.024 |
-| `tabSM07_cns_brackets` | Table SM7, primary-circle normal sign brackets | 65 | 0 | 0 | 1 | 1.465 |
-| `tabSM07_saved_runs` | Table SM7, first doubling, eight circles, and saved trajectory spectra | 90 | 0 | 0 | 0 | 2.358 |
-| `tabSM08_cns_perturbation` | Table SM8, distances from the 32-fold circle | 20 | 0 | 0 | 1 | 0.009 |
-| `tabSM09_adam_last_circles` | Table SM9, last computed Adam circle centers | 12 | 0 | 0 | 0 | 0.045 |
+| `fig01_high_h_scaling` | Figure 1: normalized and physical orbit radii for large h | 15 | 0 | 0 | 0 | 3.141 |
+| `fig02_corner_continuation` | Figure 2: period-two branches continued from the asymptotic corners | 69 | 0 | 0 | 18 | 6.308 |
+| `figSM01_lyapunov_protocols` | Figure SM1, Lyapunov exponent protocols | 14 | 0 | 0 | 0 | 270.783 |
+| `fig03_master_bifurcation` | Figure 3: sequential bifurcation diagram and FTLE strip | 9 | 0 | 0 | 0 | 16.573 |
+| `compute_primary_circles` | Primary circle C_NS at the PALC-record learning rates | 27 | 0 | 0 | 28 | 6.399 |
+| `fig04_primary_circle_birth` | Figure 4: primary circle birth from the period-two orbit | 31 | 0 | 0 | 2 | 0.487 |
+| `compute_circles_h1p0514` | Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6 | 120 | 0 | 4 | 24 | 384.324 |
+| `fig05_four_circles` | Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2) | 12 | 0 | 0 | 2 | 0.265 |
+| `compute_tori_h1p0514` | Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov) | 65 | 0 | 0 | 11 | 211.259 |
+| `fig06_attracting_saddle_tori` | Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section | 14 | 0 | 0 | 1 | 2.889 |
+| `fig07_chaotic_attractor_h1p06` | Figure 7: irregular orbit at h = 1.06e-6 (X and W projections) | 9 | 0 | 0 | 0 | 0.429 |
+| `fig08_second_doubling_cascade` | Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6 | 6 | 0 | 0 | 0 | 6.757 |
+| `fig09_hessian_orientation_atlas` | Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6 | 24 | 0 | 0 | 0 | 10271.058 |
+| `fig10_h_beta_atlas` | Figure 10: (h, beta) atlas of RMSProp | 21 | 0 | 0 | 0 | 2400.421 |
+| `fig11_d2_coexistence` | Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit | 62 | 0 | 1 | 2 | 330.919 |
+| `fig12_d4_d5` | Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1 | 33 | 0 | 0 | 2 | 1754.197 |
+| `fig13_fixed_learning_rate` | Figure 13: fixed-learning-rate trajectory and loss (h = 0.1) | 6 | 0 | 1 | 0 | 0.722 |
+| `fig14_loss_triggered_schedule` | Figure 14: loss-triggered learning-rate schedule | 6 | 0 | 1 | 0 | 0.567 |
+| `compute_adam_circles` | Autonomous-Adam circle continuations in beta1 (Figure 15 data) | 54 | 0 | 0 | 1 | 13.795 |
+| `fig15_adam_small_momentum_circles` | Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02 | 18 | 0 | 0 | 0 | 0.234 |
+| `fig16_adam_circle_continuation` | Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7 | 10 | 0 | 0 | 0 | 0.281 |
+| `compute_adam_atlas` | Autonomous-Adam (h, beta1) atlas (Figure 17 data) | 14 | 0 | 0 | 0 | 3100.374 |
+| `fig17_adam_h_beta1_atlas` | Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F | 3 | 0 | 0 | 0 | 1.012 |
+| `figSM02_cns_higher_strands` | Figure SM2, higher-strand primary circle components | 6 | 0 | 0 | 0 | 0.245 |
+| `figSM03_c2_onset_sections` | Figure SM3: C2-cascade attractor sections across the onset | 9 | 0 | 0 | 1 | 0.381 |
+| `figSM04_four_circle_projections` | Figure SM4: six projections of the four circle pairs at h = 1.0514e-6 | 13 | 0 | 0 | 2 | 0.359 |
+| `figSM05_six_coexisting_sets` | Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections | 9 | 0 | 0 | 2 | 6.692 |
+| `figSM06_saddle_torus_c0` | Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections | 11 | 0 | 0 | 2 | 2.875 |
+| `figSM07_high_h_clouds` | Figure SM7: normalized orbit clouds at large h | 17 | 0 | 0 | 1 | 0.48 |
+| `figSM08_epsilon_inside_atlas` | Figure SM8: epsilon-inside sequential bifurcation diagram | 19 | 0 | 0 | 1 | 24.368 |
+| `figSM09_strange_attractor_gallery` | Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs | 11 | 0 | 0 | 0 | 1.735 |
+| `figSM10_adam_continued_circles` | Figure SM10: X and M projections of two Adam circle continuations | 17 | 0 | 0 | 0 | 0.412 |
+| `compute_adam_gallery` | Autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan | 30 | 0 | 0 | 0 | 12.71 |
+| `figSM11_adam_h1p92_node_gallery` | Figure SM11: Adam orbit clouds at h = 1.92e-6, beta1 = 0 ... 0.3 | 6 | 0 | 0 | 0 | 1.19 |
+| `figSM12_adam_h1p92_high_gallery` | Figure SM12: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9 | 9 | 0 | 0 | 0 | 0.842 |
+| `figSM13_adam_h3p00_node_gallery` | Figure SM13: Adam orbit clouds at h = 3e-6, beta1 = 0 ... 0.3 | 6 | 0 | 0 | 0 | 1.15 |
+| `figSM14_adam_h3p00_high_gallery` | Figure SM14: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9 | 8 | 0 | 0 | 0 | 0.819 |
+| `figSM15_adam_h1p05_attractors` | Figure SM15: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73 | 8 | 0 | 0 | 0 | 0.522 |
+| `figSM16_adam_h1p05_near_0p3` | Figure SM16: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28 | 6 | 0 | 0 | 0 | 0.781 |
+| `figSM17_adam_h1p05_ftle` | Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1* | 9 | 0 | 1 | 0 | 0.168 |
+| `tab01_common_circles` | Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6 | 20 | 0 | 0 | 5 | 0.013 |
+| `tabSM01_fourier_settings` | Table SM1, Fourier grids and invariance errors | 20 | 0 | 0 | 0 | 0.014 |
+| `tabSM03_individual_lyapunov` | Table SM3, individual Lyapunov estimates | 27 | 0 | 0 | 0 | 12.902 |
+| `tabSM04_SM05_normal_lyapunov` | Tables SM4 and SM5, normal Lyapunov exponent checks | 23 | 0 | 0 | 0 | 0.014 |
+| `tabSM06_periodic_orbits` | Table SM6: higher-period orbits refined by multiple shooting | 54 | 0 | 0 | 5 | 1.093 |
+| `text_c0_secondary_bracket` | Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6 | 85 | 0 | 0 | 8 | 168.651 |
+| `tabSM07_c2_doublings` | Table SM7, C2 doublings | 54 | 0 | 0 | 1 | 0.013 |
+| `tabSM07_cns_brackets` | Table SM7, primary-circle normal sign brackets | 65 | 0 | 0 | 1 | 0.916 |
+| `tabSM07_saved_runs` | Table SM7, first doubling, eight circles, and saved trajectory spectra | 90 | 0 | 0 | 0 | 1.57 |
+| `tabSM08_cns_perturbation` | Table SM8, distances from the 32-fold circle | 20 | 0 | 0 | 1 | 0.007 |
+| `tabSM09_adam_last_circles` | Table SM9, last computed Adam circle centers | 12 | 0 | 0 | 0 | 0.03 |
 
-Totals: 1306 pass, 0 fail, 8 warn, 125 info.
+Totals: 1306 pass, 0 fail, 8 warn, 121 info.
 
 Every receipt was produced by the current package sources.
 
@@ -325,7 +325,6 @@ Every receipt was produced by the current package sources.
 | C_NS: fingerprint K2 nodes vs legacy A_sym | tolerance | pass | [[-0.31950943543221855, 0.3859648638977148, 0.22843201197... | [[-0.31950943543221855, 0.3859648638977148, 0.22843201197... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_h10514.npz |
 | C_NS: K1 content sha256 | bitwise | pass | 84af0c50363123b623eb0a06feb736196e5701aad1be6adcb8bd5376e... | 84af0c50363123b623eb0a06feb736196e5701aad1be6adcb8bd5376e... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_h10514.npz |
 | C_NS: K2 content sha256 | bitwise | pass | 9cc929989e517d5f9b5d38930b212756f184c6c0ce26e8381d917a185... | 9cc929989e517d5f9b5d38930b212756f184c6c0ce26e8381d917a185... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_h10514.npz |
-| C_NS: full legacy node comparison | info | info | skipped | null |  |
 | C0: Newton converged | info | info | true | null |  |
 | C0: Newton iterations | info | info | 0 | null |  |
 | C0: residual (initial, final) | info | info | [1.9984014443252818e-15, 1.9984014443252818e-15] | null |  |
@@ -340,7 +339,6 @@ Every receipt was produced by the current package sources.
 | C0: fingerprint K2 nodes vs legacy A_sym | tolerance | pass | [[-0.27849456653382654, 0.30488714432130765, 0.2285547292... | [[-0.27849456653382654, 0.30488714432130765, 0.2285547292... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h10514.npz |
 | C0: K1 content sha256 | bitwise | pass | 0f394fe6adeb2f6ad663bb36345b99507785567a0172a005757bbb8fc... | 0f394fe6adeb2f6ad663bb36345b99507785567a0172a005757bbb8fc... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h10514.npz |
 | C0: K2 content sha256 | bitwise | pass | 86c386100f1b2b6ab1582784779e3598cffa90ef2c8ef4d0ec3525746... | 86c386100f1b2b6ab1582784779e3598cffa90ef2c8ef4d0ec3525746... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h10514.npz |
-| C0: full legacy node comparison | info | info | skipped | null |  |
 | C1: Newton converged | info | info | true | null |  |
 | C1: Newton iterations | info | info | 1 | null |  |
 | C1: residual (initial, final) | info | info | [1.8329582296416902e-09, 9.992007221626409e-16] | null |  |
@@ -355,7 +353,6 @@ Every receipt was produced by the current package sources.
 | C1: fingerprint K2 nodes vs legacy A_sym | tolerance | pass | [[-0.35217024617324877, 0.3548840358527793, 0.24479881066... | [[-0.3521702461732478, 0.35488403585277933, 0.24479881066... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C1_h10514.npz |
 | C1: K1 content sha256 | bitwise | warn | dd024377bd159ac43bba0f05adbe5231b0d6133a75b97b5ed9545b07a... | 9466fd13edf9b0f97276a807fc7dc293a8ea9b25facb20e67f1a730a8... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C1_h10514.npz |
 | C1: K2 content sha256 | bitwise | warn | 1a32392dfa370540fbc7bbf454dee1dd9fe431797c474e2cff158b85b... | f8b84ef4df8f49d64b906d5633c1bd78e11c75b736121f8bb96a44d5a... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C1_h10514.npz |
-| C1: full legacy node comparison | info | info | skipped | null |  |
 | C2: Newton converged | info | info | true | null |  |
 | C2: Newton iterations | info | info | 1 | null |  |
 | C2: residual (initial, final) | info | info | [1.4239101009394517e-09, 7.771561172376096e-16] | null |  |
@@ -370,7 +367,6 @@ Every receipt was produced by the current package sources.
 | C2: fingerprint K2 nodes vs legacy A_sym | tolerance | pass | [[0.10594153481002949, 0.30027101885843044, 0.36845207762... | [[0.10594153481002283, 0.3002710188584354, 0.368452077626... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_h10514.npz |
 | C2: K1 content sha256 | bitwise | warn | eb51427d621b1f7bc0abcb3aefae4c89ba915aa9b0487ef5d319bb829... | d333fffcb7aed5f37f5194bc831410db29719c67081c969ef54ffba40... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_h10514.npz |
 | C2: K2 content sha256 | bitwise | warn | 1548dc5716e43c0f801943ab95ae5e1962ebcc5e0c71e62f580e580c6... | e8990f63c9e112b59526d868a461c1d0e686d660d67b3b9b4cb93155f... | RMSProp-Dynamics/investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_h10514.npz |
-| C2: full legacy node comparison | info | info | skipped | null |  |
 | C_NS.npz: K1 content (uniform window) | bitwise | pass | 84af0c50363123b623eb0a06feb736196e5701aad1be6adcb8bd5376e... | 84af0c50363123b623eb0a06feb736196e5701aad1be6adcb8bd5376e... | Arrays of the 10^7-iteration manuscript runs (2026-11-23 and 2026-11-24) |
 | C_NS.npz: K2 content (uniform window) | bitwise | pass | 9cc929989e517d5f9b5d38930b212756f184c6c0ce26e8381d917a185... | 9cc929989e517d5f9b5d38930b212756f184c6c0ce26e8381d917a185... | Arrays of the 10^7-iteration manuscript runs (2026-11-23 and 2026-11-24) |
 | C_NS.npz: omega content (uniform window) | bitwise | pass | 4252c39df5447ff61f0194614ff3cdac31982cfa5af376361eb4d39e7... | 4252c39df5447ff61f0194614ff3cdac31982cfa5af376361eb4d39e7... | Arrays of the 10^7-iteration manuscript runs (2026-11-23 and 2026-11-24) |
