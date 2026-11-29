@@ -28,7 +28,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 WORKFLOW_ID = "fig11_d2_coexistence"
 TITLE = "Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
 )
 OUTPUTS = (
     "outputs/fig11_d2_coexistence/data/audit.json",

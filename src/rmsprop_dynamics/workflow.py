@@ -6,7 +6,7 @@ against the printed numbers in ``reference/printed_values/<name>.json``. A scrip
     WORKFLOW_ID    its file name without .py
     TITLE          one line, e.g. 'Figure 1: normalized radius scaling'
     INPUTS         every file it reads, from the repository root: saved inputs under
-                   inputs/frozen/ and files of other scripts under outputs/<script>/
+                   inputs/saved/ and files of other scripts under outputs/<script>/
     OUTPUTS        every file it writes, under outputs/<WORKFLOW_ID>/
     PAPER_FIGURES  output figure name -> paper asset path below reference/paper_figures,
                    for ``reproduce.py figures-compare``
@@ -83,17 +83,17 @@ def upstream_ids(inputs):
 
 
 def resolve_declared(paths, declared, quick=False):
-    """File of a declared path ('inputs/frozen/...' or 'outputs/<script>/...') in this run.
+    """File of a declared path ('inputs/saved/...' or 'outputs/<script>/...') in this run.
 
     In a quick run outputs of other scripts are read from their quick run. Any other form raises
     rmsprop_dynamics:workflow:BadDeclaredPath.
     """
     parts = PurePosixPath(declared).parts
-    if parts[:2] == ("inputs", "frozen") and len(parts) > 2:
+    if parts[:2] == ("inputs", "saved") and len(parts) > 2:
         return paths.root.joinpath(*parts)
     require(parts[0] == "outputs" and len(parts) > 3 and parts[2] in ("data", "figures"),
             "rmsprop_dynamics:workflow:BadDeclaredPath",
-            f"{declared!r} is neither inputs/frozen/... nor outputs/<script>/(data|figures)/...")
+            f"{declared!r} is neither inputs/saved/... nor outputs/<script>/(data|figures)/...")
     return output_folder(paths, parts[1], quick).joinpath(*parts[2:])
 
 
@@ -163,13 +163,13 @@ class WorkflowContext:
                                     bytes=path.stat().st_size))
         return path
 
-    def frozen(self, relative_path, expected_sha256=None):
-        """Open the declared input ``inputs/frozen/<relative_path>`` (see ``input``)."""
-        return self.input(str(PurePosixPath("inputs/frozen") / relative_path), expected_sha256)
+    def saved(self, relative_path, expected_sha256=None):
+        """Open the declared input ``inputs/saved/<relative_path>`` (see ``input``)."""
+        return self.input(str(PurePosixPath("inputs/saved") / relative_path), expected_sha256)
 
     def exact_model_path(self):
-        """Path of the frozen exact A_sym specification (a declared input)."""
-        return self.frozen("model/exact_model.json", EXACT_MODEL_SHA256)
+        """Path of the saved exact A_sym specification (a declared input)."""
+        return self.saved("model/exact_model.json", EXACT_MODEL_SHA256)
 
     def _record_upstream(self, workflow_id):
         if any(u["workflow_id"] == workflow_id for u in self.upstreams):
@@ -362,6 +362,6 @@ def model_binding(spec, exact_model=None):
     specs = spec if isinstance(spec, (list, tuple)) else [spec]
     record = dict(maps=[s.describe() for s in specs])
     if exact_model is not None:
-        record.update(exact_model_path="inputs/frozen/model/exact_model.json",
+        record.update(exact_model_path="inputs/saved/model/exact_model.json",
                       exact_model_sha256=exact_model.source_sha256)
     return record

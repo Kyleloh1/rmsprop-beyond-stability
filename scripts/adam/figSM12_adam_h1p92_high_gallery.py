@@ -21,7 +21,7 @@ from rmsprop_dynamics.workflow import WorkflowContext, model_binding
 WORKFLOW_ID = "figSM12_adam_h1p92_high_gallery"
 TITLE = "Figure SM12: Adam orbit clouds at h = 1.92e-6, beta1 = 0.4 ... 0.9"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
 )
 OUTPUTS = (

@@ -19,8 +19,8 @@ The results use the exact matrix `A` of the paper (`A_sym` in the code). In the 
 | Irregular trajectory and long-window rates, 1.06 | `fig07_chaotic_attractor_h1p06`, `tabSM03_individual_lyapunov` | Regenerate the figure trajectory, the four-start estimates in Table SM3, and the 20 long-run blocks in Table SM7. |
 | Later torus doublings, 1.950 to 1.961928 | `fig08_second_doubling_cascade`, `tabSM07_saved_runs` | Recompute the zero-memory portraits in Figure 8. `tabSM07_saved_runs` reads the saved U, R and OU chains (10^6, 4 x 10^6 or 7 x 10^6 P discarded, 10,000 P of QR warm-up, 10^7 P measured), recomputes the strand counts from the saved section cluster counts, and checks the four brackets and the first exceedance of 2e-5 per G at 1.961928. |
 
-The saved inputs are in [`inputs/frozen/routes_to_chaos/`](../inputs/frozen/routes_to_chaos/),
-with their original source paths and hashes in the [provenance inventory](../inputs/frozen/PROVENANCE.md).
+The saved inputs are in [`inputs/saved/routes_to_chaos/`](../inputs/saved/routes_to_chaos/),
+with their original source paths and hashes in the [provenance inventory](../inputs/saved/PROVENANCE.md).
 The scripts read the bundled files directly. The archived ray evidence
 consists of sampled windows. For the first doubling
 and the later spectral brackets, the checks start from saved rates or QR blocks.

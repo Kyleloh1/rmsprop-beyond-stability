@@ -15,7 +15,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM01_fourier_settings'
 TITLE = 'Table SM1, Fourier grids and invariance errors'
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/invariance.json",
     "outputs/compute_tori_h1p0514/data/quality.json",
 )

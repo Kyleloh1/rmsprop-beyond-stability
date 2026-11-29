@@ -23,7 +23,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig15_adam_small_momentum_circles"
 TITLE = "Figure 15: RMSProp circle pair lifted to Adam at beta1 = 0, 0.01, 0.02"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_adam_circles/data/adam_small_momentum.npz",
 )
 OUTPUTS = (

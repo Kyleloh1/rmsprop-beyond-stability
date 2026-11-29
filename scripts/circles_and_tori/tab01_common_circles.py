@@ -21,7 +21,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "tab01_common_circles"
 TITLE = "Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
     "outputs/compute_circles_h1p0514/data/C1.npz",
     "outputs/compute_circles_h1p0514/data/C2.npz",

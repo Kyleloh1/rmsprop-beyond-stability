@@ -24,9 +24,9 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "compute_adam_gallery"
 TITLE = "Autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",

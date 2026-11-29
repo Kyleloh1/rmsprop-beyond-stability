@@ -47,7 +47,7 @@ def paper_setting(d):
         a = np.array([[0.8]]) if d == 1 else a2_matrix()
         h = 3.75e-6
         return a, h, lowdim_initial(a, h), None, "A = [[0.8]]" if d == 1 else "A = A_2"
-    a3 = load_exact_model(setup_project_paths().frozen / "model" / "exact_model.json").a
+    a3 = load_exact_model(setup_project_paths().saved / "model" / "exact_model.json").a
     if d == 3:
         return a3, 1.06e-6, np.array(PAPER_START_Z0), None, "A = A_sym"
     options = BlockSweepOptions()

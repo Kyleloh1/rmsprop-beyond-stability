@@ -28,8 +28,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM07_high_h_clouds"
 TITLE = "Figure SM7: normalized orbit clouds at large h"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/figSM07_high_h_clouds/data/high_h_clouds.npz",

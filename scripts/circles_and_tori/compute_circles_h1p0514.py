@@ -33,12 +33,12 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "compute_circles_h1p0514"
 TITLE = "Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/circles_h1p0514/C0_1.05140000.npz",
-    "inputs/frozen/circles_h1p0514/C1_1.05140000.npz",
-    "inputs/frozen/circles_h1p0514/C2_1.05140000.npz",
-    "inputs/frozen/circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/circles_h1p0514/C0_1.05140000.npz",
+    "inputs/saved/circles_h1p0514/C1_1.05140000.npz",
+    "inputs/saved/circles_h1p0514/C2_1.05140000.npz",
+    "inputs/saved/circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/compute_circles_h1p0514/data/C0.npz",
@@ -83,7 +83,7 @@ class Options(BaseOptions):
 
     h_hex: str = H_COMMON.hex()  # learning rate as a hex float
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
-    seeds: tuple = SEEDS  # (name, frozen path, nodes or None) per circle
+    seeds: tuple = SEEDS  # (name, saved path, nodes or None) per circle
     correction: CircleCorrectionOptions = CircleCorrectionOptions()  # Newton tolerance 2e-11, 18 iterations
     quality: QualityOptions = QualityOptions()  # m = max(2048, 4M), three offsets
     # FFT check on max(4096, 4M) points
@@ -155,7 +155,7 @@ def run(options=None):
 
     pairs, rows = {}, []
     for name, relative, nodes in options.seeds:
-        seed = load_circle_pair(ctx.frozen(relative), h=h, label=name)
+        seed = load_circle_pair(ctx.saved(relative), h=h, label=name)
         verified = solve_and_verify(seed.k1, seed.k2, seed.omega, h, spec, replace(options.correction, nodes=nodes),
                                     options.quality, options.verification, options.gate)
         result = verified.correction
@@ -192,7 +192,7 @@ def _check_circle(ctx, options, name, row, verified, legacy, paper):
                    f"legacy iterations {legacy['corrector_iterations']}"),
               info(f"{name}: residual (initial, final)", [result.initial_residual, result.residual],
                    f"legacy nodal residual {legacy['nodal_residual']}"),
-              info(f"{name}: seed h (hex)", row["seed_h_hex"], "stored in the frozen A_old seed"),
+              info(f"{name}: seed h (hex)", row["seed_h_hex"], "stored in the saved A_old seed"),
               info(f"{name}: max node distance to A_old seed", row["max_node_distance_to_A_old_seed"]),
               check_true(f"{name}: numerical invariance gate", verified.gate.passed,
                          f"legacy gate {verified.gate.as_dict()['thresholds']}"))

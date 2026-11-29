@@ -1,6 +1,6 @@
 """Table SM9: the last computed circles on the two saved autonomous-Adam continuation paths.
 
-Reads the last pseudo-arclength sample of each path in inputs/frozen/adam/adam_continuation.npz and
+Reads the last pseudo-arclength sample of each path in inputs/saved/adam/adam_continuation.npz and
 recomputes its spatial amplitude and its off-grid residual under P = G_beta1^2 with A = A_sym.
 """
 
@@ -15,9 +15,9 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM09_adam_last_circles'
 TITLE = 'Table SM9, last computed Adam circle centers'
 INPUTS = (
-    "inputs/frozen/adam/adam_continuation.npz",
-    "inputs/frozen/adam/adam_terminations.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/adam/adam_continuation.npz",
+    "inputs/saved/adam/adam_terminations.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/tabSM09_adam_last_circles/data/adam_last_circles.json",
@@ -33,9 +33,9 @@ def run(options=None):
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = adam_sym_spec(model)
-    archived = json.loads(ctx.frozen("adam/adam_terminations.json").read_text())
+    archived = json.loads(ctx.saved("adam/adam_terminations.json").read_text())
     rows = []
-    with np.load(ctx.frozen("adam/adam_continuation.npz")) as data:
+    with np.load(ctx.saved("adam/adam_continuation.npz")) as data:
         for i, reference in enumerate(ctx.reference()):
             mb, width = archived[i]["grid"]
             last = data[f"path_{i}"][-1]

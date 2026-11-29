@@ -26,7 +26,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig04_primary_circle_birth"
 TITLE = "Figure 4: primary circle birth from the period-two orbit"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_primary_circles/data/A_0009.npz",
     "outputs/compute_primary_circles/data/D_0003.npz",
 )

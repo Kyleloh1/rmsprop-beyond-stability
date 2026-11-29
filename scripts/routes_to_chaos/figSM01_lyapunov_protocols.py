@@ -22,9 +22,9 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'figSM01_lyapunov_protocols'
 TITLE = 'Figure SM1, Lyapunov exponent protocols'
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/routes_to_chaos/fig3b_corrected.npz",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/routes_to_chaos/fig3b_corrected.npz",
 )
 OUTPUTS = (
     "outputs/figSM01_lyapunov_protocols/data/long_blocks.npz",
@@ -53,7 +53,7 @@ def run(options=None):
 
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    with np.load(ctx.frozen("routes_to_chaos/fig3b_corrected.npz")) as z:
+    with np.load(ctx.saved("routes_to_chaos/fig3b_corrected.npz")) as z:
         h = z["h"]
     h_star = H_STAR_OUTSIDE
     short_opts = BatchFTLEOptions(matvec_order="left_to_right")

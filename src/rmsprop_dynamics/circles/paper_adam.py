@@ -16,7 +16,7 @@ def paper_adam_branch(ctx, branch, indices, spec):
     ``branch`` is 0 for the lower learning rate and 1 for the higher; index 0 in ``indices`` selects the initial
     point. Returns h, the selected triples (K, G_beta1(K), beta1), and the triple of the last node.
     """
-    with np.load(ctx.frozen("adam/adam_continuation.npz")) as data:
+    with np.load(ctx.saved("adam/adam_continuation.npz")) as data:
         h = float(data[f"h_{branch}"])
         path = data[f"path_{branch}"]
         points = [data[f"matched_{branch}_{i}"] if i else path[0] for i in indices]

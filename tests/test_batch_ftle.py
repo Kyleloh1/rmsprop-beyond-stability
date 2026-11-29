@@ -13,7 +13,7 @@ from rmsprop_dynamics.paths import setup_project_paths
 
 @pytest.fixture(scope="module")
 def model():
-    return load_exact_model(setup_project_paths().frozen / "model" / "exact_model.json")
+    return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
 def test_batch_steps_equal_model_maps_rmsprop_step(model):

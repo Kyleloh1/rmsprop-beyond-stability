@@ -42,7 +42,7 @@ $$
 
 We call the map $G:(X_k,W_k)\mapsto(X_{k+1},W_{k+1})$ and its second iterate $P=G^2$. The main example uses
 $\beta=0.98$, $\epsilon=10^{-7}$ and a fixed $3\times3$ matrix whose exact entries
-are in [`inputs/frozen/model/exact_model.json`](inputs/frozen/model/exact_model.json).
+are in [`inputs/saved/model/exact_model.json`](inputs/saved/model/exact_model.json).
 
 ## Installation
 
@@ -162,7 +162,7 @@ src/rmsprop_dynamics/  the library
   diagnostics/         classification rules and checks against printed values
   plotting/            figure styles
 reproduce.py           runs the scripts, collects checks, compares figures
-inputs/frozen/         saved inputs: initial guesses, grids, long runs, hashes
+inputs/saved/         saved inputs: initial guesses, grids, long runs, hashes
 reference/             the figures and numbers as printed in the paper
 explore/               the orbit explorers for RMSProp and Adam (any d, h, start, window)
 
@@ -183,9 +183,9 @@ the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for circles and tori
 after discarding at least 100,000 iterations. Some scans in Table SM7, Table SM8
 and Figure SM3 carry the final state from one learning rate to the next over
 hundreds of rates and take many hours, so the scripts replay their saved
-results from `inputs/frozen/` and check them against the paper.
+results from `inputs/saved/` and check them against the paper.
 [`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how each row of
-Table SM7 is covered, and [`inputs/frozen/PROVENANCE.md`](inputs/frozen/PROVENANCE.md)
+Table SM7 is covered, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md)
 lists every saved input with its source and hash.
 
 A few chaotic orbits depend on the order of floating-point operations. The

@@ -31,7 +31,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig02_corner_continuation"
 TITLE = "Figure 2: period-two branches continued from the asymptotic corners"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig02_corner_continuation/data/corner_path_points.csv",

@@ -26,10 +26,10 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig03_master_bifurcation"
 TITLE = "Figure 3: sequential bifurcation diagram and FTLE strip"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/master_sweep/master_sweep_h.npy",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/master_sweep/master_sweep_h.npy",
+    "inputs/saved/model/exact_model.json",
     "outputs/figSM01_lyapunov_protocols/data/protocols.npz",
 )
 OUTPUTS = (
@@ -98,7 +98,7 @@ def run(options=None):
     ref = ctx.reference()
 
     # Panels (a, c, d): the carried sweep.
-    h_path = ctx.frozen("master_sweep/master_sweep_h.npy", ref["frozen_h_grid_sha256"]["sha256"])
+    h_path = ctx.saved("master_sweep/master_sweep_h.npy", ref["saved_h_grid_sha256"]["sha256"])
     h_grid = np.load(h_path)
     table = master_sweep_input_table(h_grid, options.jitter_seed, options.jitter_amplitude)
     table_bytes = np.ascontiguousarray(table, dtype="<f8").tobytes()

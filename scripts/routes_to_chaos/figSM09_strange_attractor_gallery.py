@@ -28,9 +28,9 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM09_strange_attractor_gallery"
 TITLE = "Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/figSM09_strange_attractor_gallery/data/chaotic_gallery_orbits.npz",

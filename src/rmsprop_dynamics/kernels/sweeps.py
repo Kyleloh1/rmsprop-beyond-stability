@@ -155,7 +155,7 @@ class SweepResult(ResultBase):
 def master_sweep_input_table(h, seed=20260928, amplitude=1e-8):
     """Rebuild the (n, 4) master-sweep input table (h, jitter_1, jitter_2, jitter_3).
 
-    jitter = amplitude (U - 0.5) with U = np.random.default_rng(seed).random((n, 3)); with the frozen
+    jitter = amplitude (U - 0.5) with U = np.random.default_rng(seed).random((n, 3)); with the saved
     grid ``h`` the table's '<f8' bytes are the published input file.
     """
     h = np.asarray(h, dtype=np.float64)

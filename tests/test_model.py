@@ -16,7 +16,7 @@ from rmsprop_dynamics.paths import setup_project_paths
 @pytest.fixture(scope="module")
 def model():
     paths = setup_project_paths()
-    return load_exact_model(paths.frozen / "model" / "exact_model.json")
+    return load_exact_model(paths.saved / "model" / "exact_model.json")
 
 
 def test_spec_loads_and_is_symmetric(model):

@@ -16,7 +16,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM04_SM05_normal_lyapunov'
 TITLE = 'Tables SM4 and SM5, normal Lyapunov exponent checks'
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/normal_rates.json",
     "outputs/compute_tori_h1p0514/data/normal_rates.json",
 )

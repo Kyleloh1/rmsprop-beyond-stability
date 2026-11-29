@@ -27,8 +27,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM08_epsilon_inside_atlas"
 TITLE = "Figure SM8: epsilon-inside sequential bifurcation diagram"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/figSM08_epsilon_inside_atlas/data/A_sym_inside_sweep.bin",

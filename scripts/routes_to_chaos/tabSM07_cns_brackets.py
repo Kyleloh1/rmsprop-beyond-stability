@@ -21,11 +21,11 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM07_cns_brackets'
 TITLE = 'Table SM7, primary-circle normal sign brackets'
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/routes_to_chaos/c0_at_h1001845.npz",
-    "inputs/frozen/routes_to_chaos/cns_brackets_10m.json",
-    "inputs/frozen/routes_to_chaos/cns_first_crossing_10m.json",
-    "inputs/frozen/routes_to_chaos/cns_first_sampled_10m.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/routes_to_chaos/c0_at_h1001845.npz",
+    "inputs/saved/routes_to_chaos/cns_brackets_10m.json",
+    "inputs/saved/routes_to_chaos/cns_first_crossing_10m.json",
+    "inputs/saved/routes_to_chaos/cns_first_sampled_10m.json",
 )
 OUTPUTS = (
     "outputs/tabSM07_cns_brackets/data/c0_zero_start.npz",
@@ -50,7 +50,7 @@ def run(options=None):
         window = TrajectoryWindowOptions(checkpoints=(10_000_000 + 4096,), window=4096, stride=1)
         samples = trajectory_windows(np.array([PAPER_START_Z0]), np.array([h]), model.a, window,
                                      threads=ctx.options.workers).samples[0, 0]
-        with np.load(ctx.frozen("routes_to_chaos/c0_at_h1001845.npz")) as center:
+        with np.load(ctx.saved("routes_to_chaos/c0_at_h1001845.npz")) as center:
             projector = CircleProjector(center["K1"], center["K2"], ProjectionOptions(grid=32768, newton_steps=8))
         distances = projector.project(samples).distance
         ctx.check(check_rounds_to("Zero-start median distance to C0", float(np.median(distances)),
@@ -60,7 +60,7 @@ def run(options=None):
 
 
 def _long_window_brackets(ctx, ref):
-    record = json.loads(ctx.frozen("routes_to_chaos/cns_brackets_10m.json").read_text())
+    record = json.loads(ctx.saved("routes_to_chaos/cns_brackets_10m.json").read_text())
     horizon, pull = ref["horizon_P"], ref["pull_P"]
     source = "Saved endpoint trials, leading weighted normal estimate per P"
     summary = {}
@@ -107,8 +107,8 @@ def _long_window_brackets(ctx, ref):
 
 def _long_window_first_sign_change(ctx, ref):
     first = ref["first_sign_change"]
-    crossing = json.loads(ctx.frozen("routes_to_chaos/cns_first_crossing_10m.json").read_text())
-    sampled = json.loads(ctx.frozen("routes_to_chaos/cns_first_sampled_10m.json").read_text())
+    crossing = json.loads(ctx.saved("routes_to_chaos/cns_first_crossing_10m.json").read_text())
+    sampled = json.loads(ctx.saved("routes_to_chaos/cns_first_sampled_10m.json").read_text())
     source = "Saved first C_NS sign change, stored circles and secant refinements at 10^7 P"
     ctx.check(check_equal("First sign change: measured and pulled P", [crossing["horizon"], crossing["pull"]],
                           [ref["horizon_P"], ref["pull_P"]], "Saved protocol"),

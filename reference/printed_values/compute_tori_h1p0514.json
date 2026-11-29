@@ -21,7 +21,7 @@
     ],
     "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10514_secondary_ns.json (tori[*].normal_trial.rows[-1].weighted: [count > 0, count < 0]; the legacy script asserts the leading signs) and main.tex line 1556 (one attracting, one saddle torus)"
   },
-  "frozen_guess_sha256": {
+  "saved_guess_sha256": {
     "attracting": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
     "saddle": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88"
   },

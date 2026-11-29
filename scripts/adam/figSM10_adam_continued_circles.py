@@ -1,7 +1,7 @@
 """Figure SM10: X and M projections of the two saved autonomous-Adam circle continuations.
 
 Reads the pseudo-arclength paths at h = 6.3026e-7 (branch 0, left) and 7.8089e-7 (branch 1, right) from
-inputs/frozen/adam/adam_continuation.npz. In the X1-X3 and M1-M3 projections it draws the circles with source
+inputs/saved/adam/adam_continuation.npz. In the X1-X3 and M1-M3 projections it draws the circles with source
 indices 0, 2, 4, 6 on branch 0 and 0, 4, 8, 11, 13 on branch 1 (as in Figure 16), each at 1,000 phases with
 its image G_beta1(K). Colour is a function of beta1 with the Figure 16 circles as knots, and black diamonds
 mark phase 0 of the last circle on each path, near beta1 = 0.08591 and 0.21550.
@@ -21,8 +21,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM10_adam_continued_circles"
 TITLE = "Figure SM10: X and M projections of two Adam circle continuations"
 INPUTS = (
-    "inputs/frozen/adam/adam_continuation.npz",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/adam/adam_continuation.npz",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/figSM10_adam_continued_circles/figures/adam_continued_circles_xm.pdf",

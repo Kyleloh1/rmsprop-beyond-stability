@@ -24,9 +24,9 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
 WORKFLOW_ID = "fig09_hessian_orientation_atlas"
 TITLE = "Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6"
 INPUTS = (
-    "inputs/frozen/checksums/survey_array_hashes.json",
-    "inputs/frozen/surveys/E_standard_grid.npz",
-    "inputs/frozen/surveys/survey_prior_discard_kinds.npz",
+    "inputs/saved/checksums/survey_array_hashes.json",
+    "inputs/saved/surveys/E_standard_grid.npz",
+    "inputs/saved/surveys/survey_prior_discard_kinds.npz",
 )
 OUTPUTS = (
     "outputs/fig09_hessian_orientation_atlas/data/paper_survey.npz",

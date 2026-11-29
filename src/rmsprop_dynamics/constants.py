@@ -21,7 +21,7 @@ which one it uses.
                             eigenvalue 1.18 (A_sym has the same eigenvalue to about 1e-16)
     H_STAR_INSIDE           2 sqrt(1e-7)/1.18, the epsilon-inside threshold
     START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), the historical start state
-    EXACT_MODEL_SHA256      SHA-256 of inputs/frozen/model/exact_model.json
+    EXACT_MODEL_SHA256      SHA-256 of inputs/saved/model/exact_model.json
 """
 
 BETA = float.fromhex("0x1.f5c28f5c28f5cp-1")

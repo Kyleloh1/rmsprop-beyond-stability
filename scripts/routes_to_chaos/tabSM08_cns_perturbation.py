@@ -17,10 +17,10 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM08_cns_perturbation'
 TITLE = 'Table SM8, distances from the 32-fold circle'
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz",
-    "inputs/frozen/routes_to_chaos/cns_brackets_10m.json",
-    "inputs/frozen/routes_to_chaos/cns_perturbation.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz",
+    "inputs/saved/routes_to_chaos/cns_brackets_10m.json",
+    "inputs/saved/routes_to_chaos/cns_perturbation.json",
 )
 OUTPUTS = (
     "outputs/tabSM08_cns_perturbation/data/selected_perturbations.json",
@@ -36,10 +36,10 @@ def run(options=None):
     ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
-    meta = json.loads(ctx.frozen("routes_to_chaos/cns_perturbation.json").read_text())
+    meta = json.loads(ctx.saved("routes_to_chaos/cns_perturbation.json").read_text())
     leading = _long_window_leading(ctx, ref["long_window"], meta["h"])
     rows = []
-    with np.load(ctx.frozen("routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz")) as data:
+    with np.load(ctx.saved("routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz")) as data:
         for i, side in enumerate(("low", "high")):
             mask = [row["amplitude"] == 1e-7 for row in meta["starts"][i]]
             distance = data[f"{side}_{meta['grid']}_distance"][:, mask]
@@ -73,7 +73,7 @@ def run(options=None):
 
 
 def _long_window_leading(ctx, ref, table_h):
-    record = json.loads(ctx.frozen("routes_to_chaos/cns_brackets_10m.json").read_text())
+    record = json.loads(ctx.saved("routes_to_chaos/cns_brackets_10m.json").read_text())
     leading = []
     for side, h in zip(("low", "high"), table_h, strict=True):
         trials = [row for row in record["rows"] if row["q"] == 32 and row["side"] == side]

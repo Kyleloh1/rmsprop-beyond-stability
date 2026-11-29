@@ -18,7 +18,7 @@ class ProjectPaths:
     src: Path
     scripts: Path  # one script per figure, table or shared computation, in WORKFLOW_GROUPS folders
     inputs: Path
-    frozen: Path  # inputs/frozen
+    saved: Path  # inputs/saved
     reference: Path  # the paper's figures, and in printed_values/ the numbers each script is checked against
     outputs: Path  # generated, git-ignored
     docs: Path
@@ -40,13 +40,13 @@ def setup_project_paths(root=None):
         src=root / "src" / "rmsprop_dynamics",
         scripts=root / "scripts",
         inputs=root / "inputs",
-        frozen=root / "inputs" / "frozen",
+        saved=root / "inputs" / "saved",
         reference=root / "reference",
         outputs=root / "outputs",
         docs=root / "docs",
         tests=root / "tests",
     )
-    for name in ("src", "scripts", "frozen", "reference", "docs"):
+    for name in ("src", "scripts", "saved", "reference", "docs"):
         folder = getattr(paths, name)
         require(folder.is_dir(), "rmsprop_dynamics:paths:MissingFolder", f"missing folder {folder}")
     paths.outputs.mkdir(exist_ok=True)

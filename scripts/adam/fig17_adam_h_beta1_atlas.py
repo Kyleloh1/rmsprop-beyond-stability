@@ -25,7 +25,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig17_adam_h_beta1_atlas"
 TITLE = "Figure 17: autonomous-Adam (h, beta1) atlas with portraits A-F"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_adam_atlas/data/paper_survey.npz",
 )
 OUTPUTS = (

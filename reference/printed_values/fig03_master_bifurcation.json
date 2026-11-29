@@ -1,6 +1,6 @@
 {
-  "frozen_h_grid_sha256": {
-    "source": "inputs/frozen/MANIFEST.sha256",
+  "saved_h_grid_sha256": {
+    "source": "inputs/saved/MANIFEST.sha256",
     "sha256": "d527ed618cf975e927ecda672c91e6d15d439d56705c6fdb899b720f713f5fc6"
   }
 }

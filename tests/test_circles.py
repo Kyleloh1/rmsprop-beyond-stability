@@ -1,6 +1,6 @@
 """Tests of the invariant-circle library (circles.correct, quality, cocycle, project, continuation, fourier).
 
-The tests use the small frozen seeds (C0 at h = 1.0514e-6 on 384 nodes and the
+The tests use the small saved seeds (C0 at h = 1.0514e-6 on 384 nodes and the
 PALC record D-0003 on 64 nodes) so they run in seconds; the 2048-node
 corrections are exercised by the shared workflow ``compute_circles_h1p0514``.
 """
@@ -38,18 +38,18 @@ def paths():
 
 @pytest.fixture(scope="module")
 def spec(paths):
-    return a_sym_spec(load_exact_model(paths.frozen / "model" / "exact_model.json"), "runtime")
+    return a_sym_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")
 def c0(paths):
     """C0 seed (A_old solution, 384 nodes); it solves the A_sym equations to 2e-15."""
-    return load_circle_pair(paths.frozen / "circles_h1p0514" / "C0_1.05140000.npz", h=H_COMMON)
+    return load_circle_pair(paths.saved / "circles_h1p0514" / "C0_1.05140000.npz", h=H_COMMON)
 
 
 @pytest.fixture(scope="module")
 def d0003(paths):
-    with np.load(paths.frozen / "primary_circles" / "palc_records.npz") as data:
+    with np.load(paths.saved / "primary_circles" / "palc_records.npz") as data:
         gamma, h, omega = data["D_0003_Gamma"].copy(), float(data["D_0003_h"]), float(data["D_0003_omega"])
     k1, k2 = fourier.centered_to_grid(gamma, 64)
     return k1, k2, omega, h
@@ -189,7 +189,7 @@ def test_solve_and_verify_reproduces_the_sequence(c0, spec):
 
 def test_gate_rejects_an_aliased_grid(paths, spec):
     """The native 1024-node C1 seed is aliased: small on-grid residual, 1.8e-9 off-grid defect."""
-    c1 = load_circle_pair(paths.frozen / "circles_h1p0514" / "C1_1.05140000.npz", h=H_COMMON)
+    c1 = load_circle_pair(paths.saved / "circles_h1p0514" / "C1_1.05140000.npz", h=H_COMMON)
     r1, r2 = circle_pair_residual(c1.k1, c1.k2, c1.omega, H_COMMON, spec)
     assert max(np.max(np.abs(r1)), np.max(np.abs(r2))) < 1e-14
     quality = circle_quality(c1.k1, c1.k2, c1.omega, H_COMMON, spec)

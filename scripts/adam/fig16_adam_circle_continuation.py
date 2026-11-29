@@ -1,6 +1,6 @@
 """Figure 16: an RMSProp circle pair continued in beta1 into autonomous Adam at h = 7.80889203e-7.
 
-Reads the saved pseudo-arclength path of branch 1 (inputs/frozen/adam/adam_continuation.npz) and draws the
+Reads the saved pseudo-arclength path of branch 1 (inputs/saved/adam/adam_continuation.npz) and draws the
 circles with source indices 0, 4, 8, 11 and 13 in the X1-X3 and M1-M3 projections, each at 1,000 phases with
 its image G_beta1(K). Index 0 is the first point of the path; the others are solved where the path crosses
 the beta1 of those nodes of the secant branch. Black diamonds mark phase 0 of the last circle on the path,
@@ -21,8 +21,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig16_adam_circle_continuation"
 TITLE = "Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7"
 INPUTS = (
-    "inputs/frozen/adam/adam_continuation.npz",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/adam/adam_continuation.npz",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig16_adam_circle_continuation/figures/circle_continuation_x1x3_m1m3.pdf",

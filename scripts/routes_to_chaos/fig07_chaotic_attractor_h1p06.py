@@ -23,8 +23,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig07_chaotic_attractor_h1p06"
 TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig07_chaotic_attractor_h1p06/data/h106_orbit.npz",

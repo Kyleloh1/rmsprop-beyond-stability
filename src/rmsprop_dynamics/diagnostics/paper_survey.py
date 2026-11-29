@@ -121,7 +121,7 @@ def paper_survey(ctx, family, a):
     """Compute, save and check one survey family; returns the class codes and the saved arrays."""
     quick = ctx.options.quick
     burn, measure, ends = survey_protocol(quick)
-    with np.load(ctx.frozen(f"surveys/{family}_standard_grid.npz")) as grid:
+    with np.load(ctx.saved(f"surveys/{family}_standard_grid.npz")) as grid:
         keys = {"E": ("angles",), "R": ("h", "beta"), "A": ("h", "beta1")}[family]
         coords = {key: grid[key] for key in keys}
     result = run_survey(family, a, coords, burn, ends, ctx.options.workers)
@@ -152,7 +152,7 @@ def paper_survey(ctx, family, a):
 
 def _check_against_long_window_runs(ctx, family, arrays):
     """Compare the recomputed arrays with the saved 10^7-iteration arrays bit for bit."""
-    reference = json.loads(ctx.frozen("checksums/survey_array_hashes.json").read_text())["hashes"][family]
+    reference = json.loads(ctx.saved("checksums/survey_array_hashes.json").read_text())["hashes"][family]
     for key, array in arrays.items():
         array = np.ascontiguousarray(array, dtype=reference["dtypes"][key])
         ctx.check(check_bitwise(f"{family} survey {key}", sha256_array(array), reference[key], LONG_WINDOW_SOURCE))
@@ -162,7 +162,7 @@ def _check_counts(ctx, family, kinds, ftle_status, blocks, counts):
     """Check the class counts and the block-based counts quoted in Section SM3.4."""
     expected = EXPECTED[family]
     ctx.check(check_equal("Manuscript class counts", counts, expected["counts"], "Sections 8 and 9"))
-    with np.load(ctx.frozen("surveys/survey_prior_discard_kinds.npz")) as prior:
+    with np.load(ctx.saved("surveys/survey_prior_discard_kinds.npz")) as prior:
         old = prior[f"{family}_prior_50000_discard_kind"].astype(np.int64)
     changed = old != kinds
     ctx.check(check_equal("Changes when the discard grows from 50,000 to 100,000 (all chaotic to torus)",

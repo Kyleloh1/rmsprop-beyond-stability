@@ -32,8 +32,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "compute_primary_circles"
 TITLE = "Primary circle C_NS at the PALC-record learning rates"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/primary_circles/palc_records.npz",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/primary_circles/palc_records.npz",
 )
 OUTPUTS = (
     "outputs/compute_primary_circles/data/A_0009.npz",
@@ -120,7 +120,7 @@ def run(options=None):
     reference = ctx.reference()
     legacy = reference["legacy_primary_birth"]
     paper = reference["paper"]
-    records_path = ctx.frozen("primary_circles/palc_records.npz")
+    records_path = ctx.saved("primary_circles/palc_records.npz")
     with np.load(records_path) as data:
         records = {rid: dict(h=float(data[f"{rid.replace('-', '_')}_h"]),
                              omega=float(data[f"{rid.replace('-', '_')}_omega"]),

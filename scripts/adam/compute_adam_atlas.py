@@ -15,10 +15,10 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "compute_adam_atlas"
 TITLE = "Autonomous-Adam (h, beta1) atlas (Figure 17 data)"
 INPUTS = (
-    "inputs/frozen/checksums/survey_array_hashes.json",
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/surveys/A_standard_grid.npz",
-    "inputs/frozen/surveys/survey_prior_discard_kinds.npz",
+    "inputs/saved/checksums/survey_array_hashes.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/surveys/A_standard_grid.npz",
+    "inputs/saved/surveys/survey_prior_discard_kinds.npz",
 )
 OUTPUTS = (
     "outputs/compute_adam_atlas/data/paper_survey.npz",

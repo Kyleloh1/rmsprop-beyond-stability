@@ -28,7 +28,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM06_saddle_torus_c0"
 TITLE = "Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
     "outputs/compute_tori_h1p0514/data/saddle_torus.npz",
     "outputs/compute_tori_h1p0514/data/sections.npz",

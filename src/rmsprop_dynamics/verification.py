@@ -1,7 +1,7 @@
 """Verification checks recorded in every workflow receipt.
 
 A check compares a computed quantity with a number printed in the paper, a saved value (in
-``reference/printed_values/`` or ``inputs/frozen/``) or a content hash of a saved array, and
+``reference/printed_values/`` or ``inputs/saved/``) or a content hash of a saved array, and
 records the mode, the tolerance and the outcome. ``reproduce.py verify`` collects the checks of
 all receipts into docs/VERIFICATION_REPORT.md.
 

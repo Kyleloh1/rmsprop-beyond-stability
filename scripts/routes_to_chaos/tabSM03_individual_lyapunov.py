@@ -23,8 +23,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM03_individual_lyapunov'
 TITLE = 'Table SM3, individual Lyapunov estimates'
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/fig11_d2_coexistence/data/audit.json",
     "outputs/fig11_d2_coexistence/data/d2_portrait_long.npz",
     "outputs/fig12_d4_d5/data/A_sym_d4_bifurcation.npz",

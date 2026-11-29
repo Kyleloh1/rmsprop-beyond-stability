@@ -22,7 +22,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig14_loss_triggered_schedule"
 TITLE = "Figure 14: loss-triggered learning-rate schedule"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig14_loss_triggered_schedule/data/loss_triggered_schedule.npz",

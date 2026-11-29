@@ -16,10 +16,10 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'figSM02_cns_higher_strands'
 TITLE = 'Figure SM2, higher-strand primary circle components'
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/routes_to_chaos/A_sym_CNS_x16_h1001845_4096_refinement.npz",
-    "inputs/frozen/routes_to_chaos/A_sym_CNS_x32_h1001845_6144.npz",
-    "inputs/frozen/routes_to_chaos/A_sym_CNS_x4_x8_h1001845_invariance.npz",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/routes_to_chaos/A_sym_CNS_x16_h1001845_4096_refinement.npz",
+    "inputs/saved/routes_to_chaos/A_sym_CNS_x32_h1001845_6144.npz",
+    "inputs/saved/routes_to_chaos/A_sym_CNS_x4_x8_h1001845_invariance.npz",
 )
 OUTPUTS = (
     "outputs/figSM02_cns_higher_strands/figures/cns_higher_strands.pdf",
@@ -35,7 +35,7 @@ class Options(BaseOptions):
     design_width_pt: float = 468.0
 
 
-FROZEN = "routes_to_chaos/"
+SAVED = "routes_to_chaos/"
 
 def run(options=None):
     """Check the four Fourier centers and draw the common section of the projection."""
@@ -61,7 +61,7 @@ def run(options=None):
     colors = ["#00689D", "#B74600", "#007853", "#63458F"]
     box = (0.205, -0.373, 0.010, 0.022)
     for (ax, zoom), (q, filename, prefix), color in zip(axes, records, colors):
-        with np.load(ctx.frozen(FROZEN + filename)) as data:
+        with np.load(ctx.saved(SAVED + filename)) as data:
             k1, k2 = (data[prefix + key] for key in ("K1", "K2"))
             omega = float(data[prefix + "omega"])
 

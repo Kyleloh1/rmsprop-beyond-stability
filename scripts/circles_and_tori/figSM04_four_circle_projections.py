@@ -25,7 +25,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM04_four_circle_projections"
 TITLE = "Figure SM4: six projections of the four circle pairs at h = 1.0514e-6"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
     "outputs/compute_circles_h1p0514/data/C1.npz",
     "outputs/compute_circles_h1p0514/data/C2.npz",

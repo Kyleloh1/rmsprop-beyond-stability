@@ -29,7 +29,7 @@ from rmsprop_dynamics.verification import rounds_to
 @pytest.fixture(scope="module")
 def spec():
     paths = setup_project_paths()
-    return a_sym_spec(load_exact_model(paths.frozen / "model" / "exact_model.json"), "runtime")
+    return a_sym_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")

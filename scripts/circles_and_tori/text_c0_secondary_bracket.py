@@ -30,14 +30,14 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "text_c0_secondary_bracket"
 TITLE = "Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6"
 INPUTS = (
-    "inputs/frozen/c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
-    "inputs/frozen/c0_bracket/C0_1.05144000.npz",
-    "inputs/frozen/c0_bracket/C0_1.05146000.npz",
-    "inputs/frozen/c0_bracket/C0_1.05147000.npz",
-    "inputs/frozen/c0_bracket/C0_1.05148000.npz",
-    "inputs/frozen/c0_bracket/C0_1.05150000.npz",
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
+    "inputs/saved/c0_bracket/C0_1.05144000.npz",
+    "inputs/saved/c0_bracket/C0_1.05146000.npz",
+    "inputs/saved/c0_bracket/C0_1.05147000.npz",
+    "inputs/saved/c0_bracket/C0_1.05148000.npz",
+    "inputs/saved/c0_bracket/C0_1.05150000.npz",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
 )
 OUTPUTS = (
@@ -142,7 +142,7 @@ def run(options=None):
     legacy = reference["legacy_bracket"]
     paper = reference["paper"]
     low = load_circle_pair(ctx.input("outputs/compute_circles_h1p0514/data/C0.npz"), label="C0 at 1.0514e-6")
-    high = load_circle_pair(ctx.frozen(options.upper_anchor), label="C0 at 1.0537e-6")
+    high = load_circle_pair(ctx.saved(options.upper_anchor), label="C0 at 1.0537e-6")
     ctx.check(check_equal("bracket lower h", float.fromhex(options.h_hex[1]), float(paper["bracket"]["lower"]),
                           paper["bracket"]["source"]),
               check_equal("bracket upper h", float.fromhex(options.h_hex[2]), float(paper["bracket"]["upper"]),
@@ -268,7 +268,7 @@ def _continuation(ctx, options, spec):
     lower, upper = float.fromhex(options.h_hex[1]), float.fromhex(options.h_hex[2])
     rows = []
     for relative in options.continuation_seeds:
-        seed = load_circle_pair(ctx.frozen(relative))
+        seed = load_circle_pair(ctx.saved(relative))
         h = seed.stored_h
         verified = solve_and_verify(seed.k1, seed.k2, seed.omega, h, spec, options.correction, options.quality,
                                     options.verification, options.gate)

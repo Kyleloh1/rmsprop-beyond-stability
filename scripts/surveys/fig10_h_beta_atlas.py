@@ -1,6 +1,6 @@
 """Figure 10: the (h, beta) class map of epsilon-outside RMSProp with A_sym (Section 8.2), with panels A-F.
 
-Classifies the 196 x 161 grid of inputs/frozen/surveys/R_standard_grid.npz by the survey classification rule
+Classifies the 196 x 161 grid of inputs/saved/surveys/R_standard_grid.npz by the survey classification rule
 (tau = 2e-4, delta = 1e-6). Each cell runs G with A = A_sym, eps = 1e-7 (1-beta evaluated at run time) from
 X = (0.3, 0.4, -0.3), W = 0, discards 100,000 iterates and measures the leading FTLE over the next 10^7; the
 final 128 states give the return errors. Panels A-F show 20,000 states (X1, X2) after 50,000 discarded iterates
@@ -26,11 +26,11 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig10_h_beta_atlas"
 TITLE = "Figure 10: (h, beta) atlas of RMSProp"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/checksums/survey_array_hashes.json",
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/surveys/R_standard_grid.npz",
-    "inputs/frozen/surveys/survey_prior_discard_kinds.npz",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/survey_array_hashes.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/surveys/R_standard_grid.npz",
+    "inputs/saved/surveys/survey_prior_discard_kinds.npz",
 )
 OUTPUTS = (
     "outputs/fig10_h_beta_atlas/data/A_sym_h_beta_portraits.npz",

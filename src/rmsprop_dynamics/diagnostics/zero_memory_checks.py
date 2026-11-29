@@ -16,7 +16,7 @@ def check_paper_arrays(ctx, *names):
     """In a full run, record one decisive bitwise check per reference key of the named NPZ outputs."""
     if ctx.options.quick:
         return
-    reference = json.loads(ctx.frozen("checksums/array_hashes_zero_memory.json").read_text())[saved_run_name(ctx.workflow_id)]
+    reference = json.loads(ctx.saved("checksums/array_hashes_zero_memory.json").read_text())[saved_run_name(ctx.workflow_id)]
     outputs = {entry["path"]: entry for entry in ctx.outputs}
     for name in names:
         hashes = outputs[f"data/{name}"]["content_sha256"]

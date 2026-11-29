@@ -45,7 +45,7 @@ def reference(folder):
 
 @pytest.fixture(scope="module")
 def model():
-    return load_exact_model(PATHS.frozen / "model" / "exact_model.json")
+    return load_exact_model(PATHS.saved / "model" / "exact_model.json")
 
 
 T6 = (1.0 / math.sqrt(6.0),) * 6

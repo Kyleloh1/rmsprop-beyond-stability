@@ -25,8 +25,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig12_d4_d5"
 TITLE = "Figure 12: coupled d = 4, 5 extensions A_d(eta), eta = 0.1"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig12_d4_d5/data/A_sym_d4_bifurcation.npz",

@@ -31,14 +31,14 @@ LEGACY = REFERENCE["legacy_A_sym_checks_of_A_old_fields"]
 
 @pytest.fixture(scope="module")
 def spec():
-    return a_sym_spec(load_exact_model(PATHS.frozen / "model" / "exact_model.json"), "runtime")
+    return a_sym_spec(load_exact_model(PATHS.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")
 def guesses():
     out = {}
     for name in ("attracting", "saddle"):
-        with np.load(PATHS.frozen / "tori_h1p0514" / f"{name}_common.npz") as z:
+        with np.load(PATHS.saved / "tori_h1p0514" / f"{name}_common.npz") as z:
             out[name] = (z["K"].copy(), z["Omega"].copy(), float(z["h"]))
     return out
 

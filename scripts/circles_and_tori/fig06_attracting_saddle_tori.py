@@ -23,7 +23,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig06_attracting_saddle_tori"
 TITLE = "Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_tori_h1p0514/data/attracting_torus.npz",
     "outputs/compute_tori_h1p0514/data/saddle_torus.npz",
     "outputs/compute_tori_h1p0514/data/sections.npz",

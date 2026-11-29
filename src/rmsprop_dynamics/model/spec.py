@@ -1,7 +1,7 @@
 """The exact A_sym model and the parameter record of the RMSProp map.
 
 A_sym = (A_old + A_old^T)/2 is stored in exact rational form in
-``inputs/frozen/model/exact_model.json``; numerics round each entry once to binary64.
+``inputs/saved/model/exact_model.json``; numerics round each entry once to binary64.
 beta = 0.98 and epsilon = 1e-7 are exact binary64 values. ``RMSPropMapSpec`` carries
 every map parameter explicitly.
 """

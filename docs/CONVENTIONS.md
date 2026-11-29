@@ -21,7 +21,7 @@ X'  = X - g / (W' + eps/h)
 
 ## Model
 
-- **Matrix.** `A = A_sym = (A_old + A_old^T)/2` in exact rational arithmetic (`inputs/frozen/model/exact_model.json`, SHA-256 `1246b259...aa50`). Each entry is rounded once to binary64. Eigenvalues are 0.5, 0.8 and 1.18 up to about 1e-16.
+- **Matrix.** `A = A_sym = (A_old + A_old^T)/2` in exact rational arithmetic (`inputs/saved/model/exact_model.json`, SHA-256 `1246b259...aa50`). Each entry is rounded once to binary64. Eigenvalues are 0.5, 0.8 and 1.18 up to about 1e-16.
 - **Constants.** `beta = 0.98`, `eps = 1e-7`.
 - **Separately specified matrices.** These are not A_sym:
   - the Euler-angle family (Fig. 9);
@@ -65,7 +65,7 @@ Each workflow records checks in its `receipt.json`:
 |---|---|
 | `config` | an option equals the value stated in the caption or text |
 | `exact` | a deterministic, non-chaotic quantity (equality or a tight tolerance) |
-| `bitwise` | the content hash equals that of the frozen A_sym array |
+| `bitwise` | the content hash equals that of the saved A_sym array |
 | `tolerance` | `abs(value - reference) <= atol + rtol*abs(reference)` |
 | `rounds_to` | the value, rounded to the printed digits, equals the number printed in the paper |
 | `bound` | the value lies in a stated interval |

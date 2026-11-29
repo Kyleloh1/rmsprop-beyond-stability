@@ -25,7 +25,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "tabSM06_periodic_orbits"
 TITLE = "Table SM6: higher-period orbits refined by multiple shooting"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/tabSM06_periodic_orbits/data/periodic_orbits.npz",

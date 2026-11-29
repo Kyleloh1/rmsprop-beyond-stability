@@ -48,17 +48,17 @@ def test_content_hash_ignores_container():
     assert sha256_array(a) != sha256_array(a + 1)
 
 
-def test_frozen_inputs_match_manifest():
+def test_saved_inputs_match_manifest():
     paths = setup_project_paths()
-    for line in (paths.frozen / "MANIFEST.sha256").read_text().splitlines():
+    for line in (paths.saved / "MANIFEST.sha256").read_text().splitlines():
         digest, name = line.split("  ", 1)
-        assert sha256_file(paths.frozen / name) == digest, name
-    assert sha256_file(paths.frozen / "model" / "exact_model.json") == constants.EXACT_MODEL_SHA256
+        assert sha256_file(paths.saved / name) == digest, name
+    assert sha256_file(paths.saved / "model" / "exact_model.json") == constants.EXACT_MODEL_SHA256
 
 
 def test_manuscript_figure_assets_match_recorded_hashes():
     paths = setup_project_paths()
-    manifest = paths.frozen / "checksums" / "figure_sha256.json"
+    manifest = paths.saved / "checksums" / "figure_sha256.json"
     expected = json.loads(manifest.read_text())
     mapped = {figure.asset for figure in load_paper_map(paths).figures}
     assert expected.keys() == mapped

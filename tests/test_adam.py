@@ -29,7 +29,7 @@ BETA2 = constants.BETA
 
 @pytest.fixture(scope="module")
 def model():
-    return load_exact_model(setup_project_paths().frozen / "model" / "exact_model.json")
+    return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
 @pytest.fixture(scope="module")
@@ -248,7 +248,7 @@ def test_no_fma_in_compiled_kernels(model):
 @pytest.fixture(scope="module")
 def seed_pair():
     """A-0055 PALC record (an A_old solution; used here only as a test initial guess) on 64 nodes."""
-    data = np.load(setup_project_paths().frozen / "primary_circles" / "palc_records.npz")
+    data = np.load(setup_project_paths().saved / "primary_circles" / "palc_records.npz")
     k1, k2 = centered_to_grid(data["A_0055_Gamma"], 64)
     return CirclePair(k1, k2, float(data["A_0055_omega"]), float(data["A_0055_h"]), "A-0055 (A_old record)")
 

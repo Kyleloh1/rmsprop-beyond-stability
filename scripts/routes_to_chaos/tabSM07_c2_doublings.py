@@ -20,13 +20,13 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = 'tabSM07_c2_doublings'
 TITLE = 'Table SM7, C2 doublings'
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/routes_to_chaos/c2_carried_chains_10m.npz",
-    "inputs/frozen/routes_to_chaos/c2_carried_receipt.json",
-    "inputs/frozen/routes_to_chaos/c2_census_10m.json",
-    "inputs/frozen/routes_to_chaos/c2_census_10m.npz",
-    "inputs/frozen/routes_to_chaos/c2_doublings_10m.json",
-    "inputs/frozen/routes_to_chaos/c2_first_crossing_10m.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/routes_to_chaos/c2_carried_chains_10m.npz",
+    "inputs/saved/routes_to_chaos/c2_carried_receipt.json",
+    "inputs/saved/routes_to_chaos/c2_census_10m.json",
+    "inputs/saved/routes_to_chaos/c2_census_10m.npz",
+    "inputs/saved/routes_to_chaos/c2_doublings_10m.json",
+    "inputs/saved/routes_to_chaos/c2_first_crossing_10m.json",
 )
 OUTPUTS = (
     "outputs/tabSM07_c2_doublings/data/c2_census.json",
@@ -74,10 +74,10 @@ def _fit_events(chains, events):
 
 
 def _long_window_cascade(ctx, ref):
-    receipt = json.loads(ctx.frozen("routes_to_chaos/c2_carried_receipt.json").read_text())
-    record = json.loads(ctx.frozen("routes_to_chaos/c2_doublings_10m.json").read_text())
-    first_crossing = json.loads(ctx.frozen("routes_to_chaos/c2_first_crossing_10m.json").read_text())
-    with np.load(ctx.frozen("routes_to_chaos/c2_carried_chains_10m.npz")) as data:
+    receipt = json.loads(ctx.saved("routes_to_chaos/c2_carried_receipt.json").read_text())
+    record = json.loads(ctx.saved("routes_to_chaos/c2_doublings_10m.json").read_text())
+    first_crossing = json.loads(ctx.saved("routes_to_chaos/c2_first_crossing_10m.json").read_text())
+    with np.load(ctx.saved("routes_to_chaos/c2_carried_chains_10m.npz")) as data:
         chains = {key: data[key] for key in data.files}
     protocol = ref["protocol"]
     segments = [segment for segment, _, _ in ref["fit_events"]]
@@ -177,8 +177,8 @@ def _classify(rates, rule):
 
 
 def _long_window_census(ctx, ref):
-    receipt = json.loads(ctx.frozen("routes_to_chaos/c2_census_10m.json").read_text())
-    with np.load(ctx.frozen("routes_to_chaos/c2_census_10m.npz")) as data:
+    receipt = json.loads(ctx.saved("routes_to_chaos/c2_census_10m.json").read_text())
+    with np.load(ctx.saved("routes_to_chaos/c2_census_10m.npz")) as data:
         census = {key: data[key] for key in data.files}
     h, grid, rates, blocks = census["h"], census["h_grid"], census["rates_per_P"], census["lead_blocks_per_P"]
     ctx.check(check_equal("Census protocol (discarded, warm-up, measured P)",

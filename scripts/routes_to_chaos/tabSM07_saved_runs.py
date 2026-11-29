@@ -22,12 +22,12 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "tabSM07_saved_runs"
 TITLE = "Table SM7, first doubling, eight circles, and saved trajectory spectra"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/routes_to_chaos/cns_first_crossing.json",
-    "inputs/frozen/routes_to_chaos/cns_sampled_circles.npz",
-    "inputs/frozen/routes_to_chaos/second_cascade_10m.npz",
-    "inputs/frozen/routes_to_chaos/second_cascade_summary.json",
-    "inputs/frozen/routes_to_chaos/selected_200m.npz",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/routes_to_chaos/cns_first_crossing.json",
+    "inputs/saved/routes_to_chaos/cns_sampled_circles.npz",
+    "inputs/saved/routes_to_chaos/second_cascade_10m.npz",
+    "inputs/saved/routes_to_chaos/second_cascade_summary.json",
+    "inputs/saved/routes_to_chaos/selected_200m.npz",
 )
 OUTPUTS = (
     "outputs/tabSM07_saved_runs/data/circle_evidence.json",
@@ -47,7 +47,7 @@ def run(options=None):
     model = load_exact_model(ctx.exact_model_path())
     spec = a_sym_spec(model, "runtime")
     ref = ctx.reference()
-    with np.load(ctx.frozen("routes_to_chaos/cns_sampled_circles.npz")) as circles:
+    with np.load(ctx.saved("routes_to_chaos/cns_sampled_circles.npz")) as circles:
         _check_circles(ctx, circles, spec, ref)
     _check_long_trajectories(ctx, spec, ref)
     _check_second_cascade(ctx, ref["long_window"])
@@ -55,7 +55,7 @@ def run(options=None):
 
 
 def _check_circles(ctx, circles, spec, ref):
-    crossing = json.loads(ctx.frozen("routes_to_chaos/cns_first_crossing.json").read_text())
+    crossing = json.loads(ctx.saved("routes_to_chaos/cns_first_crossing.json").read_text())
     bracket = [float.fromhex(crossing[key]) * 1e6 for key in ("h_lo", "h_hi")]
     for h, side in zip(bracket, ("low", "high"), strict=True):
         ctx.check(check_rounds_to(f"First C_NS crossing, {side} endpoint (10^6 h)",
@@ -100,7 +100,7 @@ def _check_circles(ctx, circles, spec, ref):
 
 
 def _check_long_trajectories(ctx, spec, ref):
-    with np.load(ctx.frozen("routes_to_chaos/selected_200m.npz")) as data:
+    with np.load(ctx.saved("routes_to_chaos/selected_200m.npz")) as data:
         h = np.round(data["h"] * 1e6, 8)
         rates = np.stack([data["rates_100m_per_P"], data["rates_200m_per_P"]], axis=1)
         ctx.check(check_equal("Selected ray learning rates (10^6 h)", h, ref["ray_h"], TABLE),
@@ -149,8 +149,8 @@ def _strand_changes(chain, strands):
 
 
 def _check_second_cascade(ctx, ref):
-    summary = json.loads(ctx.frozen("routes_to_chaos/second_cascade_summary.json").read_text())
-    with np.load(ctx.frozen("routes_to_chaos/second_cascade_10m.npz")) as data:
+    summary = json.loads(ctx.saved("routes_to_chaos/second_cascade_summary.json").read_text())
+    with np.load(ctx.saved("routes_to_chaos/second_cascade_10m.npz")) as data:
         arrays = {key: data[key] for key in data.files}
     names = ("U", "bracket1_R", "bracket2_R", "bracket3_R", "OU")
     chains = {name: {key: arrays[f"{name}_{key}"] for key in

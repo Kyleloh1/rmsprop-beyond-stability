@@ -21,7 +21,7 @@ ARM64 = platform.machine() in ("arm64", "aarch64")
 
 @pytest.fixture(scope="module")
 def model():
-    return load_exact_model(setup_project_paths().frozen / "model" / "exact_model.json")
+    return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
 def _table():

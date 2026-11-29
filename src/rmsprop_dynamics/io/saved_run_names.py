@@ -1,6 +1,6 @@
 """Names under which the saved manuscript runs recorded their arrays.
 
-The hash lists inputs/frozen/checksums/array_hashes_zero_memory.json and array_hashes_nonsurvey.json
+The hash lists inputs/saved/checksums/array_hashes_zero_memory.json and array_hashes_nonsurvey.json
 were written by the saved manuscript runs, which named each computation by its former workflow
 name. This table gives that name for each script checked against those lists.
 """

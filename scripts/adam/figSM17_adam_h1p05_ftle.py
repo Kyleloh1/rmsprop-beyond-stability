@@ -23,7 +23,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM17_adam_h1p05_ftle"
 TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",
     "outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz",
 )

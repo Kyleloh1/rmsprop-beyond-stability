@@ -15,7 +15,7 @@ from rmsprop_dynamics.paths import setup_project_paths
 
 @pytest.fixture(scope="module")
 def model():
-    return load_exact_model(setup_project_paths().frozen / "model" / "exact_model.json")
+    return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
 SMALL = T.TrajectoryWindowOptions(checkpoints=(300, 700), window=64, stride=4, qr_warm=20, qr_measure=100,

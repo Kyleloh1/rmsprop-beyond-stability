@@ -30,7 +30,7 @@
     "source": "upper bound for the total Newton correction |refined - seed|_inf; the forward-iterated seeds close to within 1e-11 (seed closure errors recorded in the receipt), so a larger correction would mean that Newton left the seeded orbit"
   },
   "private_orbits": {
-    "source": "a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/<id>_multiple_shooting.npz, array 'nodes' (the refined cycles of the producing script check_multiple_shooting.py, binary64, A_sym from inputs/frozen/model/exact_model.json). Statistics invariant under a phase shift and under the symmetry (X, M, W) -> (-X, -M, W) of both maps: the cycle means of W_1..W_3 and the maxima of |X_1|..|X_3|",
+    "source": "a_current_draft_paper/reports/atlas_sync_2026-10-13_1858_EDT/<id>_multiple_shooting.npz, array 'nodes' (the refined cycles of the producing script check_multiple_shooting.py, binary64, A_sym from inputs/saved/model/exact_model.json). Statistics invariant under a phase shift and under the symmetry (X, M, W) -> (-X, -M, W) of both maps: the cycle means of W_1..W_3 and the maxima of |X_1|..|X_3|",
     "tolerance": 1e-10,
     "tolerance_source": "the private nodes differ from their own decimal cycles by up to 2.4e-10 before correction and agree with the cycles recomputed here to about 1e-11 after phase alignment (2026-11-18 check); 1e-10 separates the same orbit from any other orbit of the grid cell",
     "R-29376": {"sha256": "1b871bae724e12266411d2373e8627d17b59e47b5cb697e5de1e67a3e7035fd3", "period": 108,

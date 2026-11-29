@@ -12,7 +12,7 @@ This guide explains how the code is organized, so that each piece can be read on
 |---|---|
 | `src/rmsprop_dynamics/` | The library. Importing it has no side effects. |
 | `scripts/<group>/<name>.py` | One script per figure, table or shared computation, in folders by part of the paper: `period_two`, `circles_and_tori`, `routes_to_chaos`, `surveys`, `extensions` (dimensions two, four and five, learning-rate schedules) and `adam`. [`scripts/README.md`](../scripts/README.md) lists every script with the files it reads and writes. |
-| `inputs/frozen/` | Saved inputs, each with a SHA-256 and its origin (`PROVENANCE.md`). |
+| `inputs/saved/` | Saved inputs, each with a SHA-256 and its origin (`PROVENANCE.md`). |
 | `reference/paper_figures/` | The paper's own figure PDFs, used for visual comparison. |
 | `reference/printed_values/<name>.json` | The numbers printed in the paper (and values from earlier runs) that script `<name>` is checked against, each with its source. |
 | `outputs/<name>/` | What script `<name>` writes (git-ignored); `outputs/quick/<name>/` for a quick run. |
@@ -67,7 +67,7 @@ A script is `scripts/<group>/<name>.py`, with its printed values in `reference/p
 WORKFLOW_ID = "<name>"                      # the file name without .py
 TITLE = "Figure N: ..."
 INPUTS = (                                  # every file the script reads
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
 )
 OUTPUTS = (                                 # every file it writes
@@ -91,13 +91,13 @@ def run(options=None) -> WorkflowResult:
 ```
 
 **Rules for scripts**
-- **Declared files only.** Every file is opened with `ctx.input("<path as in INPUTS>")` (or `ctx.frozen("<path under inputs/frozen>")`) and written with `ctx.save_*`. Opening or writing a file that is not declared is an error. In a full run, `finish` records a failed check if a declared file was not read or not written. `reproduce.py` runs first the scripts whose outputs appear in INPUTS.
+- **Declared files only.** Every file is opened with `ctx.input("<path as in INPUTS>")` (or `ctx.saved("<path under inputs/saved>")`) and written with `ctx.save_*`. Opening or writing a file that is not declared is an error. In a full run, `finish` records a failed check if a declared file was not read or not written. `reproduce.py` runs first the scripts whose outputs appear in INPUTS.
 - **Validate early.** Validate every option in `Options.__post_init__`. `WorkflowContext` deletes the previous outputs of the script when it starts, so an invalid option discovered later would destroy the last good outputs.
 - **Checks must be able to fail.** A condition that the code already enforces with `require` is recorded as `info`, not as a passing check. A statistical band must come from the printed values or another independent source, never from the same run.
 - **Numbers belong in options or printed values.** Caption values, values of the saved computations and pass/fail bounds live in `reference/printed_values/<name>.json` (with a `source` for each group) or in documented `Options` fields, never as literals in the body of the script.
 - **The 1-beta choice is explicit.** Scripts that evaluate the RMSProp map expose the binary64 choice of 1-beta (`'runtime'` or `'literal'`) as a documented option.
 - **Quick mode** (`options.quick`) must finish in seconds to about a minute. It verifies only configuration values and non-chaotic checks.
-- **Printed values** (numbers printed in the paper, values recorded with the saved computations, content hashes of the frozen arrays) go in `reference/printed_values/<name>.json`, each with its source. The repository never reads files outside itself at run time.
+- **Printed values** (numbers printed in the paper, values recorded with the saved computations, content hashes of the saved arrays) go in `reference/printed_values/<name>.json`, each with its source. The repository never reads files outside itself at run time.
 - **Plotting** reproduces the published figure, including any label, font, colour, inset or title that was previously added by editing the PDF file. Use `plotting.style.apply_style(preset, options.style)`.
 - **Index.** After changing INPUTS or OUTPUTS, run `python reproduce.py index` to rewrite `scripts/README.md`; a test checks that it is current.
 

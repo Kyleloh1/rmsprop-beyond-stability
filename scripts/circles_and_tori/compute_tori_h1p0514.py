@@ -33,10 +33,10 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "compute_tori_h1p0514"
 TITLE = "Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov)"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_nonsurvey.json",
-    "inputs/frozen/model/exact_model.json",
-    "inputs/frozen/tori_h1p0514/attracting_common.npz",
-    "inputs/frozen/tori_h1p0514/saddle_common.npz",
+    "inputs/saved/checksums/array_hashes_nonsurvey.json",
+    "inputs/saved/model/exact_model.json",
+    "inputs/saved/tori_h1p0514/attracting_common.npz",
+    "inputs/saved/tori_h1p0514/saddle_common.npz",
 )
 OUTPUTS = (
     "outputs/compute_tori_h1p0514/data/attracting_torus.npz",
@@ -136,7 +136,7 @@ def run(options=None):
 
     fields, results, quality, guess_quality, rates, timings, guesses = {}, {}, {}, {}, {}, {}, {}
     for name in NAMES:
-        path = ctx.frozen(GUESS_FILES[name], reference["frozen_guess_sha256"][name])
+        path = ctx.saved(GUESS_FILES[name], reference["saved_guess_sha256"][name])
         with np.load(path) as z:
             K0, omega0, stored_h = z["K"].copy(), z["Omega"].copy(), float(z["h"])
         if options.quick:

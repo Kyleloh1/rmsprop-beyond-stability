@@ -27,8 +27,8 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig01_high_h_scaling"
 TITLE = "Figure 1: normalized and physical orbit radii for large h"
 INPUTS = (
-    "inputs/frozen/checksums/array_hashes_zero_memory.json",
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig01_high_h_scaling/data/high_h_scaling.npz",

@@ -29,7 +29,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "figSM05_six_coexisting_sets"
 TITLE = "Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_circles_h1p0514/data/C0.npz",
     "outputs/compute_circles_h1p0514/data/C1.npz",
     "outputs/compute_circles_h1p0514/data/C2.npz",

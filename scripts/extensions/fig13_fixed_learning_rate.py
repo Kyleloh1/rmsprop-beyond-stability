@@ -22,7 +22,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "fig13_fixed_learning_rate"
 TITLE = "Figure 13: fixed-learning-rate trajectory and loss (h = 0.1)"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/fig13_fixed_learning_rate/data/fixed_rate_trajectory.npz",

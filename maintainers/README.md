@@ -12,4 +12,4 @@ generated file is current and that it agrees with the original kernels.
 
 The printed values in `reference/printed_values/<script>.json` were taken from the authors' working files and
 from the manuscript. Each value records its source, for example `manuscript main.tex, <place>`. The saved inputs
-are described in [`inputs/frozen/PROVENANCE.md`](../inputs/frozen/PROVENANCE.md).
+are described in [`inputs/saved/PROVENANCE.md`](../inputs/saved/PROVENANCE.md).

@@ -25,7 +25,7 @@ from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_bindin
 WORKFLOW_ID = "compute_adam_circles"
 TITLE = "Autonomous-Adam circle continuations in beta1 (Figure 15 data)"
 INPUTS = (
-    "inputs/frozen/model/exact_model.json",
+    "inputs/saved/model/exact_model.json",
     "outputs/compute_primary_circles/data/A_0011.npz",
     "outputs/compute_primary_circles/data/A_0055.npz",
 )
