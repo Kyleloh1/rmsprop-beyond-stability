@@ -102,9 +102,8 @@ it writes in `OUTPUTS`, and [`scripts/README.md`](scripts/README.md) collects
 these lists for every script. Each script compares its results with the values
 printed in the paper. It writes its data, its figures and a file `receipt.json`,
 which lists these comparisons and whether each one passed, to
-`outputs/<script>/`. The command `verify` gathers the comparisons of all scripts
-in [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md). That report is
-the one from our last full run.
+`outputs/<script>/`. After a run, the command `verify` gathers the comparisons of
+all scripts in `docs/VERIFICATION_REPORT.md`.
 `figures-compare` renders each regenerated figure next to the one in the paper
 (`reference/paper_figures/`) and writes an index to
 `outputs/figure_comparison/INDEX.md`. In our runs, 25 of the 34 figures come out
