@@ -5,12 +5,12 @@ Python code for the computations and figures in
 > K. Loh, J. Mireles-James, M. Tao and Z. Xu, *The Dynamics of RMSProp Beyond the
 > Stability Threshold*, submitted to SIAM Journal on Applied Dynamical Systems, 2026.
 
-The paper studies RMSProp on a quadratic loss when the learning rate is too
-large for convergence to the minimizer. The code computes period-two orbits,
-invariant circles and tori with the parameterization method, continues them in
-the learning rate, measures Lyapunov exponents, and runs the parameter surveys
-for RMSProp and an autonomous version of Adam. Every figure and table of the
-paper can be regenerated from this repository.
+In the paper we study RMSProp on a quadratic loss when the learning rate is too
+large for convergence to the minimizer. With this code we compute period-two
+orbits, invariant circles and tori with the parameterization method, continue
+them in the learning rate, measure Lyapunov exponents, and run the parameter
+surveys for RMSProp and an autonomous version of Adam. Every figure and table of
+the paper can be regenerated from this repository.
 
 <p align="center">
   <img src="docs/images/bifurcation_diagram.png" width="62%" alt="Bifurcation diagram and leading Lyapunov exponent of RMSProp as the learning rate varies"/>
@@ -24,32 +24,33 @@ paper can be regenerated from this repository.
 
 ## Where to start
 
-Each figure, table and number in the text has one script in `scripts/`, named
-after it (`fig05_four_circles.py` makes Figure 5). To check the code against the
-paper, read these first.
+We wrote one script in `scripts/` for each figure, table and number in the text,
+and named it after that item (`fig05_four_circles.py` makes Figure 5). To check
+the code against the paper, we suggest reading these first.
 
 1. [`src/rmsprop_dynamics/model/maps.py`](src/rmsprop_dynamics/model/maps.py): the RMSProp map $G$ and its second iterate $P$.
 2. [`src/rmsprop_dynamics/model/adam.py`](src/rmsprop_dynamics/model/adam.py): the autonomous Adam map.
 3. [`scripts/circles_and_tori/fig05_four_circles.py`](scripts/circles_and_tori/fig05_four_circles.py): a typical figure script.
 4. [`scripts/surveys/fig10_h_beta_atlas.py`](scripts/surveys/fig10_h_beta_atlas.py): a parameter survey.
 
-The scripts call the library in `src/rmsprop_dynamics/`. Saved inputs are in
-`inputs/saved/`, and the figures and numbers as printed in the paper are in
+The scripts call our library in `src/rmsprop_dynamics/`. We keep saved inputs in
+`inputs/saved/`, and the figures and numbers as printed in the paper in
 `reference/`. [`scripts/README.md`](scripts/README.md) lists every script with the
-files it reads and writes. The orbit explorers are in `explore/`. A reader does not
-need `maintainers/`, `paper_map.toml` or `tests/` to follow a computation.
+files it reads and writes. Our orbit explorers are in `explore/`. We use
+`maintainers/`, `paper_map.toml` and `tests/` to maintain the repository, and a
+reader does not need them to follow a computation.
 
 ## The map
 
-For the loss $L(x)=\tfrac12 x^\top A x$ with $A$ symmetric positive definite,
-RMSProp with learning rate $h$, memory decay $\beta$ and regularizer $\epsilon$ is
+We consider the loss $L(x)=\tfrac12 x^\top A x$ with $A$ symmetric positive
+definite. On this loss, RMSProp with learning rate $h$, memory decay $\beta$ and regularizer $\epsilon$ is
 
 $$
 v_{k+1}=\beta v_k+(1-\beta)(Ax_k)^{\odot 2},\qquad
 x_{k+1}=x_k-h\,Ax_k\oslash\bigl(\sqrt[\odot]{v_{k+1}}+\epsilon\mathbf 1\bigr).
 $$
 
-Most computations use the normalized variables $X_k=x_k/h$ and
+In most computations we use the normalized variables $X_k=x_k/h$ and
 $W_k=\sqrt[\odot]{v_k}/h$, in which the iteration becomes
 
 $$
@@ -57,13 +58,13 @@ W_{k+1}=\sqrt[\odot]{\beta W_k^{\odot2}+(1-\beta)(AX_k)^{\odot2}},\qquad
 X_{k+1}=X_k-AX_k\oslash\bigl(W_{k+1}+c\mathbf 1\bigr),\qquad c=\epsilon/h .
 $$
 
-We call the map $G:(X_k,W_k)\mapsto(X_{k+1},W_{k+1})$ and its second iterate $P=G^2$. The main example uses
-$\beta=0.98$, $\epsilon=10^{-7}$ and a fixed $3\times3$ matrix whose exact entries
+We call the map $G:(X_k,W_k)\mapsto(X_{k+1},W_{k+1})$ and its second iterate $P=G^2$. In the main example we take
+$\beta=0.98$, $\epsilon=10^{-7}$ and a fixed $3\times3$ matrix, whose exact entries
 are in [`inputs/saved/model/exact_model.json`](inputs/saved/model/exact_model.json).
 
 ## Installation
 
-The code needs Python 3.12. From the repository folder:
+We use Python 3.12. From the repository folder:
 
 ```bash
 python3.12 -m venv .venv
@@ -71,8 +72,9 @@ python3.12 -m venv .venv
 .venv/bin/python -m pytest -q
 ```
 
-`requirements.lock` pins NumPy, SciPy, Matplotlib and Numba. Comparing figures
-also needs Poppler (`pdfinfo`, `pdftoppm`) and ImageMagick (`magick`).
+`requirements.lock` pins the versions of NumPy, SciPy, Matplotlib and Numba that
+we ran with. To compare figures you also need Poppler (`pdfinfo`, `pdftoppm`) and
+ImageMagick (`magick`).
 
 ## Reproducing the paper
 
@@ -82,33 +84,33 @@ also needs Poppler (`pdfinfo`, `pdftoppm`) and ImageMagick (`magick`).
 .venv/bin/python reproduce.py figures-compare   # paper and regenerated figures side by side
 ```
 
-The full run takes about 5.3 hours with six threads on an Apple M4, most of it
+On an Apple M4 with six threads the full run took us about 5.3 hours, most of it
 in the three parameter surveys. Set `NUMBA_NUM_THREADS` to choose the
 number of threads.
 `reproduce.py run --quick` runs every computation with short windows in a few
-minutes, as an installation check. To regenerate one result, give the name of
-its script, or the start of the name, for example
+minutes, and we use it as an installation check. To regenerate one result, give
+the name of its script, or the start of the name, for example
 
 ```bash
 .venv/bin/python reproduce.py run fig01 --quick    # Figure 1 with short windows, in seconds
 .venv/bin/python reproduce.py run fig05            # Figure 5 and the scripts it reads from, about 5 minutes
 ```
 
-A script lists the files it reads in
-`INPUTS` and the files it writes in `OUTPUTS` at its top, and
-[`scripts/README.md`](scripts/README.md) collects these lists for every script.
-A script writes its data, figures and a record of its checks (`receipt.json`)
-to `outputs/<script>/`, and `verify` collects the records in
-[`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md).
+At the top of each script we list the files it reads in `INPUTS` and the files
+it writes in `OUTPUTS`, and [`scripts/README.md`](scripts/README.md) collects
+these lists for every script. A script writes its data, figures and a record of
+its checks (`receipt.json`) to `outputs/<script>/`, and `verify` collects the
+records in [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md). That
+report is the one from our last full run.
 `figures-compare` renders each regenerated figure next to the one in the paper
 (`reference/paper_figures/`) and writes an index to
-`outputs/figure_comparison/INDEX.md`. Of the 34 figures, 25 come out
+`outputs/figure_comparison/INDEX.md`. In our runs, 25 of the 34 figures come out
 pixel-identical to the printed ones at 110 dpi. The other nine show the same
-data with small differences in layout, because the printed versions were
-restyled after they were computed. Figures 6, 13 and SM6 were drawn in MATLAB.
+data with small differences in layout, because we restyled the printed versions
+after computing them. We drew the printed Figures 6, 13 and SM6 in MATLAB.
 
-The saved content hashes were made on macOS on Apple silicon. On another system the
-math library can change the last bits of a result. There a hash mismatch is reported
+We made the saved content hashes on macOS on Apple silicon. On another system the
+math library can change the last bits of a result. There we report a hash mismatch
 as a warning, and the checks with stated tolerances decide.
 
 ## Exploring other orbits
@@ -116,9 +118,10 @@ as a warning, and the checks with stated tolerances decide.
 [`explore/explore_orbit.py`](explore/README.md) plots one orbit of RMSProp in
 dimension 1 to 5 for a Hessian, learning rate, initial state and window of
 iterates that you choose, and computes its full Lyapunov spectrum and
-Kaplan-Yorke dimension over the window. Without options it uses the paper's
-setting for each dimension. `explore/explore_adam_orbit.py` does the same for the
-autonomous Adam map, with the momentum beta1 as a further option.
+Kaplan-Yorke dimension over the window. Without options it uses the setting we
+use in the paper for each dimension. `explore/explore_adam_orbit.py` does the
+same for the autonomous Adam map, with the momentum beta1 as a further option. We
+wrote these for readers who want to look at orbits the paper does not show.
 
 ```bash
 .venv/bin/python explore/explore_orbit.py --d 3 --h 1.06e-6 --start 100000 --end 1100000
@@ -127,8 +130,8 @@ autonomous Adam map, with the momentum beta1 as a further option.
 
 ## Where each figure comes from
 
-[`paper_map.toml`](paper_map.toml) lists the script behind every figure and
-table, including the supplement, and [`scripts/README.md`](scripts/README.md)
+In [`paper_map.toml`](paper_map.toml) we list the script behind every figure
+and table, including the supplement, and [`scripts/README.md`](scripts/README.md)
 gives the files each script reads and writes. For the main text:
 
 | Paper | Script | Content |
@@ -152,24 +155,24 @@ gives the files each script reads and writes. For the main text:
 
 ## Numerical notes
 
-All computations are in binary64 floating point and are reproducible on the
-tested setup. They are numerical evidence, not interval-validated proofs. The
-Lyapunov exponents use QR reorthonormalization. Every exponent that the paper
-prints, plots or uses for a classification is measured over $10^7$ iterations of
-the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for circles and tori)
-after discarding at least 100,000 iterations. Some scans in Table SM7, Table SM8
-and Figure SM3 carry the final state from one learning rate to the next over
-hundreds of rates and take many hours, so the scripts replay their saved
-results from `inputs/saved/` and check them against the paper.
+We do all computations in binary64 floating point, and they are reproducible on
+the setup we tested. They are numerical evidence, not interval-validated proofs.
+We compute Lyapunov exponents with QR reorthonormalization. Every exponent that
+we print, plot or use for a classification in the paper is measured over $10^7$
+iterations of the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for
+circles and tori) after discarding at least 100,000 iterations. Some scans in
+Table SM7, Table SM8 and Figure SM3 carry the final state from one learning rate
+to the next over hundreds of rates and take many hours. For these the scripts
+replay our saved results from `inputs/saved/` and check them against the paper.
 [`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how each row of
 Table SM7 is covered, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md)
 lists every saved input with its source and hash.
 
-A few chaotic orbits depend on the order of floating-point operations. The
-scripts that reproduce them fix that order, as described in
+We note that certain chaotic orbits depend on the order of floating-point
+operations. The scripts that reproduce them fix that order, as we describe in
 [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md). The
-[developer guide](docs/DEVELOPER_GUIDE.md) describes how a script is written,
-and [`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods with the
+[developer guide](docs/DEVELOPER_GUIDE.md) describes how we write a script, and
+[`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods we use with the
 modules that implement them.
 
 ## Citation
