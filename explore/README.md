@@ -36,7 +36,7 @@ The settings of the paper used as defaults:
 |---|---|---|---|
 | 1 | A = [[0.8]] | 3.75e-6 | the start of the d = 1 sweep (Section 8.3) |
 | 2 | A_2 (Section 8.3) | 3.75e-6 | the start of Figure 11(b) |
-| 3 | A_sym | 1.06e-6 | X = (0.3, 0.4, -0.3), W = 0 (Figure 7) |
+| 3 | A | 1.06e-6 | X = (0.3, 0.4, -0.3), W = 0 (Figure 7) |
 | 4, 5 | A_d(0.1) (Section SM7) | 1.06e-6 | the starts of Figure 12, W = 0 |
 
 ## What it reports
@@ -78,7 +78,7 @@ for the initial momentum.
 
 | d | Hessian | h | beta1 | initial state |
 |---|---|---|---|---|
-| 3 | A_sym | 1.92e-6 | 0.01 | X = (0.3, 0.4, -0.3), M = W = 0 (the Adam rows of Table SM3) |
+| 3 | A | 1.92e-6 | 0.01 | X = (0.3, 0.4, -0.3), M = W = 0 (the Adam rows of Table SM3) |
 | 1, 2, 4, 5 | as for RMSProp above | as for RMSProp | 0.01 | X and W as for RMSProp, M = 0 |
 
 The paper has no Adam computation in dimensions other than 3, so the defaults
@@ -89,9 +89,9 @@ there.
 
 With the defaults, the leading exponent over 10^6 iterates is 5.73e-3 per
 G_beta1 step, against 5.84e-3 printed in Table SM3 over 10^7 iterates. The
-explorer uses the FMA-free arithmetic. The table was computed with the fused
-multiply-adds of the legacy clang build, so the two orbits separate after some
-iterations and only the statistics agree.
+explorer uses the FMA-free arithmetic. The table was computed with fused
+multiply-adds, so the two orbits separate after some iterations and only the
+statistics agree.
 
 ## How it computes
 

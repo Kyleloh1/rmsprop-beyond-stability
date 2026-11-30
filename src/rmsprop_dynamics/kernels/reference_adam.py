@@ -1,7 +1,7 @@
 """Pure-Python twins of the autonomous-Adam kernels of ``kernels.adam``, used as test oracles.
 
 Lists of floats in the order (X1..X3, M1..M3, W1..W3). ``fused`` = False twins the FMA-free kernels
-and True the ``_clang`` kernels, each fused multiply-add being computed exactly and rounded once
+and True the ``_fused`` kernels, each fused multiply-add being computed exactly and rounded once
 (``reference_sweeps.fma_exact``).
 """
 
@@ -30,7 +30,7 @@ def _sum_squares(values, fused):
 
 
 def adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent, fused=False):
-    """Twin of ``kernels.adam.adam_step9`` (``adam_step9_clang`` when fused); returns (new z, new t)."""
+    """Twin of ``kernels.adam.adam_step9`` (``adam_step9_fused`` when fused); returns (new z, new t)."""
     g = _gradient(a, z, fused)
     dg = _gradient(a, t, fused) if tangent else [0.0] * 3
     zn = list(z)
@@ -86,7 +86,7 @@ def median(values):
 
 
 def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, fused=False):
-    """Twin of ``kernels.adam.gallery_orbit`` (``gallery_orbit_clang`` when fused)."""
+    """Twin of ``kernels.adam.gallery_orbit`` (``gallery_orbit_fused`` when fused)."""
     z = list(start)
     t = [0.0] * 9
     for _ in range(burn):
@@ -100,7 +100,7 @@ def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, ke
 
 
 def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, fused=False):
-    """Twin of ``kernels.adam.ftle_gallery_guard`` (``ftle_gallery_guard_clang`` when fused)."""
+    """Twin of ``kernels.adam.ftle_gallery_guard`` (``ftle_gallery_guard_fused`` when fused)."""
     z = list(start)
     t = _e1()
     for _ in range(burn):

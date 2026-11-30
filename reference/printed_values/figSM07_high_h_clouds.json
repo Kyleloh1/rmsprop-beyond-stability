@@ -14,21 +14,7 @@
     "measure_G": 50000,
     "burn_G": 100000
   },
-  "legacy_kernel": {
-    "source": "original C++ kernel, function trajectories() (not distributed; w uses (1.-.98); QR on the final 12048 = 2048 + 10000 P returns, rates over the final 10000 in blocks of 2000)",
-    "one_minus_beta": 0.020000000000000018,
-    "qr_warm": 2048,
-    "qr_measure": 10000,
-    "qr_blocks": 5
-  },
-  "legacy_receipt": {
-    "source": "receipt of the original supplement figures (not distributed)",
-    "high_h_burn_G": 100000,
-    "high_h_measure_G": 50000,
-    "figure_sha256": "e8c4e85d9d0c75a135096f2d47a167ed0c0d8f2b59c3a3aa3f28a5d1bf1c346d"
-  },
-  "note": "The legacy script saved no orbit arrays for this figure, so no bitwise array check is possible.",
-  "submitted_figure": {
+  "paper_figure": {
     "source": "Figure SM7, asset reference/paper_figures/high-h/high_h_normalized_clouds.pdf (page size)",
     "page_pt": [
       420.728,

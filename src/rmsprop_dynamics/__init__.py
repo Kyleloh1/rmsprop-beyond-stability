@@ -3,7 +3,7 @@
 Importing the package compiles nothing, changes no path and reads no file. Start with
 
     from rmsprop_dynamics.paths import setup_project_paths
-    from rmsprop_dynamics.model.spec import load_exact_model, a_sym_spec
+    from rmsprop_dynamics.model.spec import load_exact_model, model_spec
 
 docs/CONVENTIONS.md states the state order, map convention, Fourier ordering and arithmetic
 used throughout.

@@ -1,7 +1,7 @@
 """Long trajectories of P = G o G with windowed samples and QR Lyapunov rates.
 
-These kernels follow, statement by statement, the C++ program (built with -ffp-contract=off) behind
-the published A_sym orbit arrays and reproduce them bit for bit; they are FMA-free. State
+These kernels fix the order of every operation and reproduce the orbit arrays behind the paper bit
+for bit; they are FMA-free. State
 (X1, X2, X3, W1, W2, W3); time counts P returns (two G steps) and rates are per P return. One G step
 and its Jacobian at the pre-step state are, with b = (q g_i)/W'_i and c = (beta W_i)/W'_i,
 
@@ -169,7 +169,7 @@ def _all_jobs(starts, hs, a, beta, q, eps, checkpoints, window, stride, qr_warm,
 
 @dataclass(frozen=True)
 class TrajectoryWindowOptions:
-    """Options of ``trajectory_windows``; the defaults are those of the published orbit arrays."""
+    """Options of ``trajectory_windows``; the defaults are those of the paper's orbit arrays."""
 
     # increasing P-return counts at which windows end
     checkpoints: tuple = (50_000, 150_000, 300_000, 1_000_000, 2_000_000)

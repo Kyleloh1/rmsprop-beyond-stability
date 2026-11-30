@@ -7,7 +7,7 @@ from rmsprop_dynamics import constants
 from rmsprop_dynamics.ensemble.batch_ftle import CLASS_LABELS, BatchFTLEOptions, batch_ftle
 from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.model.maps import rmsprop_iterate, rmsprop_step
-from rmsprop_dynamics.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import RMSPropMapSpec, model_spec, load_exact_model
 from rmsprop_dynamics.paths import setup_project_paths
 
 
@@ -26,7 +26,7 @@ def test_batch_steps_equal_model_maps_rmsprop_step(model):
     inside = np.array([False, True])
     result = batch_ftle(h, inside, np.tile(start, (2, 1)), model.a,
                         BatchFTLEOptions(burn=0, measure=4, tail_length=4, blocks=4))
-    outside_spec = a_sym_spec(model, "runtime")
+    outside_spec = model_spec(model, "runtime")
     for k in range(4):
         assert np.array_equal(result.tail[0, k], rmsprop_iterate(start, 1.06e-6, outside_spec, k + 1))
     inside_spec = RMSPropMapSpec(a=model.a, one_minus_beta=constants.ONE_MINUS_BETA_RUNTIME, placement="inside")
@@ -38,7 +38,7 @@ def test_batch_steps_equal_model_maps_rmsprop_step(model):
 def test_first_log_growth_is_the_jacobian_vector_product(model):
     """block_le[:, 0] with block size 1 is log |DG(z0) t0| for t0 = (1,..,1)/sqrt(6)."""
     start = np.array(constants.START_Z0)
-    spec = a_sym_spec(model, "runtime")
+    spec = model_spec(model, "runtime")
     result = batch_ftle(np.array([1.06e-6]), np.array([False]), start[None], model.a,
                         BatchFTLEOptions(burn=0, measure=3, tail_length=3, blocks=3))
     t0 = np.ones(6) / np.sqrt(6.0)

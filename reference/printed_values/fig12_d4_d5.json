@@ -1,7 +1,7 @@
 {
-  "_about": "Reference values of Figure 12, extracted from the authors' original computations.",
+  "_about": "Reference values of Figure 12: values printed in the paper, and the entries of the matrices A_d behind the figure, whose content hashes are stored in inputs/saved/checksums/array_hashes_nonsurvey.json.",
   "printed": {
-    "source": "earlier draft of Section 8.3 and the Figure 12 caption",
+    "source": "Section 8.3 and Supplement Section SM7",
     "eta": 0.1,
     "beta": 0.98,
     "epsilon": 1e-07,
@@ -16,85 +16,75 @@
       ]
     }
   },
-  "legacy_receipt": {
-    "source": "receipt of the original Figure 12 computation (not distributed)",
-    "h_count_each": 621,
-    "burn_G": 55000,
-    "measure_G": 20000,
-    "plot_G_each_h": 150,
-    "figure_sha256": "f6401a670061b7061eca2d770acbb26d955ced21b127c81c7da0f31c7af9f741",
-    "hstar": {
-      "d4": 1.6896668814534086e-07,
-      "d5": 1.6812882895893476e-07
+  "block_matrices": {
+    "source": "the arrays A behind Figure 12 (d4_bifurcation.npz and d5_bifurcation.npz in inputs/saved/checksums/array_hashes_nonsurvey.json; these entries have the stored content sha256)",
+    "d4": {
+      "A_hex": [
+        [
+          "0x1.86374479897fap-1",
+          "-0x1.8ade6ddce25cap-4",
+          "0x1.6ab7cb1008c57p-4",
+          "0x1.4fc04804aad40p-5"
+        ],
+        [
+          "-0x1.8ade6ddce25cap-4",
+          "0x1.1e7df75cd4d9bp+0",
+          "0x1.57ce3075c45a4p-3",
+          "-0x1.25c83f0415797p-4"
+        ],
+        [
+          "0x1.6ab7cb1008c57p-4",
+          "0x1.57ce3075c45a4p-3",
+          "0x1.328f5c28f5c2ap-1",
+          "0x1.cda863066ae38p-5"
+        ],
+        [
+          "0x1.4fc04804aad40p-5",
+          "-0x1.25c83f0415797p-4",
+          "0x1.cda863066ae38p-5",
+          "0x1.3333333333333p-3"
+        ]
+      ]
+    },
+    "d5": {
+      "A_hex": [
+        [
+          "0x1.86374479897fap-1",
+          "-0x1.8ade6ddce25cap-4",
+          "0x1.6ab7cb1008c57p-4",
+          "0x1.de94ed920351fp-5",
+          "-0x1.6d37c4fa5408ep-6"
+        ],
+        [
+          "-0x1.8ade6ddce25cap-4",
+          "0x1.1e7df75cd4d9bp+0",
+          "0x1.57ce3075c45a4p-3",
+          "-0x1.4f01d97fcf1fcp-5",
+          "0x1.566448aaaec84p-4"
+        ],
+        [
+          "0x1.6ab7cb1008c57p-4",
+          "0x1.57ce3075c45a4p-3",
+          "0x1.328f5c28f5c2ap-1",
+          "0x1.1f26282468646p-4",
+          "0x1.9adebd999e89fp-5"
+        ],
+        [
+          "0x1.de94ed920351fp-5",
+          "-0x1.4f01d97fcf1fcp-5",
+          "0x1.1f26282468646p-4",
+          "0x1.3333333333333p-3",
+          "0x0.0p+0"
+        ],
+        [
+          "-0x1.6d37c4fa5408ep-6",
+          "0x1.566448aaaec84p-4",
+          "0x1.9adebd999e89fp-5",
+          "0x0.0p+0",
+          "0x1.eb851eb851eb8p-4"
+        ]
+      ]
     }
-  },
-  "legacy_data_source": "arrays of the original d = 4 and d = 5 bifurcation computations (not distributed; np.einsum with two-lane NEON fused multiply-add)",
-  "legacy_d4": {
-    "A_hex": [
-      [
-        "0x1.86374479897fap-1",
-        "-0x1.8ade6ddce25cap-4",
-        "0x1.6ab7cb1008c57p-4",
-        "0x1.4fc04804aad40p-5"
-      ],
-      [
-        "-0x1.8ade6ddce25cap-4",
-        "0x1.1e7df75cd4d9bp+0",
-        "0x1.57ce3075c45a4p-3",
-        "-0x1.25c83f0415797p-4"
-      ],
-      [
-        "0x1.6ab7cb1008c57p-4",
-        "0x1.57ce3075c45a4p-3",
-        "0x1.328f5c28f5c2ap-1",
-        "0x1.cda863066ae38p-5"
-      ],
-      [
-        "0x1.4fc04804aad40p-5",
-        "-0x1.25c83f0415797p-4",
-        "0x1.cda863066ae38p-5",
-        "0x1.3333333333333p-3"
-      ]
-    ]
-  },
-  "legacy_d5": {
-    "A_hex": [
-      [
-        "0x1.86374479897fap-1",
-        "-0x1.8ade6ddce25cap-4",
-        "0x1.6ab7cb1008c57p-4",
-        "0x1.de94ed920351fp-5",
-        "-0x1.6d37c4fa5408ep-6"
-      ],
-      [
-        "-0x1.8ade6ddce25cap-4",
-        "0x1.1e7df75cd4d9bp+0",
-        "0x1.57ce3075c45a4p-3",
-        "-0x1.4f01d97fcf1fcp-5",
-        "0x1.566448aaaec84p-4"
-      ],
-      [
-        "0x1.6ab7cb1008c57p-4",
-        "0x1.57ce3075c45a4p-3",
-        "0x1.328f5c28f5c2ap-1",
-        "0x1.1f26282468646p-4",
-        "0x1.9adebd999e89fp-5"
-      ],
-      [
-        "0x1.de94ed920351fp-5",
-        "-0x1.4f01d97fcf1fcp-5",
-        "0x1.1f26282468646p-4",
-        "0x1.3333333333333p-3",
-        "0x0.0p+0"
-      ],
-      [
-        "-0x1.6d37c4fa5408ep-6",
-        "0x1.566448aaaec84p-4",
-        "0x1.9adebd999e89fp-5",
-        "0x0.0p+0",
-        "0x1.eb851eb851eb8p-4"
-      ]
-    ]
   },
   "paper_window": {
     "source": "Supplement Section SM7 (100,000 discarded and 10^7 measured iterates of G) and Table SM3",

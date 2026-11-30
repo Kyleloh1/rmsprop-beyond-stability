@@ -1,9 +1,1 @@
-{
-  "paper_asset_2026_09_30": {
-    "asset": "reference/paper_figures/Bif-Analysis-Images/strange_attractor_gallery.pdf",
-    "sha256": "daca9344c9c1fb98dc3b5938b6e983ffcddc30afc99d07e81ed2cd9b05ede38c",
-    "replaced": "2026-09-30",
-    "reason": "orbit clouds drawn in one colour instead of alternating parity colours; plotted data unchanged",
-    "producer": "figure script of 2026-09-30 (not included in this repository)"
-  }
-}
+{}

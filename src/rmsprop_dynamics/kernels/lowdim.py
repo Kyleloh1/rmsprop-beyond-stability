@@ -3,7 +3,7 @@
 State (X_1..X_d, W_1..W_d); FTLEs are per G step. The step with tangent is
 ``kernels.orientation.tangent_step`` with c = eps/h passed directly and q = 1.0 - beta evaluated at
 run time; its state part equals ``model.maps.rmsprop_step``. Arithmetic is FMA-free binary64 and keeps
-subnormals (the published sweep has subnormal X_1 near rho = 0.2).
+subnormals (the sweep of Figure 11 has subnormal X_1 near rho = 0.2).
 
 The sweep uses h = rho h_* with the literal h_* = 2.5e-7 and rho_k = 0.2 + (29.8 k)/(n-1), n = 2259.
 The d = 2 portrait uses c = 1e-7/3.75e-6 = C_D2_PORTRAIT and the period-two orbit c = 1/37.5 =
@@ -13,9 +13,8 @@ C_PERIOD2; these two binary64 values differ by one ulp. Start states, with b = (
     d = 2:  det = A_00 A_11 - A_01 A_10,  X_0 = (c ((A_11 b_0) - (A_01 b_1)))/det,
             X_1 = (c (((-A_10) b_0) + (A_00 b_1)))/det,  W_i = c w_0
 
-The C++ program behind the published sweeps was built with -ffp-contract=off, and these kernels
-match it bit for bit. The binary behind the published period-two orbit contains fused multiply-adds,
-so that orbit is checked to a tolerance on its converged nodes.
+These kernels reproduce the sweeps behind Figure 11 bit for bit. The period-two orbit behind the
+figure was computed with fused multiply-adds, so it is checked to a tolerance on its converged nodes.
 """
 
 import math
@@ -114,7 +113,7 @@ def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growt
 
 @dataclass(frozen=True)
 class RhoSweepOptions:
-    """Options of ``rho_sweep``; the defaults are those of the published sweeps of Figure 11."""
+    """Options of ``rho_sweep``; the defaults are those of Figure 11."""
 
     count: int = 2259  # number of rho values n
     rho_start: float = 0.2
@@ -126,7 +125,7 @@ class RhoSweepOptions:
     cloud: int = 160  # final X_1 values kept
     x_rhs: tuple = (0.3, 0.4)  # b in the start X = (eps/h) A^{-1} b
     w_start: float = 0.2  # memory start w_0, scaled by eps/h
-    one_minus_beta: object = None  # binary64 1-beta; None means 1.0 - beta at run time, as in the published sweeps
+    one_minus_beta: object = None  # binary64 1-beta; None means 1.0 - beta at run time
     memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
 
     def __post_init__(self):
@@ -157,7 +156,7 @@ def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
     """Bifurcation sweep in rho = h/h_* for d = 1 or 2 (Figure 11(a) for d = 2).
 
     ``a`` is A_2 of ``model.matrices.a2_matrix`` or [[0.8]]; beta is 0.5 for d = 2 and 0.98 for d = 1.
-    With the default lengths every sample is finite and the arrays equal the published sweeps bit for bit.
+    With the default lengths every sample is finite and the arrays equal those behind Figure 11 bit for bit.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     n = a.shape[0]

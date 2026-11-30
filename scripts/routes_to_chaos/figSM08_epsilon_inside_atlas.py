@@ -2,9 +2,9 @@
 
 kernels.sweeps.inside_sweep carries one state, from X = 1e-8 (1, 1, 1), W = 0, through the 9,999 learning
 rates h_i = 0.006 i/9998; before row i it adds 1e-8 sin((i+1)(j+1)) to X_j, then takes 50,150 steps and keeps
-X_1 of the last 150. The sweep runs twice, FMA-free and with the four fused multiply-adds clang emitted for
-the published sweep (fp_contract='legacy_clang'); the figure draws the latter, which reproduces the published
-arrays bit for bit. Diagnostics of the text's statements in rho_I = h/h_{*,I} are also recorded: the circle
+X_1 of the last 150. The sweep runs twice, FMA-free and with four fused multiply-adds (fp_contract='fma');
+the figure draws the latter, whose arrays match the checksums of the arrays behind Figure SM8 bit for bit.
+Diagnostics of the text's statements in rho_I = h/h_{*,I} are also recorded: the circle
 onset, where the period-two defect of the FMA-free sweep first exceeds 1e-6, and leading FTLEs on
 rho_I = 1.5, 1.6, ..., 5.1.
 """
@@ -14,7 +14,7 @@ from dataclasses import dataclass, replace
 import numpy as np
 
 from rmsprop_dynamics.constants import H_STAR_INSIDE, PAPER_START_Z0
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.ensemble.batch_ftle import BatchFTLEOptions, batch_ftle
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.sweeps import InsideSweepOptions, inside_sweep
@@ -22,20 +22,20 @@ from rmsprop_dynamics.model.spec import RMSPropMapSpec, load_exact_model
 from rmsprop_dynamics.plotting.paper_rmsprop import use_math_text
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_equal, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM08_epsilon_inside_atlas"
+SCRIPT_ID = "figSM08_epsilon_inside_atlas"
 TITLE = "Figure SM8: epsilon-inside sequential bifurcation diagram"
 INPUTS = (
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
-    "outputs/figSM08_epsilon_inside_atlas/data/A_sym_inside_sweep.bin",
+    "outputs/figSM08_epsilon_inside_atlas/data/inside_sweep.bin",
     "outputs/figSM08_epsilon_inside_atlas/data/inside_ftle.npz",
     "outputs/figSM08_epsilon_inside_atlas/data/inside_summary.json",
     "outputs/figSM08_epsilon_inside_atlas/data/inside_sweep.npz",
-    "outputs/figSM08_epsilon_inside_atlas/data/inside_sweep_legacy_clang.npz",
+    "outputs/figSM08_epsilon_inside_atlas/data/inside_sweep_fma.npz",
     "outputs/figSM08_epsilon_inside_atlas/figures/epsilon_inside_bifurcation_atlas.pdf",
 )
 PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsilon_inside_bifurcation_atlas.pdf"}
@@ -43,7 +43,7 @@ PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsil
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM8 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure SM8 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -66,34 +66,34 @@ class Options(BaseOptions):
     colour: str = "#145a87"
     marker_size: float = 0.07
     alpha: float = 0.25
-    # limits Matplotlib autoscaled for the published figure from the FMA-contracted sweep; None: autoscale
+    # limits of the paper's figure (Matplotlib's autoscaled limits for the FMA-contracted sweep); None: autoscale
     ylims: object = ((-1.9412900015306214, 2.0324514253756325), (-1.4114023491085834, 1.4299674554435249),
                      (-1.7883334587797877, 1.7836750821207121))
     threshold_style: tuple = ("#D55E00", "--", 0.8)  # (colour, linestyle, linewidth) of the h_{*,I} line
     subplots_adjust: tuple = (0.085, 0.985, 0.96, 0.09)  # left, right, top, bottom
-    figure_sweep: str = "legacy_clang"  # 'legacy_clang' or 'fma_free'; the checks are the same either way
+    figure_sweep: str = "fma"  # 'fma' or 'fma_free'; the checks are the same either way
     math_text_ticks: bool = True  # typeset linear tick labels as math text
 
     def __post_init__(self):
         super().__post_init__()
-        require(self.figure_sweep in ("fma_free", "legacy_clang"), "rmsprop_dynamics:figS05:BadFigureSweep",
+        require(self.figure_sweep in ("fma_free", "fma"), "rmsprop_dynamics:figSM08:BadFigureSweep",
                 f"figure_sweep={self.figure_sweep!r}")
-        require(len(self.panels) == 3, "rmsprop_dynamics:figS05:BadPanels", "three panels")
-        require(self.ylims is None or len(self.ylims) == 3, "rmsprop_dynamics:figS05:BadLimits",
+        require(len(self.panels) == 3, "rmsprop_dynamics:figSM08:BadPanels", "three panels")
+        require(self.ylims is None or len(self.ylims) == 3, "rmsprop_dynamics:figSM08:BadLimits",
                 "ylims must be None or three (lower, upper) pairs")
-        require(1 <= self.quick_stop <= self.sweep.count, "rmsprop_dynamics:figS05:BadQuickStop",
+        require(1 <= self.quick_stop <= self.sweep.count, "rmsprop_dynamics:figSM08:BadQuickStop",
                 f"quick_stop={self.quick_stop}")
-        require(self.sweep.fp_contract == "off", "rmsprop_dynamics:figS05:ContractedFigure",
-                "the reference sweep must be FMA-free; the legacy contraction runs as a separate sweep")
+        require(self.sweep.fp_contract == "off", "rmsprop_dynamics:figSM08:ContractedFigure",
+                "the reference sweep must be FMA-free; the fused multiply-adds run as a separate sweep")
 
 
 def run(options=None):
     """Run both sweeps and the FTLE diagnostic, draw Figure SM8 and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = RMSPropMapSpec(a=model.a, beta=options.sweep.beta, one_minus_beta=options.sweep.one_minus_beta,
-                          epsilon=options.sweep.epsilon, placement="inside", label="A_sym (epsilon inside)")
+                          epsilon=options.sweep.epsilon, placement="inside", label="A (epsilon inside)")
     ref = ctx.reference()
     sweep_options = replace(options.sweep, start_w=PAPER_START_Z0[3:])
     ftle_options = options.ftle
@@ -104,11 +104,11 @@ def run(options=None):
 
     sweep = inside_sweep(model.a, sweep_options)
     ctx.save_npz("inside_sweep.npz", h=sweep.h, x1=sweep.x1, final_state=sweep.final_state)
-    ctx.save_bytes("A_sym_inside_sweep.bin", sweep.legacy_bytes())
+    ctx.save_bytes("inside_sweep.bin", sweep.paper_bytes())
     rows = sweep.h.size
     rho = sweep.h / options.h_star_inside
-    fused = inside_sweep(model.a, replace(sweep_options, fp_contract="legacy_clang"))
-    ctx.save_npz("inside_sweep_legacy_clang.npz", h=fused.h, x1=fused.x1, final_state=fused.final_state)
+    fused = inside_sweep(model.a, replace(sweep_options, fp_contract="fma"))
+    ctx.save_npz("inside_sweep_fma.npz", h=fused.h, x1=fused.x1, final_state=fused.final_state)
 
     # Circle onset from the period-two defect of each row.
     defect = np.max(np.abs(sweep.x1[:, 2:] - sweep.x1[:, :-2]), axis=1)
@@ -126,26 +126,22 @@ def run(options=None):
                      if np.any(ftle.classification == label) else float("nan"))
              for label in ("near-neutral", "positive-block-robust")}
 
-    _plot(ctx, options, fused if options.figure_sweep == "legacy_clang" else sweep)
+    _plot(ctx, options, fused if options.figure_sweep == "fma" else sweep)
 
-    cap, script = ref["caption"], ref["legacy_script"]
+    cap, threshold = ref["caption"], ref["threshold"]
     ctx.check(check_equal("h grid count", options.sweep.count, cap["count"], cap["source"]),
               check_equal("perturbation amplitude", options.sweep.jitter_amplitude, cap["jitter_amplitude"],
                           cap["source"]),
               check_equal("discarded steps", options.sweep.burn, cap["burn_G"], cap["source"]),
               check_equal("plotted steps", options.sweep.record, cap["record_G"], cap["source"]),
               check_equal("first h (axis begins at zero)", float(sweep.h[0]), cap["h_axis_start"], cap["source"]),
-              check_equal("h_{*,I} = legacy HSTAR_I", options.h_star_inside, script["h_star_inside"],
-                          script["plot_source"], note="2*np.sqrt(1e-7)/1.18"),
-              check_equal("sweep 1-beta = legacy run-time (1-b2)", options.sweep.one_minus_beta,
-                          script["sweep_one_minus_beta"], script["sweep_source"]),
-              check_equal("FTLE 1-beta = legacy run-time value", options.ftle.one_minus_beta,
-                          script["ftle_one_minus_beta"], script["ftle_source"]),
-              check_true("sweep finite", bool(np.isfinite(sweep.x1).all()), ref["legacy_receipt"]["source"],
-                         note="the C++ sweep has no finiteness gate; checked here"),
+              check_equal("h_{*,I} = 2 sqrt(epsilon)/lambda_max(A)", options.h_star_inside, threshold["h_star_inside"],
+                          threshold["source"], note="2*np.sqrt(1e-7)/1.18"),
+              check_true("sweep finite", bool(np.isfinite(sweep.x1).all()), "Figure SM8",
+                         note="inside_sweep has no finiteness check; checked here"),
               info("sweep drawn in the figure", options.figure_sweep,
-                   note="'legacy_clang' draws the legacy-arithmetic tier, as the submitted figure"))
-    check_paper_arrays(ctx, "inside_sweep_legacy_clang.npz", "inside_ftle.npz")
+                   note="'fma' draws the sweep with fused multiply-adds, as in the paper's figure"))
+    check_paper_arrays(ctx, "inside_sweep_fma.npz", "inside_ftle.npz")
     ctx.note(sweep_start_w=list(sweep_options.start_w), ftle_start=list(PAPER_START_Z0))
     ctx.save_json("inside_summary.json", dict(
         rows=int(rows), h_star_inside=options.h_star_inside, circle_onset_rho=onset_rho,

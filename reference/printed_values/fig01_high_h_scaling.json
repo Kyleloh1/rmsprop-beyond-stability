@@ -1,24 +1,13 @@
 {
   "paper_caption": {
-    "source": "Figure 1 caption",
+    "source": "Figure 1 caption and Section SM3.4",
     "burn_G": 100000,
     "observations": 10000,
     "observation_stride_G": 1,
     "quantile": 0.95
   },
-  "legacy_arrays": {
-    "source": "arrays saved from the original computation (not distributed; content sha256 of each array)",
+  "paper_arrays": {
+    "source": "the arrays behind Figure 1 (inputs/saved/checksums/array_hashes_paper_runs.json; content sha256)",
     "h": "9a5ace1496137876d548de2ceba4e022a0325a03ef7e86787501240361c113f3"
-  },
-  "legacy_figure_sha256": {
-    "source": "SR/figures/normalized_radius_scaling_A_sym.pdf = paper asset before 2026-09-30",
-    "sha256": "10100624d0c960b1878ee000dd69c1d03d787a0804a5320237197c467aa6aeae"
-  },
-  "paper_asset_2026_09_30": {
-    "asset": "reference/paper_figures/high-h/normalized_radius_scaling.pdf",
-    "sha256": "f2b424375cead8dec53679d9c2a892a48833e35e24693b06cd0f8b6701262699",
-    "replaced": "2026-09-30",
-    "reason": "slope-one and slope-two reference lines drawn, as the caption states (D14)",
-    "producer": "figure script of 2026-09-30 (not included in this repository)"
   }
 }

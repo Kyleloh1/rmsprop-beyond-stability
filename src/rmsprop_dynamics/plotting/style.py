@@ -1,7 +1,8 @@
-"""Matplotlib style presets of the figure workflows.
+"""Matplotlib style presets of the figure scripts.
 
-The published figures used three font setups; 'as_published' reproduces each figure's own
-setup and 'stix_uniform' uses STIX fonts everywhere.
+Each figure has a preset font setup. The style 'preset' uses it as it is, 'stix_uniform' uses STIX
+fonts at the preset's size, and 'paper' is 'stix_uniform' with the text size set when the figure
+is saved.
 """
 
 from types import MappingProxyType
@@ -24,10 +25,10 @@ PRESETS = MappingProxyType({
 })
 
 
-def apply_style(preset, style="as_published", **overrides):
+def apply_style(preset, style="preset", **overrides):
     """Reset rcParams, apply ``preset`` and ``overrides``, and return the rcParams applied.
 
-    ``style`` is 'as_published', 'stix_uniform' (STIX at the preset's font size) or 'paper' (as
+    ``style`` is 'preset', 'stix_uniform' (STIX at the preset's font size) or 'paper' (as
     'stix_uniform'; the final text size is set when the figure is saved, see plotting.paper).
     The Agg backend is selected here rather than at import, so importing the module has no side
     effects.
@@ -38,7 +39,7 @@ def apply_style(preset, style="as_published", **overrides):
     from ..errors import require
     require(preset in PRESETS, "rmsprop_dynamics:plotting:UnknownPreset",
             f"unknown style preset {preset!r}; known: {sorted(PRESETS)}")
-    require(style in ("as_published", "stix_uniform", "paper"), "rmsprop_dynamics:plotting:UnknownStyle",
+    require(style in ("preset", "stix_uniform", "paper"), "rmsprop_dynamics:plotting:UnknownStyle",
             f"unknown style {style!r}")
     plt.rcdefaults()
     params = dict(PRESETS[preset])

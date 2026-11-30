@@ -1,7 +1,7 @@
-"""Figure 10: the (h, beta) class map of epsilon-outside RMSProp with A_sym (Section 8.2), with panels A-F.
+"""Figure 10: the (h, beta) class map of epsilon-outside RMSProp with A (Section 8.2), with panels A-F.
 
-Classifies the 196 x 161 grid of inputs/saved/surveys/R_standard_grid.npz by the survey classification rule
-(tau = 2e-4, delta = 1e-6). Each cell runs G with A = A_sym, eps = 1e-7 (1-beta evaluated at run time) from
+Classifies the 196 x 161 grid of inputs/saved/surveys/R_grid.npz by the survey classification rule
+(tau = 2e-4, delta = 1e-6). Each cell runs G with the matrix A, eps = 1e-7 (1-beta evaluated at run time) from
 X = (0.3, 0.4, -0.3), W = 0, discards 100,000 iterates and measures the leading FTLE over the next 10^7; the
 final 128 states give the return errors. Panels A-F show 20,000 states (X1, X2) after 50,000 discarded iterates
 from the same start. The dashed line is h_* = 2e-7/1.18, and in a full run the cells of the fifth class are
@@ -14,26 +14,26 @@ import numpy as np
 
 from rmsprop_dynamics.constants import H_STAR_OUTSIDE, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.paper_survey import mark_atlas_samples, paper_survey
-from rmsprop_dynamics.diagnostics.survey import TWO_PARAMETER_LABELS
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.survey import H_BETA_LEGEND_LABELS
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.atlases import portrait_orbit
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_equal
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig10_h_beta_atlas"
+SCRIPT_ID = "fig10_h_beta_atlas"
 TITLE = "Figure 10: (h, beta) atlas of RMSProp"
 INPUTS = (
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/checksums/survey_array_hashes.json",
     "inputs/saved/model/exact_model.json",
-    "inputs/saved/surveys/R_standard_grid.npz",
-    "inputs/saved/surveys/survey_prior_discard_kinds.npz",
+    "inputs/saved/surveys/R_grid.npz",
+    "inputs/saved/surveys/survey_short_discard_kinds.npz",
 )
 OUTPUTS = (
-    "outputs/fig10_h_beta_atlas/data/A_sym_h_beta_portraits.npz",
+    "outputs/fig10_h_beta_atlas/data/h_beta_portraits.npz",
     "outputs/fig10_h_beta_atlas/data/paper_survey.npz",
     "outputs/fig10_h_beta_atlas/figures/rmsprop_h_beta_atlas.pdf",
 )
@@ -42,7 +42,7 @@ PAPER_FIGURES = {"rmsprop_h_beta_atlas.pdf": "Parameter-Survey/rmsprop_h_beta_at
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 10; the defaults give the published figure."""
+    """Plot geometry of Figure 10; the defaults give the paper's figure."""
 
     figsize: tuple = (6.8, 5.5)  # inches
     font_size: float = 8  # text, axis labels and titles (DejaVu Serif)
@@ -69,7 +69,7 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 10 workflow; the defaults draw the published figure."""
+    """Options of the Figure 10 script; the defaults draw the paper's figure."""
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 468.0  # printed width in points
 
@@ -80,7 +80,7 @@ class Options(BaseOptions):
     portrait_burn: int = 50_000  # discarded iterates of each panel
     portrait_keep: int = 20_000  # plotted iterates of each panel
     h_star_line: float = H_STAR_OUTSIDE  # position of the dashed line, 2e-7/1.18
-    labels: tuple = TWO_PARAMETER_LABELS  # legend labels; a full run renames the last one
+    labels: tuple = H_BETA_LEGEND_LABELS  # legend labels of the paper's figure; a full run renames the last one
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
@@ -94,9 +94,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Recompute the survey and the panels, check them and draw Figure 10."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, "runtime")
+    spec = model_spec(model, "runtime")
     kind, data = paper_survey(ctx, "R", model.a)
     h = np.unique(data["h"])
     beta = np.unique(data["beta"])
@@ -105,8 +105,8 @@ def run(options=None):
     portraits = {label: portrait_orbit(model.a, hh, bb, model.epsilon, PAPER_START_Z0,
                                        burn=options.portrait_burn, keep=options.portrait_keep)
                  for label, hh, bb in options.portraits}
-    ctx.save_npz("A_sym_h_beta_portraits.npz", **portraits)
-    check_paper_arrays(ctx, "A_sym_h_beta_portraits.npz")
+    ctx.save_npz("h_beta_portraits.npz", **portraits)
+    check_paper_arrays(ctx, "h_beta_portraits.npz")
     _plot(ctx, options, h, beta, kind[ordering], portraits)
     return ctx.finish(model_binding(spec, model))
 

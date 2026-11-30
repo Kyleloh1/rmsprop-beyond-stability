@@ -136,7 +136,7 @@ def lift_rmsprop_pair(pair, spec, nodes=49):
 
     Ktilde_1(theta) = (X_1(theta), A X_2(theta - omega), W_1(theta)) and Ktilde_2 likewise with 1 and 2 swapped,
     delta = 2 omega, with the RMSProp components evaluated by trigonometric interpolation. The momentum uses the
-    matrix of ``spec`` (A_sym for the paper).
+    matrix of ``spec`` (A for the paper).
     """
     require(isinstance(spec, AdamMapSpec), "rmsprop_dynamics:adam_circle:BadSpec", "spec must be an AdamMapSpec")
     theta = grid(int(nodes))
@@ -440,7 +440,7 @@ class AdamCircleBranch(ResultBase):
         return int(self.beta1.shape[0])
 
     def to_arrays(self):
-        """Arrays h, K (n, M, 9), delta (n,), beta1 (n,) saved by the Adam circle workflow."""
+        """Arrays h, K (n, M, 9), delta (n,), beta1 (n,) saved by the Adam circle script."""
         return dict(h=np.float64(self.h), K=self.k, delta=self.delta, beta1=self.beta1)
 
 

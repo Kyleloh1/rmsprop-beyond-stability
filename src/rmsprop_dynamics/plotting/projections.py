@@ -17,7 +17,7 @@ def label_projection_axes(axes, projections, labels=STATE_LABELS, panel_letters=
 
     ``axes`` is taken in row-major order, one per (i, j) in ``projections``; the letter sits at
     ``letter_position`` in axes fractions, aligned top-left. Call it after the data are drawn, as
-    the published figures add the letters after the curves.
+    the paper's figures add the letters after the curves.
     """
     flat = list(np.ravel(axes))
     projections = [tuple(p) for p in projections]

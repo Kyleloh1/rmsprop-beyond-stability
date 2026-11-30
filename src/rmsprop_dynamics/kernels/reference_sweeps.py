@@ -1,7 +1,7 @@
 """Pure-Python twins of the kernels in ``kernels.sweeps``, used as test oracles.
 
 Each twin repeats its kernel's operation order with Python floats and nested lists. Fused multiply-adds
-of the legacy-arithmetic kernels are computed exactly and rounded once (``fma_exact``), the IEEE
+of the fused kernels are computed exactly and rounded once (``fma_exact``), the IEEE
 definition of fma, independent of hardware or LLVM.
 """
 
@@ -59,8 +59,8 @@ def master_sweep(table, a, burn, record, start_x, start_w, beta, q, eps, w_floor
 
 def inside_sweep(a, stop, count, h_max, jitter_amplitude, burn, record, beta, q, eps, start_x, start_w,
                  fp_contract="off"):
-    """Twin of ``sweeps._inside_sweep`` and ``sweeps._inside_sweep_clang_contract``; returns (h, out, final_state)."""
-    fused = fp_contract == "legacy_clang"
+    """Twin of ``sweeps._inside_sweep`` and ``sweeps._inside_sweep_fused``; returns (h, out, final_state)."""
+    fused = fp_contract == "fma"
     x = list(start_x)
     w = list(start_w)
     divisor = float(count - 1)

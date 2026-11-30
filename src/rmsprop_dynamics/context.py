@@ -3,18 +3,18 @@
 Each figure, table or shared computation has one script ``scripts/<group>/<name>.py``, checked
 against the printed numbers in ``reference/printed_values/<name>.json``. A script defines
 
-    WORKFLOW_ID    its file name without .py
+    SCRIPT_ID    its file name without .py
     TITLE          one line, e.g. 'Figure 1: normalized radius scaling'
     INPUTS         every file it reads, from the repository root: saved inputs under
                    inputs/saved/ and files of other scripts under outputs/<script>/
-    OUTPUTS        every file it writes, under outputs/<WORKFLOW_ID>/
+    OUTPUTS        every file it writes, under outputs/<SCRIPT_ID>/
     PAPER_FIGURES  output figure name -> paper asset path below reference/paper_figures,
                    for ``reproduce.py figures-compare``
     Options        a frozen dataclass deriving from BaseOptions, defaulting to the paper's settings
-    run(options=None) -> WorkflowResult
+    run(options=None) -> ScriptResult
 
 ``reproduce.py`` first runs the scripts whose outputs appear in INPUTS. Inside ``run`` a
-``WorkflowContext`` opens inputs (``ctx.input``), saves outputs (``ctx.save_npz``,
+``ScriptContext`` opens inputs (``ctx.input``), saves outputs (``ctx.save_npz``,
 ``ctx.save_figure``, ...) with their SHA-256, collects the checks and writes
 outputs/<id>/data/, outputs/<id>/figures/, outputs/<id>/receipt.json (inputs, outputs, options,
 checks, environment) and outputs/<id>/MANIFEST.sha256. Reading a file not in INPUTS or writing
@@ -43,22 +43,22 @@ class BaseOptions:
 
     quick: bool = False  # reduced-size smoke run; checks relaxed and marked, outputs in outputs/quick/<id>
     workers: int = 0  # threads of parallel numba kernels (0 = numba default)
-    style: str = "as_published"  # 'as_published', 'stix_uniform' or 'paper' (as printed; figure scripts set it)
+    style: str = "preset"  # 'preset', 'stix_uniform' or 'paper' (plotting.style); figure scripts set it
     design_width_pt: float = 0.0  # printed width in pt with style='paper'; 0 for no paper figure
 
     def __post_init__(self):
-        require(self.workers >= 0, "rmsprop_dynamics:workflow:BadWorkers", f"workers={self.workers}")
-        require(self.style in ("as_published", "stix_uniform", "paper"), "rmsprop_dynamics:workflow:BadStyle",
+        require(self.workers >= 0, "rmsprop_dynamics:script:BadWorkers", f"workers={self.workers}")
+        require(self.style in ("preset", "stix_uniform", "paper"), "rmsprop_dynamics:script:BadStyle",
                 f"style={self.style!r}")
-        require(self.design_width_pt >= 0, "rmsprop_dynamics:workflow:BadDesignWidth",
+        require(self.design_width_pt >= 0, "rmsprop_dynamics:script:BadDesignWidth",
                 f"design_width_pt={self.design_width_pt!r}")
 
 
 @dataclass(frozen=True)
-class WorkflowResult:
+class ScriptResult:
     """What a script's ``run`` returns; ``passed`` is True when no check failed."""
 
-    workflow_id: str
+    script_id: str
     output_dir: Path
     figures: tuple
     data: tuple
@@ -67,9 +67,9 @@ class WorkflowResult:
     passed: bool
 
 
-def output_folder(paths, workflow_id, quick=False):
-    """Folder ``outputs/<workflow_id>`` (quick: ``outputs/quick/<workflow_id>``) of a script; not created here."""
-    return (paths.outputs / "quick" if quick else paths.outputs) / workflow_id
+def output_folder(paths, script_id, quick=False):
+    """Folder ``outputs/<script_id>`` (quick: ``outputs/quick/<script_id>``) of a script; not created here."""
+    return (paths.outputs / "quick" if quick else paths.outputs) / script_id
 
 
 def upstream_ids(inputs):
@@ -86,42 +86,42 @@ def resolve_declared(paths, declared, quick=False):
     """File of a declared path ('inputs/saved/...' or 'outputs/<script>/...') in this run.
 
     In a quick run outputs of other scripts are read from their quick run. Any other form raises
-    rmsprop_dynamics:workflow:BadDeclaredPath.
+    rmsprop_dynamics:script:BadDeclaredPath.
     """
     parts = PurePosixPath(declared).parts
     if parts[:2] == ("inputs", "saved") and len(parts) > 2:
         return paths.root.joinpath(*parts)
     require(parts[0] == "outputs" and len(parts) > 3 and parts[2] in ("data", "figures"),
-            "rmsprop_dynamics:workflow:BadDeclaredPath",
+            "rmsprop_dynamics:script:BadDeclaredPath",
             f"{declared!r} is neither inputs/saved/... nor outputs/<script>/(data|figures)/...")
     return output_folder(paths, parts[1], quick).joinpath(*parts[2:])
 
 
-class WorkflowContext:
+class ScriptContext:
     """Bookkeeping for one script run.
 
-    It is built from the script's ``__file__``, WORKFLOW_ID, Options instance, INPUTS and OUTPUTS.
+    It is built from the script's ``__file__``, SCRIPT_ID, Options instance, INPUTS and OUTPUTS.
     """
 
-    def __init__(self, workflow_file, workflow_id, options, inputs, outputs):
-        require(isinstance(options, BaseOptions), "rmsprop_dynamics:workflow:BadOptions",
+    def __init__(self, script_path, script_id, options, inputs, outputs):
+        require(isinstance(options, BaseOptions), "rmsprop_dynamics:script:BadOptions",
                 "options must derive from BaseOptions")
-        self.workflow_file = Path(workflow_file).resolve()
-        require(self.workflow_file.stem == workflow_id, "rmsprop_dynamics:workflow:IdMismatch",
-                f"WORKFLOW_ID {workflow_id!r} != file name {self.workflow_file.name!r}")
-        self.workflow_id = workflow_id
+        self.script_path = Path(script_path).resolve()
+        require(self.script_path.stem == script_id, "rmsprop_dynamics:script:IdMismatch",
+                f"SCRIPT_ID {script_id!r} != file name {self.script_path.name!r}")
+        self.script_id = script_id
         self.options = options
         self.paths = setup_project_paths()
         self.declared_inputs = tuple(inputs)
         self.declared_outputs = tuple(outputs)
         for path in self.declared_inputs:
             resolve_declared(self.paths, path)
-        prefix = f"outputs/{workflow_id}/"
+        prefix = f"outputs/{script_id}/"
         bad = [o for o in self.declared_outputs if not o.startswith(prefix)
                or PurePosixPath(o).parts[2] not in ("data", "figures")]
-        require(not bad, "rmsprop_dynamics:workflow:BadDeclaredPath",
+        require(not bad, "rmsprop_dynamics:script:BadDeclaredPath",
                 f"outputs must be {prefix}data/... or {prefix}figures/...: {bad}")
-        self.output_dir = output_folder(self.paths, workflow_id, options.quick)
+        self.output_dir = output_folder(self.paths, script_id, options.quick)
         if self.output_dir.exists():
             shutil.rmtree(self.output_dir)
         self.data_dir = self.output_dir / "data"
@@ -142,20 +142,20 @@ class WorkflowContext:
 
         The file and its SHA-256 go into the receipt; for another script's output so do that script's
         manifest hash and whether the current sources produced it. Raises
-        ``rmsprop_dynamics:workflow:UndeclaredInput`` for a path not in INPUTS, ``MissingInput`` for a
+        ``rmsprop_dynamics:script:UndeclaredInput`` for a path not in INPUTS, ``MissingInput`` for a
         missing file and ``FailedUpstream`` when the producing script has failed checks.
         """
-        require(declared in self.declared_inputs, "rmsprop_dynamics:workflow:UndeclaredInput",
-                f"{self.workflow_id} reads {declared!r}, which is not in its INPUTS")
+        require(declared in self.declared_inputs, "rmsprop_dynamics:script:UndeclaredInput",
+                f"{self.script_id} reads {declared!r}, which is not in its INPUTS")
         path = resolve_declared(self.paths, declared, self.options.quick)
         parts = PurePosixPath(declared).parts
         if parts[0] == "outputs":
             self._record_upstream(parts[1])
-        require(path.is_file(), "rmsprop_dynamics:workflow:MissingInput",
+        require(path.is_file(), "rmsprop_dynamics:script:MissingInput",
                 f"missing input {path}" + (f" (run {parts[1]} first)" if parts[0] == "outputs" else ""))
         digest = sha256_file(path)
         if expected_sha256 is not None:
-            require(digest == expected_sha256, "rmsprop_dynamics:workflow:InputHashMismatch",
+            require(digest == expected_sha256, "rmsprop_dynamics:script:InputHashMismatch",
                     f"{path} sha256 {digest} != {expected_sha256}")
         if declared not in self.read:
             self.read.add(declared)
@@ -168,30 +168,30 @@ class WorkflowContext:
         return self.input(str(PurePosixPath("inputs/saved") / relative_path), expected_sha256)
 
     def exact_model_path(self):
-        """Path of the saved exact A_sym specification (a declared input)."""
+        """Path of the saved exact A specification (a declared input)."""
         return self.saved("model/exact_model.json", EXACT_MODEL_SHA256)
 
-    def _record_upstream(self, workflow_id):
-        if any(u["workflow_id"] == workflow_id for u in self.upstreams):
+    def _record_upstream(self, script_id):
+        if any(u["script_id"] == script_id for u in self.upstreams):
             return
-        folder = output_folder(self.paths, workflow_id, self.options.quick)
+        folder = output_folder(self.paths, script_id, self.options.quick)
         receipt_path = folder / "receipt.json"
-        require(receipt_path.is_file(), "rmsprop_dynamics:workflow:MissingUpstream",
-                f"run {workflow_id!r} first (expected {receipt_path})")
+        require(receipt_path.is_file(), "rmsprop_dynamics:script:MissingUpstream",
+                f"run {script_id!r} first (expected {receipt_path})")
         receipt = json.loads(receipt_path.read_text())
-        require(receipt.get("check_summary", {}).get("fail", 0) == 0, "rmsprop_dynamics:workflow:FailedUpstream",
-                f"{workflow_id!r} has failed checks; fix and rerun it first")
+        require(receipt.get("check_summary", {}).get("fail", 0) == 0, "rmsprop_dynamics:script:FailedUpstream",
+                f"{script_id!r} has failed checks; fix and rerun it first")
         current = receipt.get("package_tree_sha256") == tree_digest(package_source_hashes(self.paths))
         if not current:
-            print(f"[note] {workflow_id!r} was produced by different package sources "
+            print(f"[note] {script_id!r} was produced by different package sources "
                   f"(rerun it with reproduce.py for a consistent chain)")
-        self.upstreams.append(dict(workflow_id=workflow_id, folder=str(folder.relative_to(self.paths.root)),
+        self.upstreams.append(dict(script_id=script_id, folder=str(folder.relative_to(self.paths.root)),
                                    manifest_sha256=sha256_file(folder / "MANIFEST.sha256"),
                                    produced_by_current_sources=bool(current)))
 
     def reference(self):
         """Contents of reference/printed_values/<id>.json ({} if absent); the file's hash goes in the receipt."""
-        path = printed_values_file(self.paths, self.workflow_id)
+        path = printed_values_file(self.paths, self.script_id)
         if not path.is_file():
             return {}
         relative = str(path.relative_to(self.paths.root))
@@ -202,9 +202,9 @@ class WorkflowContext:
     # Writing declared outputs.
     def _output_path(self, folder, name):
         path = folder / name
-        declared = f"outputs/{self.workflow_id}/{path.relative_to(self.output_dir).as_posix()}"
-        require(declared in self.declared_outputs, "rmsprop_dynamics:workflow:UndeclaredOutput",
-                f"{self.workflow_id} writes {declared!r}, which is not in its OUTPUTS")
+        declared = f"outputs/{self.script_id}/{path.relative_to(self.output_dir).as_posix()}"
+        require(declared in self.declared_outputs, "rmsprop_dynamics:script:UndeclaredOutput",
+                f"{self.script_id} writes {declared!r}, which is not in its OUTPUTS")
         return path
 
     def save_npz(self, name, **arrays):
@@ -251,8 +251,8 @@ class WorkflowContext:
         typography = None
         if getattr(self.options, "style", None) == "paper" and path.suffix.lower() == ".pdf":
             from .plotting.paper import paper_pdf_bytes
-            require(self.options.design_width_pt > 0, "rmsprop_dynamics:workflow:NoDesignWidth",
-                    f"{self.workflow_id}: style='paper' needs design_width_pt > 0")
+            require(self.options.design_width_pt > 0, "rmsprop_dynamics:script:NoDesignWidth",
+                    f"{self.script_id}: style='paper' needs design_width_pt > 0")
             content, typography = paper_pdf_bytes(fig, self.options.design_width_pt, **(paper_typography or {}))
             path.write_bytes(content)
         else:
@@ -277,7 +277,7 @@ class WorkflowContext:
 
     # Receipt and manifest.
     def _declaration_checks(self):
-        written = {f"outputs/{self.workflow_id}/{o['path']}" for o in self.outputs}
+        written = {f"outputs/{self.script_id}/{o['path']}" for o in self.outputs}
         unread = sorted(set(self.declared_inputs) - self.read)
         unwritten = sorted(set(self.declared_outputs) - written)
         source = "the script's INPUTS and OUTPUTS"
@@ -288,7 +288,7 @@ class WorkflowContext:
                 check_equal("declared outputs that were not written", unwritten, [], source, mode="exact")]
 
     def finish(self, model_binding=None):
-        """Write receipt.json and MANIFEST.sha256 and return a WorkflowResult.
+        """Write receipt.json and MANIFEST.sha256 and return a ScriptResult.
 
         Two checks first compare the files read and written with INPUTS and OUTPUTS (info in a quick
         run). The receipt records the SHA-256 of every package source file (``package_source_sha256``),
@@ -299,16 +299,16 @@ class WorkflowContext:
         package = package_source_hashes(self.paths)
         statuses = [c.status for c in self.checks]
         receipt = dict(
-            schema="rmsprop-supp-receipt-v1",
-            workflow_id=self.workflow_id,
+            schema="rmsprop-receipt-v1",
+            script_id=self.script_id,
             generated_at_utc=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             wall_seconds=round(time.time() - self.started, 3),
             options=_options_dict(self.options),
             model_binding=model_binding,
             package_tree_sha256=tree_digest(package),
             package_source_sha256=package,
-            workflow_file=str(self.workflow_file.relative_to(self.paths.root)),
-            workflow_sha256=sha256_file(self.workflow_file),
+            script_path=str(self.script_path.relative_to(self.paths.root)),
+            script_sha256=sha256_file(self.script_path),
             declared_inputs=list(self.declared_inputs),
             declared_outputs=list(self.declared_outputs),
             inputs=self.inputs,
@@ -323,7 +323,7 @@ class WorkflowContext:
         write_manifest(self.output_dir)
         figures = tuple(self.output_dir / o["path"] for o in self.outputs if o["kind"] == "figure")
         data = tuple(self.output_dir / o["path"] for o in self.outputs if o["kind"] != "figure")
-        return WorkflowResult(self.workflow_id, self.output_dir, figures, data, receipt_path,
+        return ScriptResult(self.script_id, self.output_dir, figures, data, receipt_path,
                               tuple(self.checks), "fail" not in statuses)
 
 
@@ -340,7 +340,7 @@ def tree_digest(hashes):
     return hashlib.sha256(text.encode()).hexdigest()
 
 
-def receipt_is_current(paths, receipt, workflow_file, folder=None):
+def receipt_is_current(paths, receipt, script_path, folder=None):
     """(current, reason): whether a receipt passed its checks and its sources, inputs and outputs are unchanged.
 
     Inputs include the printed-values file and the files of upstream scripts. With ``folder``, the files listed
@@ -350,7 +350,7 @@ def receipt_is_current(paths, receipt, workflow_file, folder=None):
         return False, "receipt has failed checks"
     if receipt.get("package_tree_sha256") != tree_digest(package_source_hashes(paths)):
         return False, "package sources changed since the run"
-    if receipt.get("workflow_sha256") != sha256_file(workflow_file):
+    if receipt.get("script_sha256") != sha256_file(script_path):
         return False, "script changed since the run"
     for i in receipt.get("inputs", []):
         path = paths.root / i["path"]
@@ -359,9 +359,9 @@ def receipt_is_current(paths, receipt, workflow_file, folder=None):
     for u in receipt.get("upstream", []):
         manifest = paths.root / u["folder"] / "MANIFEST.sha256"
         if not manifest.is_file() or sha256_file(manifest) != u["manifest_sha256"]:
-            return False, f"upstream {u['workflow_id']} was rerun or removed"
+            return False, f"upstream {u['script_id']} was rerun or removed"
         if not u.get("produced_by_current_sources", True):
-            return False, f"upstream {u['workflow_id']} was produced by other package sources"
+            return False, f"upstream {u['script_id']} was produced by other package sources"
     if folder is not None:
         manifest = folder / "MANIFEST.sha256"
         if not manifest.is_file():

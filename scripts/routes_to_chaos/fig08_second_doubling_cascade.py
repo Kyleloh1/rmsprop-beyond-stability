@@ -1,6 +1,6 @@
 """Figure 8: the q = 3, 6, 12, 24 numerical circle-doubling sequence near h = 1.95e-6 (Section 7.3).
 
-For h = 1.950, 1.953, 1.960, 1.96150 (x 1e-6), one P-orbit of the A_sym map from X = (0.3, 0.4, -0.3),
+For h = 1.950, 1.953, 1.960, 1.96150 (x 1e-6), one P-orbit of the A map from X = (0.3, 0.4, -0.3),
 W = 0 (kernels.trajectories); P returns 500,001 to 762,144 are sampled and the figure draws, in the X1-X2
 projection, the state one G step after each sampled return (kernels.sweeps.odd_parity_states). Each panel has
 an inset on the box [1.0, 1.11] x [-0.72, -0.54]. The labels q are the visible layer counts given in the
@@ -12,19 +12,19 @@ from dataclasses import dataclass
 import numpy as np
 
 from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.sweeps import odd_parity_states
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_rmsprop import pin_page
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig08_second_doubling_cascade"
+SCRIPT_ID = "fig08_second_doubling_cascade"
 TITLE = "Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6"
 INPUTS = (
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
@@ -37,7 +37,7 @@ PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cas
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 8 workflow; the defaults draw the published figure at its printed width 420.7284 pt."""
+    """Options of the Figure 8 script; the defaults draw the paper's figure at its printed width 420.7284 pt."""
     style: str = "paper"
     design_width_pt: float = 420.7284
 
@@ -72,23 +72,23 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
-        require(self.ticks is None or len(self.ticks) == 2, "rmsprop_dynamics:figS03:BadTicks",
+        require(self.ticks is None or len(self.ticks) == 2, "rmsprop_dynamics:fig08:BadTicks",
                 "ticks must be None or (X_1 ticks, X_2 ticks)")
-        require(len(self.h) == len(self.q) == len(self.colours) == 4, "rmsprop_dynamics:figS03:BadPanels",
+        require(len(self.h) == len(self.q) == len(self.colours) == 4, "rmsprop_dynamics:fig08:BadPanels",
                 "h, q and colours must have four entries (2 x 2 panels)")
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figS03:BadOneMinusBeta",
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig08:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
         for last, window in ((self.last_return, self.window), (self.quick_last_return, self.quick_window)):
-            require(self.stride <= window <= last and window % self.stride == 0, "rmsprop_dynamics:figS03:BadWindow",
+            require(self.stride <= window <= last and window % self.stride == 0, "rmsprop_dynamics:fig08:BadWindow",
                     f"need stride <= window <= last_return, window divisible by stride ({window}, {last})")
 
 
 def run(options=None):
     """Compute the four orbits and their odd-parity states, draw Figure 8 and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick
                            else (options.last_return, options.window))
     h = np.array(options.h, dtype=float)

@@ -1,6 +1,6 @@
-"""Reader for ``paper_map.toml``, which maps each figure and table of the paper to its workflow.
+"""Reader for ``paper_map.toml``, which maps each figure and table of the paper to its script.
 
-Figures also name the workflow output and the paper asset, a path below the manuscript's
+Figures also name the script output and the paper asset, a path below the manuscript's
 ``figures/`` folder and below ``reference/paper_figures/``.
 """
 
@@ -15,8 +15,8 @@ class PaperFigure:
 
     number: str  # '1'..'16' (main text) or 'SM1'..'SM17' (supplement)
     label: str  # LaTeX label
-    workflow: str  # WORKFLOW_ID of the producing workflow
-    output: str  # file name in the workflow's figures/ folder
+    script: str  # SCRIPT_ID of the producing script
+    output: str  # file name in the script's figures/ folder
     asset: str  # path below the manuscript's figures/ folder
 
 
@@ -25,7 +25,7 @@ class PaperTable:
 
     number: str  # '1' or 'SM1'..'SM10'
     label: str
-    workflows: tuple  # WORKFLOW_IDs whose receipts check the table's values
+    scripts: tuple  # ids of the scripts whose receipts check the table's values
 
 
 @dataclass(frozen=True)
@@ -36,22 +36,22 @@ class PaperMap:
     figures: tuple
     tables: tuple
 
-    def workflow_ids(self):
-        """Every workflow named by a figure or table, in order of first mention."""
+    def script_ids(self):
+        """Every script named by a figure or table, in order of first mention."""
         ids = []
         for entry in self.figures:
-            if entry.workflow not in ids:
-                ids.append(entry.workflow)
+            if entry.script not in ids:
+                ids.append(entry.script)
         for entry in self.tables:
-            for workflow in entry.workflows:
-                if workflow not in ids:
-                    ids.append(workflow)
+            for script in entry.scripts:
+                if script not in ids:
+                    ids.append(script)
         return ids
 
-    def label_of(self, workflow_id):
-        """Paper numbers ('Fig. 3', 'Table SM2', ...) that a workflow produces or checks."""
-        labels = [f"Fig. {f.number}" for f in self.figures if f.workflow == workflow_id]
-        labels += [f"Table {t.number}" for t in self.tables if workflow_id in t.workflows]
+    def label_of(self, script_id):
+        """Paper numbers ('Fig. 3', 'Table SM2', ...) that a script produces or checks."""
+        labels = [f"Fig. {f.number}" for f in self.figures if f.script == script_id]
+        labels += [f"Table {t.number}" for t in self.tables if script_id in t.scripts]
         return labels
 
 
@@ -59,7 +59,7 @@ def load_paper_map(paths):
     """Read ``paper_map.toml`` at the repository root; numbers must be unique among figures and among tables."""
     data = tomllib.loads((paths.root / "paper_map.toml").read_text())
     figures = tuple(PaperFigure(**entry) for entry in data.get("figure", []))
-    tables = tuple(PaperTable(number=t["number"], label=t["label"], workflows=tuple(t["workflows"]))
+    tables = tuple(PaperTable(number=t["number"], label=t["label"], scripts=tuple(t["scripts"]))
                    for t in data.get("table", []))
     for kind, entries in (("figure", figures), ("table", tables)):
         numbers = [e.number for e in entries]

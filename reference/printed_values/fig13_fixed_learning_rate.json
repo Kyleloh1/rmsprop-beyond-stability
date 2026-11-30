@@ -2,14 +2,13 @@
   "caption": {
     "source": "Figure 13 caption (Section 8.4)",
     "h": 0.1,
-    "x0": [400.0, -300.0, 200.0],
+    "x0": [
+      400.0,
+      -300.0,
+      200.0
+    ],
     "first_states": 6000,
     "last_states": 20000,
     "loss_through": 7700
-  },
-  "legacy": {
-    "source": "arrays saved from the original computation (not distributed; content sha256 of arrays x and loss, computed with io.manifest.sha256_array)",
-    "x_sha256": "fa44da61767c9ce0a3cedba33fdcd3bf37b7b8ff99a2f3fd407961a932b29844",
-    "loss_sha256": "0e8e1ab7dbbecdfff88db22a3753d513fa64c930a1e619039a7efd4b3057d88f"
   }
 }

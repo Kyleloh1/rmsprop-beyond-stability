@@ -9,17 +9,17 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'figSM02_cns_higher_strands'
+SCRIPT_ID = 'figSM02_cns_higher_strands'
 TITLE = 'Figure SM2, higher-strand primary circle components'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
-    "inputs/saved/routes_to_chaos/A_sym_CNS_x16_h1001845_4096_refinement.npz",
-    "inputs/saved/routes_to_chaos/A_sym_CNS_x32_h1001845_6144.npz",
-    "inputs/saved/routes_to_chaos/A_sym_CNS_x4_x8_h1001845_invariance.npz",
+    "inputs/saved/routes_to_chaos/CNS_x16_h1001845_4096_refinement.npz",
+    "inputs/saved/routes_to_chaos/CNS_x32_h1001845_6144.npz",
+    "inputs/saved/routes_to_chaos/CNS_x4_x8_h1001845_invariance.npz",
 )
 OUTPUTS = (
     "outputs/figSM02_cns_higher_strands/figures/cns_higher_strands.pdf",
@@ -29,7 +29,7 @@ PAPER_FIGURES = {'cns_higher_strands.pdf': 'Second-crossing/cns_additional_doubl
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM2 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure SM2 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
 
     style: str = "paper"
     design_width_pt: float = 468.0
@@ -44,15 +44,15 @@ def run(options=None):
     from rmsprop_dynamics.circles.fourier import resample, spectral_shift
     from rmsprop_dynamics.model.maps import rmsprop_step
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model)
+    spec = model_spec(model)
     h = 1.001845e-6
     records = (
-        (4, "A_sym_CNS_x4_x8_h1001845_invariance.npz", "x4_"),
-        (8, "A_sym_CNS_x4_x8_h1001845_invariance.npz", "x8_"),
-        (16, "A_sym_CNS_x16_h1001845_4096_refinement.npz", ""),
-        (32, "A_sym_CNS_x32_h1001845_6144.npz", ""),
+        (4, "CNS_x4_x8_h1001845_invariance.npz", "x4_"),
+        (8, "CNS_x4_x8_h1001845_invariance.npz", "x8_"),
+        (16, "CNS_x16_h1001845_4096_refinement.npz", ""),
+        (32, "CNS_x32_h1001845_6144.npz", ""),
     )
     plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 9,
                          "axes.labelsize": 10, "axes.titlesize": 10, "pdf.fonttype": 42,

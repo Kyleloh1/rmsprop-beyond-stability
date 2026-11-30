@@ -15,9 +15,9 @@ from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.plotting.paper import PAPER_RCPARAMS, SIAM_TEXT_WIDTH_PT
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_bitwise, check_bound, check_equal, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
+from rmsprop_dynamics.context import BaseOptions, ScriptContext
 
-WORKFLOW_ID = "figSM03_c2_onset_sections"
+SCRIPT_ID = "figSM03_c2_onset_sections"
 TITLE = "Figure SM3: C2-cascade attractor sections across the onset"
 INPUTS = (
     "inputs/saved/routes_to_chaos/c2_onset_sections_S4.npz",
@@ -33,7 +33,7 @@ EXTRACTED_ROWS = (0, 64, 90, 200)
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM3 workflow; the defaults draw the published figure (style='paper', width 376.44 pt)."""
+    """Options of the Figure SM3 script; the defaults draw the paper's figure (style='paper', width 376.44 pt)."""
     style: str = "paper"
     design_width_pt: float = 0.85 * SIAM_TEXT_WIDTH_PT
 
@@ -49,13 +49,13 @@ class Options(BaseOptions):
     def __post_init__(self):
         super().__post_init__()
         require(len(self.picks) == 4 and all(p in EXTRACTED_ROWS for p in self.picks),
-                "rmsprop_dynamics:workflow:BadPicks",
+                "rmsprop_dynamics:script:BadPicks",
                 f"picks={self.picks!r} must be four of the extracted S4 rows {EXTRACTED_ROWS}")
         for name in ("w1_window", "w3_window"):
             lo, hi = getattr(self, name)
-            require(lo < hi, "rmsprop_dynamics:workflow:BadWindow", f"{name}={getattr(self, name)!r}")
+            require(lo < hi, "rmsprop_dynamics:script:BadWindow", f"{name}={getattr(self, name)!r}")
         require(self.marker_size > 0 and len(self.figsize) == 2 and min(self.figsize) > 0,
-                "rmsprop_dynamics:workflow:BadFigure", f"figsize={self.figsize!r}, marker_size={self.marker_size!r}")
+                "rmsprop_dynamics:script:BadFigure", f"figsize={self.figsize!r}, marker_size={self.marker_size!r}")
 
 
 def title_h(h):
@@ -67,12 +67,12 @@ def run(options=None):
     """Check the saved section extract and draw Figure SM3."""
     import matplotlib.pyplot as plt
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     options = ctx.options
     ref = ctx.reference()
     with np.load(ctx.saved(SAVED)) as data:
         h, picks, secs, counts = data["h"], data["picks"], data["C2_secs"], data["C2_seccnt"]
-    source = "Saved carry_S4.npz extract"
+    source = "inputs/saved/" + SAVED
     finite_x1 = secs[..., 0][np.isfinite(secs[..., 0])].astype(float)
     ctx.check(check_equal("Extracted rows", picks.tolist(), list(EXTRACTED_ROWS), source),
               check_equal("Panel learning rates (10^6 h)", [title_h(h[j]) for j in options.picks], ref["titles"],
@@ -85,7 +85,7 @@ def run(options=None):
                           float(np.abs(finite_x1 - ref["section_x1"]).max()), "Figure SM3 caption",
                           upper=ref["section_x1_atol"]),
               check_equal("Section content SHA-256 (float32 bytes)", sha256_array(secs), ref["secs_content_sha256"],
-                          "Saved extract provenance"),
+                          source),
               info("Stored section points per panel", counts.tolist()))
 
     apply_style("stix", options.style, **PAPER_RCPARAMS)
@@ -110,13 +110,15 @@ def run(options=None):
     for ax in axes[:, 0]:
         ax.set_ylabel(r"$W_3$")
     fig.tight_layout()
-    ctx.check(check_equal("Points drawn per panel", shown, ref["points_per_panel"], "rendering by the original figure script"))
+    paper_figure = "reference/paper_figures/" + PAPER_FIGURES["c2_onset_sections.pdf"]
+    ctx.check(check_equal("Points drawn per panel", shown, ref["points_per_panel"],
+                          f"Figure SM3 (markers per panel of {paper_figure})"))
     ctx.save_npz("c2_onset_sections.npz", h=h[list(options.picks)], **plotted)
     path = ctx.save_figure(fig, "c2_onset_sections.pdf")
     if options.style == "paper":
         from rmsprop_dynamics.io.manifest import sha256_file
-        ctx.check(check_bitwise("Figure PDF bytes equal the journal asset", sha256_file(path), ref["journal_pdf_sha256"],
-                                "journal figures/Bif-Analysis-Images/c2_onset_sections.pdf", decisive=False,
+        ctx.check(check_bitwise("Figure PDF bytes equal the paper's figure", sha256_file(path), ref["paper_pdf_sha256"],
+                                paper_figure, decisive=False,
                                 note="PDF bytes depend on the Matplotlib and font versions; "
                                      "reproduce.py figures-compare decides visually"))
     return ctx.finish()

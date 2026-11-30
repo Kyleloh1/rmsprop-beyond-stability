@@ -1,10 +1,10 @@
 """Figure SM17: leading FTLE of autonomous Adam versus beta1 at h = 1.05e-6.
 
 Plots the scan of compute_adam_gallery (beta1 = 0, 0.01, ..., 0.80, 100,000 discarded and 10^7 measured
-G_beta1 iterates, leading FTLE per G step), by default the one computed with the fused multiply-adds of the
-legacy clang build (fp_contract='legacy_clang'); 'off' plots the FMA-free scan. The dashed line is the
+G_beta1 iterates, leading FTLE per G step), by default the one computed with fused multiply-adds
+(fp_contract='fma'), the arithmetic of the paper's figure; 'off' plots the FMA-free scan. The dashed line is the
 origin's linear stability threshold beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps) = 0.7220291869...
-(model.adam.origin_threshold_beta1), with lambda_max the largest eigenvalue of A_sym.
+(model.adam.origin_threshold_beta1), with lambda_max the largest eigenvalue of A.
 """
 
 from dataclasses import dataclass
@@ -13,19 +13,19 @@ import numpy as np
 
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.adam import FP_CONTRACT_MODES, data_file
-from rmsprop_dynamics.model.adam import adam_sym_spec, origin_threshold_beta1
+from rmsprop_dynamics.model.adam import adam_spec, origin_threshold_beta1
 from rmsprop_dynamics.model.spec import load_exact_model
 from rmsprop_dynamics.plotting.adam import ftle_scan_figure
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import Check, check_close, check_equal, check_rounds_to, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM17_adam_h1p05_ftle"
+SCRIPT_ID = "figSM17_adam_h1p05_ftle"
 TITLE = "Figure SM17: leading FTLE versus beta1 at h = 1.05e-6 with the analytic beta1*"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
     "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",
-    "outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz",
+    "outputs/compute_adam_gallery/data/adam_ftle_scan_fma.npz",
 )
 OUTPUTS = (
     "outputs/figSM17_adam_h1p05_ftle/figures/adam_fixed_h1p05_beta1_ftle.pdf",
@@ -35,31 +35,31 @@ PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM17 workflow."""
-    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    """Options of the Figure SM17 script."""
+    style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 468.0  # printed width in points
 
     width: float = 6.8  # inches
     height: float = 2.65  # inches
     xlim: tuple = (0.0, 0.8)  # beta1 axis range
-    # Arithmetic of the plotted exponents: 'legacy_clang' (fused multiply-adds of the legacy clang build) or 'off'.
-    fp_contract: str = "legacy_clang"
-    math_text: bool = True  # math-text tick labels, as in the submitted figure
+    # Arithmetic of the plotted exponents: 'fma' (with fused multiply-adds, as in the paper's figure) or 'off'.
+    fp_contract: str = "fma"
+    math_text: bool = True  # math-text tick labels, as in the paper's figure
 
     def __post_init__(self):
         super().__post_init__()
         require(self.width > 0 and self.height > 0 and len(self.xlim) == 2 and self.xlim[0] < self.xlim[1],
-                "rmsprop_dynamics:figS14:BadLayout", "layout")
-        require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:figS14:BadContract",
+                "rmsprop_dynamics:figSM17:BadLayout", "layout")
+        require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:figSM17:BadContract",
                 f"fp_contract={self.fp_contract!r}")
 
 
 def run(options=None):
     """Draw Figure SM17 and check the exponents above beta1*."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = adam_sym_spec(model)
+    spec = adam_spec(model)
     reference = ctx.reference()
     with np.load(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_ftle_scan", options.fp_contract))) as data:
         beta1, ftle = data["beta1"].copy(), data["ftle"].copy()
@@ -78,7 +78,8 @@ def run(options=None):
     ctx.check(check_equal("h", h, expected["h"], caption),
               check_equal("beta1 grid (count, first, last)", [beta1.shape[0], float(beta1[0]), float(beta1[-1])],
                           [expected["count"], expected["first"], expected["last"]], caption),
-              check_rounds_to("analytic origin-stability beta1*", beta1_star, reference["printed_beta1_star"], caption),
+              check_rounds_to("analytic origin-stability beta1*", beta1_star, reference["printed_beta1_star"],
+                              reference["printed_source"]),
               check_true("FTLE < 0 for every beta1 > beta1*", bool(np.all(ftle[upper] < 0)),
                          "origin stability above beta1*", mode="exact", note=f"{int(upper.sum())} momenta"))
     if not options.quick:

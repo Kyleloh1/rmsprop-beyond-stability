@@ -1,18 +1,18 @@
 """Table SM1: Fourier grids and invariance errors of the shared circles and tori.
 
-Records the grid sizes and fresh one-step invariance checks from the circle and torus solvers. The residuals
-are compared with the printed values at their order and scale, since fresh Newton centers and rounding can
-change the maximum in the last digits.
+Records the grid sizes and the off-grid invariance errors from the circle and torus solvers. Each error is
+compared with its printed value at that value's scale (below twice the printed value), since rounding in
+the Newton solution changes the maximum in its last digits.
 """
 
 import json
 
 
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_equal
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM01_fourier_settings'
+SCRIPT_ID = 'tabSM01_fourier_settings'
 TITLE = 'Table SM1, Fourier grids and invariance errors'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -27,7 +27,7 @@ Options = BaseOptions
 
 def run(options=None):
     """Record the grids and off-grid defects and compare them with Table SM1."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     source = "Table SM1"
     inv = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/invariance.json").read_text())
@@ -46,6 +46,6 @@ def run(options=None):
             ctx.check(check_equal(f"{name}: grid", row["grid"], reference["grid"], source),
                       check_bound(f"{name}: reconstructed off-grid defect", row["error"], source,
                                   upper=2 * reference["error"],
-                                  note="Fresh center; compare residual scale at numerical precision."))
+                                  note="compared at the scale of the printed value"))
     ctx.save_json("fourier_settings.json", rows)
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))

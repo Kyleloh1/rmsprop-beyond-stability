@@ -1,7 +1,7 @@
 """Tests of the torus library (tori.fourier2, quality, section, normal, correct).
 
-Regression values of the A_old guesses evaluated under A_sym come from the
-saved receipts in reference/printed_values/compute_tori_h1p0514.json.
+Regression values of the saved starting guesses evaluated under A are stored in
+reference/printed_values/compute_tori_h1p0514.json (starting_guess_checks).
 """
 
 import json
@@ -13,7 +13,7 @@ from rmsprop_dynamics.constants import H_COMMON
 from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.model.maps import rmsprop_return, rmsprop_return_jacobian
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.paths import printed_values_file, setup_project_paths
 from rmsprop_dynamics.tori import fourier2
 from rmsprop_dynamics.tori.correct import (TorusCorrectionOptions, TorusNewtonOperator, correct_torus, torus_gauge,
@@ -26,12 +26,12 @@ from rmsprop_dynamics.tori.section import (CircleSectionOptions, TorusSectionOpt
 
 PATHS = setup_project_paths()
 REFERENCE = json.loads(printed_values_file(PATHS, "compute_tori_h1p0514").read_text())
-LEGACY = REFERENCE["legacy_A_sym_checks_of_A_old_fields"]
+GUESS_CHECKS = REFERENCE["starting_guess_checks"]
 
 
 @pytest.fixture(scope="module")
 def spec():
-    return a_sym_spec(load_exact_model(PATHS.saved / "model" / "exact_model.json"), "runtime")
+    return model_spec(load_exact_model(PATHS.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")
@@ -91,15 +91,15 @@ def test_shift_circulant_equals_spectral_shift():
 
 
 # ----------------------------------------------------------------- quality
-def test_quality_of_a_old_guesses_reproduces_legacy(spec, guesses):
+def test_quality_of_the_starting_guesses(spec, guesses):
     for name in ("saddle", "attracting"):
         K, omega, _ = guesses[name]
         q = torus_quality(K, omega, H_COMMON, spec)
         assert q.schema == "rmsprop-torus-quality-v1"
         assert q.test_grids == ((2 * K.shape[0] + 1, 2 * K.shape[1] + 1), (3 * K.shape[0], 3 * K.shape[1]))
-        assert q.offgrid == pytest.approx(LEGACY[name]["offgrid"], rel=1e-6)
-        assert q.nodal_residual <= LEGACY[name]["nodal_residual"] + 1e-14
-        assert q.min_tangent_singular == pytest.approx(LEGACY[name]["min_tangent_singular"], rel=1e-9)
+        assert q.offgrid == pytest.approx(GUESS_CHECKS[name]["offgrid"], rel=1e-6)
+        assert q.nodal_residual <= GUESS_CHECKS[name]["nodal_residual"] + 1e-14
+        assert q.min_tangent_singular == pytest.approx(GUESS_CHECKS[name]["min_tangent_singular"], rel=1e-9)
 
 
 def test_quality_options_are_validated():
@@ -113,16 +113,16 @@ def test_quality_wrong_shape_rejected(spec):
 
 
 # ----------------------------------------------------------------- section
-def test_sections_of_a_old_guesses_reproduce_legacy_file(guesses):
-    """Cut and sections of the A_old fields equal the saved A_sym sections bitwise."""
+def test_sections_of_the_starting_guesses(guesses):
+    """Cut and sections of the saved starting guesses equal the regression values bitwise."""
     A = guesses["attracting"][0]
     cut = float(np.mean(fourier2.resize(A, 384, 128)[:, :, 0]))
-    assert cut.hex() == LEGACY["section_cut_hex"]
+    assert cut.hex() == GUESS_CHECKS["section_cut_hex"]
     for name in ("attracting", "saddle"):
         section = torus_section(guesses[name][0], cut)
         assert section.points.shape == (257, 6) and set(section.roots_found) == {1}
         assert section.max_plane_error < 1e-14
-        assert sha256_array(np.asarray(section.points)) == LEGACY["sections_content_sha256"][name]
+        assert sha256_array(np.asarray(section.points)) == GUESS_CHECKS["sections_content_sha256"][name]
 
 
 def test_circle_section_on_an_ellipse():
@@ -167,8 +167,8 @@ def test_invariance_helpers_use_the_model_maps(spec, guesses):
 def test_normal_cocycle_shape_and_threshold(spec, guesses):
     K, omega, _ = guesses["saddle"]
     small = TorusNormalOptions(n1=256, n2=32, horizons=(512, 1024), pull=64)
-    matrices, audit = torus_normal_cocycle(K, omega, H_COMMON, spec, small)
-    assert matrices.shape == (64 + 1024, 4, 4) and audit.shape == (3,)
+    matrices, diagnostics = torus_normal_cocycle(K, omega, H_COMMON, spec, small)
+    assert matrices.shape == (64 + 1024, 4, 4) and diagnostics.shape == (3,)
     strict = torus_normal_rates(K, omega, H_COMMON, spec, small)
     loose = torus_normal_rates(K, omega, H_COMMON, spec, TorusNormalOptions(n1=256, n2=32, horizons=(512, 1024),
                                                                              pull=64, sign_threshold=1.0))
@@ -179,12 +179,12 @@ def test_normal_cocycle_shape_and_threshold(spec, guesses):
                                    "count_negative"}
 
 
-def test_normal_rates_reproduce_legacy_saddle(spec, guesses):
-    """Base trial of the A_old saddle field under A_sym reproduces the saved A_sym check."""
+def test_normal_rates_of_the_saddle_starting_guess(spec, guesses):
+    """Base trial of the saddle starting guess under A gives the regression value."""
     K, omega, _ = guesses["saddle"]
     result = torus_normal_rates(K, omega, H_COMMON, spec)
     assert result.schema == "rmsprop-torus-normal-rates-v1" and result.grid == (2048, 256)
-    assert result.rates[0] == pytest.approx(LEGACY["saddle"]["leading_rate_262144"], rel=1e-8)
+    assert result.rates[0] == pytest.approx(GUESS_CHECKS["saddle"]["leading_rate_262144"], rel=1e-8)
     assert (result.count_positive, result.count_negative) == (1, 3) and result.sign_threshold == 0.0
     assert max(result.pointwise_errors) < 1e-7
     assert [row["horizon"] for row in result.rows] == [131072, 262144]
@@ -261,13 +261,13 @@ def test_newton_krylov_recovers_a_perturbed_torus(spec, guesses):
     assert second.schema == "rmsprop-torus-correction-v1" and second.history.values("residual")
 
 
-def test_forced_step_and_legacy_stop(spec, guesses):
-    """The default rule accepts a guess below tolerance unchanged; min_steps forces one A_sym step."""
+def test_forced_step_and_default_stop(spec, guesses):
+    """The default rule accepts a guess below tolerance unchanged; min_steps forces one A step."""
     K, omega, _ = guesses["saddle"]
     K = fourier2.resize(K, 65, 17)
     solved = correct_torus(K, omega, H_COMMON, spec, TorusCorrectionOptions(tolerance=1e-12))
-    legacy = correct_torus(solved.k, solved.omega, H_COMMON, spec, TorusCorrectionOptions(tolerance=1e-12))
-    assert legacy.converged and legacy.max_change_k == 0.0 and len(legacy.iterations) == 1
+    unchanged = correct_torus(solved.k, solved.omega, H_COMMON, spec, TorusCorrectionOptions(tolerance=1e-12))
+    assert unchanged.converged and unchanged.max_change_k == 0.0 and len(unchanged.iterations) == 1
     forced = correct_torus(solved.k, solved.omega, H_COMMON, spec,
                            TorusCorrectionOptions(tolerance=1e-12, min_steps=1, gmres_atol=0.0))
     assert forced.converged and forced.residual <= 1e-12

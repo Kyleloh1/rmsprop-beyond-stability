@@ -1,6 +1,6 @@
-"""The exact A_sym model and the parameter record of the RMSProp map.
+"""The exact A model and the parameter record of the RMSProp map.
 
-A_sym = (A_old + A_old^T)/2 is stored in exact rational form in
+The symmetric matrix A is stored in exact rational form in
 ``inputs/saved/model/exact_model.json``; numerics round each entry once to binary64.
 beta = 0.98 and epsilon = 1e-7 are exact binary64 values. ``RMSPropMapSpec`` carries
 every map parameter explicitly.
@@ -22,7 +22,7 @@ COMMON_DENOMINATOR = 144115188075855872  # 2**57
 
 @dataclass(frozen=True)
 class ExactModelSpec:
-    """Exact rational A_sym with its binary64 rounding, as read from the model file."""
+    """Exact rational A with its binary64 rounding, as read from the model file."""
 
     schema: str
     a_fraction: tuple  # 3x3 tuple of Fraction, the exact entries
@@ -32,7 +32,6 @@ class ExactModelSpec:
     beta: float
     epsilon_fraction: Fraction  # Fraction of binary64 1e-7
     epsilon: float
-    tracks: dict  # name -> dict(h_fraction, h) of the proof tracks
     source_path: str
     source_sha256: str  # SHA-256 of the file at source_path
 
@@ -41,8 +40,8 @@ def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
     """Load ``exact_model.json`` and check it bitwise; ``expected_sha256=None`` skips the hash check.
 
     Each entry must equal integer_numerator/2**57, the matrix must be symmetric before and
-    after rounding, the rounded matrix must equal the C++ literal ``num.0/144115188075855872.0``
-    of the published sweeps, and beta and epsilon must be binary64 0.98 and 1e-7.
+    after rounding, the rounded matrix must equal ``num.0/144115188075855872.0`` evaluated in binary64,
+    and beta and epsilon must be binary64 0.98 and 1e-7.
     """
     path = Path(path)
     raw = path.read_bytes()
@@ -68,21 +67,19 @@ def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
     literal = np.array([[float(numerators[i][j]) / float(denominator) for j in range(3)] for i in range(3)])
     require(np.array_equal(a, a.T), "rmsprop_dynamics:model:NotSymmetric", "rounded A not symmetric")
     require(np.array_equal(a, literal), "rmsprop_dynamics:model:LiteralMismatch",
-            "rounded A differs from the C++ literal num/2**57")
+            "rounded A differs from num/2**57 in binary64")
     beta_fraction = Fraction(spec["beta"])
     epsilon_fraction = Fraction(spec["epsilon"])
     require(beta_fraction == Fraction.from_float(BETA), "rmsprop_dynamics:model:BetaMismatch", "beta != 0.98")
     require(epsilon_fraction == Fraction.from_float(EPSILON), "rmsprop_dynamics:model:EpsilonMismatch",
             "epsilon != 1e-7")
-    tracks = {name: dict(h_fraction=Fraction(t["h"]), h=float(Fraction(t["h"])))
-              for name, t in spec.get("tracks", {}).items()}
     a.setflags(write=False)
     return ExactModelSpec(
         schema="rmsprop-exact-model-spec-v1", a_fraction=a_fraction, a=a,
         a_hex=tuple(tuple(float(v).hex() for v in row) for row in a),
         beta_fraction=beta_fraction, beta=float(beta_fraction),
         epsilon_fraction=epsilon_fraction, epsilon=float(epsilon_fraction),
-        tracks=tracks, source_path=str(path), source_sha256=digest)
+        source_path=str(path), source_sha256=digest)
 
 
 @dataclass(frozen=True)
@@ -95,7 +92,7 @@ class RMSPropMapSpec:
     one_minus_beta: object = None
     epsilon: float = EPSILON
     placement: str = "outside"  # 'outside': X' = X - g/(W'+eps/h); 'inside': X' = X - g/sqrt(W'W' + eps/h^2)
-    label: str = "A_sym"  # name recorded in receipts
+    label: str = "A"  # name recorded in receipts
     q: float = field(init=False)  # the value used for 1-beta, set in __post_init__
 
     def __post_init__(self):
@@ -127,8 +124,8 @@ class RMSPropMapSpec:
                     epsilon_hex=float(self.epsilon).hex())
 
 
-def a_sym_spec(model, one_minus_beta="runtime", placement="outside"):
-    """The ``RMSPropMapSpec`` of A_sym.
+def model_spec(model, one_minus_beta="runtime", placement="outside"):
+    """The ``RMSPropMapSpec`` of A.
 
     ``one_minus_beta`` is 'runtime' (1.0-0.98, used by the trajectory kernels) or 'literal'
     (0.02, used by the master sweep and the d4-d5 and adaptive figures).
@@ -137,4 +134,4 @@ def a_sym_spec(model, one_minus_beta="runtime", placement="outside"):
             f"one_minus_beta={one_minus_beta!r}")
     q = ONE_MINUS_BETA_RUNTIME if one_minus_beta == "runtime" else ONE_MINUS_BETA_LITERAL
     return RMSPropMapSpec(a=model.a, beta=model.beta, one_minus_beta=q, epsilon=model.epsilon,
-                          placement=placement, label=f"A_sym ({one_minus_beta} 1-beta, {placement})")
+                          placement=placement, label=f"A ({one_minus_beta} 1-beta, {placement})")

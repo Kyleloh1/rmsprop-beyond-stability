@@ -23,17 +23,16 @@ X'  = X - g / (W' + eps/h)
 
 ## Model
 
-- **Matrix.** The matrix `A` is the symmetric part `(A_old + A_old^T)/2` of a matrix `A_old` that we used in early
-  computations, formed in exact rational arithmetic. Its exact entries are in `inputs/saved/model/exact_model.json`.
-  The code calls it `A_sym`. We round each entry once to double precision. The eigenvalues are 0.5, 0.8 and 1.18 up to
+- **Matrix.** `A` is a symmetric 3x3 matrix with rational entries, given exactly in
+  `inputs/saved/model/exact_model.json`. We round each entry once to double precision. The eigenvalues are 0.5, 0.8 and 1.18 up to
   about 1e-16.
 - **Constants.** `beta = 0.98`, `eps = 1e-7`.
 - **Other matrices.** These figures use their own matrices, not `A`:
   - the family of rotated Hessians (Fig. 9);
   - the two-dimensional matrix `A_2` (Fig. 11);
   - the four- and five-dimensional extensions (Fig. 12).
-- **A_old.** We use objects computed with `A_old` only as starting guesses for Newton's method. Every plotted object
-  is computed with `A`.
+- **Starting guesses.** Saved circles and tori in `inputs/saved/` serve only as starting guesses for Newton's
+  method. Every plotted object is computed with `A`.
 
 ## State order
 
@@ -46,7 +45,7 @@ X'  = X - g / (W' + eps/h)
 The RMSProp orbits start at `(0.3, 0.4, -0.3, 0, 0, 0)`, with the memory `W` at zero. For Adam, `M` and `W` both start
 at zero, and in dimensions four and five every memory coordinate starts at zero. Scripts that start on a computed
 invariant set, and the two-dimensional example of Fig. 11, use the initial states stated in the paper. Default options
-of the library that the paper does not use reproduce our earlier experiments.
+of the library are those of the saved computations unless a docstring says otherwise.
 
 ## Fourier data
 
@@ -72,8 +71,8 @@ of the library that the paper does not use reproduce our earlier experiments.
   `src/rmsprop_dynamics/constants.py`. For example, the double-precision values of `1-0.98` and `0.02` differ by five
   units in the last place, and different computations in the paper used different ones. Each function says which it
   uses.
-- **Earlier arithmetic.** Some of the printed chaotic orbits were computed by code whose compiler (clang) used fused
-  multiply-adds. Optional modes such as `fp_contract='legacy_clang'` reproduce that arithmetic.
+- **Fused arithmetic.** Some arrays behind the paper's chaotic orbits were computed with fused multiply-adds.
+  Optional modes such as `fp_contract='fma'` reproduce that arithmetic.
 
 ## What the results are
 
@@ -93,7 +92,7 @@ Each script compares its results with the paper and lists the comparisons in its
 | `tolerance` | `abs(value - reference) <= atol + rtol*abs(reference)` |
 | `rounds_to` | the value, rounded to the printed digits, equals the number printed in the paper |
 | `bound` | the value lies in a stated interval |
-| `statistical` | a quantity that is chaotic, or that depends on how the original code was compiled, lies in a stated band; the band comes from an independent computation, never from the same run |
+| `statistical` | a quantity that is chaotic, or that depends on whether multiply-adds are fused, lies in a stated band; the band comes from an independent computation, never from the same run |
 | `info` | recorded for the report and not judged |
 
 Some checks decide whether a result agrees with the paper, and others do not. Each check ends with one of four

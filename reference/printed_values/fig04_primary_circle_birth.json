@@ -1,80 +1,32 @@
 {
   "panel_h": {
-    "values": [
-      5.4946134739e-07,
-      5.579260172307548e-07,
-      6.043069398690025e-07
-    ],
-    "caption": [
+    "printed": [
       "5.4946",
       "5.5793",
       "6.0431"
     ],
-    "text": [
-      "5.4946135e-7",
-      "5.5792602e-7"
-    ],
-    "source": "h values of the original plotting script; earlier draft of the Section 7.1 text and the Figure 4 caption"
-  },
-  "orbit_x0": {
-    "value": [
-      0.2756,
-      -0.3633,
-      -0.257
-    ],
-    "source": "legacy plot_asym_primary_birth.py x = np.array([...])"
-  },
-  "leading_modulus": {
-    "legacy_receipt": [
-      0.999176653605258,
-      1.001668424386376,
-      1.0137741517129872
-    ],
-    "printed": [
-      "0.9991767",
-      "1.0016684"
-    ],
-    "source": "receipt of the original Figure 4 computation (not distributed; sha256 0b7007d4b403b1323a08db397967f3ea6cef28f647a41f4655631102dff0829a); earlier draft of Section 7.1"
+    "source": "Figure 4 panel titles (h in units of 1e-7)"
   },
   "primary_crossing": {
-    "h_c": 5.52222459685552e-07,
-    "printed_section_6_1": "5.5222246e-7",
-    "printed_appendix_units_1e-6": "0.55222246",
-    "provenance": "Printed in the original numerical audit (not recomputed here): 'The primary period-two conjugate multiplier modulus is 0.9991766536 at h = 5.4946134739e-7 and 1.0016684244 at h = 5.5792601723e-7. Solving modulus = 1 on the A_sym branch gives h_c = 5.52222459685552e-7.' The calculation that produced it was not saved; it is reconstructed as rmsprop_dynamics.period_two.crossing.primary_crossing, and its printed output was not recorded.",
+    "printed_section_7_1": "5.5222246e-7",
+    "printed_table_SM7_units_1e-6": "0.55222246",
     "source": "Section 7.1 (h_c = 5.5222246e-7) and Supplement Table SM7 (0.55222246 in units of 10^-6)"
   },
   "orbit_gates": {
     "gradient_residual": 2e-14,
     "exchange_residual": 2e-14,
-    "source": "legacy plot_asym_primary_birth.py asserts"
+    "source": "acceptance bounds of the period-two orbit solves"
   },
   "circles": {
-    "caption_exchange_defect_bound": 5e-14,
-    "caption_source": "earlier draft of the Figure 4 caption ('off-grid exchange defects below 5 x 10^-14'); Supplement Section SM3.2 now states an invariance error below 5e-14 for this circle",
-    "legacy_gate": 1e-11,
-    "legacy_receipt": {
-      "D-0003": {
-        "h": 5.579260172307548e-07,
-        "omega": 0.14645416092726035,
-        "A_sym_offgrid_exchange_defect": 4.3520742565306136e-14
-      },
-      "A-0009": {
-        "h": 6.043069398690025e-07,
-        "omega": 0.14513793192849164,
-        "A_sym_offgrid_exchange_defect": 2.4424906541753444e-15
-      }
+    "exchange_defect_bound": 5e-14,
+    "exchange_defect_source": "Supplement Section SM3.2 (the primary period-two circle in Figure 4 has invariance error below 5e-14)",
+    "guess_omega": {
+      "h0p5579": 0.14645416092726035,
+      "h0p6043": 0.14513793192849164
     },
-    "legacy_note": "The legacy figure evaluated the A_old PALC Fourier records under A_sym without correcting them; here the circles come from workflows/circles_and_tori/primary_circles, corrected under A_sym at the same h."
+    "guess_source": "starting guesses h0p5579 and h0p6043 in inputs/saved/primary_circles/palc_records.npz (h and omega)"
   },
   "check_tolerances": {
-    "moduli_rtol": {
-      "value": 1e-12,
-      "why": "same orbit solve and arithmetic up to BLAS vs explicit sums"
-    },
-    "h_c_rtol": {
-      "value": 1e-11,
-      "why": "brentq xtol 1e-13 in units of 1e-7"
-    },
     "modulus_at_root_max": {
       "value": 1e-12,
       "why": "|mu_max(h_c) - 1| after brentq"
@@ -89,15 +41,7 @@
     },
     "omega_atol": {
       "value": 1e-11,
-      "why": "A_sym-corrected circle vs the uncorrected A_old record"
+      "why": "corrected circle vs its uncorrected starting guess"
     }
-  },
-  "legacy_figure_sha256": "74538635a0d5ce91f73b12095afaebbdd443a1b34563518d937de1a5a8f03cae",
-  "paper_asset_2026_09_30": {
-    "asset": "reference/paper_figures/Bif-Analysis-Images/primary_circle_birth.pdf",
-    "sha256": "5702df874a4c10c31ad007a941303bcdba7240dabc475e74025773c59f80594e",
-    "replaced": "2026-09-30",
-    "reason": "circles solved under A_sym (the legacy figure evaluated A_old records under A_sym)",
-    "producer": "figure script of 2026-09-30 (not included in this repository)"
   }
 }

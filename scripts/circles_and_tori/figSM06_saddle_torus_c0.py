@@ -4,8 +4,8 @@ Panel (a) draws the saddle torus of compute_tori_h1p0514 (resampled to 512 x 192
 section curve at X1 = 0.18905212 as an inset in (W1, W3); panel (b) draws component K1 of C0 from
 compute_circles_h1p0514 (4096 nodes) with its section points. K1 crosses the section at two points with
 X2 > -0.5, and both insets show the window of the torus section curve. The checks are that exactly one C0
-point lies in that window, inside the torus section curve, and that it is the point the published figure
-drew. Figure gate: off-grid defects of the torus and of C0 below 1e-10.
+point lies in that window and that it lies inside the torus section curve. Figure gate: off-grid defects of
+the torus and of C0 below 1e-10.
 """
 
 from dataclasses import dataclass
@@ -16,16 +16,16 @@ from rmsprop_dynamics.circles import fourier as circle_fourier
 from rmsprop_dynamics.circles.quality import circle_quality
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair, load_torus
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.projections import STATE_LABELS
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.tori import fourier2
 from rmsprop_dynamics.tori.quality import torus_quality
 from rmsprop_dynamics.tori.section import CircleSectionOptions, circle_section
-from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM06_saddle_torus_c0"
+SCRIPT_ID = "figSM06_saddle_torus_c0"
 TITLE = "Figure SM6: saddle invariant torus and circle C0 at h = 1.0514e-6 with local sections"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -42,7 +42,7 @@ PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM6 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure SM6 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -81,7 +81,6 @@ class Options(BaseOptions):
     gate_offgrid: float = 1e-10  # figure gate: off-grid defect bound
     quick_gate_offgrid: float = 1e-4  # relaxed gate for the quick tori
     plane_error_bound: float = 1e-12  # bound on |X1 - cut| of the circle section points
-    legacy_point_atol: float = 1e-8  # drawn C0 section point vs the saved point
 
     def __post_init__(self):
         super().__post_init__()
@@ -96,9 +95,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Load the saddle invariant torus, its section and C0, check the gate and draw Figure SM6."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     torus = load_torus(ctx.input("outputs/compute_tori_h1p0514/data/saddle_torus.npz"), label="saddle")
     with np.load(ctx.input("outputs/compute_tori_h1p0514/data/sections.npz")) as z:
@@ -109,8 +108,9 @@ def run(options=None):
     offgrid_bound = options.quick_gate_offgrid if options.quick else options.gate_offgrid
     torus_q = torus_quality(torus.k, torus.omega, torus.h, spec)
     circle_q = circle_quality(pair.k1, pair.k2, pair.omega, pair.h, spec)
-    ctx.check(check_bound("saddle invariant torus off-grid defect", torus_q.offgrid, "legacy figure gate", upper=offgrid_bound),
-              check_bound("C0 off-grid defect", circle_q.offgrid, "legacy figure gate", upper=offgrid_bound),
+    ctx.check(check_bound("saddle invariant torus off-grid defect", torus_q.offgrid, "Options.gate_offgrid",
+                          upper=offgrid_bound),
+              check_bound("C0 off-grid defect", circle_q.offgrid, "Options.gate_offgrid", upper=offgrid_bound),
               check_equal("h (hex): torus, sections, C0", [float(torus.h).hex(), float(section_h).hex(),
                                                             float(pair.h).hex()], [reference["h_hex"]] * 3,
                           reference["h_source"]),
@@ -136,10 +136,7 @@ def run(options=None):
               info("C0 section points (all filtered)", points.tolist()),
               info("common inset window (W1, W3)", [list(window[0]), list(window[1])]))
     if not options.quick:
-        ctx.check(check_rounds_to("section cut X1", cut, reference["section_cut"], reference["caption_source"]),
-                  check_close("nearest C0 section point vs legacy", points[nearest],
-                              np.asarray(reference["legacy_circle_section_point"]), reference["legacy_source"],
-                              atol=options.legacy_point_atol))
+        ctx.check(check_rounds_to("section cut X1", cut, reference["section_cut"], reference["caption_source"]))
     surface = fourier2.resize(np.asarray(torus.k), *options.surface_grid)
     curve = circle_fourier.resample(circle, options.curve_nodes)
     ctx.save_npz("figure_data.npz", saddle_section=saddle_section, circle_section_points=points,

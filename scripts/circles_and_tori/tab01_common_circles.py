@@ -3,7 +3,7 @@
 For C_NS, C0, C1, C2 the table gives rho_P = omega/pi (8 decimals) and the leading normal rate per P = G^2
 return (4 significant digits, explicit sign): the first weighted rate of the compute_circles_h1p0514 trial
 that discards 100,000 P returns and measures 10^7 from phase 0. That trial is set only by the upstream
-options table_horizon and table_phase; this workflow checks it against the printed trial. Writes the table
+options table_horizon and table_phase; this script checks it against the printed trial. Writes the table
 as CSV and LaTeX.
 """
 
@@ -14,11 +14,11 @@ from types import MappingProxyType
 from rmsprop_dynamics.constants import H_COMMON
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_equal, check_rounds_to, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "tab01_common_circles"
+SCRIPT_ID = "tab01_common_circles"
 TITLE = "Table 1: rho_P and leading normal rates of C_NS, C0, C1, C2 at h = 1.0514e-6"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -40,7 +40,7 @@ LATEX_NAMES = MappingProxyType({"C_NS": r"$C_{\mathrm{NS}}$", "C0": r"$C_0$", "C
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Table 1 workflow."""
+    """Options of the Table 1 script."""
 
     one_minus_beta: str = "runtime"  # must match the upstream circles
     rho_decimals: int = 8
@@ -67,9 +67,9 @@ def format_rate_plain(value, digits=3):
 def run(options=None):
     """Assemble Table 1 from the shared circle outputs and verify every entry."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     rows = []
@@ -91,8 +91,8 @@ def run(options=None):
     body = [f"{LATEX_NAMES[r['circle']]} & ${r['rho_P']:.{options.rho_decimals}f}$ & "
             f"${format_rate(r['leading_rate'], options.rate_digits)}$\\\\" for r in rows]
     tex = ["\\begin{table}[htbp]", "\\centering\\small",
-           "\\caption{Four circle pairs for $A_{\\mathrm{sym}}$ at", "$h=1.0514\\times10^{-6}$. "
-           "The normal rates are per $P=G^2$ return.}", "\\label{tab:asym-common-circles}",
+           "\\caption{Four period-two circles for $A$ at $h=1.0514\\times10^{-6}$.", "Rotation numbers and "
+           "normal Lyapunov exponents are per iteration of $P=G^2$.}", "\\label{tab:asym-common-circles}",
            "\\begin{tabular}{@{}lcc@{}}", "\\toprule",
            "Circle & $\\rho_P=\\omega/\\pi$ & $\\widehat\\lambda_{\\perp,1}^{(P)}$\\\\", "\\midrule",
            *body, "\\bottomrule", "\\end{tabular}", "\\end{table}"]

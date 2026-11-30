@@ -1,14 +1,8 @@
 {
-  "_about": "SHA-256 of raw little-endian C-order bytes (rmsprop_dynamics.io.manifest.sha256_array) of the arrays of the uniform-window Lyapunov computations of the SIADS revision (round 50, 2026-11-23, and round 51, 2026-11-24): discard max(100,000, original discard) iterates, then measure 10^7 iterates of the map that the computation iterates. JSON rows are hashed as float64 arrays of the stored lists. Read by rmsprop_supp.diagnostics.paper_round51.",
-  "evidence": "REPRODUCIBLE_FLOATING_POINT",
-  "investigations": {
-    "round50": "RMSProp-Dynamics/investigations/lyapunov_10m_2026-11-23",
-    "round51": "RMSProp-Dynamics/investigations/lyapunov_uniform_10m_2026-11-24"
-  },
-  "workflows": {
-    "d4_d5": {
-      "_source": "lyapunov_uniform_10m_2026-11-24/data/d4_sweep_10m.npz, d5_sweep_10m.npz (round 51 phase1.d45(d, burn=100000))",
-      "A_sym_d4_bifurcation.npz": {
+  "_about": "SHA-256 of the raw little-endian C-order bytes (rmsprop_dynamics.io.manifest.sha256_array) of the arrays behind the paper's Lyapunov exponents outside the three surveys. Each computation discards max(100,000, d) iterates, d being the discard stated for that figure, and measures 10^7 iterates of the map it iterates. Keyed by script and by output file.",
+  "scripts": {
+    "fig12_d4_d5": {
+      "d4_bifurcation.npz": {
         "h": "5d56573cfd25d23e304b3c399282ea136c27bf91b40a64b4aa0a12281e89cb04",
         "X1": "b9c7b3a775636d1d2ed8469798f69d2428f5c550b60a47f25782eb65363f628a",
         "leading_ftle_per_G": "5f41b7001c2ea107d52aa2ec64cb9a4908ef9967cbb2a4c13bdbf9ac71fdbb1b",
@@ -18,7 +12,7 @@
         "x0": "e9295a637b2380f3a5355fa419af753c97f6fb52b461639859198f0810de945b",
         "ftle": "ac2727c4da5dbbad7a891b515bd08915c4d452cef323652de50ad24cc290916f"
       },
-      "A_sym_d5_bifurcation.npz": {
+      "d5_bifurcation.npz": {
         "h": "5d56573cfd25d23e304b3c399282ea136c27bf91b40a64b4aa0a12281e89cb04",
         "X1": "9c76ca774d42be29c7d1ff2bd355c366f26bdece2efff3e2508f64fc2652dd57",
         "leading_ftle_per_G": "010d2c05c5aea5de1debfd8a400d680fde466924b18fae27b51304ec790755ef",
@@ -29,8 +23,7 @@
         "ftle": "bfeca5b257603314817ea739f59a98b3b2eafc13d88f001c86f531db2899d6bd"
       }
     },
-    "adam_gallery": {
-      "_source": "lyapunov_uniform_10m_2026-11-24/data/adam_ftle_scan_{off,legacy_clang}_10m.npz (round 51 phase1.adam_scan_task(burn=100000))",
+    "compute_adam_gallery": {
       "adam_ftle_scan.npz": {
         "beta1": "30402bd7193590f89f2f536e9f45e956a25993c4bf58c8b6df52fdeeef0a8151",
         "ftle": "ec4b6a27b84ad9cfefe48d4825892c84ade9f1fad74a8ab22360389919bdfad7",
@@ -38,7 +31,7 @@
         "burn": "184c0ede118ec8cd31f699524bae48a81ed01ded5f8d08f2f4ff4286b33b0270",
         "measure": "e247139cedddd1ee740814e7de2e771c3745091bbb7af21d4122087c8bc17a36"
       },
-      "adam_ftle_scan_legacy_clang.npz": {
+      "adam_ftle_scan_fma.npz": {
         "beta1": "30402bd7193590f89f2f536e9f45e956a25993c4bf58c8b6df52fdeeef0a8151",
         "ftle": "dc6484e6f39faae06f73961f4408e6f16067596cdc2b024855c7c181f0f7c66e",
         "h": "f90f07f1265cc1a36fc7ee73c9c3f73399fff60b9b0ef9fc008c7c318de2f595",
@@ -46,16 +39,14 @@
         "measure": "e247139cedddd1ee740814e7de2e771c3745091bbb7af21d4122087c8bc17a36"
       }
     },
-    "individual_lyapunov_table": {
-      "_source": "lyapunov_uniform_10m_2026-11-24/data/adam_individual_10m.npz (round 51 phase1.adam_ind_task(burn=100000))",
+    "tabSM03_individual_lyapunov": {
       "adam_individual.npz": {
         "beta1": "e17a27aa598a0761094c77dd863ae15e83bde09f5b69756499c85c8446fd3c51",
         "z0": "b45249a3da40b03cc7039ec5e74aa6e123b88fa6cb711b4187c59b1831ee8db1",
         "data": "ee8d2ee4f03dcac3f92258047044e164c173741aa3e4243e062c0aa2df01b061"
       }
     },
-    "d2_coexistence": {
-      "_source": "lyapunov_10m_2026-11-23/reproduction/outputs/d2_coexistence/paper-10m/data (round 50 phase1.d2()) and lyapunov_10m_2026-11-23/data/d2_portrait_10m.npz (round 50 phase1.d2_portrait_task())",
+    "fig11_d2_coexistence": {
       "d2_sweep.npz": {
         "rho": "a115f99dfd411793ac77b7ca0763c714f4c1a470e5da2ea1781e4f883522c4d7",
         "h": "1884c6f3649b6286b6c8c05a96e1982f080ae0f3a1e70c39d3ad901d6147ba3f",
@@ -85,8 +76,7 @@
         "final_state": "e0ee16071075907728cf1eaf97a9ecbe3cfdc6ef53675eb9dbbfe944bd6fec90"
       }
     },
-    "lyapunov_protocols": {
-      "_source": "lyapunov_10m_2026-11-23/reproduction/outputs/lyapunov_protocols/paper-10m/data/protocols.npz and data/master_ftle_10m.npz (round 50 phase1.master() and draw_master())",
+    "figSM01_lyapunov_protocols": {
       "protocols.npz": {
         "h": "1bd2699082db7d750f4e43cb299f61084965f5ba8bc2d0e42f87846b4474a6e3",
         "h_star": "3e77d0e74075cb1dc13ad201f5d71b320a9d5610fcb85737d8f696d6f4e7cb0f",
@@ -100,16 +90,14 @@
         "start": "f2146b8f32fc3da056a3b21bc8e191d4bb9f57fd64cacb47f96c6d8eb4fc37b3"
       }
     },
-    "master_bifurcation": {
-      "_source": "lyapunov_10m_2026-11-23/reproduction/outputs/lyapunov_protocols/paper-10m/data/protocols.npz (the rates drawn in Figure 3(b) by round 50 draw_master())",
+    "fig03_master_bifurcation": {
       "Figure 3(b) plotted rates": {
         "long": "0086b6121093c6e4584eb137611aa6ff80abf3ba7ca2bcd8b26959322eb5c7df",
         "block_min": "aae136f080b9598ddc3daeb1e3fadda7e55837b29f812dd524048f86a290b332",
         "h": "1bd2699082db7d750f4e43cb299f61084965f5ba8bc2d0e42f87846b4474a6e3"
       }
     },
-    "strange_attractor_gallery": {
-      "_source": "lyapunov_10m_2026-11-23/data/gallery_10m.npz (round 50 phase1.gallery())",
+    "figSM09_strange_attractor_gallery": {
       "gallery_exponents.npz": {
         "h": "01b595c62ecbbe48b1db831fb12c058e391e83ba03f961d4045d35a53b56fe16",
         "exponents": "54efed5a63c754d9397a3f8b84518bf70711d31507bda0dd6647293cb92558be",
@@ -117,8 +105,7 @@
         "final_state": "2ce97908e21a32a5b1d46cb130123cab7f43fa21f29306f703840e9a197ae10d"
       }
     },
-    "circles_h1p0514": {
-      "_source": "lyapunov_uniform_10m_2026-11-24/data/circles_h10514_normal_10m.json (round 51 phase2.circles() with PULL = 100000); the circle pairs are the 2026-11-19 outputs/circles_h1p0514/paper/data files that phase2 read",
+    "compute_circles_h1p0514": {
       "C_NS.npz": {
         "K1": "84af0c50363123b623eb0a06feb736196e5701aad1be6adcb8bd5376ed82a91d",
         "K2": "9cc929989e517d5f9b5d38930b212756f184c6c0ce26e8381d917a185bdec8f5",
@@ -178,8 +165,7 @@
         "C2 0.713 10000000 ordinary": "89d2919070e8dd6dcf901cf8d9f41cb399ef75720da4cf5bdd7593a32db3b9fe"
       }
     },
-    "tori_h1p0514": {
-      "_source": "lyapunov_uniform_10m_2026-11-24/data/tori_h10514_normal_10m.json (round 51 phase2.tori() with PULL = 100000); the tori are the 2026-11-19 outputs/tori_h1p0514/paper/data files that phase2 read",
+    "compute_tori_h1p0514": {
       "attracting_torus.npz": {
         "K": "0d1539a1978d8f1aa0b5f3c9453f50cdb621b5f6c164314acebf1f4535b3aef6",
         "Omega": "ab1dd7344651ce08bdefefce62c54c8e7480e677cf7239ff2d9bc53a65726487",
@@ -209,8 +195,7 @@
         "saddle fine 10000000 ordinary": "99e3317ce4b95f3d0818817ef9f99e57011ca7f5c20ef75a41e5890dfc3cf703"
       }
     },
-    "c0_secondary_bracket": {
-      "_source": "lyapunov_uniform_10m_2026-11-24/data/c0_bracket_10m.json (round 51 phase2.c0() with PULL = 100000); the centers are the 2026-11-19 outputs/c0_secondary_bracket/paper/data file that phase2 read",
+    "text_c0_secondary_bracket": {
       "c0_bracket_centers.npz": {
         "0_lower_K1": "225cb1fce99c58ad9ca1bb325b60a6c6b0e79bcbd68a10888f51a14f1f50b135",
         "0_lower_K2": "9d899cd9d709e09c2a2a226db85d52a1df77a611c7ffb1653c4049c2776df306",

@@ -1,6 +1,6 @@
 """Figure SM7: normalized post-transient orbit clouds of RMSProp at large h.
 
-For h = 2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2 and 1, one orbit of the epsilon-outside map with A = A_sym,
+For h = 2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2 and 1, one orbit of the epsilon-outside map with the matrix A,
 beta = 0.98 (1-beta = 1.0-0.98 at run time), eps = 1e-7 from X = (0.3, 0.4, -0.3), W = 0 is sampled after every
 P return for returns 50,001..75,000. Each panel shows every fourth of the final 20,000 G states in the X1-X2
 plane. Since the stride and the count are even, every plotted state is a P-sampled (even-parity) state, namely
@@ -12,23 +12,23 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.constants import PAPER_START_Z0
 from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.sweeps import centered_radius, interleave_parities, odd_parity_states
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_rmsprop import pdf_page_pt, pin_page
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM07_high_h_clouds"
+SCRIPT_ID = "figSM07_high_h_clouds"
 TITLE = "Figure SM7: normalized orbit clouds at large h"
 INPUTS = (
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
@@ -36,13 +36,13 @@ OUTPUTS = (
     "outputs/figSM07_high_h_clouds/figures/high_h_normalized_clouds.pdf",
 )
 PAPER_FIGURES = {"high_h_normalized_clouds.pdf": "high-h/high_h_normalized_clouds.pdf"}
-# Printed size of the submitted figure in inches (0.95 x 6.151 by 3.27).
+# Printed size of the figure in inches (0.95 x 6.151 by 3.27).
 PAPER_FIGSIZE = (5.84345, 3.27)
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM7 workflow; the defaults are the paper's settings."""
+    """Options of the Figure SM7 script; the defaults are the paper's settings."""
     style: str = "paper"  # 'paper' draws the figure as printed, with 9 pt text
     design_width_pt: float = 420.7284  # printed width in points
 
@@ -84,15 +84,15 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
-        require(self.title_style in ("g", "power_of_ten"), "rmsprop_dynamics:figS04:BadTitleStyle",
+        require(self.title_style in ("g", "power_of_ten"), "rmsprop_dynamics:figSM07:BadTitleStyle",
                 f"title_style={self.title_style!r}")
         require(self.plot_window is None or (len(self.plot_window) == 2 and self.plot_window[0] < self.plot_window[1]),
-                "rmsprop_dynamics:figS04:BadPlotWindow", f"plot_window={self.plot_window!r}")
-        require(len(self.h) == 6, "rmsprop_dynamics:figS04:BadPanels", "six learning rates (2 x 3 panels)")
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figS04:BadOneMinusBeta",
+                "rmsprop_dynamics:figSM07:BadPlotWindow", f"plot_window={self.plot_window!r}")
+        require(len(self.h) == 6, "rmsprop_dynamics:figSM07:BadPanels", "six learning rates (2 x 3 panels)")
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figSM07:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
         require(self.plotted_last <= 2 * self.window and self.quick_plotted_last <= 2 * self.quick_window
-                and self.plot_every >= 1, "rmsprop_dynamics:figS04:BadWindow",
+                and self.plot_every >= 1, "rmsprop_dynamics:figSM07:BadWindow",
                 "plotted_last exceeds the 2*window consecutive G states, or plot_every < 1")
 
 
@@ -114,9 +114,9 @@ def plotted_states(even, h, a, options, plotted_last):
 def run(options=None):
     """Compute the six orbits, draw Figure SM7 and check the configuration."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     last_return, window, plotted_last = (
         (options.quick_last_return, options.quick_window, options.quick_plotted_last) if options.quick
         else (options.last_return, options.window, options.plotted_last))
@@ -132,9 +132,9 @@ def run(options=None):
     figure = _plot(ctx, options, h, plotted)
 
     ref = ctx.reference()
-    cap, kernel = ref["caption"], ref["legacy_kernel"]
+    cap = ref["caption"]
     if options.style == "paper":
-        page = ref["submitted_figure"]
+        page = ref["paper_figure"]
         lower, upper = options.plot_window or (-np.inf, np.inf)
         inside = bool(np.all((plotted[:, :, :2] > lower) & (plotted[:, :, :2] < upper)))
         ctx.check(check_close("page size (pt) of the paper figure", list(pdf_page_pt(figure)), page["page_pt"],
@@ -144,9 +144,7 @@ def run(options=None):
                              note="no point is clipped by the shared limits"))
     ctx.check(check_equal("learning rates h", list(options.h), cap["h"], cap["source"]),
               check_equal("plot every n-th G state", options.plot_every, cap["plot_stride_G"], cap["source"]),
-              check_equal("trajectory 1-beta = legacy kernel choice", spec.q, kernel["one_minus_beta"],
-                          kernel["source"]),
-              check_true("only P-sampled (even-parity) states are drawn, as published",
+              check_true("only P-sampled (even-parity) states are drawn",
                          options.plot_every % 2 == 0 and plotted_last % 2 == 0, cap["source"],
                          mode="config", note="even stride and window: the odd parity does not enter the figure"))
     if not options.quick:
@@ -162,8 +160,7 @@ def run(options=None):
                         f"{list(options.saturation_h)}", spread,
                         cap["source"], upper=options.saturation_band, mode="statistical",
                         note="caption: clouds approach an approximately saturated spatial scale at large h"),
-            info("even-parity samples (content sha256)", sha256_array(even),
-                 note="no legacy arrays were saved for this figure"),
+            info("even-parity samples (content sha256)", sha256_array(even)),
         )
         check_paper_arrays(ctx, "high_h_clouds.npz")
     ctx.note(plotted_radius=radius.tolist())

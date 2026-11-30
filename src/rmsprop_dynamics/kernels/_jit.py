@@ -4,7 +4,7 @@ Kernels compile with fastmath=False (IEEE semantics, no reassociation, no FMA
 contraction), error_model='numpy' (division by zero gives inf/nan instead of
 raising), cache=True and nogil=True. Kernels take every constant as an
 argument; the only intrinsic that fuses is ``llvm_fma``, reserved for the
-opt-in legacy-arithmetic kernels.
+opt-in kernels with fused multiply-adds (fp_contract='fma').
 """
 
 import contextlib
@@ -22,7 +22,7 @@ JIT_OPTIONS = dict(fastmath=False, error_model="numpy", cache=True, nogil=True)
 def llvm_fma(typingctx, a, b, c):
     """Fused multiply-add a*b + c with one rounding (LLVM ``llvm.fma.f64``), for compiled code only.
 
-    Only the legacy-arithmetic kernels call it, to reproduce arrays made by
+    Only the kernels with fused multiply-adds call it, to reproduce arrays made by
     FMA-contracting compilers; the reference kernels never do.
     """
     signature = types.float64(types.float64, types.float64, types.float64)

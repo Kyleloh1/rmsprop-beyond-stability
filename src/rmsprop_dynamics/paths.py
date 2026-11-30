@@ -1,6 +1,6 @@
 """Project path discovery.
 
-Every workflow builds its file locations from the ``ProjectPaths`` of ``setup_project_paths``;
+Every script builds its file locations from the ``ProjectPaths`` of ``setup_project_paths``;
 no path is relative to the working directory and none is hard-coded.
 """
 
@@ -12,7 +12,7 @@ from .errors import require
 
 @dataclass(frozen=True)
 class ProjectPaths:
-    """Folders of the repository used by the workflows."""
+    """Folders of the repository used by the scripts."""
 
     root: Path  # repository root, containing reproduce.py
     src: Path
@@ -56,7 +56,7 @@ def setup_project_paths(root=None):
 WORKFLOW_GROUPS = ("period_two", "circles_and_tori", "routes_to_chaos", "surveys", "extensions", "adam")
 
 
-def workflow_files(paths):
+def script_files(paths):
     """Every script ``scripts/<group>/<id>.py``, groups in ``WORKFLOW_GROUPS`` order and names sorted within each."""
     files = []
     for group in WORKFLOW_GROUPS:
@@ -64,14 +64,14 @@ def workflow_files(paths):
     return files
 
 
-def script_file(paths, workflow_id):
-    """The script ``scripts/<group>/<workflow_id>.py``; there must be exactly one."""
-    matches = [f for f in workflow_files(paths) if f.stem == workflow_id]
-    require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownWorkflow",
-            f"script {workflow_id!r}: {len(matches)} files")
+def script_file(paths, script_id):
+    """The script ``scripts/<group>/<script_id>.py``; there must be exactly one."""
+    matches = [f for f in script_files(paths) if f.stem == script_id]
+    require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownScript",
+            f"script {script_id!r}: {len(matches)} files")
     return matches[0]
 
 
-def printed_values_file(paths, workflow_id):
-    """Path ``reference/printed_values/<workflow_id>.json`` of a script's printed values (it need not exist)."""
-    return paths.reference / "printed_values" / f"{workflow_id}.json"
+def printed_values_file(paths, script_id):
+    """Path ``reference/printed_values/<script_id>.json`` of a script's printed values (it need not exist)."""
+    return paths.reference / "printed_values" / f"{script_id}.json"

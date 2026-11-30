@@ -1,13 +1,13 @@
 """Hash checks of the paper's uniform Lyapunov windows.
 
 Every finite-time Lyapunov exponent of the paper outside the three parameter surveys discards
-max(100,000, original discard) iterates and then measures exactly 10^7 iterates of the map that
+max(100,000, d) iterates, d being the discard stated for the figure, and then measures exactly 10^7 iterates of the map that
 the computation iterates (G for RMSProp in d = 2, 4, 5, G_beta1 for Adam, P = G o G where the
 computation iterates P). The normal Lyapunov exponents of the circles and tori discard 100,000
 returns of P and are measured over 10^6 and 10^7 returns. In a full (not quick) run this module
 compares the SHA-256 of each array (io.manifest.sha256_array; JSON rows as float64 arrays) with the
-hashes of the saved manuscript runs in inputs/saved/checksums/array_hashes_nonsurvey.json.
-Reference names are NPZ outputs relative to a workflow's data directory, or a group of values
+saved hashes of the arrays behind the paper in inputs/saved/checksums/array_hashes_nonsurvey.json.
+Reference names are NPZ outputs relative to a script's data directory, or a group of values
 computed in memory, such as the rows of a normal_rates.json file, keyed with row_key.
 """
 
@@ -17,10 +17,9 @@ import numpy as np
 
 from ..io.manifest import sha256_array
 from ..verification import check_bitwise
-from ..io.saved_run_names import saved_run_name
 
 LONG_WINDOW_HASHES = "checksums/array_hashes_nonsurvey.json"
-LONG_WINDOW_SOURCE = "Arrays of the 10^7-iteration manuscript runs (2026-11-23 and 2026-11-24)"
+LONG_WINDOW_SOURCE = "Arrays behind the paper (inputs/saved/checksums/array_hashes_nonsurvey.json)"
 PAPER_DISCARD_FLOOR = 100_000
 PAPER_MEASURE = 10_000_000
 
@@ -30,9 +29,9 @@ def paper_full(options):
     return not options.quick
 
 
-def paper_discard(original):
-    """Discarded iterates of the uniform protocol, max(PAPER_DISCARD_FLOOR, original)."""
-    return max(PAPER_DISCARD_FLOOR, int(original))
+def paper_discard(stated):
+    """Discarded iterates of the uniform protocol, max(PAPER_DISCARD_FLOOR, stated)."""
+    return max(PAPER_DISCARD_FLOOR, int(stated))
 
 
 def row_key(*parts):
@@ -43,7 +42,7 @@ def row_key(*parts):
 def _reference(ctx):
     recorded = any(entry["path"].endswith(LONG_WINDOW_HASHES) for entry in ctx.inputs)
     path = ctx.paths.saved / LONG_WINDOW_HASHES if recorded else ctx.saved(LONG_WINDOW_HASHES)
-    return json.loads(path.read_text())["workflows"][saved_run_name(ctx.workflow_id)]
+    return json.loads(path.read_text())["scripts"][ctx.script_id]
 
 
 def check_long_window_arrays(ctx, *names):

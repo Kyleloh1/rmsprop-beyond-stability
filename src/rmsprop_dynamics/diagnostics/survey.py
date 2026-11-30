@@ -6,12 +6,13 @@ FTLE per G step and recurrence errors e_p = median_k |Z_k - Z_{k-p}|_2 / max(1, 
     1 period two    e1 > delta, e2 <= delta
     2 torus         e1, e2 > delta and |FTLE| <= tau
     3 chaotic       e1, e2 > delta and FTLE > tau
-    4 other         everything else: FTLE < -tau, a non-finite e1 or e2, a failed state replay, or
+    4 other         everything else: FTLE < -tau, a non-finite e1 or e2, a failed rerun of the states, or
                     no exponent with e1, e2 > delta
 A cell whose tangent computation stopped (tangent underflow in the RMSProp atlas kernel) has no
-exponent, and its recurrence errors come from a completed state-only replay, so only classes 0, 1
-and 4 can apply. TWO_PARAMETER_LABELS names the classes of the earlier two-parameter rule (tau =
-1e-3, with FTLE < -tau also required for classes 0 and 1), which the atlas kernels still compute.
+exponent, and its recurrence errors come from a completed rerun without the tangent, so only classes 0, 1
+and 4 can apply. H_BETA_LEGEND_LABELS are the legend labels of Figure 10. The atlas kernels also
+return kinds by a two-parameter rule (tau = 1e-3, with FTLE < -tau also required for classes 0 and 1);
+the classes of the paper are those of rule (47).
 """
 
 
@@ -19,7 +20,7 @@ import numpy as np
 
 from ..errors import require
 
-TWO_PARAMETER_LABELS = ("origin", "period two", "invariant circles / tori", "chaotic dynamics", "other samples")
+H_BETA_LEGEND_LABELS = ("origin", "period two", "invariant circles / tori", "chaotic dynamics", "other samples")
 SURVEY_LABELS = ("fixed point", "period two", "torus", "chaotic", "other")
 """Class names of the classification rule (47) of the paper, in code order (``classify_survey``)."""
 SURVEY_TAU = 2e-4
@@ -29,7 +30,7 @@ SURVEY_DELTA = 1e-6
 def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, delta=SURVEY_DELTA):
     """Class codes 0..4 (indices into SURVEY_LABELS) of the survey rule, as an int64 array.
 
-    state_ok marks cells whose orbit (or state-only replay) finished with finite states, and ftle_ok
+    state_ok marks cells whose orbit (or its rerun without the tangent) finished with finite states, and ftle_ok
     cells whose tangent computation finished, so that ftle is an exponent; both default to all True.
     """
     ftle, e1, e2 = (np.asarray(v, dtype=float) for v in (ftle, e1, e2))

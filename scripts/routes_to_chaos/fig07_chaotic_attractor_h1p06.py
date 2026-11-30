@@ -1,6 +1,6 @@
 """Figure 7: finite-window irregular dynamics at h = 1.06e-6 (Section 7.2).
 
-One P-orbit (P = G o G) of the A_sym map at h = 1.06e-6 from X = (0.3, 0.4, -0.3), W = 0, sampled at P
+One P-orbit (P = G o G) of the A map at h = 1.06e-6 from X = (0.3, 0.4, -0.3), W = 0, sampled at P
 returns 250,000 to 300,000 (kernels.trajectories) and drawn in the X1-X2-X3 and W1-W2-W3 projections. The
 kernel also gives a QR estimate of the leading rate: after a 2,048-return warm-up the last 10,000 P returns
 are split into 5 blocks, and the rate per G step is the block mean divided by 2. The 3.66e-3 per G step of
@@ -12,18 +12,18 @@ from dataclasses import dataclass
 import numpy as np
 
 from rmsprop_dynamics.constants import PAPER_START_Z0
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig07_chaotic_attractor_h1p06"
+SCRIPT_ID = "fig07_chaotic_attractor_h1p06"
 TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
 INPUTS = (
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
@@ -36,7 +36,7 @@ PAPER_FIGURES = {"chaotic_attractor_x_w_h106.pdf": "Bif-Analysis-Images/chaotic_
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 7 workflow; the defaults draw the published figure (style='paper', width 444.6 pt)."""
+    """Options of the Figure 7 script; the defaults draw the paper's figure (style='paper', width 444.6 pt)."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
@@ -72,11 +72,11 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
-        require(len(self.start) == 6, "rmsprop_dynamics:fig08:BadStart", "start must have 6 entries")
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig08:BadOneMinusBeta",
+        require(len(self.start) == 6, "rmsprop_dynamics:fig07:BadStart", "start must have 6 entries")
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig07:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
         for last, window in ((self.last_return, self.window), (self.quick_last_return, self.quick_window)):
-            require(self.stride <= window <= last and window % self.stride == 0, "rmsprop_dynamics:fig08:BadWindow",
+            require(self.stride <= window <= last and window % self.stride == 0, "rmsprop_dynamics:fig07:BadWindow",
                     f"need stride <= window <= last_return and window divisible by stride "
                     f"(window={window}, last_return={last}, stride={self.stride})")
 
@@ -89,9 +89,9 @@ def sample_returns(last_return, window, stride):
 def run(options=None):
     """Compute the orbit, draw Figure 7 and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick
                            else (options.last_return, options.window))
 

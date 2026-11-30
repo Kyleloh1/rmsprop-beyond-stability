@@ -1,7 +1,7 @@
 """Figure 9: the Hessian-orientation (Euler-angle) atlas of Section 8.1 at h = 3e-6.
 
 For each integer ZYX Euler triple of the six-degree grid (theta_x, theta_z in -180..174, theta_y in -90..90;
-111,600 triples) the Hessian is A = Q diag(0.5, 0.8, 1.18) Q^T, so this family does not use A_sym. Each triple
+111,600 triples) the Hessian is A = Q diag(0.5, 0.8, 1.18) Q^T, so this family does not use A. Each triple
 runs G with beta = 0.98 (1-beta evaluated at run time), eps = 1e-7, h = 3e-6 from X = (0.3, 0.4, -0.3), W = 0,
 discards 100,000 iterates, measures the leading FTLE over the next 10^7 and is classified from its final 1,024
 states by the survey classification rule (tau = 2e-4, delta = 1e-6). The figure shows seven theta_y slices
@@ -19,14 +19,14 @@ from rmsprop_dynamics.kernels.orientation import EulerSweepOptions
 from rmsprop_dynamics.model.matrices import EULER_SPECTRUM, EulerGrid
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_equal
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
+from rmsprop_dynamics.context import BaseOptions, ScriptContext
 
-WORKFLOW_ID = "fig09_hessian_orientation_atlas"
+SCRIPT_ID = "fig09_hessian_orientation_atlas"
 TITLE = "Figure 9: Hessian-orientation (Euler-angle) atlas at h = 3e-6"
 INPUTS = (
     "inputs/saved/checksums/survey_array_hashes.json",
-    "inputs/saved/surveys/E_standard_grid.npz",
-    "inputs/saved/surveys/survey_prior_discard_kinds.npz",
+    "inputs/saved/surveys/E_grid.npz",
+    "inputs/saved/surveys/survey_short_discard_kinds.npz",
 )
 OUTPUTS = (
     "outputs/fig09_hessian_orientation_atlas/data/paper_survey.npz",
@@ -37,7 +37,7 @@ PAPER_FIGURES = {"hessian_orientation_atlas.pdf": "Parameter-Survey/hessian_orie
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 9; the defaults give the published figure."""
+    """Plot geometry of Figure 9; the defaults give the paper's figure."""
 
     figsize: tuple = (6.8, 3.8)  # inches
     font_size: float = 9  # titles and axis labels
@@ -59,7 +59,7 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 9 workflow; the defaults draw the published figure."""
+    """Options of the Figure 9 script; the defaults draw the paper's figure."""
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 458.64  # printed width in points
 
@@ -75,7 +75,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Check the configuration, recompute the survey and draw Figure 9."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     printed = ctx.reference()["printed"]
     source = printed["source"]
     grid = options.grid

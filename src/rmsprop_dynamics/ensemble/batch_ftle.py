@@ -14,7 +14,7 @@ of the log norms in block b over its length, and largest_le is their mean. Over 
 ``tail_length`` states, scale = max(median |z_k|, machine eps), p1 and p2 are the medians of
 |z_{k+1} - z_k| and |z_{k+2} - z_k| over scale, spread = sqrt(sum_c var z_c)/scale and
 tail_max = max |z_kc|.
-Labels, each rule overriding the earlier ones: 'regular-negative' by default; 'inconclusive' if
+Labels, each rule overriding the ones before it: 'regular-negative' by default; 'inconclusive' if
 neutral_tol < largest_le <= positive_tol; 'near-neutral' if
 |largest_le| <= neutral_tol and spread > spread_tol; 'positive-block-sensitive' if largest_le >
 positive_tol and min block_le <= positive_tol; 'positive-block-robust' if min block_le >

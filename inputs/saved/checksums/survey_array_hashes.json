@@ -1,5 +1,5 @@
 {
-  "source": "Round 51 survey arrays (100,000 discarded and 10^7 measured iterates of G or G_beta1, ten cumulative log sums at 10^6-iterate intervals), computed with the survey kernels of this repository plus recorded sums.",
+  "source": "Survey arrays behind Figures 9, 10 and 17: 100,000 discarded and 10^7 measured iterates of G or G_beta1, with ten cumulative log sums at intervals of 10^6 iterates, computed with the survey kernels of this repository.",
   "hashes": {
     "R": {
       "ftle": "4b2c8cbba101a9a60d01626d49ee18f065c480651b27c24aad1d1e5259c0af14",

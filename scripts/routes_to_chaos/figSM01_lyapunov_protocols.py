@@ -15,16 +15,16 @@ from rmsprop_dynamics.constants import H_STAR_OUTSIDE, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays
 from rmsprop_dynamics.ensemble.batch_ftle import BatchFTLEOptions, batch_ftle
 from rmsprop_dynamics.ensemble.lyapunov_protocols import LongProtocolOptions, long_protocol_strip, origin_exponent
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_equal, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'figSM01_lyapunov_protocols'
+SCRIPT_ID = 'figSM01_lyapunov_protocols'
 TITLE = 'Figure SM1, Lyapunov exponent protocols'
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
     "inputs/saved/model/exact_model.json",
-    "inputs/saved/routes_to_chaos/fig3b_corrected.npz",
+    "inputs/saved/routes_to_chaos/fig3b_protocols.npz",
 )
 OUTPUTS = (
     "outputs/figSM01_lyapunov_protocols/data/long_blocks.npz",
@@ -36,7 +36,7 @@ PAPER_FIGURES = {'fig3b_protocols.pdf': 'Bif-Analysis-Images/fig3b_protocols.pdf
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM1 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure SM1 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
 
     style: str = "paper"
     design_width_pt: float = 468.0
@@ -51,9 +51,9 @@ def run(options=None):
     from matplotlib import pyplot as plt
     from rmsprop_dynamics.plotting.style import apply_style
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    with np.load(ctx.saved("routes_to_chaos/fig3b_corrected.npz")) as z:
+    with np.load(ctx.saved("routes_to_chaos/fig3b_protocols.npz")) as z:
         h = z["h"]
     h_star = H_STAR_OUTSIDE
     short_opts = BatchFTLEOptions(matvec_order="left_to_right")
@@ -100,4 +100,4 @@ def run(options=None):
     ax.tick_params(direction="out", length=3)
     ctx.save_figure(fig, "fig3b_protocols.pdf", paper_typography=dict(uniform_text=False, pad_inches=0.02),
                     bbox_inches="tight", pad_inches=0.02)
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))

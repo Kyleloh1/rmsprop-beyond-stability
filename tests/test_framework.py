@@ -10,9 +10,9 @@ from rmsprop_dynamics import constants
 from rmsprop_dynamics.errors import RmspropError, require
 from rmsprop_dynamics.io.manifest import sha256_array, sha256_file
 from rmsprop_dynamics.paper_map import load_paper_map
-from rmsprop_dynamics.paths import printed_values_file, setup_project_paths, workflow_files
+from rmsprop_dynamics.paths import printed_values_file, setup_project_paths, script_files
 from rmsprop_dynamics.verification import check_bitwise, check_close, check_rounds_to, rounds_to
-from rmsprop_dynamics.workflow import BaseOptions, upstream_ids
+from rmsprop_dynamics.context import BaseOptions, upstream_ids
 
 
 def test_rounds_to_formats():
@@ -66,9 +66,9 @@ def test_manuscript_figure_assets_match_recorded_hashes():
         assert sha256_file(paths.reference / "paper_figures" / asset) == digest, asset
 
 
-def _load_workflows():
+def _load_scripts():
     paths = setup_project_paths()
-    files = workflow_files(paths)
+    files = script_files(paths)
     modules = []
     for path in files:
         spec = importlib.util.spec_from_file_location("wf_test_" + path.stem, path)
@@ -78,13 +78,13 @@ def _load_workflows():
     return modules
 
 
-def test_every_workflow_follows_the_contract():
+def test_every_script_follows_the_contract():
     paths = setup_project_paths()
-    modules = _load_workflows()
-    ids = {module.WORKFLOW_ID for _, module in modules}
-    modules_by_id = {module.WORKFLOW_ID: module for _, module in modules}
+    modules = _load_scripts()
+    ids = {module.SCRIPT_ID for _, module in modules}
+    modules_by_id = {module.SCRIPT_ID: module for _, module in modules}
     for path, module in modules:
-        assert module.WORKFLOW_ID == path.stem
+        assert module.SCRIPT_ID == path.stem
         assert isinstance(module.TITLE, str) and module.TITLE
         assert all(upstream in ids for upstream in upstream_ids(module.INPUTS)), (path.stem, module.INPUTS)
         assert all(o.startswith(f"outputs/{path.stem}/") for o in module.OUTPUTS), path.stem
@@ -103,16 +103,16 @@ def test_every_workflow_follows_the_contract():
             assert (paths.reference / "paper_figures" / asset).is_file(), asset
 
 
-def test_every_paper_figure_has_a_workflow():
+def test_every_paper_figure_has_a_script():
     paths = setup_project_paths()
     covered = set()
-    for _, module in _load_workflows():
+    for _, module in _load_scripts():
         covered |= set(getattr(module, "PAPER_FIGURES", {}).values())
     assets = {str(p.relative_to(paths.reference / "paper_figures"))
               for p in (paths.reference / "paper_figures").rglob("*.pdf")}
     missing = sorted(assets - covered)
     if missing:
-        pytest.xfail(f"figures without a workflow yet: {missing}")
+        pytest.xfail(f"figures without a script yet: {missing}")
 
 
 def test_script_index_is_current():

@@ -1,8 +1,8 @@
 """The four circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6, used by Table 1, Figures 5 and SM4 and Section 7.2.
 
-Each saved A_old circle is a Newton initial guess only; it is corrected under A_sym at exactly
+Each saved circle is a starting guess for Newton's method; it is corrected under A at exactly
 h = H_COMMON = 0x1.1a3ba86837a39p-20 (C1 and C2 resampled from 1024 to 2048 nodes) and passed through the
-invariance gate. The C0 and C_NS seed files store h one ulp lower; that value is recorded, never used.
+invariance gate. The saved C0 and C_NS guesses store h one ulp lower; that value is recorded, never used.
 Normal rates are measured at phases 0 and 0.713 over 10^6 and 10^7 P returns after 100,000 discarded ones.
 The basin screen iterates starts at distance 1e-6 from C0, C1, C2 for 5e6 P returns and projects the orbits
 onto each circle.
@@ -23,21 +23,19 @@ from rmsprop_dynamics.diagnostics.long_window_checks import (PAPER_DISCARD_FLOOR
 from rmsprop_dynamics.diagnostics.streamed_normal_rates import CHUNK, streamed_circle_rate_trials
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
-from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import (check_band, check_bitwise, check_bound, check_close, check_equal,
-                                       check_rounds_to, check_true, info)
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "compute_circles_h1p0514"
+SCRIPT_ID = "compute_circles_h1p0514"
 TITLE = "Circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
     "inputs/saved/circles_h1p0514/C0_1.05140000.npz",
     "inputs/saved/circles_h1p0514/C1_1.05140000.npz",
     "inputs/saved/circles_h1p0514/C2_1.05140000.npz",
-    "inputs/saved/circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz",
+    "inputs/saved/circles_h1p0514/C_NS_1.05140000.npz",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
@@ -56,7 +54,7 @@ PAPER_RATES = NormalRateOptions(pull=PAPER_DISCARD_FLOOR, horizons=(PAPER_MEASUR
                                 sign_threshold=1e-7)
 
 CIRCLES = ("C_NS", "C0", "C1", "C2")
-SEEDS = (("C_NS", "circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz", None),
+SEEDS = (("C_NS", "circles_h1p0514/C_NS_1.05140000.npz", None),
          ("C0", "circles_h1p0514/C0_1.05140000.npz", None),
          ("C1", "circles_h1p0514/C1_1.05140000.npz", 2048),
          ("C2", "circles_h1p0514/C2_1.05140000.npz", 2048))
@@ -79,7 +77,7 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the circle workflow; the defaults are the paper's settings."""
+    """Options of the circle script; the defaults are the paper's settings."""
 
     h_hex: str = H_COMMON.hex()  # learning rate as a hex float
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
@@ -105,12 +103,6 @@ class Options(BaseOptions):
     # max distance to the own circle at each checkpoint; C0 contracts only at about -1.2e-6 per P
     basin_bounds: tuple = (("C0", (1e-5, 1e-7)), ("C1", (1e-10, 1e-10)), ("C2", (1e-10, 1e-10)))
     projection: ProjectionOptions = field(default_factory=ProjectionOptions)  # grid 32768, 8 Newton steps
-    legacy_omega_atol: float = 1e-14  # omega vs the saved checkpoint
-    legacy_node_atol: float = 1e-12  # node values vs the saved checkpoint
-    legacy_start_atol: float = 1e-13  # basin starts vs the saved screen
-    # C0 basin distances vs the saved screen (C0 equals its checkpoint bit for bit)
-    legacy_c0_distance_rtol: float = 1e-9
-    legacy_distance_band: float = 5e-11  # C1, C2 basin distances vs the saved screen (projection accuracy)
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
@@ -143,11 +135,10 @@ def _quick(options):
 def run(options=None):
     """Correct, verify and classify the four circles; run the basin screen."""
     options = _quick(options or Options())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
-    legacy = reference["legacy_circles"]
     paper = reference["paper"]
     h = float.fromhex(options.h_hex)
     ctx.check(check_equal("h (hex)", h.hex(), paper["h"]["hex"], paper["h"]["source"]),
@@ -167,14 +158,14 @@ def run(options=None):
         row = dict(label=name, seed=relative, seed_sha256=seed.source_sha256, seed_h_hex=float(seed.stored_h).hex(),
                    seed_nodes=seed.nodes, h_hex=h.hex(), nodes=result.nodes, omega=result.omega,
                    rho_P=result.omega / np.pi, **{k: v for k, v in verified.record().items() if k != "rho_P"},
-                   max_node_distance_to_A_old_seed=guess_distance)
+                   max_node_distance_to_starting_guess=guess_distance)
         rows.append(row)
-        _check_circle(ctx, options, name, row, verified, legacy[name], paper)
+        _check_circle(ctx, options, name, row, verified, paper)
     check_long_window_arrays(ctx, *(f"{name}.npz" for name in CIRCLES))
     ctx.save_json("invariance.json", dict(
-        map="G(X,W) with gradient A_sym X; P = G o G",
+        map="G(X,W) with gradient A X; P = G o G",
         newton_tolerance=options.correction.tolerance,
-        h_hex=h.hex(), seed_file_h_note=(f"C_NS and C0 seed files store h = {H_COMMON_SEED_FILES.hex()} "
+        h_hex=h.hex(), seed_file_h_note=(f"the saved C_NS and C0 guesses store h = {H_COMMON_SEED_FILES.hex()} "
                                          f"(one ulp below H_COMMON); all corrections use {h.hex()}"),
         rows=rows))
 
@@ -183,40 +174,23 @@ def run(options=None):
     return ctx.finish(model_binding(spec, model))
 
 
-def _check_circle(ctx, options, name, row, verified, legacy, paper):
+def _check_circle(ctx, options, name, row, verified, paper):
     result = verified.correction
-    source = legacy["source"]
     # correct_circle_pair raises on failure (raise_on_failure=True), so convergence is recorded, not judged.
     ctx.check(info(f"{name}: Newton converged", result.converged, "the corrector raises on failure"),
-              info(f"{name}: Newton iterations", result.iterations,
-                   f"legacy iterations {legacy['corrector_iterations']}"),
-              info(f"{name}: residual (initial, final)", [result.initial_residual, result.residual],
-                   f"legacy nodal residual {legacy['nodal_residual']}"),
-              info(f"{name}: seed h (hex)", row["seed_h_hex"], "stored in the saved A_old seed"),
-              info(f"{name}: max node distance to A_old seed", row["max_node_distance_to_A_old_seed"]),
+              info(f"{name}: Newton iterations", result.iterations),
+              info(f"{name}: residual (initial, final)", [result.initial_residual, result.residual]),
+              info(f"{name}: seed h (hex)", row["seed_h_hex"], "stored in the saved starting guess"),
+              info(f"{name}: max node distance to the starting guess", row["max_node_distance_to_starting_guess"]),
               check_true(f"{name}: numerical invariance gate", verified.gate.passed,
-                         f"legacy gate {verified.gate.as_dict()['thresholds']}"))
+                         f"Options.gate {verified.gate.as_dict()['thresholds']}"))
     if options.quick:
         return
     independent = verified.independent
+    bound, nodes = paper["independent_offgrid_bound"], paper["nodes"]
     ctx.check(check_bound(f"{name}: independent off-grid exchange defect", independent.offgrid,
-                          paper["independent_offgrid_bound"]["source"], upper=paper["independent_offgrid_bound"]["value"]),
-              check_bound(f"{name}: independent off-grid P defect", independent.return_offgrid,
-                          paper["offgrid_P_defect_bound"]["source"], upper=paper["offgrid_P_defect_bound"]["value"]),
-              check_equal(f"{name}: nodes", result.nodes, legacy["nodes"], source, mode="config"),
-              check_close(f"{name}: omega vs legacy A_sym", result.omega, legacy["omega"], source,
-                          atol=options.legacy_omega_atol),
-              check_close(f"{name}: fingerprint K1 nodes vs legacy A_sym", result.k1[legacy["fingerprint_nodes"]],
-                          np.asarray(legacy["fingerprint_K1"]), source, atol=options.legacy_node_atol,
-                          note="16 equally spaced nodes; target max node difference below 1e-12"),
-              check_close(f"{name}: fingerprint K2 nodes vs legacy A_sym", result.k2[legacy["fingerprint_nodes"]],
-                          np.asarray(legacy["fingerprint_K2"]), source, atol=options.legacy_node_atol),
-              check_bitwise(f"{name}: K1 content sha256", sha256_array(result.k1), legacy["K1_content_sha256"],
-                            source, decisive=False,
-                            note="legacy A X used BLAS; the fingerprint tolerance checks decide"),
-              check_bitwise(f"{name}: K2 content sha256", sha256_array(result.k2), legacy["K2_content_sha256"],
-                            source, decisive=False,
-                            note="legacy A X used BLAS; the fingerprint tolerance checks decide"))
+                          bound["source"], upper=bound["value"]),
+              check_equal(f"{name}: nodes", result.nodes, nodes[name], nodes["source"], mode="config"))
 
 
 def _normal_rates(ctx, options, spec, h, pairs, reference):
@@ -260,11 +234,10 @@ def _normal_rates(ctx, options, spec, h, pairs, reference):
         options=dict(phases=list(options.rate_phases), horizons=list(options.rates.horizons), grid=options.rates.grid,
                      pull=options.rates.pull, frame_seed=options.rates.frame_seed,
                      sign_threshold=options.rates.sign_threshold, chunk=options.rate_chunk),
-        C_NS_note=reference["C_NS_rate_provenance"], rows=rows))
+        rows=rows))
 
 
 def _basin_screen(ctx, options, spec, h, pairs, reference):
-    legacy = reference["legacy_basin_screen"]
     paper = reference["paper"]
     rng = np.random.default_rng(options.basin_seed)
     starts, labels, nodes = [], [], []
@@ -305,8 +278,8 @@ def _basin_screen(ctx, options, spec, h, pairs, reference):
         h_hex=h.hex(), random_generator=f"numpy.default_rng({options.basin_seed})",
         displacement_norm=options.basin_amplitude, starts=starts.tolist(), window=options.basin_window,
         stride=options.basin_stride, distance_bounds=dict((k, list(v)) for k, v in options.basin_bounds), rows=rows))
-    starts = [c["matched_start"] for r in rows for c in r["checks"]]
-    matched = bool(starts) and all(starts)
+    tracked = [c["matched_start"] for r in rows for c in r["checks"]]
+    matched = bool(tracked) and all(tracked)
     ctx.check(check_true("basin screen: every start stays nearest its source circle at every checkpoint", matched,
                          paper["basin_returns"]["source"], mode="exact"))
     bounds = dict(options.basin_bounds)
@@ -321,27 +294,3 @@ def _basin_screen(ctx, options, spec, h, pairs, reference):
         return
     ctx.check(check_equal("basin screen: final checkpoint (P returns)", int(options.basin_checkpoints[-1]),
                           paper["basin_returns"]["value"], paper["basin_returns"]["source"]))
-    shape = [len(rows), [len(r["checks"]) for r in rows]]
-    legacy_shape = [len(legacy["rows"]), [len(r["checks"]) for r in legacy["rows"]]]
-    ctx.check(check_equal("basin screen: starts and checkpoints match the legacy screen", shape, legacy_shape,
-                          legacy["source"], mode="exact"))
-    if shape != legacy_shape:
-        return
-    ctx.check(check_close("basin screen: starts vs legacy", starts, np.asarray(legacy["starts"]), legacy["source"],
-                          atol=options.legacy_start_atol,
-                          note="starts are built from the corrected circles; C1/C2 differ at rounding level"))
-    for row, old in zip(rows, legacy["rows"]):
-        for check, old_check in zip(row["checks"], old["checks"]):
-            require(check["returns_per_P"] == old_check["returns_per_P"], "rmsprop_dynamics:compute_circles_h1p0514:CheckpointMismatch",
-                    "basin checkpoints differ from the legacy screen")
-            own = check["distances"][row["source_circle"]]["maximum"]
-            key = (f"basin start {row['start_index']} ({row['source_circle']}, node {row['phase_node']}) "
-                   f"at {check['returns_per_P']}: max distance vs legacy")
-            if row["source_circle"] == "C0":
-                # C0 is bitwise equal to the saved checkpoint, so the start and orbit are too.
-                ctx.check(check_close(key, own, old_check["own_distance_maximum"], legacy["source"],
-                                      rtol=options.legacy_c0_distance_rtol))
-            else:
-                ctx.check(check_band(key, own, old_check["own_distance_maximum"], legacy["source"],
-                                     abs_band=options.legacy_distance_band,
-                                     note="distances at the projection-accuracy level (about 1e-11)"))

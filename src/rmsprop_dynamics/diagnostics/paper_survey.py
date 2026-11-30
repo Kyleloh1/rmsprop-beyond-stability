@@ -3,9 +3,9 @@
 The saved grids supply the coordinates. Each trajectory starts at zero memory, discards 100,000
 iterates and measures the next 10^7 iterates of G (RMSProp and the orientation survey) or G_beta1
 (Adam), recording the running log sum every 10^6 measured iterates; rates are per step of the
-one-step map. Each survey keeps the contraction order of its original kernel, and the
-block-recording kernels of kernels/survey_blocks.py only read the accumulator, so the FTLEs and
-classes equal those of the original kernels.
+one-step map. Each survey keeps the arithmetic of its survey kernel, and the block-recording
+kernels of kernels/survey_blocks.py only read the accumulator, so the FTLEs and classes equal those
+of the survey kernels.
 """
 
 import json
@@ -17,7 +17,7 @@ from ..constants import PAPER_ADAM_START, PAPER_START_Z0
 from ..io.manifest import sha256_array
 from ..kernels import survey_blocks
 from ..kernels.adam import AdamAtlasOptions
-from ..kernels.atlases import HBetaAtlasOptions, replay_recurrence
+from ..kernels.atlases import HBetaAtlasOptions, rerun_recurrence
 from ..kernels.orientation import EulerSweepOptions
 from ..model.matrices import euler_grid_matrices
 from ..verification import check_bitwise, check_equal, check_true
@@ -26,14 +26,14 @@ PAPER_DISCARD = 100_000
 PAPER_MEASURE = 10_000_000
 PAPER_BLOCK = 1_000_000
 QUICK_DISCARD, QUICK_MEASURE, QUICK_BLOCK = 3_000, 2_000, 1_000
-LONG_WINDOW_SOURCE = "Survey arrays of the 10^7-iteration manuscript runs (2026-11-24)"
+LONG_WINDOW_SOURCE = "Survey arrays behind the paper (inputs/saved/checksums/survey_array_hashes.json)"
 NEAR_ZERO = 2e-5
 EXPECTED = {
-    "R": dict(counts=[805, 28157, 1821, 771, 2], prior_changes=1, quiet=33, early_min=4e-4,
+    "R": dict(counts=[805, 28157, 1821, 771, 2], short_discard_changes=1, quiet=33, early_min=4e-4,
               torus_above=11, torus_below=3),
-    "A": dict(counts=[6868, 1999, 8422, 18006, 0], prior_changes=60, quiet=702, early_min=4e-4,
+    "A": dict(counts=[6868, 1999, 8422, 18006, 0], short_discard_changes=60, quiet=702, early_min=4e-4,
               torus_above=8, torus_below=1),
-    "E": dict(counts=[0, 103244, 6121, 2235, 0], prior_changes=5, quiet=73, early_min=4e-4,
+    "E": dict(counts=[0, 103244, 6121, 2235, 0], short_discard_changes=5, quiet=73, early_min=4e-4,
               torus_above=0, torus_below=0),
 }
 
@@ -67,7 +67,7 @@ def run_survey(family, a, coords, burn, ends, threads):
         state_status = ftle_status.copy()
         stopped = ftle_status != 0
         if stopped.any():
-            out[stopped, 1], out[stopped, 2], state_status[stopped], _ = replay_recurrence(
+            out[stopped, 1], out[stopped, 2], state_status[stopped], _ = rerun_recurrence(
                 a, h[stopped], beta[stopped], opt)
             out[stopped, 0] = np.nan
     elif family == "E":
@@ -81,7 +81,7 @@ def run_survey(family, a, coords, burn, ends, threads):
         state_status = ftle_status.copy()
     elif family == "A":
         h, beta1 = coords["h"], coords["beta1"]
-        opt = AdamAtlasOptions(start=PAPER_ADAM_START, burn=burn, measure=measure, fp_contract="legacy_clang")
+        opt = AdamAtlasOptions(start=PAPER_ADAM_START, burn=burn, measure=measure, fp_contract="fma")
         out = np.zeros((count, 5))
         z0 = np.array(opt.start)
         a = np.ascontiguousarray(a, dtype=np.float64)
@@ -92,7 +92,7 @@ def run_survey(family, a, coords, burn, ends, threads):
         ftle_status = out[:, 4].astype(np.int64)
         state_status = ftle_status & 1
     else:
-        raise ValueError(f"Unknown manuscript survey family: {family}")
+        raise ValueError(f"Unknown survey family: {family}")
     return dict(ftle=out[:, 0].copy(), e1=out[:, 1].copy(), e2=out[:, 2].copy(), ftle_status=ftle_status,
                 state_status=state_status, cumulative_log_sums=sums)
 
@@ -121,7 +121,7 @@ def paper_survey(ctx, family, a):
     """Compute, save and check one survey family; returns the class codes and the saved arrays."""
     quick = ctx.options.quick
     burn, measure, ends = survey_protocol(quick)
-    with np.load(ctx.saved(f"surveys/{family}_standard_grid.npz")) as grid:
+    with np.load(ctx.saved(f"surveys/{family}_grid.npz")) as grid:
         keys = {"E": ("angles",), "R": ("h", "beta"), "A": ("h", "beta1")}[family]
         coords = {key: grid[key] for key in keys}
     result = run_survey(family, a, coords, burn, ends, ctx.options.workers)
@@ -131,7 +131,7 @@ def paper_survey(ctx, family, a):
     counts = np.bincount(kinds, minlength=5).tolist()
     blocks = block_diagnostics(result["cumulative_log_sums"], ends, kinds, ftle)
     z0 = PAPER_ADAM_START if family == "A" else PAPER_START_Z0
-    data = dict(**coords, standard_ftle=ftle, standard_e1=e1, standard_e2=e2, z0=z0,
+    data = dict(**coords, ftle=ftle, e1=e1, e2=e2, z0=z0,
                 state_status=state_status, ftle_status=ftle_status, selected_kind=kinds,
                 cumulative_log_sums=result["cumulative_log_sums"], measured_ends=ends, **blocks)
     ctx.save_npz("paper_survey.npz", **data)
@@ -161,13 +161,13 @@ def _check_against_long_window_runs(ctx, family, arrays):
 def _check_counts(ctx, family, kinds, ftle_status, blocks, counts):
     """Check the class counts and the block-based counts quoted in Section SM3.4."""
     expected = EXPECTED[family]
-    ctx.check(check_equal("Manuscript class counts", counts, expected["counts"], "Sections 8 and 9"))
-    with np.load(ctx.saved("surveys/survey_prior_discard_kinds.npz")) as prior:
-        old = prior[f"{family}_prior_50000_discard_kind"].astype(np.int64)
-    changed = old != kinds
+    ctx.check(check_equal("Class counts", counts, expected["counts"], "Sections 8 and 9"))
+    with np.load(ctx.saved("surveys/survey_short_discard_kinds.npz")) as short:
+        short_kinds = short[f"{family}_discard_50000_kind"].astype(np.int64)
+    changed = short_kinds != kinds
     ctx.check(check_equal("Changes when the discard grows from 50,000 to 100,000 (all chaotic to torus)",
-                          [int(changed.sum()), int(np.count_nonzero(changed & (old == 3) & (kinds == 2)))],
-                          [expected["prior_changes"]] * 2, "Section SM3.4"))
+                          [int(changed.sum()), int(np.count_nonzero(changed & (short_kinds == 3) & (kinds == 2)))],
+                          [expected["short_discard_changes"]] * 2, "Section SM3.4"))
     quiet = blocks["quiet_tail"]
     ctx.check(check_equal("Chaotic samples with the last five block FTLEs within 2e-5 of zero",
                           int(quiet.sum()), expected["quiet"], "Section SM3.4"))

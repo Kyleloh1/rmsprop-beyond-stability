@@ -13,14 +13,14 @@ which one it uses.
                             reconstruction
     EPSILON                 1e-7
     H_COMMON                1.0514e-6 = 0x1.1a3ba86837a39p-20, the common learning rate of
-                            Sections 7.1-7.2; seed files store h one ulp lower
+                            Sections 7.1-7.2; two starting-guess files store h one ulp lower
                             (H_COMMON_SEED_FILES), and all solves use H_COMMON
     C_PERIOD2               1/37.5, epsilon/h of the period-two computation (Figure 11)
     C_D2_PORTRAIT           1e-7/3.75e-6, epsilon/h of the d = 2 portrait (Figure 11)
     H_STAR_OUTSIDE          2e-7/1.18, the threshold 2 eps/lambda_max with the rounded
-                            eigenvalue 1.18 (A_sym has the same eigenvalue to about 1e-16)
+                            eigenvalue 1.18 (A has the same eigenvalue to about 1e-16)
     H_STAR_INSIDE           2 sqrt(1e-7)/1.18, the epsilon-inside threshold
-    START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), the historical start state
+    START_Z0                (0.3, 0.4, -0.3, 0.2, 0.2, 0.2), the start state with nonzero memory
     EXACT_MODEL_SHA256      SHA-256 of inputs/saved/model/exact_model.json
 """
 
@@ -37,7 +37,7 @@ H_STAR_INSIDE = float.fromhex("0x1.1901eb4bf29b5p-11")
 START_Z0 = (0.3, 0.4, -0.3, 0.2, 0.2, 0.2)
 PAPER_START_Z0 = START_Z0[:3] + (0.0,) * 3
 PAPER_ADAM_START = PAPER_START_Z0[:3] + (0.0,) * 6
-EXACT_MODEL_SHA256 = "1246b259d022ae164b3c01e2fc77b8f01bbdc90b6e38adb0dbde89f77774aa50"
+EXACT_MODEL_SHA256 = "0ee99ea5bdbbd13f8c7268e2d3c5546a0835ecd945b2e54e064e43493451d3ba"
 
 # Self-checks: the hex patterns must equal the decimal expressions they stand
 # for. They run at import time, are cheap, and use ``require`` so that

@@ -1,6 +1,5 @@
 {
   "policy": "one full window per sign test",
-  "source_sha256": "baf3636333035c5ae3df0c0d1a81c9558ed09d484c1ca8778cd3f9bacc3ed883",
   "burn_P": 2000000,
   "warm_P": 10000,
   "total_measured_P": 10000000,

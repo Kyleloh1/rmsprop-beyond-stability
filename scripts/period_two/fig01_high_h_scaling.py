@@ -1,33 +1,32 @@
 """Figure 1: large-h radius scaling of RMSProp orbits in normalized and original coordinates.
 
-For each h in logspace(-6, 0, 46) together with h = 8.7596e-6, one orbit of the epsilon-outside map with
-A = A_sym (1-beta evaluated at run time) is run from X = (0.3, 0.4, -0.3), W = 0; 100,000 G steps are discarded
-and the next 10,000 states kept. For Y in {X, W} the radius is R_Y = q_0.95(|Y_k - mean(Y)|_2), and in original
+For each h in logspace(-6, 0, 46) together with h = 8.7596e-6, we run one orbit of the epsilon-outside map
+with the matrix A (1-beta evaluated at run time) from X = (0.3, 0.4, -0.3), W = 0, discard 100,000 G steps and
+keep the next 10,000 states. For Y in {X, W} the radius is R_Y = q_0.95(|Y_k - mean(Y)|_2), and in original
 coordinates x = h X, v = h^2 W*W before centering. The relative range over h >= 1e-4 is (max R - min R)/mean R.
-Panel (b) draws no reference lines but keeps the axis range of the slope-one and slope-two lines of the
-submitted figure.
+Panel (b) draws no reference lines, but its axis range covers the slope-one and slope-two lines.
 """
 
 from dataclasses import dataclass
 
 import numpy as np
 
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.constants import PAPER_START_Z0
 from rmsprop_dynamics.constants import H_STAR_OUTSIDE
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.manifest import sha256_array
 from rmsprop_dynamics.kernels.atlases import STATUS_FINITE, state_tail
 from rmsprop_dynamics.kernels.sweeps import centered_radius
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_bitwise, check_close, check_equal, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig01_high_h_scaling"
+SCRIPT_ID = "fig01_high_h_scaling"
 TITLE = "Figure 1: normalized and physical orbit radii for large h"
 INPUTS = (
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
@@ -41,7 +40,7 @@ RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 1 workflow; the defaults are the paper's settings."""
+    """Options of the Figure 1 script; the defaults are the paper's settings."""
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 444.6  # printed width in points
 
@@ -55,17 +54,15 @@ class Options(BaseOptions):
     thin: int = 1  # observation stride in G steps; every kept state is used
     quantile: float = 0.95  # radius quantile
     range_threshold: float = 1e-4  # relative ranges use h >= range_threshold
-    legacy_einsum_check: bool = False  # not used by this computation
     quick_log10_h_range: tuple = (-6.0, 0.0, 8)  # grid, last_return and window in quick mode
     quick_last_return: int = 13_000
     quick_window: int = 2000
-    reference_lines: bool = False  # draw the slope-one and slope-two lines in panel (b); not drawn as published
+    reference_lines: bool = False  # draw the slope-one and slope-two lines in panel (b); not drawn in the paper
     reference_line_style: tuple = (":", "0.5", 0.7)  # (linestyle, colour, width) of those lines
     # Factors on the curve value at the anchor sample: the slope-one line runs a factor 4 above x = hX and the
     # slope-two line a factor 4 below v, so neither is hidden under its curve.
     reference_line_offsets: tuple = (4.0, 0.25)
-    # Without the lines, still extend panel (b) to their range. The submitted figure was drawn with the lines,
-    # which were then deleted, so its panel (b) keeps their axis range.
+    # Without the lines, still extend panel (b) to their range, as in the paper's figure.
     reference_line_limits: bool = True
     figsize: tuple = (6.6, 2.7)  # inches
     dpi: int = 300
@@ -113,9 +110,9 @@ def relative_ranges(h, values, threshold):
 def run(options=None):
     """Compute the radii, draw Figure 1 and check it."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     h = options.learning_rates(options.quick)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick
                            else (options.last_return, options.window))
@@ -148,8 +145,8 @@ def run(options=None):
         large = h >= options.range_threshold
         physical = np.column_stack([values[key] for key in RADIUS_KEYS[2:]])
         slopes = np.polyfit(np.log(h[large]), np.log(physical[large]), 1)[0]
-        ctx.check(check_bitwise("h grid (content sha256)", sha256_array(h), ref["legacy_arrays"]["h"],
-                                ref["legacy_arrays"]["source"]),
+        ctx.check(check_bitwise("h grid (content sha256)", sha256_array(h), ref["paper_arrays"]["h"],
+                                ref["paper_arrays"]["source"]),
                   check_equal("discarded G iterates", burn, cap["burn_G"], cap["source"]),
                   check_equal("observations per learning rate", keep, cap["observations"], cap["source"]),
                   check_true("physical radii increase with h", bool(np.all(np.diff(physical, axis=0) > 0)),
@@ -187,7 +184,7 @@ def _plot(ctx, options, h, values):
             if options.reference_lines:
                 axes[1].loglog(rho, line, style, c=colour, lw=width)
                 slopes.append(float(np.log(line[-1] / line[0]) / np.log(rho[-1] / rho[0])))
-            else:  # the axis range of the lines only (submitted figure)
+            else:  # the axis range of the lines only (paper's figure)
                 axes[1].update_datalim(np.column_stack((rho, line)))
     axes[1].set(xlabel=r"$\rho=h/h_*$", ylabel="physical radius", title="(b) Original coordinates")
     axes[1].legend(frameon=False, fontsize=options.legend_fontsize, loc="lower right")

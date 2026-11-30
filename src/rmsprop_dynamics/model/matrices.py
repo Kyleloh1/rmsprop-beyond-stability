@@ -1,13 +1,12 @@
-"""The other Hessians of the parameter survey (Section 8); none of them is A_sym.
+"""The other Hessians of the parameter survey (Section 8); none of them is A.
 
 They are the Euler-angle family A(theta) of Figure 9, the 2x2 matrix A_2 of Figure 11, and
-the block extensions A_d(eta) of Figure 12, whose leading 3x3 block is the rounded A_sym.
-Each constructor repeats the operation order of the published matrices, because one ulp in
-an entry changes a chaotic orbit completely. Binary64 without FMA, as the published C++
-(Apple clang -O3, -ffp-contract=off). The C++ evaluated each sin/cos pair with
-``__sincos_stret``; on the six-degree Euler grid and at theta = 0.84975 it agrees bit for bit
-with separate ``math.sin``/``math.cos`` (tests/test_survey.py, macOS), but at some other
-angles, for example +-26 and +-27 degrees, they differ by one ulp.
+the block extensions A_d(eta) of Figure 12, whose leading 3x3 block is the rounded A.
+Each constructor fixes the order of its operations, because one ulp in an entry changes a
+chaotic orbit completely. Binary64 without FMA. The matrices behind Figure 9 used the macOS
+``__sincos_stret`` for each sin/cos pair; on the six-degree Euler grid and at theta = 0.84975 it
+agrees bit for bit with separate ``math.sin``/``math.cos`` (tests/test_survey.py, macOS), but at
+some other angles, for example +-26 and +-27 degrees, they differ by one ulp.
 """
 
 import math
@@ -29,7 +28,7 @@ def euler_orientation_matrix(theta_x_deg, theta_y_deg, theta_z_deg, spectrum=EUL
              [sz cy, sz sy sx + cz cx, sz sy cx - cz sx],
              [-sy,   cy sx,            cy cx          ]]      (Q = R_z R_y R_x),
         A_ij = ((0 + (Q_i0 l_0) Q_j0) + (Q_i1 l_1) Q_j1) + (Q_i2 l_2) Q_j2,
-    with products evaluated left to right. Like the published matrix, A is not symmetrized.
+    with products evaluated left to right. As in Figure 9, A is not symmetrized.
     """
     require(all(float(v) == int(v) for v in (theta_x_deg, theta_y_deg, theta_z_deg)),
             "rmsprop_dynamics:matrices:NonIntegerAngle", "Euler angles must be integers (degrees)")
@@ -119,7 +118,7 @@ def euler_grid_matrices(angles, spectrum=EULER_SPECTRUM):
 
 
 def a2_matrix(theta=A2_THETA, lam1=0.5, lam2=0.8, off_coefficient=-0.3):
-    """The 2x2 Hessian A_2 of Figure 11, in the literal form of the published sweeps.
+    """The 2x2 Hessian A_2 of Figure 11, in the literal form used for Figure 11.
 
     With c = cos(theta), s = sin(theta),
         A_2 = [[(lam1 c) c + (lam2 s) s, (off c) s], [(off c) s, (lam1 s) s + (lam2 c) c]].
@@ -140,9 +139,9 @@ def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_blo
 
     For d = 4, B_4 = b/||b||_2 with b = (0.40, -0.70, 0.55)^T and D_4 = [0.15]. For d = 5 the
     columns of B_5 are b_k/||b_k||_2 with b_1 = (0.50, -0.35, 0.60), b_2 = (-0.20, 0.75, 0.45),
-    and D_5 = diag(0.15, 0.12). The norm is sqrt((b_0 b_0 + b_1 b_1) + b_2 b_2); the published
-    figure used ``np.linalg.norm``, which gives the same values for these vectors (checked
-    against the hex entries in reference/printed_values/fig12_d4_d5.json).
+    and D_5 = diag(0.15, 0.12). The norm is sqrt((b_0 b_0 + b_1 b_1) + b_2 b_2), which equals
+    ``np.linalg.norm`` for these vectors (checked against the hex entries in
+    reference/printed_values/fig12_d4_d5.json).
     """
     a3 = np.asarray(a3, dtype=np.float64)
     require(a3.shape == (3, 3), "rmsprop_dynamics:matrices:WrongShape", "a3 must be 3x3")
@@ -170,7 +169,7 @@ def block_extension_matrix(a3, d, eta=0.1, d4_column=(0.40, -0.70, 0.55), d4_blo
 def stability_threshold(a, epsilon=1e-7):
     """Threshold h_* = 2 eps/lambda_max(A).
 
-    lambda_max comes from ``numpy.linalg.eigvalsh``, as in the published figure, and is not
+    lambda_max comes from ``numpy.linalg.eigvalsh``, as in the figure, and is not
     claimed to be correctly rounded.
     """
     return 2 * epsilon / np.linalg.eigvalsh(np.asarray(a, dtype=np.float64))[-1]

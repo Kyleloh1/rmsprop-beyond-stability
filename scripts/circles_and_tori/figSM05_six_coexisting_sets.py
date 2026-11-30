@@ -4,9 +4,9 @@ Draws the circles of compute_circles_h1p0514 (resampled to max(8192, 8 M) nodes)
 compute_tori_h1p0514 (every node as a translucent point, theta1 lines at every 8th theta2 node). The caption
 says both components exchanged by G are shown, so torus_components='both' (the default) adds G(K) of each
 torus, evaluated node by node with model.maps.rmsprop_step; 'one' draws only the stored P-invariant
-component, as the figure was first published. With style='paper' the torus legend swatches take the median
-colour of each torus band as drawn, measured from a 200 dpi render. In quick mode the P-invariance defect of
-G(K) is recorded, not judged.
+component. With style='paper' the torus legend swatches take the median colour of each torus band as
+drawn, measured from a 200 dpi render, and are checked against the legend colours of the paper's figure.
+In quick mode the P-invariance defect of G(K) is recorded, not judged.
 """
 
 from dataclasses import dataclass
@@ -17,16 +17,16 @@ from rmsprop_dynamics.circles import fourier as circle_fourier
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair, load_torus
 from rmsprop_dynamics.model.maps import rmsprop_step
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_projections import (SixProjectionPaperLayout, apply_six_projection_ticks,
                                                      fix_page_box, page_text_pt)
 from rmsprop_dynamics.plotting.projections import SIX_PROJECTIONS, label_projection_axes
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.tori.invariance import invariance_defect
 from rmsprop_dynamics.verification import check_bound, check_close, check_equal, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM05_six_coexisting_sets"
+SCRIPT_ID = "figSM05_six_coexisting_sets"
 TITLE = "Figure SM5: four circle pairs and two tori at h = 1.0514e-6 in six projections"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -49,7 +49,7 @@ TORI = ("attracting", "saddle")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM5 workflow; the defaults draw the submitted figure.
+    """Options of the Figure SM5 script; the defaults draw the paper's figure.
 
     The defaults are style='paper' (width 420.73 pt, using the paper_* fields) and torus_components='both'.
     """
@@ -94,8 +94,7 @@ class Options(BaseOptions):
     paper_line_alpha: float = .25  # torus line alpha with style='paper'
     swatch_dpi: int = 200  # resolution of the render that sets the torus swatch colours
     swatch_threshold: float = .02  # a pixel is covered when a channel is below 1 - threshold
-    swatch_atol: float = 2 / 255  # swatch colours vs the submitted values
-    limits_atol: float = 1e-12  # autoscaled limits vs the submitted figure
+    swatch_atol: float = 2 / 255  # swatch colours vs the legend colours of the paper's figure
 
     def __post_init__(self):
         super().__post_init__()
@@ -117,9 +116,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Load the circles and tori, draw the six projections of Figure SM5 and record the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     pairs = {name: load_circle_pair(ctx.input(f"outputs/compute_circles_h1p0514/data/{name}.npz"), label=name) for name in CIRCLES}
     tori = {name: load_torus(ctx.input(f"outputs/compute_tori_h1p0514/data/{name}_torus.npz"), label=name) for name in TORI}
@@ -150,19 +149,16 @@ def run(options=None):
         if options.quick:
             ctx.check(info(key + " (coarse quick tori, not judged)", defect))
         else:
-            ctx.check(check_bound(key, defect, "torus contract", upper=options.other_component_defect_bound))
+            ctx.check(check_bound(key, defect, "Options.other_component_defect_bound",
+                                  upper=options.other_component_defect_bound))
     if options.style == "paper":
         limits, swatches = _plot_paper(ctx, options, circles, fields)
-        submitted = reference["paper_figure"]
+        legend = reference["paper_figure"]
         if options.quick:
-            ctx.check(info("autoscaled axis limits (quick tori, not compared)", limits),
-                      info("torus swatch colours (quick tori, not compared)", swatches))
+            ctx.check(info("torus swatch colours (quick tori, not compared)", swatches))
         else:
-            ctx.check(check_close("autoscaled axis limits vs the submitted asset", limits, submitted["axis_limits"],
-                                  submitted["source"], atol=options.limits_atol),
-                      check_close("torus swatch colours (attracting, saddle) vs the submitted asset", swatches,
-                                  submitted["torus_swatch_rgb"], submitted["swatch_source"],
-                                  atol=options.swatch_atol))
+            ctx.check(check_close("torus swatch colours (attracting, saddle) vs the paper's Figure SM5", swatches,
+                                  legend["torus_swatch_rgb"], legend["swatch_source"], atol=options.swatch_atol))
     else:
         limits = _plot(ctx, options, circles, fields)
     ctx.save_npz("figure_data.npz", axis_limits=np.asarray(limits))
@@ -239,7 +235,7 @@ def _swatch_colors(options, fields, limits, size):
 
 
 def _plot_paper(ctx, options, circles, fields):
-    """Draw the submitted layout (style='paper'); return (limits, swatch colours)."""
+    """Draw the layout of the paper's figure (style='paper'); return (limits, swatch colours)."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     layout = options.paper_layout

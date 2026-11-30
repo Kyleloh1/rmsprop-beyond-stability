@@ -10,15 +10,15 @@ import json
 
 import numpy as np
 
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_equal, check_rounds_to, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM08_cns_perturbation'
+SCRIPT_ID = 'tabSM08_cns_perturbation'
 TITLE = 'Table SM8, distances from the 32-fold circle'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
-    "inputs/saved/routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz",
+    "inputs/saved/routes_to_chaos/CNS_x32_local_visibility_multiphase.npz",
     "inputs/saved/routes_to_chaos/cns_brackets_10m.json",
     "inputs/saved/routes_to_chaos/cns_perturbation.json",
 )
@@ -33,19 +33,19 @@ Options = BaseOptions
 
 def run(options=None):
     """Summarize the saved per-start distances and leading normal estimates for each h."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
     meta = json.loads(ctx.saved("routes_to_chaos/cns_perturbation.json").read_text())
     leading = _long_window_leading(ctx, ref["long_window"], meta["h"])
     rows = []
-    with np.load(ctx.saved("routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz")) as data:
+    with np.load(ctx.saved("routes_to_chaos/CNS_x32_local_visibility_multiphase.npz")) as data:
         for i, side in enumerate(("low", "high")):
             mask = [row["amplitude"] == 1e-7 for row in meta["starts"][i]]
             distance = data[f"{side}_{meta['grid']}_distance"][:, mask]
             ctx.check(check_equal(f"{side}: selected starts", distance.shape[1], ref["starts"], "Table SM8"),
                       check_equal(f"{side}: stored checkpoints", distance.shape[0], len(meta["iterations"]),
-                                  "Projection record"))
+                                  "inputs/saved/routes_to_chaos/cns_perturbation.json"))
             rows.append({
                 "h": meta["h"][i],
                 "leading_per_P": leading[i][0],
@@ -69,7 +69,7 @@ def run(options=None):
     for label, actual, printed in checks:
         ctx.check(check_rounds_to(label, actual, printed, "Table SM8 and its discussion"))
     ctx.save_json("selected_perturbations.json", rows)
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))
 
 
 def _long_window_leading(ctx, ref, table_h):
@@ -78,7 +78,8 @@ def _long_window_leading(ctx, ref, table_h):
     for side, h in zip(("low", "high"), table_h, strict=True):
         trials = [row for row in record["rows"] if row["q"] == 32 and row["side"] == side]
         final = [next(r for r in row["rows"] if r["horizon"] == ref["horizon_P"]) for row in trials]
-        ctx.check(check_equal(f"q=32, {side}: saved trials", len(trials), ref["trials"], "Saved endpoint trials"),
+        ctx.check(check_equal(f"q=32, {side}: saved trials", len(trials), ref["trials"],
+                              "inputs/saved/routes_to_chaos/cns_brackets_10m.json"),
                   check_equal(f"q=32, {side}: trial learning rates equal the Table SM8 row",
                               sorted({row["h"] for row in trials}), [h], "Table SM8 rows"),
                   check_equal(f"q=32, {side}: discarded and measured P",

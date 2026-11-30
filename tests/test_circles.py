@@ -1,8 +1,8 @@
 """Tests of the invariant-circle library (circles.correct, quality, cocycle, project, continuation, fourier).
 
 The tests use the small saved seeds (C0 at h = 1.0514e-6 on 384 nodes and the
-PALC record D-0003 on 64 nodes) so they run in seconds; the 2048-node
-corrections are exercised by the shared workflow ``compute_circles_h1p0514``.
+PALC record h0p5579 on 64 nodes) so they run in seconds; the 2048-node
+corrections are exercised by the shared script ``compute_circles_h1p0514``.
 """
 
 import numpy as np
@@ -25,10 +25,10 @@ from rmsprop_dynamics.constants import H_COMMON
 from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
 from rmsprop_dynamics.model.maps import matvec, rmsprop_return_jacobian
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.paths import setup_project_paths
 
-H_C = 5.52222459685552e-7  # primary crossing (saved audit value), used only to scale test expectations
+H_C = 5.52222459685552e-7  # primary crossing (regression value), used only to scale test expectations
 
 
 @pytest.fixture(scope="module")
@@ -38,19 +38,19 @@ def paths():
 
 @pytest.fixture(scope="module")
 def spec(paths):
-    return a_sym_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
+    return model_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")
 def c0(paths):
-    """C0 seed (A_old solution, 384 nodes); it solves the A_sym equations to 2e-15."""
+    """Saved C0 starting guess (384 nodes); it solves the A equations to 2e-15."""
     return load_circle_pair(paths.saved / "circles_h1p0514" / "C0_1.05140000.npz", h=H_COMMON)
 
 
 @pytest.fixture(scope="module")
-def d0003(paths):
+def h0p5579(paths):
     with np.load(paths.saved / "primary_circles" / "palc_records.npz") as data:
-        gamma, h, omega = data["D_0003_Gamma"].copy(), float(data["D_0003_h"]), float(data["D_0003_omega"])
+        gamma, h, omega = data["h0p5579_Gamma"].copy(), float(data["h0p5579_h"]), float(data["h0p5579_omega"])
     k1, k2 = fourier.centered_to_grid(gamma, 64)
     return k1, k2, omega, h
 
@@ -124,9 +124,9 @@ def test_inplace_lu_and_numpy_solver_agree(c0, spec):
     assert np.max(np.abs(a.k1 - b.k1)) < 1e-13 and abs(a.omega - b.omega) < 1e-14
 
 
-def test_jacobian_matches_finite_differences(d0003, spec):
+def test_jacobian_matches_finite_differences(h0p5579, spec):
     """Odd M: for even M the omega column is inexact in the Nyquist mode (as in the saved computations)."""
-    k1, k2, omega, h = d0003
+    k1, k2, omega, h = h0p5579
     m = 9
     k1, k2 = fourier.resample(k1, m), fourier.resample(k2, m)
     eta = fourier.spectral_derivative(k1)[0]
@@ -311,7 +311,7 @@ def test_c0_normal_rates_are_negative(c0, spec):
                          NormalRateOptions(horizons=(16384,), pull=1024, grid=16384, sign_threshold=1e-7))
     row = rates.rows[0]
     assert row["sign_threshold"] == 1e-7 and row["count_negative"] == 5 and row["count_positive"] == 0
-    # saved A_sym receipt: rank-two mean -1.2244234688e-06 per P (131072 returns)
+    # regression value: rank-two mean per P at 131072 returns
     assert abs(row["rank2_mean"] - (-1.2244234688e-6)) < 1e-9
 
 
@@ -352,13 +352,13 @@ def test_alignment_recovers_a_shift_and_a_swap(c0):
 
 # ----------------------------------------------------------------- continuation near the birth
 
-def test_amplitude_anchored_newton_near_the_birth(birth, d0003):
+def test_amplitude_anchored_newton_near_the_birth(birth, h0p5579):
     first, second = birth["results"]
     assert first.converged and second.converged and first.iterations <= 4 and second.iterations <= 4
     # Amplitude grows like sqrt(h - h_c): doubling the amplitude quadruples h - h_c.
     ratio = (second.h - H_C) / (first.h - H_C)
     assert 3.9 < ratio < 4.1
-    assert abs(first.omega - d0003[2]) < 1e-3
+    assert abs(first.omega - h0p5579[2]) < 1e-3
 
 
 def test_continue_in_amplitude_stops_past_the_target(birth, spec):

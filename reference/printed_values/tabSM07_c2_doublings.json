@@ -1,7 +1,7 @@
 {
   "source": "Table SM7 and SM4.2",
   "long_window": {
-    "source": "Supplement Table SM7, rows 'Torus doublings of C2' and 'Multi-start census', and Supplement Section SM4.2, paragraph 'Route to the first chaotic attractor'; Section 7.2. fit_events are the analysis windows of the original fitting script, used by the 10^7-iteration runs.",
+    "source": "Supplement Table SM7, rows 'Torus doublings of C2' and 'Multi-start census', and Supplement Section SM4.2, paragraph 'Route to the first chaotic attractor'; Section 7.2. fit_events are the fit windows (chain, guessed doubling in units of 1e-6, half-width) of the saved chains.",
     "protocol": {
       "measured_P": 10000000,
       "warm_P": 10000,
@@ -107,7 +107,7 @@
         6,
         1837
       ],
-      "totals_source": "sums of the per-rate class counts of the saved census inputs/saved/routes_to_chaos/c2_census_10m.json (updated window and sign rule)"
+      "totals_source": "sums of the per-rate class counts of the saved census inputs/saved/routes_to_chaos/c2_census_10m.json"
     }
   }
 }

@@ -1,11 +1,12 @@
 """Orbit data of Figures SM11-SM16 and FTLE data of Figure SM17 for autonomous Adam.
 
-Computes 46 orbits of G_beta1 with A = A_sym, beta2 = 0.98, eps = 1e-7 (16 momenta at h = 1.92e-6, 15 at
+Computes 46 orbits of G_beta1 with the matrix A, beta2 = 0.98, eps = 1e-7 (16 momenta at h = 1.92e-6, 15 at
 3e-6 and 15 at 1.05e-6) from X = (0.3, 0.4, -0.3), M = W = 0. Each discards 100,000 iterates and keeps the
 final 50,000 (X1, X2) of 240,000 further states (50,000 at h = 1.05e-6). The scan gives the leading FTLE per
 G step at h = 1.05e-6 for beta1 = 0, 0.01, ..., 0.80 after 100,000 discarded and 10^7 measured iterates.
-Both are computed FMA-free and again with fp_contract='legacy_clang', the fused multiply-adds of the legacy
-Apple clang build.
+Both are computed FMA-free and again with fp_contract='fma', the arithmetic with fused multiply-adds in
+which the arrays behind Figures SM11-SM17 were computed. The beta1 = 0.025 orbit at h = 1.92e-6 is
+computed and checksummed but not drawn.
 """
 
 from dataclasses import dataclass, replace
@@ -14,25 +15,25 @@ import numpy as np
 
 from rmsprop_dynamics.constants import PAPER_ADAM_START
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_discard
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.kernels.adam import AdamFtleScanOptions, AdamGalleryOptions, adam_ftle_scan, adam_gallery, data_file
-from rmsprop_dynamics.model.adam import adam_sym_spec, origin_threshold_beta1
+from rmsprop_dynamics.model.adam import adam_spec, origin_threshold_beta1
 from rmsprop_dynamics.model.spec import load_exact_model
 from rmsprop_dynamics.verification import check_equal, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "compute_adam_gallery"
+SCRIPT_ID = "compute_adam_gallery"
 TITLE = "Autonomous-Adam orbit galleries and the h = 1.05e-6 FTLE scan"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
     "outputs/compute_adam_gallery/data/adam_ftle_scan.npz",
-    "outputs/compute_adam_gallery/data/adam_ftle_scan_legacy_clang.npz",
+    "outputs/compute_adam_gallery/data/adam_ftle_scan_fma.npz",
     "outputs/compute_adam_gallery/data/adam_gallery.npz",
-    "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
+    "outputs/compute_adam_gallery/data/adam_gallery_fma.npz",
 )
 PAPER_FIGURES = {}
 # Orbit windows of Table SM10, started with zero memory and momentum.
@@ -50,7 +51,7 @@ class Options(BaseOptions):
     quick_gallery: tuple = (2000, 6000, 4000)  # (burn, measure, kept) in quick mode; at h = 1.05e-6 measure = kept
     quick_ftle: tuple = (3000, 2000)  # (burn, measure) of the quick FTLE scan
     chaotic_threshold: float = 1e-3  # scan exponents above this are counted in the receipt
-    legacy_clang: bool = True  # also compute the orbits and the scan with fp_contract='legacy_clang'
+    fma: bool = True  # also compute the orbits and the scan with fp_contract='fma'
 
 
 def _quick(options):
@@ -67,20 +68,20 @@ def _quick(options):
 def run(options=None):
     """Compute, save and check the orbits and the FTLE scan."""
     options = _quick(options or Options())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = adam_sym_spec(model)
+    spec = adam_spec(model)
     reference = ctx.reference()
     gallery = adam_gallery(model.a, options.gallery, threads=options.workers)
     scan = adam_ftle_scan(model.a, options.ftle_scan, threads=options.workers)
     _save(ctx, "off", gallery, scan)
-    legacy_scan = None
-    if options.legacy_clang:
-        legacy_gallery = adam_gallery(model.a, replace(options.gallery, fp_contract="legacy_clang"),
-                                      threads=options.workers)
-        legacy_scan = adam_ftle_scan(model.a, replace(options.ftle_scan, fp_contract="legacy_clang"),
-                                     threads=options.workers)
-        _save(ctx, "legacy_clang", legacy_gallery, legacy_scan)
+    fma_scan = None
+    if options.fma:
+        fma_gallery = adam_gallery(model.a, replace(options.gallery, fp_contract="fma"),
+                                   threads=options.workers)
+        fma_scan = adam_ftle_scan(model.a, replace(options.ftle_scan, fp_contract="fma"),
+                                  threads=options.workers)
+        _save(ctx, "fma", fma_gallery, fma_scan)
 
     expected, scan_expected = reference["caption"], reference["scan_caption"]
     g = options.gallery
@@ -108,14 +109,14 @@ def run(options=None):
                          "origin stability above beta1* (Bock-Weiss threshold)", mode="exact",
                          note=f"beta1* = {beta1_star:.8f}; {int(upper.sum())} momenta"))
     galleries, scans = ("adam_gallery.npz",), ("adam_ftle_scan.npz",)
-    if options.legacy_clang:
-        galleries += ("adam_gallery_legacy_clang.npz",)
-        scans += ("adam_ftle_scan_legacy_clang.npz",)
+    if options.fma:
+        galleries += ("adam_gallery_fma.npz",)
+        scans += ("adam_ftle_scan_fma.npz",)
     check_paper_arrays(ctx, *galleries)
     check_long_window_arrays(ctx, *scans)
     counts = {"off": int(np.sum(scan.ftle > options.chaotic_threshold))}
-    if legacy_scan is not None:
-        counts["legacy_clang"] = int(np.sum(legacy_scan.ftle > options.chaotic_threshold))
+    if fma_scan is not None:
+        counts["fma"] = int(np.sum(fma_scan.ftle > options.chaotic_threshold))
     ctx.note(beta1_star=beta1_star, scan_samples_above_chaotic_threshold=counts)
     return ctx.finish(model_binding(spec, model))
 

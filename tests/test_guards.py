@@ -11,7 +11,7 @@ from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.io.manifest import sha256_file, write_manifest
 from rmsprop_dynamics.model.adam import AdamMapSpec
 from rmsprop_dynamics.model.maps import rmsprop_step_original
-from rmsprop_dynamics.workflow import package_source_hashes, receipt_is_current, tree_digest
+from rmsprop_dynamics.context import package_source_hashes, receipt_is_current, tree_digest
 
 A = np.diag([1.0, 2.0, 3.0])
 
@@ -57,7 +57,7 @@ def test_receipt_goes_stale_when_an_input_or_output_changes(tmp_path):
     (out / "result.txt").write_text("result")
     write_manifest(out)
     paths = types.SimpleNamespace(root=tmp_path, src=tmp_path / "src")
-    receipt = dict(package_tree_sha256=tree_digest(package_source_hashes(paths)), workflow_sha256=sha256_file(script),
+    receipt = dict(package_tree_sha256=tree_digest(package_source_hashes(paths)), script_sha256=sha256_file(script),
                    inputs=[dict(path="input.json", sha256=sha256_file(data))])
     assert receipt_is_current(paths, receipt, script, out) == (True, "current")
     data.write_text('{"value": 99}')

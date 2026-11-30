@@ -1,1 +1,1 @@
-"""Plotting helpers shared by the figure workflows."""
+"""Plotting helpers shared by the figure scripts."""

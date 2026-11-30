@@ -1,18 +1,16 @@
 """Drawing of the autonomous-Adam figures (Section 9, Figures 15-17 and SM10-SM17) and the shared gallery step.
 
-The drawing functions take every size, colour and spacing as an argument defaulting to the
-original drawing, and return matplotlib figures that the calling workflow saves.
-``GalleryFigureOptions`` and ``run_gallery`` hold what the orbit-cloud gallery workflows
+The drawing functions take every size, colour and spacing as an argument and return matplotlib
+figures that the calling script saves.
+``GalleryFigureOptions`` and ``run_gallery`` hold what the orbit-cloud gallery scripts
 (Figures SM11-SM16) share: read the orbits of ``compute_adam_gallery`` in the chosen arithmetic,
-draw the figure, check the caption configuration, the upstream windows and the marked panels, and
-optionally draw and check the legacy_clang companion figure.
+draw the figure, and check the caption configuration, the upstream windows and the marked panels.
 
-The printed galleries were restyled after the original drawing, with a wider page, new subplot
-spacing, math-text tick labels, enlarged markers for orbits at the origin and for period-two
-orbits, and for SM15 a panel in units of 1e-4 with fixed ticks and two-decimal titles. Those
-restyles edited the PDF files; here each is a ``GalleryFigureOptions`` field whose default keeps
-the original drawing, and each gallery workflow's ``Options`` subclass sets them to the printed
-values, so ``Options()`` draws the figure as printed.
+The printed galleries have a wide page, their own subplot spacing, math-text tick labels, enlarged
+markers for orbits at the origin and for period-two orbits, and for SM15 a panel in units of 1e-4
+with fixed ticks and two-decimal titles. Each of these is a ``GalleryFigureOptions`` field, and
+each gallery script's ``Options`` subclass sets it to the printed value, so ``Options()`` draws the
+figure as printed.
 """
 
 import functools
@@ -24,7 +22,7 @@ import numpy as np
 from ..errors import require
 from ..kernels.adam import FP_CONTRACT_MODES
 from ..verification import check_bound, check_equal
-from ..workflow import BaseOptions
+from ..context import BaseOptions
 from .style import BLUE, DARK_BLUE, ORANGE, apply_style
 
 KIND_COLORS = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")
@@ -58,7 +56,7 @@ def gallery_panel(ax, xy, beta1, coloring="uniform", stride=4, size=0.12, single
 
     'uniform' draws the G steps 0, 1, 4, 5, 8, 9, ... (``stride`` = 4) in ``uniform_color``;
     'parity' draws the same points with steps 0, 4, 8, ... in colors[0] and 1, 5, 9, ... in
-    colors[1], as published (overlapping classes mix colours); 'single' draws every
+    colors[1], as printed (overlapping classes mix colours); 'single' draws every
     ``single_stride``-th step in ``single_color``. With ``unit`` a power of ten other than 1 the
     panel plots X/unit, labels its axis '$X_1$ ($10^{n}$)', shows no offset text and pads the limits
     by ``unit_pad`` times the data span (matplotlib's default is 0.05).
@@ -94,7 +92,7 @@ def gallery_figure(gallery, h, beta1s, cols=3, coloring="uniform", width=6.8, ro
                    margins=(), title_format="g", scaled_panels=(), unit_pad=0.2, panel_ticks=(), math_text=False):
     """Grid of orbit-cloud panels at one learning rate; ``fig.axes[j]`` is the panel of ``beta1s[j]``.
 
-    ``margins`` is () for the original spacing (left .085, right .99, top .89/.94, bottom .19/.09
+    ``margins`` is () for the default spacing (left .085, right .99, top .89/.94, bottom .19/.09
     for one/several rows, wspace .31, hspace .47) or the six arguments of
     ``Figure.subplots_adjust``. ``scaled_panels`` is ((beta1, unit), ...), drawn as in
     ``gallery_panel`` with y label '$X_2$ ($10^{n}$)'; ``panel_ticks`` is ((beta1, xticks,
@@ -198,7 +196,7 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
 
     ``kind_map`` (n_beta1, n_h) holds classes 0..4, ``threshold_h`` (n_beta1,) the dashed curve
     h(beta1), and ``portraits`` ((label, h, beta1), ...) the five panels A-E. ``coloring`` is as in
-    ``gallery_panel`` ('parity' as published).
+    ``gallery_panel`` ('parity' as printed).
     """
     import matplotlib.pyplot as plt
     from matplotlib.colors import BoundaryNorm, ListedColormap
@@ -232,7 +230,7 @@ def atlas_figure(h_sorted, beta1_grid, kind_map, threshold_h, gallery, portraits
 def ftle_scan_figure(beta1, ftle, beta1_star, width=6.8, height=2.65, xlim=(0, .8), math_text=False):
     """Figure SM17: leading FTLE per Adam step against beta1, with the origin-stability line at ``beta1_star``.
 
-    ``math_text`` gives the restyled tick labels of the printed figure.
+    ``math_text`` gives the math-text tick labels of the printed figure.
     """
     import matplotlib.pyplot as plt
     fig, ax = plt.subplots(figsize=(width, height))
@@ -286,12 +284,12 @@ def continuation_figure(curves, last, width=6.8, height=2.8, cmap_range=(.05, .8
     return fig
 
 
-# Shared step of the orbit-cloud gallery workflows.
+# Shared step of the orbit-cloud gallery scripts.
 @dataclass(frozen=True)
 class GalleryFigureOptions(BaseOptions):
-    """Options shared by the orbit-cloud gallery workflows; the defaults are the original drawing.
+    """Options shared by the orbit-cloud gallery scripts.
 
-    Each workflow sets h, beta1s and the fields of its printed layout.
+    Each script sets h, beta1s and the fields of its printed layout.
     """
 
     h: float = 1.92e-6
@@ -301,10 +299,9 @@ class GalleryFigureOptions(BaseOptions):
     width: float = 6.8
     row_height: float = 1.85  # inches per row
     dpi: int = 300  # resolution of the rasterized scatter
-    # 'off' (FMA-free reference orbits) or 'legacy_clang', whose orbits reproduce the published panels bit for bit
+    # 'off' (FMA-free reference orbits) or 'fma', whose orbits reproduce the paper's panels bit for bit
     fp_contract: str = "off"
-    companion_figure: bool = False  # with 'off', also draw and check '<stem>_legacy_clang.pdf'
-    coloring: str = "uniform"  # 'uniform' or 'parity' (published), the same points either way
+    coloring: str = "uniform"  # 'uniform' or 'parity' (printed), the same points either way
     margins: tuple = ()  # () or the six arguments of Figure.subplots_adjust
     title_format: str = "g"  # format of beta1 in the titles; '.2f' gives 0.00, 0.02, ...
     math_text: bool = False
@@ -364,7 +361,7 @@ def _validate_paper_layout(options):
 def render_gallery(gallery, options):
     """Draw the gallery figure of ``options`` with the enlarged markers of its marked panels.
 
-    The preset is ``serif_dejavu_8`` as in the original drawing, or STIX with style='paper'.
+    The preset is ``serif_dejavu_8``, or STIX with style='paper'.
     """
     apply_style("serif_dejavu_8", options.style)
     fig = gallery_figure(gallery, options.h, options.beta1s, cols=options.cols, coloring=options.coloring,
@@ -407,15 +404,12 @@ def marker_checks(gallery, options, caption):
 
 
 def run_gallery(ctx, options, figure_name, reference, caption):
-    """Draw the gallery figure (and companion) and record the gallery checks; returns the plotted gallery.
+    """Draw the gallery figure and record the gallery checks; returns the plotted gallery.
 
     ``reference`` is the script's printed values, with 'caption' {h, beta1s, stride, burn, measure,
-    kept} (an optional 'lengths_source' names the source of the lengths), 'panels' (statistics and
-    content hashes of the published panels) and 'panels_source'. The checks are the configuration,
-    the upstream windows and ``marker_checks`` (full runs only), and for the companion figure the
-    bitwise legacy_clang checks.
+    kept} (an optional 'lengths_source' names the source of the lengths). The checks are the
+    configuration, the upstream windows and ``marker_checks`` (full runs only).
     """
-    from ..diagnostics.clouds import gallery_panel_checks
     from ..kernels.adam import data_file, load_gallery
 
     expected = reference["caption"]
@@ -430,13 +424,5 @@ def run_gallery(ctx, options, figure_name, reference, caption):
                               [expected["burn"], [expected["measure"]], expected["kept"]],
                               expected.get("lengths_source", caption)))
         ctx.check(*marker_checks(gallery, options, caption))
-    if options.companion_figure and options.fp_contract == "off":
-        legacy = load_gallery(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_gallery", "legacy_clang")))
-        stem = figure_name[:-4] if figure_name.endswith(".pdf") else figure_name
-        ctx.save_figure(render_gallery(legacy, options), f"{stem}_legacy_clang.pdf", dpi=options.dpi)
-        if not options.quick:
-            checks, _ = gallery_panel_checks(legacy, reference["panels"], reference["panels_source"], "legacy_clang",
-                                             label="companion ")
-            ctx.check(*checks)
     ctx.note(fp_contract=options.fp_contract)
     return gallery

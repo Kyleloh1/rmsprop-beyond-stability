@@ -6,7 +6,7 @@ import pytest
 
 from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.model.maps import rmsprop_jacobian, rmsprop_step
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.paths import setup_project_paths
 from rmsprop_dynamics.period_two import continuation as continuation_module
 from rmsprop_dynamics.period_two.continuation import (CrossingOptions, FoldOptions, PalcOptions, analyze_path,
@@ -29,7 +29,7 @@ from rmsprop_dynamics.verification import rounds_to
 @pytest.fixture(scope="module")
 def spec():
     paths = setup_project_paths()
-    return a_sym_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
+    return model_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")
@@ -136,7 +136,7 @@ def test_corner_classes_and_seed_asymptotics(problem):
     assert seeds.converged
     ratios = np.asarray(seeds.asymptotic_error)[:-1] / np.asarray(seeds.asymptotic_error)[1:]
     assert np.all(np.abs(ratios - 4.0) < 0.05)
-    # saved corner admissibility table (A_old): asymptotic error at kappa = 4e-4
+    # regression value: asymptotic error at kappa = 4e-4
     assert abs(seeds.asymptotic_error[0] - 9.05967493042493e-09) < 1e-15
 
 
@@ -202,8 +202,8 @@ def test_s2_fold_matches_printed_value(problem):
     assert changes and all(not c.refined and "fold" in c.reason for c in changes)
 
 
-def test_legacy_step_control_stalls_after_s1_fold(problem):
-    """The default curvature rule reproduces the stalled corner arc A-B01 of the saved computations."""
+def test_default_step_control_stalls_after_s1_fold(problem):
+    """The default curvature rule stalls just past the fold of s1 (rho ~ 2.18839, Section 6.4.2)."""
     seeds = corner_seeds(problem, corner_classes(problem.a)[0])
     stalled = continue_seed(problem, np.array(seeds.x[-1]), 1e-4, PalcOptions())
     assert stalled.size == 5002 and stalled.reasons == ("kappa_min", "max_steps")

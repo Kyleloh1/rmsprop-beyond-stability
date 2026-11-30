@@ -17,7 +17,7 @@ all other entries zero (the formulas of rmsprop_dynamics.model.adam for any d). 
 vanishes and DG_beta1 is singular, so the explorer requires 0 < beta1 < 1. The spectrum, its check and D_KY
 are as in spectrum_kernels, with a frame of 3d columns and its measure_step. Binary64 without FMA in the
 operation order of kernels.adam.adam_step9, so a d = 3 orbit equals the paper's FMA-free Adam orbit. The Adam
-values printed in the paper were computed with the fused multiply-adds of the legacy clang build, so chaotic
+values printed in the paper were computed with fused multiply-adds, so chaotic
 orbits here separate from those after some iterations and the exponents agree statistically, not bit for bit.
 """
 

@@ -1,11 +1,12 @@
 """Figure SM9: gallery of post-transient orbit clouds with positive leading FTLEs.
 
-For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (formed as products), one P-orbit of the A_sym map from
+For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (formed as products), one P-orbit of the A map from
 X = (0.3, 0.4, -0.3), W = 0 is sampled at P returns 375,001 to 400,000, and the odd parity is one further
 G step (kernels.sweeps.odd_parity_states) with the literals 0.98, 0.02 and A X rounded as x @ A.T. The shown
 states are thus G steps 750,002 to 800,001, one step after the caption's range, and the even and odd steps use
-values of 1 - beta 5 ulp apart; both choices reproduce the published figure. The panel exponents per G step
-come from a separate run that discards 375,000 P returns, warms up for 10,000 and measures 10^7 in ten blocks.
+values of 1 - beta 5 ulp apart; both choices reproduce the arrays behind Figure SM9. The panel exponents
+per G step come from a separate run that discards 375,000 P returns, warms up for 10,000 and measures 10^7
+in ten blocks.
 """
 
 from dataclasses import dataclass
@@ -14,22 +15,22 @@ import numpy as np
 
 from rmsprop_dynamics.constants import BETA, EPSILON, ONE_MINUS_BETA_LITERAL, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_full
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.sweeps import MATVEC_ORDERS, odd_parity_states
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_rmsprop import use_math_text
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM09_strange_attractor_gallery"
+SCRIPT_ID = "figSM09_strange_attractor_gallery"
 TITLE = "Figure SM9: gallery of chaotic orbit clouds with per-G FTLEs"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
 )
 OUTPUTS = (
@@ -43,7 +44,7 @@ PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_a
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM9 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure SM9 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -83,30 +84,30 @@ class Options(BaseOptions):
 
     def __post_init__(self):
         super().__post_init__()
-        require(self.coloring in ("uniform", "parity"), "rmsprop_dynamics:figS06:BadColoring",
+        require(self.coloring in ("uniform", "parity"), "rmsprop_dynamics:figSM09:BadColoring",
                 f"coloring={self.coloring!r}")
-        require(self.title_lines in (1, 2), "rmsprop_dynamics:figS06:BadTitleLines", f"title_lines={self.title_lines!r}")
-        require(len(self.h_micro) == 6, "rmsprop_dynamics:figS06:BadPanels", "six learning rates (2 x 3 panels)")
-        require(self.odd_matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:figS06:BadOrder",
+        require(self.title_lines in (1, 2), "rmsprop_dynamics:figSM09:BadTitleLines", f"title_lines={self.title_lines!r}")
+        require(len(self.h_micro) == 6, "rmsprop_dynamics:figSM09:BadPanels", "six learning rates (2 x 3 panels)")
+        require(self.odd_matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:figSM09:BadOrder",
                 f"odd_matvec_order={self.odd_matvec_order!r}")
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figS06:BadOneMinusBeta",
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figSM09:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
         require(self.window <= self.last_return and self.quick_window <= self.quick_last_return,
-                "rmsprop_dynamics:figS06:BadWindow", "window exceeds last_return")
-        require(self.panel_rates in ("final_window", "long"), "rmsprop_dynamics:figS06:BadPanelRates",
+                "rmsprop_dynamics:figSM09:BadWindow", "window exceeds last_return")
+        require(self.panel_rates in ("final_window", "long"), "rmsprop_dynamics:figSM09:BadPanelRates",
                 f"panel_rates={self.panel_rates!r}")
 
     def learning_rates(self):
-        """The learning rates np.array(h_micro) * 1e-6, formed as products as for the published figure."""
+        """The learning rates np.array(h_micro) * 1e-6, formed as products as for the paper's figure."""
         return np.array(self.h_micro, dtype=float) * 1e-6
 
 
 def run(options=None):
     """Compute the six orbits and rates, draw Figure SM9 and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     last_return, window = ((options.quick_last_return, options.quick_window) if options.quick
                            else (options.last_return, options.window))
     h = options.learning_rates()

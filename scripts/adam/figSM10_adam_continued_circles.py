@@ -11,14 +11,14 @@ from dataclasses import dataclass
 
 from rmsprop_dynamics.circles.paper_adam import paper_adam_branch
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.adam import adam_spec
 from rmsprop_dynamics.model.spec import load_exact_model
 from rmsprop_dynamics.plotting.paper_adam_circles import SM10_RC, continued_circles_figure_paper
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_rounds_to
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM10_adam_continued_circles"
+SCRIPT_ID = "figSM10_adam_continued_circles"
 TITLE = "Figure SM10: X and M projections of two Adam circle continuations"
 INPUTS = (
     "inputs/saved/adam/adam_continuation.npz",
@@ -32,8 +32,8 @@ PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_x
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM10 workflow."""
-    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    """Options of the Figure SM10 script."""
+    style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 420.73  # printed width in points
 
     samples: int = 1000  # phases per drawn curve
@@ -48,9 +48,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Draw Figure SM10 and check the plotted circles."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = adam_sym_spec(model)
+    spec = adam_spec(model)
     reference = ctx.reference()
     low_h, low, low_last = paper_adam_branch(ctx, 0, (0, 2, 4, 6), spec)
     mid_h, mid, mid_last = paper_adam_branch(ctx, 1, (0, 4, 8, 11, 13), spec)

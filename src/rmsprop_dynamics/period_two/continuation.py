@@ -575,7 +575,7 @@ def analyze_path(problem, path, stability=StabilityOptions(), folds=FoldOptions(
     """Evaluate every node of a PalcPath, refine its folds and locate its stability changes.
 
     At each tangent sign change the node with the smaller |t_kappa| seeds refine_fold, and accepted
-    folds within dedupe_tol of an earlier accepted fold are dropped. Crossings with a count change to
+    folds within dedupe_tol of an accepted fold are dropped. Crossings with a count change to
     or from zero, not across a fold, are refined when refine_crossings is set. reduced_gate and
     full_gate bound the reduced residual and the one-step full-map residual.
     """

@@ -109,8 +109,8 @@ the one from our last full run.
 (`reference/paper_figures/`) and writes an index to
 `outputs/figure_comparison/INDEX.md`. In our runs, 25 of the 34 figures come out
 pixel-identical to the printed ones at 110 dpi. The other nine show the same
-data with small differences in layout, because we restyled the printed versions
-after computing them. We drew the printed Figures 6, 13 and SM6 in MATLAB.
+data with small differences in layout, such as fonts and the placement of labels.
+The printed Figures 6, 13 and SM6 were drawn with other plotting software.
 
 Some comparisons require a computed array to equal ours exactly, to the last
 bit. We ran them on a Mac with Apple silicon. On another system the math library

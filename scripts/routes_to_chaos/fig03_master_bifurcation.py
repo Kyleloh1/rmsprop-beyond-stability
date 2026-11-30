@@ -1,4 +1,4 @@
-"""Figure 3: carried bifurcation diagram and full-state FTLE strip of the A_sym map (Section 7).
+"""Figure 3: carried bifurcation diagram and full-state FTLE strip of the A map (Section 7).
 
 Panels (a, c, d) carry one state through the 9,000 saved learning rates (kernels.sweeps.master_sweep) from
 X = 1e-8 (1, 1, 1), W = 0; each row adds a jitter 1e-8 (U - 0.5), U from default_rng(20260928), discards
@@ -14,26 +14,26 @@ import numpy as np
 
 from rmsprop_dynamics.constants import H_STAR_OUTSIDE, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import check_long_window_values
-from rmsprop_dynamics.diagnostics.zero_memory_checks import check_paper_arrays
+from rmsprop_dynamics.diagnostics.paper_array_checks import check_paper_arrays
 from rmsprop_dynamics.ensemble.batch_ftle import BatchFTLEOptions
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.sweeps import MasterSweepOptions, master_sweep, master_sweep_input_table
 from rmsprop_dynamics.model.spec import RMSPropMapSpec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_equal, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig03_master_bifurcation"
+SCRIPT_ID = "fig03_master_bifurcation"
 TITLE = "Figure 3: sequential bifurcation diagram and FTLE strip"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
-    "inputs/saved/checksums/array_hashes_zero_memory.json",
+    "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/master_sweep/master_sweep_h.npy",
     "inputs/saved/model/exact_model.json",
     "outputs/figSM01_lyapunov_protocols/data/protocols.npz",
 )
 OUTPUTS = (
-    "outputs/fig03_master_bifurcation/data/A_sym_master_sweep_input.bin",
+    "outputs/fig03_master_bifurcation/data/master_sweep_input.bin",
     "outputs/fig03_master_bifurcation/data/master_sweep.npz",
     "outputs/fig03_master_bifurcation/figures/rmsprop_bifurcation_ftle.pdf",
 )
@@ -46,7 +46,7 @@ FTLE_EVENTS = (2e-7 / 1.18, 5.5222245969e-7, 9.57756775e-7, 9.9246010318e-7, 1.0
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 3 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure 3 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -89,12 +89,12 @@ class Options(BaseOptions):
 def run(options=None):
     """Run the carried sweep, draw Figure 3 with the upstream exponent curve and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec_sweep = RMSPropMapSpec(a=model.a, beta=options.sweep.beta, one_minus_beta=options.sweep.one_minus_beta,
-                                epsilon=options.sweep.epsilon, label="A_sym (master sweep)")
+                                epsilon=options.sweep.epsilon, label="A (master sweep)")
     spec_ftle = RMSPropMapSpec(a=model.a, beta=options.ftle.beta, one_minus_beta=options.ftle.one_minus_beta,
-                               epsilon=options.ftle.epsilon, label="A_sym (FTLE strip)")
+                               epsilon=options.ftle.epsilon, label="A (FTLE strip)")
     ref = ctx.reference()
 
     # Panels (a, c, d): the carried sweep.
@@ -102,7 +102,7 @@ def run(options=None):
     h_grid = np.load(h_path)
     table = master_sweep_input_table(h_grid, options.jitter_seed, options.jitter_amplitude)
     table_bytes = np.ascontiguousarray(table, dtype="<f8").tobytes()
-    ctx.save_bytes("A_sym_master_sweep_input.bin", table_bytes)
+    ctx.save_bytes("master_sweep_input.bin", table_bytes)
     rows = min(options.quick_rows, len(table)) if options.quick else len(table)
     first = master_sweep(table[:1], model.a, replace(options.sweep, start_w=PAPER_START_Z0[3:], w_floor=0.))
     if rows > 1:

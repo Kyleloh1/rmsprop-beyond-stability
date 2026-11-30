@@ -7,19 +7,18 @@ State (X1, X2, X3, W1, W2, W3); the FTLE is per G step. The state update is that
     tX'_i = tX_i - dg_i/den_i + (g_i/(den_i den_i)) dW_i,   den_i = W'_i + eps/h,
 
 with dg = A tX, and FTLE = (1/measure) sum of log |(tX', dW)| over the measured steps. The kernel is
-FMA-free. The compiler flags of the C++ program behind the published atlas were not kept, but this
-kernel reproduces its output bit for bit.
+FMA-free and reproduces the arrays behind Figure 10 bit for bit.
 
-As in the published atlas, a cell stops when the tangent norm n is not finite or n <= 0, or when
+A cell stops when the tangent norm n is not finite or n <= 0, or when
 X' is not finite, and then has ftle = e1 = e2 = 0 and kind 4. Its status is 0 for a finished cell,
 1 for n == 0 exactly (every tangent component underflowed, as when an origin orbit reaches exact
 zero memory) and 2 for a non-finite norm or state.
 
 With the final m = 128 states Z_k, e_p = median_k |Z_k - Z_{k-p}| / max(1, max_k |Z_k|). Lag 2
-uses k = 2..m-1, and so does lag 1 by default (``recurrence_first_index`` = 2, the published atlas,
-which omits the pair (Z_1, Z_0)). Kinds 0..4 follow the two-parameter rule of the published atlas.
-The submitted survey classifies a stopped cell from a state-only replay of the same orbit
-(``state_tail``, ``tail_recurrence``, ``replay_recurrence``).
+uses k = 2..m-1, and so does lag 1 by default (``recurrence_first_index`` = 2, which omits the pair
+(Z_1, Z_0)). Kinds 0..4 follow the two-parameter rule of ``diagnostics.survey``. The paper's survey
+classifies a stopped cell from the states of a second run of the same orbit without the tangent
+(``state_tail``, ``tail_recurrence``, ``rerun_recurrence``).
 """
 
 import math
@@ -150,13 +149,13 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
 
 @dataclass(frozen=True)
 class HBetaAtlasOptions:
-    """Options of the (h, beta) atlas cells; the defaults are those of the published atlas of Figure 10."""
+    """Options of the (h, beta) atlas cells; the defaults are those of Figure 10."""
 
     epsilon: float = EPSILON
     burn: int = 12_000  # discarded G steps
     measure: int = 8_000  # measured G steps
     tail: int = 128  # stored final states m
-    recurrence_first_index: int = 2  # first k of the lag-1 differences; 2 as in the published atlas
+    recurrence_first_index: int = 2  # first k of the lag-1 differences
     tau: float = 1e-3  # FTLE threshold of the classification
     delta: float = 1e-6  # recurrence threshold of the classification
     z0: tuple = START_Z0
@@ -176,7 +175,7 @@ class HBetaAtlasOptions:
 
 
 def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6), beta_linspace=(0.0, 0.999, 161)):
-    """The Figure 10 grid, beta-major, exactly as the input of the published atlas.
+    """The Figure 10 grid, beta-major, in the order of the saved grid.
 
     h = unique([linspace(*h_linspace), *h_extra]) (196 values) and beta = linspace(*beta_linspace).
     Returns h (nh,), beta (nb,) and cells (nb*nh, 2) with columns (h, beta) and row i_beta nh + i_h.
@@ -190,10 +189,10 @@ def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6)
 def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=20_000):
     """(keep, 2) post-transient (X1, X2) after steps burn+1..burn+keep, for the atlas panels A-F of Figure 10.
 
-    The published panels used NumPy ``A @ x``; ``model.maps.rmsprop_step`` gives the same bits on the
+    The panels of the paper used NumPy ``A @ x``; ``model.maps.rmsprop_step`` gives the same bits on the
     pinned platform.
     """
-    spec = RMSPropMapSpec(a=a, beta=beta, one_minus_beta=None, epsilon=epsilon, label="A_sym (atlas panel)")
+    spec = RMSPropMapSpec(a=a, beta=beta, one_minus_beta=None, epsilon=epsilon, label="A (atlas panel)")
     z = np.array(z0, dtype=np.float64)
     require(z.shape == (6,) and int(burn) >= 0 and int(keep) >= 1, "rmsprop_dynamics:atlases:BadPortrait",
             "z0 must have 6 entries, burn >= 0 and keep >= 1")
@@ -207,7 +206,7 @@ def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=2
 
 @jit
 def state_tail(a, h, beta, eps, z0, steps, out):
-    """State-only replay of an atlas orbit: the final ``out.shape[0]`` of ``steps`` G steps into ``out`` (m, 6).
+    """Rerun of an atlas orbit without the tangent: the final ``out.shape[0]`` of ``steps`` G steps into ``out`` (m, 6).
 
     The update is that of ``atlas_cell`` without the tangent, so the orbit is the same bit for bit.
     Returns 0 if every stored state is finite and 2 (``STATUS_NONFINITE``) otherwise.
@@ -274,8 +273,8 @@ def tail_recurrence(tail, first_index, out):
     out[1] = median_of(d2) / maxnorm
 
 
-def replay_recurrence(a, hs, betas, options=HBetaAtlasOptions()):
-    """State-only replay and recurrence errors of selected atlas cells, the submitted survey protocol.
+def rerun_recurrence(a, hs, betas, options=HBetaAtlasOptions()):
+    """Rerun without the tangent and recurrence errors of selected atlas cells, as in the paper's survey.
 
     Returns (e1, e2, status, tail_maxnorm), each of shape (n,), for the final m states of a run of
     burn + measure steps; status is 2 and e1 = e2 = nan when a stored state is not finite.

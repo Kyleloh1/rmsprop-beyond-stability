@@ -2,7 +2,7 @@
 
 Draws the circles of compute_circles_h1p0514, each component FFT-resampled to max(8192, 8 M) points, one
 panel per circle. The caption's stability statements (C0, C1, C2 attracting, C_NS with one unstable normal
-direction) are checked against that workflow's normal-rate sign counts and basin screen.
+direction) are checked against that script's normal-rate sign counts and basin screen.
 """
 
 import json
@@ -13,12 +13,12 @@ from rmsprop_dynamics.constants import H_COMMON
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
 from rmsprop_dynamics.io.manifest import sha256_file
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_equal, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig05_four_circles"
+SCRIPT_ID = "fig05_four_circles"
 TITLE = "Figure 5: four circle pairs at h = 1.0514e-6 (X1-X2)"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -39,7 +39,7 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 5 workflow; the defaults draw the published figure (style='paper', width 444.6 pt)."""
+    """Options of the Figure 5 script; the defaults draw the paper's figure (style='paper', width 444.6 pt)."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
@@ -68,7 +68,7 @@ class Options(BaseOptions):
 
 
 def caption_stability_checks(ctx, caption):
-    """Checks of the caption's stability statements from the receipts of compute_circles_h1p0514.
+    """Checks of the caption's stability statements from the outputs of compute_circles_h1p0514.
 
     Every normal-rate trial of each attracting circle has the expected sign counts and its basin starts stay
     nearest to it; every trial of the saddle has one positive count. Returns a list of verification.Check.
@@ -99,9 +99,9 @@ def caption_stability_checks(ctx, caption):
 def run(options=None):
     """Draw Figure 5 from the shared circles and check the caption statements."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     caption = reference["caption"]
     pairs = {name: load_circle_pair(ctx.input(f"outputs/compute_circles_h1p0514/data/{name}.npz"), label=name) for name in CIRCLES}
@@ -114,11 +114,9 @@ def run(options=None):
     ctx.check(*[check_equal(f"{name}: h of the circle file", pair.h.hex(), H_COMMON.hex(), caption["source"])
                 for name, pair in pairs.items()],
               check_equal("panel labels", dict(options.labels), caption["panel_labels"],
-                          "manuscript naming convention (C_NS, never 'Primary saddle')"),
+                          "Figure 5 panel labels"),
               *caption_stability_checks(ctx, caption),
               check_true("every plotted component lies inside the fixed axis limits", inside, "plot layout"),
-              info("paper asset sha256 (equals the legacy figure sha256)", reference["paper_asset_sha256"],
-                   reference["legacy_figure_source"]),
               info("regenerated figure sha256", sha256_file(path),
                    "differs from the paper PDF only through metadata and rounding-level curve differences"))
     return ctx.finish(model_binding(spec, model))

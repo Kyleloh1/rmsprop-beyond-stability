@@ -13,14 +13,5 @@
     3,
     5
   ],
-  "section_coordinates_source": "Figure 6 caption: panel (c) shows the sections in the (W1, W3) plane, columns 3 and 5 of the state",
-  "legacy_figure_sha256": "dc8689b0f56b8e8152c6b3d38d02f55be86aaf1d62cfba1e329332b6684efad4",
-  "legacy_figure_source": "receipt of the original Figure 6 computation (not distributed; figure_sha256, equal to the SHA-256 of reference/paper_figures/Multistability/attracting_saddle_tori.pdf before its replacement on 2026-09-30)",
-  "paper_asset_2026_09_30": {
-    "asset": "reference/paper_figures/Multistability/attracting_saddle_tori.pdf",
-    "sha256": "7b9e792906dacc4b39039808d146d7a222cb6243deca26c8362d346f0fd364db",
-    "replaced": "2026-09-30",
-    "reason": "tori Newton-Krylov corrected under A_sym (legacy: A_old fields checked under A_sym)",
-    "producer": "figure script of 2026-09-30 (not included in this repository)"
-  }
+  "section_coordinates_source": "Figure 6 caption: panel (c) shows the sections in the (W1, W3) plane, columns 3 and 5 of the state"
 }

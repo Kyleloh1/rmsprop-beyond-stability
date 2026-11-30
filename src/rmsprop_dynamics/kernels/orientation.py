@@ -11,17 +11,16 @@ tangent t = (tX, tW), with q = 1-beta, c = eps/h, sums from 0 in index order and
 Its state part is ``model.maps.rmsprop_step``; the scalar form stays because the tangent formula
 and guard differ from ``model.maps.rmsprop_jacobian``. Over the final m = 1024 states,
 e_p = median_k |Z_k - Z_{k-p}| / max(1, max_k |Z_k|) for p = 1, 2 (m-1 and m-2 differences).
-``recurrence_scale`` = 'median' reproduces an earlier sweep that divided by max(1, median_k |Z_k|);
-the change moved 48,745 denominators and no class.
+``recurrence_scale`` = 'median' divides by max(1, median_k |Z_k|) instead; this changes 48,745
+denominators and no class.
 
 Status codes are 0 finite, 1 tangent underflow (norm exactly 0, used by the atlas kernel) and
 2 non-finite. The kernel class codes 2 fixed, 3 period two, 4 chaos, 5 invariant circle, 6 other
 convergent and 7 not classified, with the ``tail_spread``, are kept only for comparison; the figure
 uses ``diagnostics.survey.classify_survey``.
 
-The C++ program behind the published sweep was built with -ffp-contract=off and has no fused
-multiply-add, and these FMA-free kernels reproduce its arrays bit for bit. Its pow(x, 2) is x*x and
-std::max(w, floor) is ``floor if w < floor else w``.
+These FMA-free kernels reproduce the arrays behind Figure 9 bit for bit. A square is x*x and the
+floor is ``floor if w < floor else w``.
 """
 
 import math
@@ -74,7 +73,7 @@ def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
 
 @jit
 def median_of(values):
-    """Median with the rounding of the published arrays: the middle value, or (a + b)/2 of the middle pair."""
+    """Median with the rounding of the saved arrays: the middle value, or (a + b)/2 of the middle pair."""
     a = np.sort(values)
     n = a.shape[0]
     if n % 2 == 1:
@@ -88,7 +87,7 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
     """Run one Euler-sweep sample and fill ``out`` (10,).
 
     ``out`` = (lle, e1, e2, spread, scale_max, scale_median, median_d1, median_d2, kernel_code,
-    status), status 0 finite and 2 non-finite. ``recurrence_scale_max`` = False selects the earlier
+    status), status 0 finite and 2 non-finite. ``recurrence_scale_max`` = False selects the
     median scale.
     """
     n = a.shape[0]
@@ -180,7 +179,7 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
 
 @dataclass(frozen=True)
 class EulerSweepOptions:
-    """Options of the Euler-angle sweep (``euler_sample``); the defaults are those of the published sweep."""
+    """Options of the Euler-angle sweep (``euler_sample``); the defaults are those of Figure 9."""
 
     h: float = 3e-6
     beta: float = BETA
@@ -191,7 +190,7 @@ class EulerSweepOptions:
     tail: int = 1024  # final states m used for recurrence
     z0: tuple = START_Z0
     tangent0: tuple = (1.0 / math.sqrt(6.0),) * 6
-    recurrence_scale: str = "max"  # 'max' (the paper's recurrence error) or 'median' (the earlier version)
+    recurrence_scale: str = "max"  # 'max' (the paper's recurrence error) or 'median' (module docstring)
     memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
     kernel_tau: float = 2e-4  # thresholds of the kernel class codes only; they do not affect lle, e1, e2
     kernel_delta: float = 1e-7

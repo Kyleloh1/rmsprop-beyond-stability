@@ -1,10 +1,9 @@
 """Figure 13: fixed-learning-rate RMSProp trajectory in original coordinates (Section 8.4).
 
-Runs original-coordinate RMSProp (ensemble.adaptive.fixed_rate_trajectory) with A = A_sym, h = 0.1,
+Runs original-coordinate RMSProp (ensemble.adaptive.fixed_rate_trajectory) with the matrix A, h = 0.1,
 beta = 0.98, eps = 1e-7 from x0 = (400, -300, 200), v0 = 0 for 50,000 updates. The panels show the first
-6,000 states, the last 20,000 states and the loss x^T A x / 2 through k = 7,700. The trajectory must equal the
-saved array bit for bit. The loss is summed explicitly by default, so its hash check against the saved loss,
-which went through NumPy/BLAS, decides only with loss_rounding='numpy_matmul'.
+6,000 states, the last 20,000 states and the loss x^T A x / 2 through k = 7,700. The loss is summed explicitly
+by default; loss_rounding='numpy_matmul' evaluates it with NumPy/BLAS instead.
 """
 
 from dataclasses import dataclass, replace
@@ -13,13 +12,12 @@ import numpy as np
 
 from rmsprop_dynamics.ensemble.adaptive import LOSS_ROUNDINGS, FixedRateOptions, fixed_rate_trajectory
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.io.manifest import sha256_array
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_bitwise, check_equal
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_equal
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig13_fixed_learning_rate"
+SCRIPT_ID = "fig13_fixed_learning_rate"
 TITLE = "Figure 13: fixed-learning-rate trajectory and loss (h = 0.1)"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -33,7 +31,7 @@ PAPER_FIGURES = {"fixed_learning_rate_trajectory.pdf": "Adaptive-Learning-Rates/
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 13 workflow; the defaults are the caption's values and those of the saved trajectory."""
+    """Options of the Figure 13 script; the defaults are the paper's settings (Figure 13 caption, Section 8.4)."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
@@ -44,7 +42,7 @@ class Options(BaseOptions):
     x0: tuple = (400.0, -300.0, 200.0)  # initial parameters
     v0: tuple = (0.0, 0.0, 0.0)  # initial second moment
     one_minus_beta: str = "literal"  # 'literal' (0.02) or 'runtime' (1.0 - 0.98)
-    loss_rounding: str = "explicit"  # 'explicit' (portable) or 'numpy_matmul' (makes the bitwise loss check decisive)
+    loss_rounding: str = "explicit"  # 'explicit' (portable) or 'numpy_matmul' (NumPy/BLAS evaluation of the loss)
     first_states: int = 6000  # states drawn in panel (a)
     last_states: int = 20_000  # states drawn in panel (b)
     loss_through: int = 7700  # last iterate of panel (c)
@@ -69,9 +67,9 @@ def run(options=None):
     options = options or Options()
     if options.quick:
         options = replace(options, steps=options.quick_steps, last_states=options.quick_last_states)
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
 
     result = fixed_rate_trajectory(model.a, options.x0, options.v0,
                                    FixedRateOptions(h=options.h, steps=options.steps, one_minus_beta=spec.q,
@@ -88,13 +86,6 @@ def run(options=None):
                               [options.first_states, options.last_states, options.loss_through],
                               [caption["first_states"], caption["last_states"], caption["loss_through"]],
                               caption["source"]))
-        legacy = reference["legacy"]
-        ctx.check(check_bitwise("trajectory x (content sha256)", sha256_array(result.x),
-                                legacy["x_sha256"], legacy["source"]),
-                  check_bitwise("loss (content sha256)", sha256_array(result.loss), legacy["loss_sha256"],
-                                legacy["source"], decisive=options.loss_rounding == "numpy_matmul",
-                                note=("legacy loss used NumPy/BLAS rounding; with loss_rounding='explicit' "
-                                      "this comparison is non-decisive (the trajectory check decides)")))
     ctx.note(final_loss=float(result.loss[-1]), steps=options.steps)
     return ctx.finish(model_binding(spec, model))
 

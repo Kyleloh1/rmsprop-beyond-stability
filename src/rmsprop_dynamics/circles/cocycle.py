@@ -111,7 +111,7 @@ class NormalRateOptions:
     grid: int = 16384  # spline resolution of the cocycle
     pull: int = 8192  # discarded pull-in steps
     horizons: tuple = (65536, 131072, 262144)  # measured horizons in P returns
-    sign_threshold: float = 1e-6  # |rate| per P return beyond which a rate is counted; workflows pass their own
+    sign_threshold: float = 1e-6  # |rate| per P return beyond which a rate is counted; scripts pass their own
 
     def __post_init__(self):
         require(len(self.horizons) >= 1 and all(int(n) > 0 for n in self.horizons),

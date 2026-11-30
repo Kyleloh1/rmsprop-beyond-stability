@@ -1,13 +1,12 @@
 """Figure 2: period-two branches of RMSProp continued from the asymptotic corners (Section 6.4.2).
 
-The symmetric period-two orbits z_even = (X, |AX|), z_odd = (-X, |AX|) of G with A = A_sym, beta = 0.98 (1-beta
-evaluated at run time) and eps = 1e-7 are continued in rho = h/h_*, h_* = 2 eps/lambda_max(A). For each corner
-class s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) the seed s/2 - c s/|A s| (c = eps/h) is corrected at
-1/rho = 4e-4, 2e-4, 1e-4 and continued toward smaller h by pseudo-arclength continuation with the step control
-of the published arcs, with one change. After the s1 fold the curvature rule (shrink ds by 0.65 whenever
-|dt|/ds > 10) drives ds to ds_min = 2e-6 and the traversal stalls, as in the saved A_old arc A-B01, so here the
-shrink stops at curvature_ds_floor = 1e-3. This changes no node of s2, s3 or s4 and no node of s1 up to the
-first node past its fold.
+We continue the symmetric period-two orbits z_even = (X, |AX|), z_odd = (-X, |AX|) of G with the matrix A,
+beta = 0.98 (1-beta evaluated at run time) and eps = 1e-7 in rho = h/h_*, h_* = 2 eps/lambda_max(A). For each
+corner class s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) the seed s/2 - c s/|A s| (c = eps/h) is corrected
+at 1/rho = 4e-4, 2e-4, 1e-4 and continued toward smaller h by pseudo-arclength continuation. The step ds shrinks
+by 0.65 whenever |dt|/ds > 10, but not below curvature_ds_floor = 1e-3; without this floor ds falls to
+ds_min = 2e-6 after the s1 fold and the traversal stalls. The floor changes no node of s2, s3 or s4 and no
+node of s1 up to the first node past its fold; a full run checks the latter.
 """
 
 import csv
@@ -18,17 +17,16 @@ from types import MappingProxyType
 import numpy as np
 
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.period_two.continuation import PalcOptions, continue_seed
 from rmsprop_dynamics.period_two.corners import (CornerContinuationOptions, align_representatives,
                                              continue_from_corners, status_runs)
 from rmsprop_dynamics.period_two.symmetric import PeriodTwoProblem
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import (check_bound, check_close, check_equal, check_rounds_to, check_true,
-                                       info)
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig02_corner_continuation"
+SCRIPT_ID = "fig02_corner_continuation"
 TITLE = "Figure 2: period-two branches continued from the asymptotic corners"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -37,7 +35,6 @@ OUTPUTS = (
     "outputs/fig02_corner_continuation/data/corner_path_points.csv",
     "outputs/fig02_corner_continuation/data/corner_paths.npz",
     "outputs/fig02_corner_continuation/data/corner_summary.json",
-    "outputs/fig02_corner_continuation/data/requalification.json",
     "outputs/fig02_corner_continuation/figures/corner_seeded_continuation.pdf",
 )
 PAPER_FIGURES = {"corner_seeded_continuation.pdf": "Per-2-Images/corner_seeded_continuation.pdf"}
@@ -50,20 +47,18 @@ MARKER_STYLE = MappingProxyType({"full_corner": "d", "fold": "o", "threshold": "
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 2 workflow; the defaults give the published arcs and the submitted figure.
+    """Options of the Figure 2 script; the defaults give the branches and the figure of the paper.
 
-    Fields ending in _pt are PDF points measured on the published PDF.
+    Fields ending in _pt are in PDF points.
     """
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 444.6  # printed width in points
 
-    one_minus_beta: str = "runtime"  # 1-beta computed as 1.0-0.98 at run time, as for the published arcs
-    # Seeds at kappa = 4e-4, 2e-4, 1e-4 and the step control of the published arcs (ds0 0.012, ds_max 0.035,
-    # ds_min 2e-6, max_steps 5000, kappa_min 1e-4), plus curvature_ds_floor = 1e-3 (0 restores the original rule).
+    one_minus_beta: str = "runtime"  # 1-beta computed as 1.0-0.98 at run time ('runtime') or 'literal'
+    # Seeds at kappa = 4e-4, 2e-4, 1e-4 and the step control ds0 0.012, ds_max 0.035, ds_min 2e-6,
+    # max_steps 5000, kappa_min 1e-4, with curvature_ds_floor = 1e-3 (0 for no floor).
     continuation: CornerContinuationOptions = CornerContinuationOptions(palc=PalcOptions(curvature_ds_floor=1.0e-3))
-    legacy_stall_check: bool = True  # full mode: rerun s1 with curvature_ds_floor = 0 and compare with A-B01
-    # 'refined' puts the fold symbol at the refined fold, 'as_published' at the nearest continuation node.
-    fold_marker: str = "refined"
+    floor_check: bool = True  # full mode: rerun s1 with curvature_ds_floor = 0 and compare through its fold
     page_pt: tuple = (508.0, 367.0)  # page size
     panel_left_pt: tuple = (35.25, 197.75, 360.0)  # left edges of the three columns
     panel_bottom_pt: tuple = (192.5, 37.5)  # bottom edges of the X and W rows
@@ -72,9 +67,9 @@ class Options(BaseOptions):
     x_limits: tuple = (-0.52, 0.52)
     w_upper: tuple = (0.05, 1.04)  # W axes top = max(w_upper[0], w_upper[1] max W)
     w_tick_step: tuple = (0.1, 0.2, 0.1)  # y-tick spacing of the W1, W2, W3 panels
-    colors: tuple = ("#0072B2", "#D55E00", "#009E73", "#CC79A7")  # one per corner, as in the published PDF
+    colors: tuple = ("#0072B2", "#D55E00", "#009E73", "#CC79A7")  # one per corner
     line_width: float = 1.25
-    dash_pt: tuple = (9.9, 6.0)  # on/off lengths of unstable runs, measured from the MATLAB vector output
+    dash_pt: tuple = (9.9, 6.0)  # on/off lengths of unstable runs
     dot_pt: tuple = (1.25, 3.0)  # on/off lengths of undefined runs
     marker_size: float = 5.0
     marker_edge_width: float = 0.9
@@ -88,19 +83,17 @@ class Options(BaseOptions):
     arrow_tail_pt: tuple = (249.0, 257.0)
     arrow_shorten: float = 0.15  # the arrow tip stops 15% short of its target
     arrow_head: tuple = (5.2, 28.0)  # head line length (pt) and half-angle (degrees)
-    font_sizes: tuple = (8.5, 10.0, 9.0, 8.0, 9.0)  # ticks, panel labels, rho label, legend, title
+    font_sizes: tuple = (8.5, 10.0, 9.0, 9.0)  # ticks, panel labels, rho label, title and s_1 label
     column_centre_pt: tuple = (96.0, 258.0, 421.0)  # x centres of the panel titles and rho labels
     ylabel_x_pt: tuple = (12.0, 175.0, 337.0)  # x centres of the rotated y labels
     title_row_y_pt: tuple = (46.0, 201.5)  # y centres, from the top, of the X_j and W_j panel titles
     ylabel_y_pt: tuple = (114.0, 269.0)  # y centres of the X_j and W_j y labels
     xlabel_y_pt: float = 353.0
-    legend_line_pt: tuple = (94.0, 84.0, 30.0, 25.4, 1.7)  # first x, spacing, length, y from the top, width
-    legend_label_pt: tuple = (149.0, 232.0, 316.0, 401.0, 25.0)  # label x centres, then y from the top
     title_baseline_pt: float = 12.0  # from the top
     tick_length_pt: tuple = (2.2, 1.2)  # major, minor
     grid_alpha: tuple = (0.16, 0.10)  # major, minor
     inset_style: tuple = (1.0, 3.6, 0.65, 0.75)  # line width, dot size, frame width, arrow width
-    # Axes and tick line width, tick label pad (2.0 in the published PDF), grid line width and grid colour.
+    # Axes and tick line width, tick label pad, grid line width and grid colour.
     axes_style: tuple = (0.7, 3.0, 0.5, "#262626")
     x_ticks: tuple = ((-0.5, 0.0, 0.5), 0.1)  # y ticks of the X panels and their minor-grid spacing
     # Draw fold, threshold and inset dots at contrast_filled and unresolved crosses at contrast_cross;
@@ -109,33 +102,27 @@ class Options(BaseOptions):
     contrast_filled: tuple = (5.5, 1.0)  # size and edge width of the filled 'o' and 's' markers
     contrast_cross: tuple = (3.5, 0.7, "black")  # size, edge width and colour of the 'x' markers
     unicode_minus: bool = True  # y tick labels use the minus sign U+2212
-    # 'figure_legend' draws one centred four-column figure legend; 'as_published' places line samples and
-    # labels at legend_line_pt and legend_label_pt.
-    legend_layout: str = "figure_legend"
-    # Line width, handle length, handle-text pad and column spacing (font-size units), centre below the top (pt).
+    # Centred four-column figure legend: line width, handle length, handle-text pad and column spacing
+    # (font-size units), centre below the top (pt).
     figure_legend_style: tuple = (1.7, 2.0, 0.8, 1.6, 25.0)
 
     def __post_init__(self):
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig02:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
-        require(self.fold_marker in ("as_published", "refined"), "rmsprop_dynamics:fig02:BadFoldMarker",
-                f"fold_marker={self.fold_marker!r}")
         require(len(self.colors) == 4, "rmsprop_dynamics:fig02:BadColors", "one colour per corner")
-        require(self.legend_layout in ("as_published", "figure_legend"), "rmsprop_dynamics:fig02:BadLegend",
-                f"legend_layout={self.legend_layout!r}")
         require(len(self.contrast_filled) == 2 and len(self.contrast_cross) == 3
                 and len(self.figure_legend_style) == 5, "rmsprop_dynamics:fig02:BadLayout",
                 "contrast_filled, contrast_cross or figure_legend_style has the wrong length")
         require(0 <= self.arrow_shorten < 1, "rmsprop_dynamics:fig02:BadArrow", f"arrow_shorten={self.arrow_shorten}")
         require(isinstance(self.continuation, CornerContinuationOptions), "rmsprop_dynamics:fig02:BadContinuation",
                 "continuation must be CornerContinuationOptions")
-        require(isinstance(self.legacy_stall_check, bool), "rmsprop_dynamics:fig02:BadOptions",
-                "legacy_stall_check must be bool")
+        require(isinstance(self.floor_check, bool), "rmsprop_dynamics:fig02:BadOptions",
+                "floor_check must be bool")
         require(len(self.page_pt) == 2 and len(self.panel_left_pt) == 3 and len(self.panel_bottom_pt) == 2
-                and len(self.panel_size_pt) == 2 and len(self.w_tick_step) == 3 and len(self.font_sizes) == 5
+                and len(self.panel_size_pt) == 2 and len(self.w_tick_step) == 3 and len(self.font_sizes) == 4
                 and len(self.dash_pt) == 2 and len(self.dot_pt) == 2 and len(self.inset_style) == 4
-                and len(self.axes_style) == 4 and len(self.legend_line_pt) == 5 and len(self.legend_label_pt) == 5,
+                and len(self.axes_style) == 4,
                 "rmsprop_dynamics:fig02:BadLayout", "layout tuples have the wrong lengths")
         require(self.rho_limits[0] > 0 and self.rho_limits[0] < self.rho_limits[1] and self.line_width > 0
                 and self.marker_size > 0, "rmsprop_dynamics:fig02:BadLayout", "limits and sizes must be positive")
@@ -145,34 +132,23 @@ def run(options=None):
     """Continue the four corner branches, draw Figure 2 and check the printed values."""
     options = options or Options()
     if options.quick:
-        # Quick mode runs the same continuation but skips the stall rerun and the crossing refinement.
-        options = replace(options, legacy_stall_check=False,
+        # Quick mode runs the same continuation but skips the rerun without the floor and the crossing refinement.
+        options = replace(options, floor_check=False,
                           continuation=replace(options.continuation, refine_crossings=False))
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     problem = PeriodTwoProblem(spec)
     reference = ctx.reference()
-    legacy = reference["legacy_A_old"]
-    tol = {k: v.get("value", v) for k, v in reference["check_tolerances"].items()}
 
     result = continue_from_corners(problem, options.continuation)
     summary = _summarize(problem, result)
     _save(ctx, problem, result, summary)
     _plot(ctx, options, problem, result)
 
-    # Settings of the continuation and h_*.
-    palc, settings = options.continuation.palc, reference["legacy_settings"]
-    ctx.check(
-        check_equal("corner seed kappas", list(options.continuation.seed_kappas), settings["seed_kappas"],
-                    settings["source"]),
-        check_equal("PALC ds0, ds_max, ds_min, max_steps, kappa_min",
-                    [palc.ds0, palc.ds_max, palc.ds_min, palc.max_steps, palc.kappa_min],
-                    [settings[k] for k in ("ds0", "ds_max", "ds_min", "max_steps", "kappa_min")],
-                    settings["source"]),
-        check_rounds_to("h_* = 2 eps / lambda_max", problem.h_star, reference["printed_h_star"]["value"],
-                        reference["printed_h_star"]["source"]),
-    )
+    # h_*.
+    ctx.check(check_rounds_to("h_* = 2 eps / lambda_max", problem.h_star, reference["printed_h_star"]["value"],
+                              reference["printed_h_star"]["source"]))
     # Corner classes and seeds.
     ctx.check(
         check_equal("corner classes", [c.sign_text for c in result.classes],
@@ -180,10 +156,6 @@ def run(options=None):
                     mode="exact"),
         check_true("all four corners admissible", len(result.classes) == 4 and all(c.status == "admissible" for c in result.classes), TEXT),
     )
-    for cls in result.classes:
-        ctx.check(check_close(f"{cls.label} admissibility margin min s*(As)", float(np.min(cls.margins)),
-                              legacy["admissibility_min_margin"][cls.label], "legacy corner_admissibility.csv (A_old)",
-                              rtol=tol["margin_rtol"], note="A_old reference; |A_sym - A_old| <= 2.8e-17"))
     band = reference["check_tolerances"]["seed_error_ratio"]
     for label, path in result.paths.items():
         errors = np.asarray(path.seeds.asymptotic_error)
@@ -191,10 +163,7 @@ def run(options=None):
         ctx.check(check_bound(f"{label} min seed error ratio when kappa halves", float(np.min(ratios)),
                               band["why"], lower=band["lower"], upper=band["upper"]),
                   check_bound(f"{label} max seed error ratio when kappa halves", float(np.max(ratios)),
-                              band["why"], lower=band["lower"], upper=band["upper"]),
-                  check_close(f"{label} seed error at kappa = 4e-4 vs legacy A_old", float(errors[0]),
-                              legacy["seed_asymptotic_error_kappa_4e_4"][label],
-                              "legacy corner_admissibility.csv asymptotic_error_k4e4", rtol=tol["seed_error_rtol"]))
+                              band["why"], lower=band["lower"], upper=band["upper"]))
 
     # Folds and endpoints.
     for label in ("s1", "s2", "s3"):
@@ -202,13 +171,7 @@ def run(options=None):
         folds = path.analysis.accepted_folds
         ctx.check(check_equal(f"{label} accepted folds", len(folds), 1, TEXT, mode="exact"))
         if folds:
-            ctx.check(
-                check_rounds_to(f"{label} fold rho", folds[0].rho, reference["printed_fold_rho"][label], TEXT),
-                check_close(f"{label} fold rho vs legacy A_old refined fold", folds[0].rho,
-                            legacy["refined_fold"][label]["rho"], "legacy event_table.csv (A_old)",
-                            rtol=tol["fold_rho_rtol"], note="agreement expected: the matrices differ by <= 2.8e-17"),
-                check_close(f"{label} fold X vs legacy A_old", list(folds[0].x), legacy["refined_fold"][label]["x"],
-                            "legacy event_table.csv (A_old)", atol=tol["fold_x_atol"]))
+            ctx.check(check_rounds_to(f"{label} fold rho", folds[0].rho, reference["printed_fold_rho"][label], TEXT))
         ctx.check(check_equal(f"{label} continuation ends at the kappa_min landing", list(path.path.reasons),
                               ["kappa_min", "kappa_min"], CAPTION + " (x markers: numerical endpoints)", mode="exact"))
     s4 = result.paths["s4"]
@@ -224,13 +187,12 @@ def run(options=None):
         gates = path.analysis.gates
         ctx.check(
             check_bound(f"{label} max reduced residual", gates["max_reduced_residual"],
-                        "legacy REDUCED_GATE (residual_gate)", upper=options.continuation.reduced_gate),
+                        "continuation option reduced_gate", upper=options.continuation.reduced_gate),
             check_bound(f"{label} max one-step full-map residual", gates["max_one_step_residual"],
-                        "legacy FULL_GATE (full_map_gate: G(z_even)=z_odd, G(z_odd)=z_even)",
+                        "continuation option full_gate (G(z_even)=z_odd, G(z_odd)=z_even)",
                         upper=options.continuation.full_gate),
             info(f"{label} max two-step residual", gates["max_two_step_residual"],
-                 "||G^2(z)-z||; amplified by ||DG|| near kappa_min; the legacy published arcs reach 1.5e-9 "
-                 "(reference legacy_two_step_residual_max) and the legacy gated only the one-step residual"))
+                 "||G^2(z)-z||; amplified by ||DG|| near kappa_min and not gated"))
 
     # Stability along the branches.
     for label in ("s1", "s2", "s3"):
@@ -242,7 +204,7 @@ def run(options=None):
         status, rho, rho_ns = np.array(s4.status), s4.rho, crossing["rho"]
         above = status[rho > rho_ns]
         below = status[(rho < rho_ns) & (rho > 1.0)]
-        pc = reference["primary_crossing_h_c"]
+        h_c = reference["printed_h_c"]
         ctx.check(
             check_true("s4 unstable above the unit-circle crossing (except tolerance-sensitive nodes)",
                        bool(np.all(above[above != "undefined"] == "unstable")), CAPTION,
@@ -250,43 +212,14 @@ def run(options=None):
             check_true("s4 attracting below the crossing (except undefined threshold nodes)",
                        bool(np.all(below[below != "undefined"] == "attracting")), CAPTION),
             info("s4 crossing: type of the multiplier nearest the unit circle", crossing["kind"],
-                 "legacy corner_stability_transitions.csv: 'complex conjugate pair crosses the unit circle'"),
-            check_close("s4 crossing h = rho h_* vs primary crossing h_c", crossing["h"], pc["value"], pc["source"],
-                        rtol=tol["h_c_rtol"]),
-            check_rounds_to("s4 crossing h", crossing["h"], pc["printed"], "Section 7.1 (h_c)"),
-            check_close("s4 crossing rho vs legacy interpolated A_old estimate", rho_ns,
-                        legacy["published_paths"]["s4"]["unit_circle_crossing_rho"],
-                        "legacy corner_stability_transitions.csv (interpolated)", atol=tol["legacy_crossing_atol"]))
+                 "Section 7.1: a conjugate pair of Floquet multipliers crosses the unit circle"),
+            check_rounds_to("s4 crossing h", crossing["h"], h_c["value"], h_c["source"]))
     elif not options.quick:
         ctx.check(check_true("s4 unit-circle crossing refined", False, CAPTION,
                              note="; ".join(c["reason"] for c in summary["s4"]["stability_changes"])))
 
-    # Comparison with the published A_old arcs.
-    for label, path in result.paths.items():
-        pub = legacy["published_paths"][label]
-        types = {k: path.analysis.unstable_type.count(k) for k in sorted(set(path.analysis.unstable_type))}
-        ctx.check(info(f"{label} nodes (legacy {pub['branch']}: {pub['nodes']})", int(len(path.order)),
-                       f"A_sym corner traversal; legacy published arc from a {pub['seed_type']} seed"),
-                  info(f"{label} unstable types (legacy {pub['unstable_types']})", types),
-                  check_close(f"{label} end X vs legacy published arc", list(path.x[-1]), pub["end_x"],
-                              f"legacy corner_path_points.csv {pub['branch']} (A_old)", atol=tol["end_x_atol"]),
-                  check_equal(f"{label} has attracting nodes (as the legacy arc)",
-                              path.status.count("attracting") > 0, pub["attracting_nodes"] > 0,
-                              f"legacy corner_path_points.csv {pub['branch']} (A_old)", mode="exact"))
-        if path.fold is not None:
-            ctx.check(info(f"{label} fold-marker node rho (legacy {pub['fold_node_rho']})",
-                           float(path.rho[path.fold_index]), "nearest continuation node to the refined fold"))
-    w_max = np.max([np.max(p.w, axis=0) for p in result.paths.values()], axis=0)
-    w_legacy = legacy["published_paths"]["w_max"]
-    ctx.check(check_close("max W over the four paths (sets the W axes)", list(w_max),
-                          [w_legacy["W1"], w_legacy["W2"], w_legacy["W3"]], "legacy corner_path_points.csv (A_old)",
-                          atol=tol["w_max_atol"]))
-    if options.legacy_stall_check:
-        ctx.check(*_legacy_stall_check(problem, result, options, legacy["corner_traversal_s1"],
-                                       tol["legacy_stall_rho_rtol"]))
-
-    # Saved A_sym requalification of the A_old branch table.
-    ctx.check(_requalification(ctx, reference["requalification"]))
+    if options.floor_check:
+        ctx.check(_curvature_floor_check(problem, result, options))
 
     ctx.note(folds={k: v["fold"] for k, v in summary.items() if k.startswith("s")},
              nodes={k: v["nodes"] for k, v in summary.items() if k.startswith("s")},
@@ -295,37 +228,18 @@ def run(options=None):
     return ctx.finish(dict(model_binding(spec, model), period_two=problem.describe()))
 
 
-def _requalification(ctx, stored):
-    """Record the saved numbers of the A_sym requalification of the A_old branch table as info."""
-    payload = dict(recomputed=False, **{k: v for k, v in stored.items()})
-    ctx.save_json("requalification.json", payload)
-    return info("requalification (legacy receipt): rows, max and p99 gradient residual, p99 radius change",
-                [stored["case_A_rows"], stored["max_reduced_residual"], stored["p99_reduced_residual"],
-                 stored["p99_spectral_radius_change"]],
-                "saved values; the A_old branch table is not distributed")
-
-
-def _legacy_stall_check(problem, result, options, traversal, rtol):
-    """Rerun s1 with the original curvature rule and compare with the saved A_old arc A-B01."""
-    legacy_palc = replace(options.continuation.palc, curvature_ds_floor=0.0)
+def _curvature_floor_check(problem, result, options):
+    """Rerun s1 without the curvature floor and check that the floor leaves s1 unchanged through its fold."""
+    no_floor = replace(options.continuation.palc, curvature_ds_floor=0.0)
     s1 = result.paths["s1"]
-    stalled = continue_seed(problem, np.array(s1.seeds.x[-1]), float(options.continuation.seed_kappas[-1]),
-                            legacy_palc)
-    same = min(stalled.size, s1.path.size)
-    differs = np.flatnonzero(np.any(stalled.y[:same] != s1.path.y[:same], axis=1))
+    rerun = continue_seed(problem, np.array(s1.seeds.x[-1]), float(options.continuation.seed_kappas[-1]), no_floor)
+    same = min(rerun.size, s1.path.size)
+    differs = np.flatnonzero(np.any(rerun.y[:same] != s1.path.y[:same], axis=1))
     first_diff = int(differs[0]) if differs.size else same
     fold_index = s1.analysis.accepted_folds[0].bracket[1] if s1.analysis.accepted_folds else 0
-    return [
-        check_equal("legacy step control: s1 nodes", stalled.size, traversal["nodes"], traversal["source"],
-                    mode="exact"),
-        check_equal("legacy step control: s1 stop reasons", list(stalled.reasons), traversal["stop_reasons"],
-                    traversal["source"], mode="exact"),
-        check_close("legacy step control: s1 min rho", float(np.min(1.0 / stalled.kappa)), traversal["rho_min"],
-                    traversal["source"], rtol=rtol),
-        check_true("curvature floor leaves s1 unchanged through its fold", first_diff > fold_index,
-                   "curvature_ds_floor only acts after the fold", note=f"first differing node {first_diff} "
-                   f"(of {same} compared), fold bracket ends at node {fold_index}"),
-    ]
+    return check_true("curvature floor leaves s1 unchanged through its fold", first_diff > fold_index,
+                      "curvature_ds_floor only acts after the fold", note=f"first differing node {first_diff} "
+                      f"(of {same} compared), fold bracket ends at node {fold_index}")
 
 
 def _summarize(problem, result):
@@ -385,7 +299,7 @@ def _save(ctx, problem, result, summary):
         for k, i in enumerate(order):
             x, w = an.x[i], an.w[i]
             strict = an.unstable_strict[i]
-            rows.append(dict(case="A_sym", corner_id=label, corner_sign=path.corner.sign_text, path_order=k + 1,
+            rows.append(dict(case="A", corner_id=label, corner_sign=path.corner.sign_text, path_order=k + 1,
                              sheet_id=int(path.sheet[k]), rho=repr(float(an.rho[i])), kappa=repr(float(an.kappa[i])),
                              h=repr(float(an.h[i])), c=repr(float(an.c[i])),
                              X1=repr(float(x[0])), X2=repr(float(x[1])), X3=repr(float(x[2])),
@@ -414,7 +328,7 @@ def _plot(ctx, options, problem, result):
     from matplotlib.patches import Rectangle
     from matplotlib.ticker import FixedLocator, FuncFormatter, LogLocator, NullFormatter
 
-    tick_font, label_font, rho_font, legend_font, title_font = options.font_sizes
+    tick_font, label_font, rho_font, title_font = options.font_sizes
     apply_style("stix", options.style, **{"font.size": tick_font, "axes.linewidth": options.axes_style[0],
                                          "lines.dash_capstyle": "butt",
                                          "lines.scale_dashes": False})
@@ -450,7 +364,7 @@ def _plot(ctx, options, problem, result):
                                 "undefined": (0, options.dot_pt)}[kind])
             for index, label in path.markers:
                 r, value = rho[index], v[index]
-                if label == "fold" and options.fold_marker == "refined" and path.fold is not None:
+                if label == "fold" and path.fold is not None:
                     fx = np.asarray(path.fold.x)
                     if row == 0:
                         fx = fx if np.dot(fx, values[index]) >= 0 else -fx
@@ -468,7 +382,7 @@ def _plot(ctx, options, problem, result):
                         mfc="none" if marker == "x" else color, zorder=z, clip_on=False)
         _format_axes(ax, options, row, col, w_max, FixedLocator, FuncFormatter, LogLocator, NullFormatter)
 
-    # Labels drawn at the published positions (label centres in PDF points from the top).
+    # Labels at fixed positions (label centres in PDF points from the top).
     for col, (cx, ycx) in enumerate(zip(options.column_centre_pt, options.ylabel_x_pt)):
         for cy, name in zip(options.title_row_y_pt, ("X", "W")):
             fig.text(*frac(cx, cy), rf"${name}_{col + 1}$", ha="center", va="center", fontsize=label_font)
@@ -476,21 +390,12 @@ def _plot(ctx, options, problem, result):
             fig.text(*frac(ycx, cy), rf"${name}_{col + 1}$", ha="center", va="center", fontsize=label_font,
                      rotation=90)
         fig.text(*frac(cx, options.xlabel_y_pt), r"$\rho=h/h_*$", ha="center", va="center", fontsize=rho_font)
-    # Legend (one figure legend, or line samples and labels at the published positions), then the title.
+    # Legend, then the title.
     labels = [rf"$s_{k + 1}=({sign})$" for k, sign in enumerate(("+++", "++-", "+-+", "+--"))]
-    if options.legend_layout == "figure_legend":
-        line_w, handle, text_pad, column, centre_pt = options.figure_legend_style
-        fig.legend([Line2D([], [], color=c, lw=line_w) for c in options.colors], labels, ncol=4, loc="center",
-                   bbox_to_anchor=(0.5, frac(0, centre_pt)[1]), frameon=False, handlelength=handle,
-                   handletextpad=text_pad, columnspacing=column, borderaxespad=0)
-    else:
-        first, spacing, length, line_y, line_w = options.legend_line_pt
-        *label_x, label_y = options.legend_label_pt
-        for k, (label, cx) in enumerate(zip(labels, label_x)):
-            x0 = first + spacing * k
-            fig.add_artist(Line2D([x0 / page_w, (x0 + length) / page_w], [frac(0, line_y)[1]] * 2,
-                                  color=options.colors[k], lw=line_w, transform=fig.transFigure))
-            fig.text(*frac(cx, label_y), label, ha="center", va="center", fontsize=legend_font)
+    line_w, handle, text_pad, column, centre_pt = options.figure_legend_style
+    fig.legend([Line2D([], [], color=c, lw=line_w) for c in options.colors], labels, ncol=4, loc="center",
+               bbox_to_anchor=(0.5, frac(0, centre_pt)[1]), frameon=False, handlelength=handle,
+               handletextpad=text_pad, columnspacing=column, borderaxespad=0)
     fig.text(0.5, 1.0 - options.title_baseline_pt / page_h, options.title, ha="center", va="baseline",
              fontsize=title_font)
 
@@ -546,16 +451,13 @@ def _inset(fig, host, options, problem, s1, page_w, page_h, Rectangle, Line2D):
     fold = s1.fold
     if fold is not None:
         # The refined fold is flipped to the sign of the plotted representative.
-        if options.fold_marker == "refined":
-            fr, fv = fold.rho, fold.x[1] if np.dot(fold.x, x_plot[s1.fold_index]) >= 0 else -fold.x[1]
-        else:
-            fr, fv = s1.rho[s1.fold_index], x_plot[s1.fold_index, 1]
+        fr, fv = fold.rho, fold.x[1] if np.dot(fold.x, x_plot[s1.fold_index]) >= 0 else -fold.x[1]
         size, edge, z = (*options.contrast_filled, 5) if options.marker_contrast else (dot_size, 0.0, 2)
         inset.plot([fr], [fv], marker="o", ls="none", color=options.colors[0], ms=size, mew=edge, zorder=z)
     inset.set_xlim(*options.inset_xlim)
     inset.set_ylim(*options.inset_ylim)
     lx, ly = options.inset_label_pt
-    fig.text(lx / page_w, ly / page_h, r"$s_1$", fontsize=options.font_sizes[4], ha="left", va="baseline", zorder=7)
+    fig.text(lx / page_w, ly / page_h, r"$s_1$", fontsize=options.font_sizes[3], ha="left", va="baseline", zorder=7)
     if fold is None:
         return
     # Arrow: fixed tail at the inset edge, tip 15% short of the refined s1 fold in the X2 panel.

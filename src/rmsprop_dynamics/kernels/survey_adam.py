@@ -1,7 +1,6 @@
-"""Autonomous-Adam (h, beta1) survey cells under the protocol of the submitted manuscript (Table SM2).
+"""Autonomous-Adam (h, beta1) survey cells under the protocol of Table SM2.
 
-The grid is that of ``kernels.adam.AdamAtlasOptions``, but the protocol differs from the published
-atlas. The tangent starts at e_1 at the initial state and is propagated and renormalized at every
+The grid is that of ``kernels.adam.AdamAtlasOptions``, with a different protocol. The tangent starts at e_1 at the initial state and is propagated and renormalized at every
 step, the discarded ones included; there are 50,000 discarded and 50,000 measured G steps; and the
 cell is classified by the survey rule with tau = 2e-4 and delta = 1e-6. The map, the atlas norm
 guard, the recurrence errors of the final 128 states and the cell status are those of ``kernels.adam``.
@@ -9,13 +8,13 @@ guard, the recurrence errors of the final 128 states and the cell status are tho
 FTLE = (1/measure) sum_{k >= burn} log n_k, n_k the tangent norm after step k. ``survey_kind`` gives
 class 4 when status != 0, else 0 if e1 <= delta, 1 if e2 <= delta, 2 if |FTLE| <= tau, 3 if
 FTLE > tau, and 4 otherwise; it equals ``diagnostics.survey.classify_survey``. The cell kernel uses
-the legacy_clang arithmetic of ``kernels.adam``, which produced the printed counts.
+the fma arithmetic of ``kernels.adam``, which produced the printed counts.
 """
 
 import numpy as np
 
 from ._jit import jit
-from .adam import _finish_cell, _guard_atlas, _max_state_norm_clang, _sum_squares_clang, adam_step9, adam_step9_clang
+from .adam import _finish_cell, _guard_atlas, _max_state_norm_fused, _sum_squares_fused, adam_step9, adam_step9_fused
 
 
 @jit
@@ -37,9 +36,9 @@ def survey_kind(ftle, e1, e2, status, tau, delta):
 
 
 @jit
-def survey_adam_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
+def survey_adam_cell_fused(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
                            tau, delta, out):
-    """One Adam survey cell with the tangent propagated through the burn-in, in legacy_clang arithmetic.
+    """One Adam survey cell with the tangent propagated through the burn-in, with fused multiply-adds.
 
     ``start`` is the (9,) initial state and ``a`` the (3, 3) Hessian. Writes into ``out`` (5,) the FTLE
     per G step, e1, e2, the class of ``survey_kind`` and the status bits of ``kernels.adam``.
@@ -52,15 +51,15 @@ def survey_adam_cell_clang(start, beta1, h, a, beta2, q2, eps, w_floor, norm_flo
     acc = 0.0
     resets = 0
     for k in range(total):
-        adam_step9_clang(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
-        norm, reset = _guard_atlas(np.sqrt(_sum_squares_clang(t)), t, norm_floor)
+        adam_step9_fused(z, t, beta1, h, a, beta2, q2, eps, w_floor, True)
+        norm, reset = _guard_atlas(np.sqrt(_sum_squares_fused(t)), t, norm_floor)
         resets += reset
         if k >= burn:
             acc += np.log(norm)
         if k >= total - tail_length:
             for j in range(9):
                 tail[k - (total - tail_length), j] = z[j]
-    _finish_cell(acc, measure, z, tail, _max_state_norm_clang(tail), resets, tau, delta, out)
+    _finish_cell(acc, measure, z, tail, _max_state_norm_fused(tail), resets, tau, delta, out)
     out[3] = survey_kind(out[0], out[1], out[2], out[4], tau, delta)
 
 

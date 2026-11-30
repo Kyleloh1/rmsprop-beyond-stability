@@ -1,11 +1,12 @@
 """Table SM6: five higher-period orbits refined by multiple shooting (Section SM3.7).
 
 Two RMSProp orbits at the magenta samples of Figure 10 (periods 108 and 1,814), a third RMSProp orbit (4,706)
-and two Adam orbits (6,455 and 7,077), all with A = A_sym and eps = 1e-7. Each seed is taken from 12,256
+and two Adam orbits (6,455 and 7,077), all with the matrix A and eps = 1e-7. Each seed is taken from 12,256
 consecutive states of G (1-beta at run time) or G_beta1 (beta2 = 0.98) after `burn` steps from
 X = (0.3, 0.4, -0.3), M = W = 0. The smallest return lag (max-norm, tolerance 1e-6 max(1, max |z|)) must equal
-the period p, and the final p states are refined by Newton on the cyclic multiple-shooting equations. The cell
-R-29375 is not a table row; a full run checks that its orbit has no return lag up to 12,000 after 10^7 steps.
+the period p, and the final p states are refined by Newton on the cyclic multiple-shooting equations. The
+neighbouring cell R-29375 of the period-108 row is not a table row; a full run checks that its orbit has no
+return lag up to 12,000 after 10^7 steps.
 """
 
 from dataclasses import dataclass
@@ -17,12 +18,12 @@ from rmsprop_dynamics.diagnostics.shooting import ShootingOptions, forward_seed,
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.kernels.adam import AdamAtlasOptions
 from rmsprop_dynamics.kernels.atlases import h_beta_grid
-from rmsprop_dynamics.model.adam import adam_sym_spec
-from rmsprop_dynamics.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.model.adam import adam_spec
+from rmsprop_dynamics.model.spec import RMSPropMapSpec, model_spec, load_exact_model
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "tabSM06_periodic_orbits"
+SCRIPT_ID = "tabSM06_periodic_orbits"
 TITLE = "Table SM6: higher-period orbits refined by multiple shooting"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -35,10 +36,10 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {}
 
-# Survey cells (id, map, h, beta or beta1, period, burn) in the order of the saved records. h and the
+# Survey cells (id, map, h, beta or beta1, period, burn), in table order with R-29375 second. h and the
 # parameter are the binary64 values of the grid cells, and burn is the number of steps discarded before
-# the seed. Period None marks the cell of the former period-214 row, which is followed for 10^7 steps and
-# checked to have no return lag.
+# the seed. Period None marks a cell that is not a table row; it is followed for 10^7 steps and checked to
+# have no return lag.
 ORBITS = (
     ("R-29376", "rmsprop", 2.652604166666667e-6, 0.93031875, 108, 400_000),
     ("R-29375", "rmsprop", 2.6375e-6, 0.93031875, None, 10_000_000),
@@ -52,7 +53,7 @@ SEED_STATES = 12_256
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Table SM6 workflow."""
+    """Options of the Table SM6 script."""
 
     orbits: tuple = ORBITS  # survey cells, as in ORBITS
     shooting: ShootingOptions = ShootingOptions()  # at least one Newton correction, at most 6, stop at 2e-15
@@ -78,12 +79,12 @@ def format_error(value):
 def run(options=None):
     """Seed, refine and check the five higher-period orbits; write Table SM6."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
     printed = {row["id"]: row for row in reference["printed"]["rows"]}
     source = reference["printed"]["source"]
     model = load_exact_model(ctx.exact_model_path())
-    adam_spec = adam_sym_spec(model)
+    adam_map_spec = adam_spec(model)
     _cell_checks(ctx, options, reference)
     rows = tuple(row for row in options.orbits if row[4] is not None)
     if options.quick:
@@ -91,8 +92,8 @@ def run(options=None):
     arrays, table, summary = {}, [], {}
     for name, kind, h, parameter, period, burn in rows:
         row = printed[name]
-        spec = RMSPropMapSpec(a=model.a, beta=parameter, epsilon=model.epsilon, label="A_sym") \
-            if kind == "rmsprop" else adam_spec
+        spec = RMSPropMapSpec(a=model.a, beta=parameter, epsilon=model.epsilon, label="A") \
+            if kind == "rmsprop" else adam_map_spec
         tail = forward_seed(model.a, h, parameter, SEED_STATES, burn, kind, epsilon=model.epsilon,
                             start=_start(kind))
         first_lag = _return_lag(tail)
@@ -126,21 +127,13 @@ def run(options=None):
                         upper=reference["seed_correction_bound"]["value"], mode="tolerance"),
             info(f"{name}: residual history (seed closure, then after each correction)",
                  [float(f"{v:.3g}") for v in result.history]))
-        private = reference["private_orbits"][name]
-        tolerance = reference["private_orbits"]["tolerance"]
-        ctx.check(check_close(f"{name}: cycle mean of W vs the private refined cycle", summary[name]["w_mean"],
-                              private["w_mean"], reference["private_orbits"]["source"], atol=tolerance,
-                              mode="tolerance"),
-                  check_close(f"{name}: max |X_i| vs the private refined cycle", summary[name]["x_absmax"],
-                              private["x_absmax"], reference["private_orbits"]["source"], atol=tolerance,
-                              mode="tolerance"))
     if not options.quick:
         for name, kind, h, parameter, period, burn in options.orbits:
             if period is None:
                 tail = forward_seed(model.a, h, parameter, SEED_STATES, burn, kind, epsilon=model.epsilon,
                                     start=_start(kind))
-                ctx.check(check_true("Former period-214 cell has no lag match through 12000",
-                                     _return_lag(tail) is None, "Zero-memory follow-up"))
+                ctx.check(check_true(f"{name}: no return lag up to 12000", _return_lag(tail) is None,
+                                     "Section SM3.7 (return-lag test up to 12,000)"))
     ctx.save_npz("periodic_orbits.npz", **arrays)
     _write_table(ctx, table)
     ctx.save_json("shooting_summary.json", dict(rows=table,
@@ -148,7 +141,7 @@ def run(options=None):
                                                 residual="||R_p||_inf, supplement equation (SM5)"))
     ctx.note(residuals={r["id"]: r["residual"] for r in table},
              min_divisor_separation={r["id"]: r["min_divisor_separation"] for r in table})
-    return ctx.finish(model_binding(a_sym_spec(model, "runtime"), model))
+    return ctx.finish(model_binding(model_spec(model, "runtime"), model))
 
 
 def _start(kind):

@@ -1,9 +1,9 @@
 """Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section (Section 7.2).
 
-Draws the A_sym tori of compute_tori_h1p0514, one P-invariant component each in (X1, X2, X3), resampled to
+Draws the A tori of compute_tori_h1p0514, one P-invariant component each in (X1, X2, X3), resampled to
 384 x 128, and their sections at X1 = 0.18905212 (X2 > -0.5, X1 increasing in theta1) in (W1, W3). Before
-drawing it re-checks the gate of the published figure for both tori: nodal residual < 1e-11, off-grid
-defect < 1e-10 and min tangent singular value > 1e-5.
+drawing it checks a figure gate on both tori: nodal residual < 1e-11, off-grid defect < 1e-10 and min
+tangent singular value > 1e-5.
 """
 
 from dataclasses import dataclass
@@ -12,15 +12,15 @@ import numpy as np
 
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_torus
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.projections import STATE_LABELS
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.tori import fourier2
 from rmsprop_dynamics.tori.quality import torus_quality
 from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig06_attracting_saddle_tori"
+SCRIPT_ID = "fig06_attracting_saddle_tori"
 TITLE = "Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -40,7 +40,7 @@ TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant to
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 6 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure 6 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -79,11 +79,11 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Load the shared tori, re-check the figure gate and draw Figure 6."""
+    """Load the shared tori, check the figure gate and draw Figure 6."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     tori = {name: load_torus(ctx.input(f"outputs/compute_tori_h1p0514/data/{name}_torus.npz"), label=name) for name in NAMES}
     with np.load(ctx.input("outputs/compute_tori_h1p0514/data/sections.npz")) as z:
         sections = {name: z[name].copy() for name in NAMES}
@@ -95,9 +95,9 @@ def run(options=None):
     for name in NAMES:
         torus = tori[name]
         q = torus_quality(torus.k, torus.omega, torus.h, spec)
-        ctx.check(check_bound(f"{name}: nodal residual", q.nodal_residual, "legacy figure gate", upper=nodal_bound),
-                  check_bound(f"{name}: off-grid defect", q.offgrid, "legacy figure gate", upper=offgrid_bound),
-                  check_bound(f"{name}: min tangent singular value", q.min_tangent_singular, "legacy figure gate",
+        ctx.check(check_bound(f"{name}: nodal residual", q.nodal_residual, "Options.gate_nodal", upper=nodal_bound),
+                  check_bound(f"{name}: off-grid defect", q.offgrid, "Options.gate_offgrid", upper=offgrid_bound),
+                  check_bound(f"{name}: min tangent singular value", q.min_tangent_singular, "Options.gate_tangent",
                               lower=options.gate_tangent),
                   check_equal(f"{name}: h (hex)", float(torus.h).hex(), reference["h_hex"], reference["h_source"]))
     columns = list(options.surface_coordinates)

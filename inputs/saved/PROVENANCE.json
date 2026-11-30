@@ -1,429 +1,503 @@
 [
  {
   "file": "model/exact_model.json",
-  "source": "CAP_results/d3/source_bundle/exact_model.json",
-  "source_sha256": "098484aa93dc18343a0e3948734d97854c2934035322e06d0a69b93a92495068",
-  "sha256": "1246b259d022ae164b3c01e2fc77b8f01bbdc90b6e38adb0dbde89f77774aa50",
-  "bytes": 1619,
-  "model": "A_sym exact rational specification",
-  "role": "defines the map of every fixed-matrix figure; removed the original machine-local filename"
- },
- {
-  "file": "circles_h1p0514/C0_1.05140000.npz",
-  "source": "investigations/empirical_stages_A_F_2026-09-05/data/C0_1.05140000.npz",
-  "source_sha256": "35c1f84c6107de3bcf7d18a0d842d45e4c2b4200d8fa48ddbf8c31d68b3cb5e4",
-  "sha256": "35c1f84c6107de3bcf7d18a0d842d45e4c2b4200d8fa48ddbf8c31d68b3cb5e4",
-  "bytes": 35936,
-  "model": "A_old solution (h stored one ulp below H)",
-  "role": "Newton initial guess for the A_sym circle C0"
- },
- {
-  "file": "circles_h1p0514/C1_1.05140000.npz",
-  "source": "investigations/empirical_stages_A_F_2026-09-05/data/C1_1.05140000.npz",
-  "source_sha256": "17ce4f4186d9a13f349ad3d5360b60457d8ce5ceda2ddd6327f19e830c4eb2ed",
-  "sha256": "17ce4f4186d9a13f349ad3d5360b60457d8ce5ceda2ddd6327f19e830c4eb2ed",
-  "bytes": 94106,
-  "model": "A_old solution",
-  "role": "Newton initial guess for the A_sym circle C1"
- },
- {
-  "file": "circles_h1p0514/C2_1.05140000.npz",
-  "source": "investigations/empirical_stages_A_F_2026-09-05/data/C2_1.05140000.npz",
-  "source_sha256": "3300521ba8c78b99f6a59dd4b830cb5bca4295524236be783bf149c14334c294",
-  "sha256": "3300521ba8c78b99f6a59dd4b830cb5bca4295524236be783bf149c14334c294",
-  "bytes": 94186,
-  "model": "A_old solution",
-  "role": "Newton initial guess for the A_sym circle C2"
- },
- {
-  "file": "circles_h1p0514/C_NS_filled_1.051400000000_accepted.npz",
-  "source": "investigations/routes_to_chaos_2026-09-27/data/C_NS_filled_1.051400000000_accepted.npz",
-  "source_sha256": "4ac2e9e8d6728542193e595d9a954f8533f191cc8fbff66307a9209ab7c46787",
-  "sha256": "4ac2e9e8d6728542193e595d9a954f8533f191cc8fbff66307a9209ab7c46787",
-  "bytes": 35652,
-  "model": "A_old solution (h stored one ulp below H)",
-  "role": "Newton initial guess for the A_sym circle C_NS"
- },
- {
-  "file": "tori_h1p0514/attracting_common.npz",
-  "source": "investigations/torus_upward_2026-09-05/data/attracting_common.npz",
-  "source_sha256": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
-  "sha256": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
-  "bytes": 1147121,
-  "model": "A_old torus (solved one ulp below H)",
-  "role": "Newton-Krylov initial guess for the A_sym attracting torus"
- },
- {
-  "file": "tori_h1p0514/saddle_common.npz",
-  "source": "investigations/torus_upward_2026-09-05/data/saddle_common.npz",
-  "source_sha256": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88",
-  "sha256": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88",
-  "bytes": 735103,
-  "model": "A_old torus",
-  "role": "Newton-Krylov initial guess for the A_sym saddle torus"
- },
- {
-  "file": "c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
-  "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h10537_invariance_seed.npz",
-  "source_sha256": "b0de6a303bda715084446ac2b9f5910162458e1b0f428ea3b62cdd98a14fbe1a",
-  "sha256": "b0de6a303bda715084446ac2b9f5910162458e1b0f428ea3b62cdd98a14fbe1a",
-  "bytes": 35765,
-  "model": "A_sym solution",
-  "role": "upper anchor of the C0 secondary-normal bracket (Section 6.3 text)"
- },
- {
-  "file": "c0_bracket/C0_1.05144000.npz",
-  "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05144000.npz",
-  "source_sha256": "b4f296a5347ed2e8f5d888e85a2640e89a38eb57716ae8fde7babf95f46f46b8",
-  "sha256": "b4f296a5347ed2e8f5d888e85a2640e89a38eb57716ae8fde7babf95f46f46b8",
-  "bytes": 35775,
-  "model": "A_old solution",
-  "role": "initial guess for C0 continuation near the secondary crossing"
- },
- {
-  "file": "c0_bracket/C0_1.05146000.npz",
-  "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05146000.npz",
-  "source_sha256": "c470967b136f631366c257b1b4258141d34c60517887b61c5e0058cdf94c0eba",
-  "sha256": "c470967b136f631366c257b1b4258141d34c60517887b61c5e0058cdf94c0eba",
-  "bytes": 35747,
-  "model": "A_old solution",
-  "role": "initial guess for C0 continuation near the secondary crossing"
- },
- {
-  "file": "c0_bracket/C0_1.05147000.npz",
-  "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05147000.npz",
-  "source_sha256": "1b24486fea230f9fd9fdf09ce8f9925e4b682ea9a038214e7ac0d7feb0df20b6",
-  "sha256": "1b24486fea230f9fd9fdf09ce8f9925e4b682ea9a038214e7ac0d7feb0df20b6",
-  "bytes": 35752,
-  "model": "A_old solution",
-  "role": "initial guess for C0 continuation near the secondary crossing"
- },
- {
-  "file": "c0_bracket/C0_1.05148000.npz",
-  "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05148000.npz",
-  "source_sha256": "fc892130c82a51b15f39b634a043f70e96c5e328bb8617fb78726de731ec98e2",
-  "sha256": "fc892130c82a51b15f39b634a043f70e96c5e328bb8617fb78726de731ec98e2",
-  "bytes": 35763,
-  "model": "A_old solution",
-  "role": "initial guess for C0 continuation near the secondary crossing"
- },
- {
-  "file": "c0_bracket/C0_1.05150000.npz",
-  "source": "investigations/empirical_revision_2026-09-05/data/C0_1.05150000.npz",
-  "source_sha256": "7ae2f64065327d90e42f15f4c8985c0a9d02120a782d5324faf5e47c146f792e",
-  "sha256": "7ae2f64065327d90e42f15f4c8985c0a9d02120a782d5324faf5e47c146f792e",
-  "bytes": 35766,
-  "model": "A_old solution",
-  "role": "initial guess for C0 continuation near the secondary crossing"
- },
- {
-  "file": "primary_circles/palc_records.npz",
-  "source": "investigations/learning_rate_bifurcation_timeline_2026-08-14/data/common/first_transition/component_palc_circles.mat",
-  "source_sha256": "d993ba2e9aafd9053c7b857b97be7b01394e7ccf1f3ac85b1b8aedfdd4050c59",
-  "sha256": "f1ac07eb5416ee0fd4f89a29721db55b48ba36e7d10f0c2589bc23fd09f7c305",
-  "bytes": 20523,
-  "model": "A_old PALC circle records (Fourier, modes -N..N, columns K1|K2)",
-  "role": "initial guesses for the A_sym primary circles (D-0003, A-0009) and the Adam seed circles (A-0011, A-0055); extracted records only"
+  "sha256": "0ee99ea5bdbbd13f8c7268e2d3c5546a0835ecd945b2e54e064e43493451d3ba",
+  "bytes": 1167,
+  "contents": "the matrix A and the constants beta and epsilon as exact fractions",
+  "read_by": [
+   "compute_adam_atlas",
+   "compute_adam_circles",
+   "compute_adam_gallery",
+   "compute_circles_h1p0514",
+   "compute_primary_circles",
+   "compute_tori_h1p0514",
+   "fig01_high_h_scaling",
+   "fig02_corner_continuation",
+   "fig03_master_bifurcation",
+   "fig04_primary_circle_birth",
+   "fig05_four_circles",
+   "fig06_attracting_saddle_tori",
+   "fig07_chaotic_attractor_h1p06",
+   "fig08_second_doubling_cascade",
+   "fig10_h_beta_atlas",
+   "fig12_d4_d5",
+   "fig13_fixed_learning_rate",
+   "fig14_loss_triggered_schedule",
+   "fig15_adam_small_momentum_circles",
+   "fig16_adam_circle_continuation",
+   "fig17_adam_h_beta1_atlas",
+   "figSM01_lyapunov_protocols",
+   "figSM02_cns_higher_strands",
+   "figSM04_four_circle_projections",
+   "figSM05_six_coexisting_sets",
+   "figSM06_saddle_torus_c0",
+   "figSM07_high_h_clouds",
+   "figSM08_epsilon_inside_atlas",
+   "figSM09_strange_attractor_gallery",
+   "figSM10_adam_continued_circles",
+   "figSM11_adam_h1p92_node_gallery",
+   "figSM12_adam_h1p92_high_gallery",
+   "figSM13_adam_h3p00_node_gallery",
+   "figSM14_adam_h3p00_high_gallery",
+   "figSM15_adam_h1p05_attractors",
+   "figSM16_adam_h1p05_near_0p3",
+   "figSM17_adam_h1p05_ftle",
+   "tab01_common_circles",
+   "tabSM01_fourier_settings",
+   "tabSM03_individual_lyapunov",
+   "tabSM04_SM05_normal_lyapunov",
+   "tabSM06_periodic_orbits",
+   "tabSM07_c2_doublings",
+   "tabSM07_cns_brackets",
+   "tabSM07_saved_runs",
+   "tabSM08_cns_perturbation",
+   "tabSM09_adam_last_circles",
+   "text_c0_secondary_bracket"
+  ]
  },
  {
   "file": "master_sweep/master_sweep_h.npy",
-  "source": "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_master_sweep_input.bin",
-  "source_sha256": "5e0911dbb1d10181669ff89d49b157818bd3ec2c7c68a941f89b4de15ed5c737",
   "sha256": "d527ed618cf975e927ecda672c91e6d15d439d56705c6fdb899b720f713f5fc6",
   "bytes": 72128,
-  "model": "parameter grid (model independent)",
-  "role": "9000 learning rates of the Fig. 3 sequential sweep (column 0 of the legacy input)"
+  "contents": "the 9,000 learning rates of the bifurcation diagram",
+  "read_by": [
+   "fig03_master_bifurcation"
+  ]
  },
  {
-  "file": "routes_to_chaos/fig3b_corrected.npz",
-  "source": "Section 7 protocol comparison, 2026-11-18, original complete exponent array",
-  "sha256": "216584e306eb166ad656b7431159a2911a0d9bc4bba982cbf565c5ef7a1713b8",
-  "bytes": 139431,
-  "model": "A_sym",
-  "role": "Figure or table replay"
+  "file": "primary_circles/palc_records.npz",
+  "sha256": "9061602bbfb4b355f94f3d4760af70923d63dedf11a754ad3382c46b62233da6",
+  "bytes": 20569,
+  "contents": "Fourier coefficients of four circles, named by their learning rate (happrox0.5579, 0.6043, 0.6303 and 0.7809times10^-6); the starting guesses for the primary circles and for the first Adam circles",
+  "read_by": [
+   "compute_primary_circles"
+  ]
  },
  {
-  "file": "routes_to_chaos/A_sym_CNS_x4_x8_h1001845_invariance.npz",
-  "source": "Primary-circle branch qualification, h=1.001845e-6, original q=4 and q=8 Fourier centers",
+  "file": "circles_h1p0514/C0_1.05140000.npz",
+  "sha256": "35c1f84c6107de3bcf7d18a0d842d45e4c2b4200d8fa48ddbf8c31d68b3cb5e4",
+  "bytes": 35936,
+  "contents": "circle C_0",
+  "read_by": [
+   "compute_circles_h1p0514"
+  ]
+ },
+ {
+  "file": "circles_h1p0514/C1_1.05140000.npz",
+  "sha256": "17ce4f4186d9a13f349ad3d5360b60457d8ce5ceda2ddd6327f19e830c4eb2ed",
+  "bytes": 94106,
+  "contents": "circle C_1",
+  "read_by": [
+   "compute_circles_h1p0514"
+  ]
+ },
+ {
+  "file": "circles_h1p0514/C2_1.05140000.npz",
+  "sha256": "3300521ba8c78b99f6a59dd4b830cb5bca4295524236be783bf149c14334c294",
+  "bytes": 94186,
+  "contents": "circle C_2",
+  "read_by": [
+   "compute_circles_h1p0514"
+  ]
+ },
+ {
+  "file": "circles_h1p0514/C_NS_1.05140000.npz",
+  "sha256": "4ac2e9e8d6728542193e595d9a954f8533f191cc8fbff66307a9209ab7c46787",
+  "bytes": 35652,
+  "contents": "circle C_NS",
+  "read_by": [
+   "compute_circles_h1p0514"
+  ]
+ },
+ {
+  "file": "tori_h1p0514/attracting_common.npz",
+  "sha256": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
+  "bytes": 1147121,
+  "contents": "starting guess for the attracting torus at h=1.0514times10^-6",
+  "read_by": [
+   "compute_tori_h1p0514"
+  ]
+ },
+ {
+  "file": "tori_h1p0514/saddle_common.npz",
+  "sha256": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88",
+  "bytes": 735103,
+  "contents": "starting guess for the saddle torus at h=1.0514times10^-6",
+  "read_by": [
+   "compute_tori_h1p0514"
+  ]
+ },
+ {
+  "file": "c0_bracket/C0_h10537_invariance_seed.npz",
+  "sha256": "b0de6a303bda715084446ac2b9f5910162458e1b0f428ea3b62cdd98a14fbe1a",
+  "bytes": 35765,
+  "contents": "C_0 at h=1.0537times10^-6",
+  "read_by": [
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "c0_bracket/C0_1.05144000.npz",
+  "sha256": "b4f296a5347ed2e8f5d888e85a2640e89a38eb57716ae8fde7babf95f46f46b8",
+  "bytes": 35775,
+  "contents": "C_0 at h=1.05144times10^-6",
+  "read_by": [
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "c0_bracket/C0_1.05146000.npz",
+  "sha256": "c470967b136f631366c257b1b4258141d34c60517887b61c5e0058cdf94c0eba",
+  "bytes": 35747,
+  "contents": "C_0 at h=1.05146times10^-6",
+  "read_by": [
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "c0_bracket/C0_1.05147000.npz",
+  "sha256": "1b24486fea230f9fd9fdf09ce8f9925e4b682ea9a038214e7ac0d7feb0df20b6",
+  "bytes": 35752,
+  "contents": "C_0 at h=1.05147times10^-6",
+  "read_by": [
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "c0_bracket/C0_1.05148000.npz",
+  "sha256": "fc892130c82a51b15f39b634a043f70e96c5e328bb8617fb78726de731ec98e2",
+  "bytes": 35763,
+  "contents": "C_0 at h=1.05148times10^-6",
+  "read_by": [
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "c0_bracket/C0_1.05150000.npz",
+  "sha256": "7ae2f64065327d90e42f15f4c8985c0a9d02120a782d5324faf5e47c146f792e",
+  "bytes": 35766,
+  "contents": "C_0 at h=1.0515times10^-6",
+  "read_by": [
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "routes_to_chaos/fig3b_protocols.npz",
+  "sha256": "f1957c7228130b3aca0e8a11f1076c35abc2ba1eb326980527c84e800fe931d0",
+  "bytes": 139505,
+  "contents": "Lyapunov exponents at 336 learning rates with the two protocols compared in Figure SM1",
+  "read_by": [
+   "figSM01_lyapunov_protocols"
+  ]
+ },
+ {
+  "file": "routes_to_chaos/CNS_x4_x8_h1001845_invariance.npz",
   "sha256": "455f09235f186b8ae0a29368b824aa50878426d94dd7d121b1c6a7dd269b477d",
   "bytes": 210386,
-  "model": "A_sym",
-  "role": "Figure or table replay"
+  "contents": "Fourier data of the q=4 and q=8 circles from the torus doublings of C_NS at h=1.001845times10^-6",
+  "read_by": [
+   "figSM02_cns_higher_strands"
+  ]
  },
  {
-  "file": "routes_to_chaos/A_sym_CNS_x16_h1001845_4096_refinement.npz",
-  "source": "Primary-circle branch qualification, h=1.001845e-6, original q=16 Fourier centers",
+  "file": "routes_to_chaos/CNS_x16_h1001845_4096_refinement.npz",
   "sha256": "c808fcbd2bb870d7f240d11d6051c3d4b9a860dbb09f3952d9a1a983f6a72928",
   "bytes": 372383,
-  "model": "A_sym",
-  "role": "Figure or table replay"
+  "contents": "the same for q=16",
+  "read_by": [
+   "figSM02_cns_higher_strands"
+  ]
  },
  {
-  "file": "routes_to_chaos/A_sym_CNS_x32_h1001845_6144.npz",
-  "source": "Primary-circle branch qualification, h=1.001845e-6, original q=32 Fourier centers",
+  "file": "routes_to_chaos/CNS_x32_h1001845_6144.npz",
   "sha256": "d77755c9634a7f6666e6dab9849a94c34f7bcc8ef0010d288c4c64df0cdc78b4",
   "bytes": 558496,
-  "model": "A_sym",
-  "role": "Figure or table replay"
+  "contents": "the same for q=32",
+  "read_by": [
+   "figSM02_cns_higher_strands"
+  ]
  },
  {
-  "file": "routes_to_chaos/A_sym_CNS_x32_local_visibility_multiphase.npz",
-  "source": "Primary-circle perturbations, original multiphase distance arrays",
+  "file": "routes_to_chaos/CNS_x32_local_visibility_multiphase.npz",
   "sha256": "83762c32b1f12b35f95fec09efea9770ce3b0c92beaf0579f5f593f66d0aa027",
   "bytes": 9728,
-  "model": "A_sym",
-  "role": "Figure or table replay"
+  "contents": "distances from perturbed orbits to the q=32 circle after 65,536 and 131,072 returns, at the two learning rates of Table SM8",
+  "read_by": [
+   "tabSM08_cns_perturbation"
+  ]
  },
  {
   "file": "routes_to_chaos/cns_perturbation.json",
-  "source": "Primary-circle perturbations, selected start labels and normal replays at the two learning rates",
   "sha256": "cd8ccfc102c36b7beb7cbbac95f5db06376517c8ccc1ef5c4ca322e8c0a022f5",
   "bytes": 22270,
-  "model": "A_sym",
-  "role": "Figure or table replay"
- },
- {
-  "file": "adam/adam_continuation.npz",
-  "source": "October 7 pseudo-arclength archive, both accepted Adam paths and terminal Fourier circles",
-  "sha256": "e6537d85ddd02f49b71f461e632fa0414015ba383c1cbb897f5331640d0826d4",
-  "bytes": 1039546,
-  "model": "A_sym",
-  "role": "Figure or table replay"
- },
- {
-  "file": "adam/adam_terminations.json",
-  "source": "October 7 pseudo-arclength archive, endpoint quality checks",
-  "sha256": "3062ecb4190cabaacd98ec1522bd7f03b0c195c22f482d9a2c5cc76b070cbff2",
-  "bytes": 386,
-  "model": "A_sym",
-  "role": "Figure or table replay"
- },
- {
-  "file": "surveys/R_standard_grid.npz",
-  "source": "RMSProp standard survey, archived 50000 + 50000 diagnostics",
-  "model": "A_sym",
-  "role": "Survey reproduction input",
-  "sha256": "c729275bc9a3696603d83260f580ec25b1f116f740eac694d1ec6c78001325a2",
-  "bytes": 356889
- },
- {
-  "file": "surveys/A_standard_grid.npz",
-  "source": "Autonomous Adam standard survey, archived 50000 + 50000 diagnostics",
-  "model": "A_sym",
-  "role": "Survey reproduction input",
-  "sha256": "123169e2aa74847e80d3c4c4199777d39a0e5e3167535eeb50eccc3e318a0686",
-  "bytes": 659365
- },
- {
-  "file": "surveys/E_standard_grid.npz",
-  "source": "Euler orientation standard survey, archived 50000 + 50000 diagnostics",
-  "model": "Euler rotated Hessian family",
-  "role": "Survey reproduction input",
-  "sha256": "724821530c7d522025c5af245ae35fd8c6efd259b0c665f2fa5719e0ebb27db8",
-  "bytes": 1467059
- },
- {
-  "file": "checksums/array_hashes_zero_memory.json",
-  "source": "independent local zero-memory numerical run, 2026-11-18",
-  "sha256": "96f029010fafe0efe8323465d4f3e81ab65729f6c214e6f0c9da1cabbc77aa90",
-  "bytes": 9502,
-  "model": "A_sym unless the paper varies the Hessian",
-  "role": "reference content hashes for computed outputs"
+  "contents": "the perturbed starting points of Table SM8 and their normal rates",
+  "read_by": [
+   "tabSM08_cns_perturbation"
+  ]
  },
  {
   "file": "routes_to_chaos/c0_at_h1001845.npz",
-  "source": "cns_thirtytwofold_endpoint_2026-09-27/data/default_C0.npz",
   "sha256": "d8fddf886982570b477a9df04fbfd22f2a6d24b7d5edd09927a8d49ed97bd31c",
   "bytes": 35764,
-  "model": "A_sym unless the paper varies the Hessian",
-  "role": "A_sym numerical circle used as the projection reference at h=1.001845e-6"
+  "contents": "circle C_0 at h=1.001845times10^-6, the reference for projections",
+  "read_by": [
+   "tabSM07_cns_brackets"
+  ]
  },
  {
   "file": "routes_to_chaos/cns_first_crossing.json",
-  "source": "investigations/parameter_persistence_neural_2026-09-28/data/BD3_CNS_beta_0p98_v2.json",
-  "source_sha256": "d63ec45c4356c8004330e02acc445390ed0e2a66698faac0ecf5c0db03e4d6ed",
   "sha256": "4695c7cb7ac0f18380aeeff5498e0c2e2daca379efe094d09414775453a6d300",
   "bytes": 292,
-  "model": "A_sym",
-  "role": "selected BD3 normal-rate crossing and sampled holonomy"
+  "contents": "the two learning rates around the first sign change of the normal rate of C_NS, the rates there, and the holonomy",
+  "read_by": [
+   "tabSM07_saved_runs"
+  ]
  },
  {
   "file": "routes_to_chaos/cns_sampled_circles.npz",
-  "source": "12 original A_sym evidence files",
   "sha256": "0045ab234caf13a1521d4aae61006b580cc671e3fb77f828ab8515eebdb8cef0",
   "bytes": 1192236,
-  "model": "A_sym",
-  "role": "selected circle grids for off-grid replay on A_sym",
-  "sources": {
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_h1055_invariance_seed.npz": "61f088f02ef22e5febfb464b5ec1a1779f385ec2951680abfb9def79c81c98b9",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C0_h1055_invariance_seed.npz": "190229fd60893ca35159aebeeb017237a040f709bf4eabc77b45f874f83e5a8f",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C1_h1055_sparse_shift_candidate.npz": "1cfbb0e6b463f213f87e201a5325f578886c9d9fecea06da4b422cd7c3610f0c",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C1_fold_partner_h1055_invariance_seed.npz": "458f50aa7b838dd497ccfb457d4be64fc874c3fc6a11cbe137a141bd2cf2b0a0",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_h10699_to_h1055_sparse_v2_run/C2_14_0x1_1b330c46e0393p-20.npz": "042757dd949c5ea1cdaa51dd286407f919c08c00838361a62a877a8bcc23dd28",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C_NS_x2_h1055_invariance_seed.npz": "f7b13897634c2d442d037f4f2a320b0caa2a7a58bc53a0d648771310a6b9394d",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_fold_partner_h1055_sparse_shift_candidate.npz": "21c216431513e6456ca4fedda85fc53718bcd9a544a717dfb914a6945518c599",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_x2_h1055_inexact_step_candidate.npz": "bb03754c6dd312cb505df26df019086c8ef556755badac9c288febef4f1177d5",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_x2_h1055_seven_center_distinctness.json": "0a60db5a3430287bdd036b312593ae8def998635bc255280bf8d43e27f41861e",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_C2_x2_h1055_inexact_step_verification.json": "1ae7196ee534ece2a603449fdf58f883f216dd96004f1fed15bb58e7d15a169a",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_CNS_x2_downward_extension.npz": "92ef760e73e6ecaf914aa12065b35178e24d0e499fab39687dc859fb5c6b90e8",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_CNS_x2_downward_extension.json": "3ffba23aff4816894b9e01cf3bb6942dcd85857e6b20b0b08978d6224c87b9d3"
-  }
+  "contents": "stored circles C_NS, C_0, C_1 and others, used to recompute normal rates",
+  "read_by": [
+   "tabSM07_saved_runs"
+  ]
  },
  {
   "file": "routes_to_chaos/selected_200m.npz",
-  "source": "3 original A_sym evidence files",
   "sha256": "5db304fcd6669156ac8e24ada98605ba5fdf330e6c92057cb99eadfd981da750",
   "bytes": 1862,
-  "model": "A_sym",
-  "role": "selected ray starts: archived 100m and 200m block rates and final 32-return links",
-  "sources": {
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10537_C0_ray_two_survivors_200m.npz": "38c99ebe9b700e7bd30e05660c5db77465be3ca1d45cbecefe38617c996e87ea",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10537_C0_ray_two_survivors_200m.json": "e26722dad68799bd2d815614a22818fbc9009349670a9f1c950b358e147359eb",
-   "investigations/symmetric_routes_to_chaos_2026-09-27/data/A_sym_h10537_C0_ray_five_h_growth_100m.json": "7209e433b572728a93036979017e59c398ea5a344030c306ed668f8cb21e5608"
-  }
- },
- {
-  "file": "checksums/array_hashes_nonsurvey.json",
-  "source": "investigations/lyapunov_10m_2026-11-23/data, investigations/lyapunov_uniform_10m_2026-11-24/data",
-  "sha256": "ebac95244a51afbee2520ab4d4fdf35e41d55f57e313dd277b7d7f6305073228",
-  "bytes": 20201,
-  "model": "targets of the 10^7-iteration runs",
-  "role": "content hashes of the non-survey Lyapunov arrays (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3-SM5; C0 bracket)"
+  "contents": "two orbits started near a circle and followed for 10^8 and 2times10^8 returns: their rates over four blocks and their last states",
+  "read_by": [
+   "tabSM07_saved_runs"
+  ]
  },
  {
   "file": "routes_to_chaos/c2_carried_chains_10m.npz",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S1.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S2.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S3.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S4.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S7.npz",
   "sha256": "2873bb939f302afc1db24065149bcbbe9aa9dcdc61d5f4e0fe7853f6307308a2",
   "bytes": 42049,
-  "model": "A_sym saved evidence",
-  "role": "C2 carried chains S1-S4, S7: h, C2_rates (per P), C2_blocks[:, :, 0] (four quarter windows, per P), C2_seccnt, C2_ok"
+  "contents": "five scans S1\u2013S4 and S7 following C_2: learning rates, exponents over 10^7 returns, the exponents over each quarter of that window, and a flag for each run that passed its checks",
+  "read_by": [
+   "tabSM07_c2_doublings"
+  ]
  },
  {
-  "file": "routes_to_chaos/c2_carried_receipt.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/c2_carried_receipt.json",
-  "sha256": "bb714d327ce2f578ea5859e62fbbdfdeb9a7f21d84bb12d5a0e24914456a734e",
-  "bytes": 1885,
-  "model": "A_sym saved evidence",
-  "role": "C2 carried chain protocol receipt (discard, QR warm-up, measured P, source hashes)"
+  "file": "routes_to_chaos/c2_carried_runs.json",
+  "sha256": "5a149dd6863ea3e06da40a178b1f5fb59cc4908c2e19638ec695e87c11ba5e09",
+  "bytes": 854,
+  "contents": "the settings of these scans (iterations discarded, QR warm-up, returns measured)",
+  "read_by": [
+   "tabSM07_c2_doublings"
+  ]
  },
  {
   "file": "routes_to_chaos/c2_census_10m.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/census.json",
-  "sha256": "3ab8c3fc4f69429fffc67f9612066d6e2027151c81d6a907afb02b2a29d2ed32",
-  "bytes": 9720,
-  "model": "A_sym saved evidence",
-  "role": "40-start C2 census protocol receipt and per-rate class counts"
+  "sha256": "50f5f52e5b0bf2a2ab1fa59acd97768dfe5abb72394b209a15e5e78b893dff60",
+  "bytes": 9633,
+  "contents": "the settings of the classification of orbits from 40 starting points per learning rate near C_2, and the number in each class",
+  "read_by": [
+   "tabSM07_c2_doublings"
+  ]
  },
  {
   "file": "routes_to_chaos/c2_census_10m.npz",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/census.npz",
   "sha256": "dc458d055b4015180cd6fa20a9631281165b881d56f6bbf058330bf6848540cd",
   "bytes": 187599,
-  "model": "A_sym saved evidence",
-  "role": "C2 census: h, h_grid, start_index, labels, rates[:, :2] (per P), blocks[:, :, 0] (per P), kind, ok"
+  "contents": "the same classification, start by start: labels, exponents and block exponents",
+  "read_by": [
+   "tabSM07_c2_doublings"
+  ]
  },
  {
   "file": "routes_to_chaos/c2_doublings_10m.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/doublings.json",
-  "sha256": "efa5cc75442e31c3d3b0503cf8788510177e4a75b2c99c13722b49ee78f43fc9",
-  "bytes": 6211,
-  "model": "A_sym saved evidence",
-  "role": "C2 cascade local fits and late grid peaks from the 10^7 P carried chains S1-S4, S7"
+  "sha256": "c9b2a244431f8b004df35931e2e18f20c898e24511c51eba1dd14e01d931d0cf",
+  "bytes": 6016,
+  "contents": "the doubling learning rates of C_2 estimated from the five scans",
+  "read_by": [
+   "tabSM07_c2_doublings"
+  ]
  },
  {
   "file": "routes_to_chaos/c2_first_crossing_10m.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/c2_first_crossing_10m.json",
   "sha256": "f72dbed3c58542436d37111380aa9fd37c5039f1a967d4b92dd85368a3b09db1",
   "bytes": 3044,
-  "model": "A_sym saved evidence",
-  "role": "first C2 normal sign change from the stored 1024-node circles at 1.05168e-6 and 1.0517e-6"
+  "contents": "the first sign change of the normal rate of C_2, from stored 1,024-point circles at h=1.05168times10^-6 and 1.0517times10^-6",
+  "read_by": [
+   "tabSM07_c2_doublings"
+  ]
  },
  {
   "file": "routes_to_chaos/c2_onset_sections_S4.npz",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/carry_S4.npz",
   "sha256": "c9300e193fe03a32c29fefa102e1899e035b6ebe4d90e97642226976ece6eb69",
   "bytes": 73983,
-  "model": "A_sym saved evidence",
-  "role": "Figure SM3: h of chain S4 and C2_secs rows 0, 64, 90, 200 (section X1 = 0.18905212; columns 3 and 5 are W1 and W3)"
+  "contents": "points of scan S4 on the section X_1=0.18905212 at four learning rates",
+  "read_by": [
+   "figSM03_c2_onset_sections"
+  ]
  },
  {
   "file": "routes_to_chaos/cns_brackets_10m.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/cns_brackets_10m.json",
-  "sha256": "66179757cedbba4b0cddd77159006eb5870b42b3ebcb95d4ebd08bda7807db87",
-  "bytes": 24797,
-  "model": "A_sym saved evidence",
-  "role": "C_NS second to sixth doubling endpoint trials at 10^6 and 10^7 P after a 100,000 P pull (Table SM7 C_NS rows, Table SM8 leading estimates)"
+  "sha256": "85ba02d6ce8cd2fb25cf00dca98fe5c01eba78f07cc4e37bcbe2b9532b0d6de0",
+  "bytes": 24253,
+  "contents": "runs at the ends of the intervals that contain the second to sixth doublings of C_NS, measured over 10^6 and 10^7 returns after 100,000 discarded returns",
+  "read_by": [
+   "tabSM07_cns_brackets",
+   "tabSM08_cns_perturbation"
+  ]
  },
  {
   "file": "routes_to_chaos/cns_first_crossing_10m.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/cns_first_crossing_10m.json",
-  "sha256": "af2d6d2e4bb0f143b68e4e3eebee1ea70e2727807db8f7faba6cf98f4781fce9",
-  "bytes": 7752,
-  "model": "A_sym saved evidence",
-  "role": "first C_NS sign change: sampled circles and Newton-corrected secant refinement at 10^7 P"
+  "sha256": "9a341849ca60b40cc8c4886d5190ad0a01b0d3370d1c5f3a609cdc08a805ec95",
+  "bytes": 7741,
+  "contents": "the first sign change of the normal rate of C_NS: sampled circles and a secant refinement, measured over 10^7 returns",
+  "read_by": [
+   "tabSM07_cns_brackets"
+  ]
  },
  {
   "file": "routes_to_chaos/cns_first_sampled_10m.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/cns_first_sampled_10m.json",
-  "sha256": "d23725dc3c5a46c95a71e34eef853278cc7332fa762892ab0dfd02d8541575ee",
-  "bytes": 3246,
-  "model": "A_sym saved evidence",
-  "role": "first C_NS sign change: the eight sampled stored circles at 10^7 P"
- },
- {
-  "file": "checksums/figure_sha256.json",
-  "source": "a_current_draft_paper/SIADS-version/journal/figures",
-  "sha256": "d2975d3cf30cb81f38acc307c83ca076268612e82a22279b5cabdc4090f8da87",
-  "bytes": 3945,
-  "model": "manuscript figure fingerprints",
-  "role": "SHA-256 of the 34 mapped manuscript figure files in reference/paper_figures"
- },
- {
-  "file": "checksums/manuscript_sha256.json",
-  "source": "a_current_draft_paper/SIADS-version/journal",
-  "sha256": "09cb0bc941568326bc38a1206ff7e820c2b4b3d8a27d76027d3bcbf461cc2052",
-  "bytes": 498,
-  "model": "manuscript fingerprints",
-  "role": "main.tex, supplement.tex and PDFs of the 2026-11-25 manuscript reproduced here"
- },
- {
-  "file": "routes_to_chaos/route_inputs_provenance.json",
-  "source": "see file",
-  "sha256": "7f574ce841157fa4d7a471ccf6af469c5fe8994f4c756f1eda0ba7b2b799319d",
-  "bytes": 25094,
-  "model": "provenance record",
-  "role": "per-file sources, hashes and array content hashes of the Table SM7/SM8/Figure SM3 inputs"
+  "sha256": "fef6652cb125be61ea44a7fb13ffd1e4720292f82dbe51c2c9122b283c82d333",
+  "bytes": 3238,
+  "contents": "the eight stored circles sampled for that sign change",
+  "read_by": [
+   "tabSM07_cns_brackets"
+  ]
  },
  {
   "file": "routes_to_chaos/second_cascade_10m.npz",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_U.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_OU.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket1_R.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket2_R.npz; investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_bracket3_R.npz; investigations/section7_lyapunov_2026-11-18/data/expA_A.npz",
   "sha256": "fcec42fefe8e074277bb7a441b538b37211c1aef1b39ccefcad47ac9c5a25108",
   "bytes": 127599,
-  "model": "A_sym saved evidence",
-  "role": "second sequence chains U, OU, bracket1_R..bracket3_R: h, rates (per P), blocks[:, :, 0] (ten windows, per P), meta, nclus, discrete; base_nclus and q_base of the archived coarse scan expA_A.npz"
+  "contents": "scans U and OU and three restarted intervals of the second torus-doubling sequence, with exponents over ten windows, and a coarse scan",
+  "read_by": [
+   "tabSM07_saved_runs"
+  ]
  },
  {
   "file": "routes_to_chaos/second_cascade_summary.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/second_cascade_summary.json",
-  "sha256": "45aeef8da29afcfab6c6960c8af2abe50f45b95b3749760d1e984229e3175df1",
-  "bytes": 6330,
-  "model": "A_sym saved evidence",
-  "role": "second torus-doubling sequence: strand changes, bracket restarts and onset receipt"
+  "sha256": "23c27ef7e72a03d25763f82c858d42a19ea2833a134d9e499470a72989757c78",
+  "bytes": 5999,
+  "contents": "where the attractor of the second sequence changes, the restarted intervals, and the onset",
+  "read_by": [
+   "tabSM07_saved_runs"
+  ]
+ },
+ {
+  "file": "surveys/R_grid.npz",
+  "sha256": "894c9fd272297db035bf43aebae3266b3c0201ae15a1f7a0fc41af3546ab4c16",
+  "bytes": 5132,
+  "contents": "the (h,beta) grid of the RMSProp survey",
+  "read_by": [
+   "fig10_h_beta_atlas"
+  ]
+ },
+ {
+  "file": "surveys/A_grid.npz",
+  "sha256": "3c1ab2808c46c326bfc6bea37ddea922b6bc0ab6b8fb68480fc1935eaa7b8cfd",
+  "bytes": 7470,
+  "contents": "the (h,beta_1) grid of the Adam survey",
+  "read_by": [
+   "compute_adam_atlas"
+  ]
+ },
+ {
+  "file": "surveys/E_grid.npz",
+  "sha256": "8c530f939f959619cd624c2422dd18a384864d6575b12fba521c3b1ee693657a",
+  "bytes": 210911,
+  "contents": "the rotation angles of the survey over Hessian orientations",
+  "read_by": [
+   "fig09_hessian_orientation_atlas"
+  ]
+ },
+ {
+  "file": "surveys/survey_short_discard_kinds.npz",
+  "sha256": "b440054bef2eaaf1343c3625e9a87a2dc3329db1a29759e01dc0a3218194b1d1",
+  "bytes": 7582,
+  "contents": "the classes of all three surveys with 50,000 iterations discarded instead of 100,000 and the same 10^7 measured",
+  "read_by": [
+   "compute_adam_atlas",
+   "fig09_hessian_orientation_atlas",
+   "fig10_h_beta_atlas"
+  ]
+ },
+ {
+  "file": "adam/adam_continuation.npz",
+  "sha256": "e6537d85ddd02f49b71f461e632fa0414015ba383c1cbb897f5331640d0826d4",
+  "bytes": 1039546,
+  "contents": "the two continuation paths of Adam circles and the Fourier data of the last circle on each",
+  "read_by": [
+   "fig16_adam_circle_continuation",
+   "figSM10_adam_continued_circles",
+   "tabSM09_adam_last_circles"
+  ]
+ },
+ {
+  "file": "adam/adam_terminations.json",
+  "sha256": "3062ecb4190cabaacd98ec1522bd7f03b0c195c22f482d9a2c5cc76b070cbff2",
+  "bytes": 386,
+  "contents": "quality checks of the last circle on each path",
+  "read_by": [
+   "tabSM09_adam_last_circles"
+  ]
+ },
+ {
+  "file": "checksums/array_hashes_paper_runs.json",
+  "sha256": "a4ed923e996a52964d08e1441db834b91119af2d10eb1af96ba79e9f9255d973",
+  "bytes": 9547,
+  "contents": "checksums of arrays behind Figures 1, 3, 7, 8, 10, SM7, SM8 and SM9 and the Adam gallery",
+  "read_by": [
+   "compute_adam_gallery",
+   "fig01_high_h_scaling",
+   "fig03_master_bifurcation",
+   "fig07_chaotic_attractor_h1p06",
+   "fig08_second_doubling_cascade",
+   "fig10_h_beta_atlas",
+   "figSM07_high_h_clouds",
+   "figSM08_epsilon_inside_atlas",
+   "figSM09_strange_attractor_gallery"
+  ]
+ },
+ {
+  "file": "checksums/array_hashes_nonsurvey.json",
+  "sha256": "898f34bf787abbd74e88f822d0f758fd818f6f959a73bcf78d20275de773d332",
+  "bytes": 18209,
+  "contents": "checksums of the Lyapunov arrays outside the surveys, measured over 10^7 iterations (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3\u2013SM5; the C_0 bracket)",
+  "read_by": [
+   "compute_adam_gallery",
+   "compute_circles_h1p0514",
+   "compute_tori_h1p0514",
+   "fig03_master_bifurcation",
+   "fig11_d2_coexistence",
+   "fig12_d4_d5",
+   "figSM01_lyapunov_protocols",
+   "figSM09_strange_attractor_gallery",
+   "tabSM03_individual_lyapunov",
+   "text_c0_secondary_bracket"
+  ]
+ },
+ {
+  "file": "checksums/figure_sha256.json",
+  "sha256": "d2975d3cf30cb81f38acc307c83ca076268612e82a22279b5cabdc4090f8da87",
+  "bytes": 3945,
+  "contents": "checksums of the 34 figure files in `reference/paper_figures/`",
+  "read_by": [
+   "tests"
+  ]
+ },
+ {
+  "file": "checksums/manuscript_sha256.json",
+  "sha256": "1bdfddce4518ff959691fff46559baac53065f1619390422fa4759b21ffe3f97",
+  "bytes": 481,
+  "contents": "checksums of `main.tex`, `supplement.tex` and the PDFs of the manuscript",
+  "read_by": []
  },
  {
   "file": "checksums/survey_array_hashes.json",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/round51_uniform_10m/runs/{R,A,E}_assembled.npz",
-  "sha256": "2e1c9fa3ca9e00c4fe74f0bd7097c0c393637ba14a075764b8e09e2a7d9b6c15",
-  "bytes": 2069,
-  "model": "survey arrays of the 10^7-iteration runs (R, A, E)",
-  "role": "content hashes of the recomputed survey FTLE, recurrence errors, classes and block sums (100,000 + 10^7 iterates)"
- },
- {
-  "file": "surveys/survey_prior_discard_kinds.npz",
-  "source": "investigations/lyapunov_uniform_10m_2026-11-24/data/round51_uniform_10m/runs/{R,A,E}_assembled.npz (prior_50000_discard_10m_kind, ftle_status)",
-  "sha256": "1be5e97537a10d2ba8c81cf81885dc580a25478010e3d86d8c130b9f7c616f3e",
-  "bytes": 7618,
-  "model": "survey classes with the earlier 50,000-iterate discard",
-  "role": "classes with a 50,000-iterate discard and the same 10^7 window, for the Section SM3.4 discard comparison"
+  "sha256": "ea4952d645281d1fb5443c45ec8036a6957108692dd6c85e5bf397f952dd36f2",
+  "bytes": 2078,
+  "contents": "checksums of the survey arrays: exponents, recurrence errors, classes and block sums",
+  "read_by": [
+   "compute_adam_atlas",
+   "fig09_hessian_orientation_atlas",
+   "fig10_h_beta_atlas"
+  ]
  }
 ]

@@ -9,7 +9,7 @@ from rmsprop_dynamics import constants
 from rmsprop_dynamics.errors import RmspropError
 from rmsprop_dynamics.model.maps import (matvec, rmsprop_jacobian, rmsprop_parameter_derivative_h,
                                      rmsprop_return, rmsprop_return_jacobian, rmsprop_step)
-from rmsprop_dynamics.model.spec import RMSPropMapSpec, a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import RMSPropMapSpec, model_spec, load_exact_model
 from rmsprop_dynamics.paths import setup_project_paths
 
 
@@ -34,11 +34,11 @@ def test_spec_hash_is_enforced(tmp_path, model):
         load_exact_model(bad)
 
 
-def test_matvec_matches_legacy_order(model):
+def test_matvec_matches_explicit_row_order(model):
     x = np.array([0.3, 0.4, -0.3])
     a = model.a
-    legacy = np.array([a[i, 0] * x[0] + a[i, 1] * x[1] + a[i, 2] * x[2] for i in range(3)])
-    assert np.array_equal(matvec(a, x), legacy)
+    expected = np.array([a[i, 0] * x[0] + a[i, 1] * x[1] + a[i, 2] * x[2] for i in range(3)])
+    assert np.array_equal(matvec(a, x), expected)
 
 
 def _exact_step(z, h, model, q):
@@ -65,11 +65,11 @@ def test_map_matches_exact_rational_evaluation(model):
     """binary64 G agrees with exact-rational G (60-digit square roots) to a few ulp.
 
     The error bound is relative to the O(1) state scale, because X'_i can
-    involve cancellation. The exact computation uses the exact A_sym entries
+    involve cancellation. The exact computation uses the exact A entries
     (not the rounded matrix), so this also bounds the effect of rounding A once.
     """
-    spec = a_sym_spec(model)
-    rng = np.random.default_rng(20260929)
+    spec = model_spec(model)
+    rng = np.random.default_rng(29)
     for _ in range(25):
         z = np.concatenate((rng.uniform(-1, 1, 3), rng.uniform(0.05, 1, 3)))
         h = float(rng.uniform(0.5e-6, 3e-6))
@@ -80,7 +80,7 @@ def test_map_matches_exact_rational_evaluation(model):
 
 
 def test_batch_equals_single(model):
-    spec = a_sym_spec(model)
+    spec = model_spec(model)
     rng = np.random.default_rng(0)
     batch = np.abs(rng.normal(size=(5, 6))) * 0.3
     stacked = np.stack([rmsprop_step(z, 1.06e-6, spec) for z in batch])
@@ -88,7 +88,7 @@ def test_batch_equals_single(model):
 
 
 def test_jacobian_matches_finite_differences(model):
-    spec = a_sym_spec(model)
+    spec = model_spec(model)
     z = rmsprop_return(np.array(constants.START_Z0), 1.06e-6, spec)
     h = 1.06e-6
     jac = rmsprop_jacobian(z, h, spec)
@@ -103,7 +103,7 @@ def test_jacobian_matches_finite_differences(model):
 
 
 def test_parameter_derivative_matches_finite_difference(model):
-    spec = a_sym_spec(model)
+    spec = model_spec(model)
     z = np.array(constants.START_Z0)
     h = 1.06e-6
     dh = 1e-13
@@ -112,8 +112,8 @@ def test_parameter_derivative_matches_finite_difference(model):
 
 
 def test_one_minus_beta_variants_differ_by_five_ulp(model):
-    runtime = a_sym_spec(model, "runtime")
-    literal = a_sym_spec(model, "literal")
+    runtime = model_spec(model, "runtime")
+    literal = model_spec(model, "literal")
     assert runtime.q == 1.0 - 0.98 and literal.q == 0.02
     assert runtime.q != literal.q
     steps, value = 0, literal.q
@@ -123,7 +123,7 @@ def test_one_minus_beta_variants_differ_by_five_ulp(model):
 
 
 def test_inside_placement_zero_h_gives_infinite_denominator(model):
-    spec = a_sym_spec(model, placement="inside")
+    spec = model_spec(model, placement="inside")
     z = np.array(constants.START_Z0)
     out = rmsprop_step(z, 0.0, spec)
     assert np.array_equal(out[:3], z[:3])

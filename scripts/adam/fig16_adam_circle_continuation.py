@@ -11,14 +11,14 @@ from dataclasses import dataclass
 
 from rmsprop_dynamics.circles.paper_adam import paper_adam_branch
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.adam import adam_spec
 from rmsprop_dynamics.model.spec import load_exact_model
 from rmsprop_dynamics.plotting.adam import continuation_figure
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import check_rounds_to
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig16_adam_circle_continuation"
+SCRIPT_ID = "fig16_adam_circle_continuation"
 TITLE = "Figure 16: Adam circle continuation in beta1 at h = 7.8089e-7"
 INPUTS = (
     "inputs/saved/adam/adam_continuation.npz",
@@ -32,8 +32,8 @@ PAPER_FIGURES = {"circle_continuation_x1x3_m1m3.pdf": "Adam/circle_continuation_
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 16 workflow."""
-    style: str = "paper"  # 'paper' draws the figure as printed; 'as_published' uses its own font setup
+    """Options of the Figure 16 script."""
+    style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 458.64  # printed width in points
 
     nodes: tuple = (0, 4, 8, 11, 13)  # source indices of the coloured circles
@@ -52,9 +52,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Draw Figure 16 and check the plotted circles."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = adam_sym_spec(model)
+    spec = adam_spec(model)
     reference = ctx.reference()
     h, curves, last = paper_adam_branch(ctx, 1, options.nodes, spec)
     apply_style("serif_dejavu_8p5", options.style)

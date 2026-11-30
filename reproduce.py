@@ -11,7 +11,7 @@ Usage
     python reproduce.py figures-compare [--quick]  paper and regenerated figures side by side
     python reproduce.py index                      write scripts/README.md (what each script reads and writes)
 
-The scripts are scripts/<group>/<name>.py (see src/rmsprop_dynamics/workflow.py
+The scripts are scripts/<group>/<name>.py (see src/rmsprop_dynamics/context.py
 for what a script defines). Each declares the files it reads (INPUTS) and
 writes (OUTPUTS); the scripts whose outputs it reads are run first. ``run``
 uses each script's default options, which are the settings of the paper.
@@ -34,9 +34,9 @@ ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from rmsprop_dynamics.io.manifest import sha256_file
-from rmsprop_dynamics.paths import setup_project_paths, workflow_files  # noqa: E402
+from rmsprop_dynamics.paths import setup_project_paths, script_files  # noqa: E402
 from rmsprop_dynamics.paper_map import load_paper_map  # noqa: E402
-from rmsprop_dynamics.workflow import output_folder, receipt_is_current, upstream_ids  # noqa: E402
+from rmsprop_dynamics.context import output_folder, receipt_is_current, upstream_ids  # noqa: E402
 
 
 BROKEN = {}
@@ -45,10 +45,10 @@ BROKEN = {}
 def discover():
     """Return {script name: module} for every script, folder by folder.
 
-    A workflow whose module cannot be imported is reported (and recorded in
+    A script whose module cannot be imported is reported (and recorded in
     ``BROKEN``) but does not prevent the others from running.
     """
-    files = workflow_files(setup_project_paths())
+    files = script_files(setup_project_paths())
     modules = {}
     for path in files:
         name = "wf_" + path.stem
@@ -61,28 +61,28 @@ def discover():
             BROKEN[path.stem] = f"{type(error).__name__}: {error}"
             print(f"[error] cannot import {path.stem}: {BROKEN[path.stem]}", file=sys.stderr)
             continue
-        if module.WORKFLOW_ID != path.stem:
-            raise SystemExit(f"{path}: WORKFLOW_ID {module.WORKFLOW_ID!r} != file name")
-        modules[module.WORKFLOW_ID] = module
+        if module.SCRIPT_ID != path.stem:
+            raise SystemExit(f"{path}: SCRIPT_ID {module.SCRIPT_ID!r} != file name")
+        modules[module.SCRIPT_ID] = module
     return modules
 
 
 def order(targets, modules, with_deps=True):
-    """Topological order of ``targets`` (and their upstream workflows)."""
+    """Topological order of ``targets`` (and their upstream scripts)."""
     seen, result = set(), []
 
-    def visit(workflow_id, stack=()):
-        if workflow_id in stack:
-            raise SystemExit(f"dependency cycle: {' -> '.join(stack + (workflow_id,))}")
-        if workflow_id in seen:
+    def visit(script_id, stack=()):
+        if script_id in stack:
+            raise SystemExit(f"dependency cycle: {' -> '.join(stack + (script_id,))}")
+        if script_id in seen:
             return
-        if workflow_id not in modules:
-            raise SystemExit(f"unknown workflow {workflow_id!r}")
+        if script_id not in modules:
+            raise SystemExit(f"unknown script {script_id!r}")
         if with_deps:
-            for upstream in upstream_ids(modules[workflow_id].INPUTS):
-                visit(upstream, stack + (workflow_id,))
-        seen.add(workflow_id)
-        result.append(workflow_id)
+            for upstream in upstream_ids(modules[script_id].INPUTS):
+                visit(upstream, stack + (script_id,))
+        seen.add(script_id)
+        result.append(script_id)
 
     for target in targets:
         visit(target)
@@ -106,44 +106,44 @@ def expand(names, modules):
 
 
 def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
-    """Run ``ids`` and, unless ``with_deps`` is False, their upstream workflows, all with default options.
+    """Run ``ids`` and, unless ``with_deps`` is False, their upstream scripts, all with default options.
 
-    An upstream workflow is skipped only when its receipt exists, has no failed check and
-    matches the current package sources and workflow file. A workflow whose upstream failed in
+    An upstream script is skipped only when its receipt exists, has no failed check and
+    matches the current package sources and script file. A script whose upstream failed in
     this invocation is not run.
     """
     paths = setup_project_paths()
     plan = order(ids, modules, with_deps)
     failures, blocked = [], []
-    for workflow_id in plan:
-        module = modules[workflow_id]
+    for script_id in plan:
+        module = modules[script_id]
         failed_upstream = [u for u in upstream_ids(module.INPUTS) if u in failures or u in blocked]
         if failed_upstream:
-            print(f"[stop] {workflow_id}: upstream {', '.join(failed_upstream)} failed", flush=True)
-            blocked.append(workflow_id)
+            print(f"[stop] {script_id}: upstream {', '.join(failed_upstream)} failed", flush=True)
+            blocked.append(script_id)
             continue
-        receipt_path = output_folder(paths, workflow_id, quick) / "receipt.json"
-        is_target = workflow_id in ids
+        receipt_path = output_folder(paths, script_id, quick) / "receipt.json"
+        is_target = script_id in ids
         if not is_target and receipt_path.is_file() and not force_deps:
             current, reason = receipt_is_current(paths, json.loads(receipt_path.read_text()),
                                                  Path(module.__file__), receipt_path.parent)
             if current:
-                print(f"[skip] {workflow_id}: upstream output is current")
+                print(f"[skip] {script_id}: upstream output is current")
                 continue
-            print(f"[redo] {workflow_id}: {reason}")
-        print(f"[run ] {workflow_id} ({module.TITLE}){' [quick]' if quick else ''}", flush=True)
+            print(f"[redo] {script_id}: {reason}")
+        print(f"[run ] {script_id} ({module.TITLE}){' [quick]' if quick else ''}", flush=True)
         started = time.time()
         try:
             result = module.run(options_for(module, quick))
         except Exception:
             traceback.print_exc()
-            print(f"[fail] {workflow_id} raised an error after {time.time() - started:.1f}s", flush=True)
-            failures.append(workflow_id)
+            print(f"[fail] {script_id} raised an error after {time.time() - started:.1f}s", flush=True)
+            failures.append(script_id)
             continue
         summary = {s: sum(c.status == s for c in result.checks) for s in ("pass", "fail", "warn")}
-        print(f"[done] {workflow_id} in {time.time() - started:.1f}s  checks {summary}", flush=True)
+        print(f"[done] {script_id} in {time.time() - started:.1f}s  checks {summary}", flush=True)
         if not result.passed:
-            failures.append(workflow_id)
+            failures.append(script_id)
             for c in result.checks:
                 if c.status == "fail":
                     print(f"       FAIL {c.key}: value={c.value!r} reference={c.reference!r} ({c.mode})")
@@ -153,7 +153,7 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
 def verify(modules, quick):
     """Aggregate every receipt into a Markdown verification report."""
     paths = setup_project_paths()
-    mapped = load_paper_map(paths).workflow_ids()
+    mapped = load_paper_map(paths).script_ids()
     unmapped = [w for w in mapped if w not in modules]
     wanted = [w for w in mapped if w in modules]
     modules = {w: modules[w] for w in order(wanted, modules)}
@@ -168,34 +168,34 @@ def verify(modules, quick):
     stale = []
     invalid_outputs = []
     totals = dict(pass_=0, fail=0, warn=0, info=0)
-    for workflow_id, module in modules.items():
-        receipt_path = output_folder(paths, workflow_id, quick) / "receipt.json"
+    for script_id, module in modules.items():
+        receipt_path = output_folder(paths, script_id, quick) / "receipt.json"
         if not receipt_path.is_file():
-            missing.append(workflow_id)
+            missing.append(script_id)
             continue
         receipt = json.loads(receipt_path.read_text())
         # Stale when the sources, the script, an input (printed values included) or an upstream changed.
         current, _ = receipt_is_current(paths, {**receipt, "check_summary": {}}, Path(module.__file__))
         if not current:
-            stale.append(workflow_id)
+            stale.append(script_id)
         folder = receipt_path.parent
         manifest = folder / "MANIFEST.sha256"
         if not manifest.is_file():
-            invalid_outputs.append(f"{workflow_id}/MANIFEST.sha256")
+            invalid_outputs.append(f"{script_id}/MANIFEST.sha256")
         else:
             for line in manifest.read_text().splitlines():
                 digest, name = line.split("  ", 1)
                 path = folder / name
                 if not path.is_file() or sha256_file(path) != digest:
-                    invalid_outputs.append(f"{workflow_id}/{name}")
+                    invalid_outputs.append(f"{script_id}/{name}")
         s = receipt["check_summary"]
         totals["pass_"] += s.get("pass", 0)
         totals["fail"] += s.get("fail", 0)
         totals["warn"] += s.get("warn", 0)
         totals["info"] += s.get("info", 0)
-        lines.append(f"| `{workflow_id}` | {module.TITLE} | {s.get('pass', 0)} | {s.get('fail', 0)} | "
+        lines.append(f"| `{script_id}` | {module.TITLE} | {s.get('pass', 0)} | {s.get('fail', 0)} | "
                      f"{s.get('warn', 0)} | {s.get('info', 0)} | {receipt['wall_seconds']} |")
-        details += ["", f"## `{workflow_id}`: {module.TITLE}", "",
+        details += ["", f"## `{script_id}`: {module.TITLE}", "",
                     "| Check | Mode | Status | Value | Reference | Source |", "|---|---|---|---|---|---|"]
         for c in receipt["checks"]:
             details.append(f"| {c['key']} | {c['mode']} | {c['status']} | {_short(c['value'])} | "
@@ -239,21 +239,21 @@ def figures_compare(modules, quick):
     paths = setup_project_paths()
     target = (paths.outputs / "quick" if quick else paths.outputs) / "figure_comparison"
     target.mkdir(parents=True, exist_ok=True)
-    pairs = [(f.workflow, f.output, f.asset, f"Fig. {f.number}") for f in load_paper_map(paths).figures]
+    pairs = [(f.script, f.output, f.asset, f"Fig. {f.number}") for f in load_paper_map(paths).figures]
     rows = []
-    for workflow_id, output_name, paper_asset, number in pairs:
-        new = output_folder(paths, workflow_id, quick) / "figures" / output_name
+    for script_id, output_name, paper_asset, number in pairs:
+        new = output_folder(paths, script_id, quick) / "figures" / output_name
         old = paths.reference / "paper_figures" / paper_asset
         if not new.is_file() or not old.is_file():
-            rows.append((number, workflow_id, output_name, "missing"))
+            rows.append((number, script_id, output_name, "missing"))
             continue
-        stem = target / f"{workflow_id}__{Path(output_name).stem}"
+        stem = target / f"{script_id}__{Path(output_name).stem}"
         for label, pdf in (("paper", old), ("new", new)):
             subprocess.run(["pdftoppm", "-png", "-r", "110", "-singlefile", str(pdf),
                             f"{stem}_{label}"], check=True)
         subprocess.run(["magick", f"{stem}_paper.png", f"{stem}_new.png", "-background", "white",
                         "-splice", "0x0", "+append", f"{stem}_side_by_side.png"], check=True)
-        rows.append((number, workflow_id, output_name, f"{stem.name}_side_by_side.png  "
+        rows.append((number, script_id, output_name, f"{stem.name}_side_by_side.png  "
                      f"(pages {_page_size(old)} vs {_page_size(new)} pt; normalized RMSE "
                      f"{_pixel_rmse(f'{stem}_paper.png', f'{stem}_new.png')})"))
     index = target / "INDEX.md"
@@ -283,8 +283,8 @@ def collect_paper_figures(quick):
     target = paths.outputs / "quick" if quick else paths.outputs
     rows = []
     for f in paper_map.figures:
-        src = output_folder(paths, f.workflow, quick) / "figures" / f.output
-        entry = dict(number=f.number, label=f.label, workflow=f.workflow, asset=f.asset)
+        src = output_folder(paths, f.script, quick) / "figures" / f.output
+        entry = dict(number=f.number, label=f.label, script=f.script, asset=f.asset)
         if src.is_file():
             dst = target / "paper_figures" / f.asset
             dst.parent.mkdir(parents=True, exist_ok=True)
@@ -296,10 +296,10 @@ def collect_paper_figures(quick):
         rows.append(entry)
     tables = []
     for t in paper_map.tables:
-        receipts = {w: output_folder(paths, w, quick) / "receipt.json" for w in t.workflows}
+        receipts = {w: output_folder(paths, w, quick) / "receipt.json" for w in t.scripts}
         status = {w: (json.loads(r.read_text())["check_summary"] if r.is_file() else "missing")
                   for w, r in receipts.items()}
-        tables.append(dict(number=t.number, label=t.label, workflows=status))
+        tables.append(dict(number=t.number, label=t.label, scripts=status))
     target.mkdir(parents=True, exist_ok=True)
     (target / "SUMMARY.json").write_text(json.dumps(dict(manuscript=paper_map.manuscript, figures=rows,
                                                          tables=tables), indent=1) + "\n")
@@ -307,11 +307,11 @@ def collect_paper_figures(quick):
     print(f"paper figures produced: {produced} of {len(rows)}; wrote {target / 'SUMMARY.json'}")
     for r in rows:
         if r["status"] != "produced":
-            print(f"  missing: Fig. {r['number']} ({r['workflow']})")
+            print(f"  missing: Fig. {r['number']} ({r['script']})")
     missing_tables = [
-        f"{table['number']} ({workflow_id})"
+        f"{table['number']} ({script_id})"
         for table in tables
-        for workflow_id, result in table["workflows"].items()
+        for script_id, result in table["scripts"].items()
         if result == "missing" or result["fail"]
     ]
     if missing_tables:
@@ -346,16 +346,16 @@ def script_index(modules):
              "`python reproduce.py run <script>` (a unique prefix such as `fig05` is enough).", "",
              "This page is written by `python reproduce.py index`.", ""]
     by_group = {}
-    for workflow_id, module in modules.items():
-        by_group.setdefault(Path(module.__file__).parent.name, []).append((workflow_id, module))
+    for script_id, module in modules.items():
+        by_group.setdefault(Path(module.__file__).parent.name, []).append((script_id, module))
     for group, items in by_group.items():
         lines += [f"## `{group}/`", "", "| Script | Paper | Reads | Writes |", "|---|---|---|---|"]
-        for workflow_id, module in items:
-            used = ", ".join(paper_map.label_of(workflow_id)) or "shared data"
+        for script_id, module in items:
+            used = ", ".join(paper_map.label_of(script_id)) or "shared data"
             reads = "<br>".join(f"`{p}`" for p in module.INPUTS) or "-"
-            prefix = f"outputs/{workflow_id}/"
+            prefix = f"outputs/{script_id}/"
             writes = "<br>".join(f"`{p[len(prefix):]}`" for p in module.OUTPUTS) or "-"
-            lines.append(f"| [`{workflow_id}`]({group}/{workflow_id}.py) | "
+            lines.append(f"| [`{script_id}`]({group}/{script_id}.py) | "
                          f"{used} | {reads} | {writes} |")
         lines.append("")
     lines += ["Paths under Writes are relative to `outputs/<script>/`. Every script also writes",
@@ -376,21 +376,21 @@ def main():
     modules = discover()
     if args.command == "list":
         paper_map = load_paper_map(setup_project_paths())
-        for workflow_id, module in modules.items():
+        for script_id, module in modules.items():
             requires = ", ".join(upstream_ids(module.INPUTS)) or "-"
-            used = ", ".join(paper_map.label_of(workflow_id)) or "shared computation"
-            print(f"{workflow_id:36s} {used:24s} {module.TITLE}  [uses: {requires}]")
-        missing = [w for w in paper_map.workflow_ids() if w not in modules]
+            used = ", ".join(paper_map.label_of(script_id)) or "shared computation"
+            print(f"{script_id:36s} {used:24s} {module.TITLE}  [uses: {requires}]")
+        missing = [w for w in paper_map.script_ids() if w not in modules]
         if missing:
             print("named in paper_map.toml but not yet implemented: " + ", ".join(missing))
         return 0
     if args.command == "run":
         paper_map = load_paper_map(setup_project_paths())
-        missing = [w for w in paper_map.workflow_ids() if w not in modules]
+        missing = [w for w in paper_map.script_ids() if w not in modules]
         if not args.ids and missing:
-            print("Missing mapped workflows: " + ", ".join(missing), file=sys.stderr)
+            print("Missing mapped scripts: " + ", ".join(missing), file=sys.stderr)
             return 1
-        wanted = expand(args.ids, modules) if args.ids else paper_map.workflow_ids()
+        wanted = expand(args.ids, modules) if args.ids else paper_map.script_ids()
         failures = run_ids(wanted, modules, args.quick, not args.no_deps, args.force_deps)
         complete = collect_paper_figures(args.quick)
         print("failed checks in: " + (", ".join(failures) if failures else "none"))

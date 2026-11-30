@@ -1,6 +1,6 @@
 """Table SM7: doublings, onset and 40-start census of the attractor followed from C2.
 
-Replays the saved carried C2 chains S1-S4 and S7 and the census (10^7 measured P returns each). The local
+Reads the saved carried C2 chains S1-S4 and S7 and the census (10^7 measured P returns each). The local
 linear fits of the parent and daughter second Lyapunov estimates are refitted with numpy.polyfit and compared
 with the saved fit record, the onset is the first exceedance of the cutoff on the fine chain S7, and the
 census classes are recomputed from the saved full-window rates. Chain and census rates are stored per
@@ -13,16 +13,16 @@ from itertools import product
 
 import numpy as np
 
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM07_c2_doublings'
+SCRIPT_ID = 'tabSM07_c2_doublings'
 TITLE = 'Table SM7, C2 doublings'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
     "inputs/saved/routes_to_chaos/c2_carried_chains_10m.npz",
-    "inputs/saved/routes_to_chaos/c2_carried_receipt.json",
+    "inputs/saved/routes_to_chaos/c2_carried_runs.json",
     "inputs/saved/routes_to_chaos/c2_census_10m.json",
     "inputs/saved/routes_to_chaos/c2_census_10m.npz",
     "inputs/saved/routes_to_chaos/c2_doublings_10m.json",
@@ -35,6 +35,7 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {}
 SM42 = "Section SM4.2"
+SAVED = "inputs/saved/routes_to_chaos/"
 
 
 Options = BaseOptions
@@ -42,16 +43,16 @@ Options = BaseOptions
 
 def run(options=None):
     """Refit the doublings, find the onset and recompute the census from the saved rates."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()["long_window"]
     _long_window_cascade(ctx, ref)
     _long_window_census(ctx, ref["census"])
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))
 
 
 def _fit_events(chains, events):
-    """Refit the doublings from the saved chain rates as the original fit script did (h in 1e-6, per G)."""
+    """Refit the doublings from the saved chain rates (h in 1e-6, second exponent per G)."""
     out = []
     for segment, guess, width in events:
         h = chains[f"{segment}_h"] * 1e6
@@ -74,7 +75,7 @@ def _fit_events(chains, events):
 
 
 def _long_window_cascade(ctx, ref):
-    receipt = json.loads(ctx.saved("routes_to_chaos/c2_carried_receipt.json").read_text())
+    runs = json.loads(ctx.saved("routes_to_chaos/c2_carried_runs.json").read_text())
     record = json.loads(ctx.saved("routes_to_chaos/c2_doublings_10m.json").read_text())
     first_crossing = json.loads(ctx.saved("routes_to_chaos/c2_first_crossing_10m.json").read_text())
     with np.load(ctx.saved("routes_to_chaos/c2_carried_chains_10m.npz")) as data:
@@ -82,16 +83,17 @@ def _long_window_cascade(ctx, ref):
     protocol = ref["protocol"]
     segments = [segment for segment, _, _ in ref["fit_events"]]
     names = sorted(set(segments))
-    ctx.check(check_equal("Carried chains", sorted(receipt), names, "Saved carried receipt"),
-              check_equal("Measured P per learning rate", sorted({r["measured_P"] for r in receipt.values()}),
+    carried = SAVED + "c2_carried_runs.json"
+    ctx.check(check_equal("Carried chains", sorted(runs), names, carried),
+              check_equal("Measured P per learning rate", sorted({r["measured_P"] for r in runs.values()}),
                           [protocol["measured_P"]], SM42),
-              check_equal("QR warm-up P", sorted({r["warm_P"] for r in receipt.values()}), [protocol["warm_P"]], SM42),
-              check_equal("Discarded P ('3 or 5 million')", sorted({r["burn_P"] for r in receipt.values()}),
+              check_equal("QR warm-up P", sorted({r["warm_P"] for r in runs.values()}), [protocol["warm_P"]], SM42),
+              check_equal("Discarded P ('3 or 5 million')", sorted({r["burn_P"] for r in runs.values()}),
                           protocol["burn_P"], SM42),
-              check_equal("Rows per chain match the receipt", [len(chains[f"{n}_h"]) for n in names],
-                          [receipt[n]["n_learning_rates"] for n in names], "Saved carried receipt"),
+              check_equal("Rows per chain match the saved record", [len(chains[f"{n}_h"]) for n in names],
+                          [runs[n]["n_learning_rates"] for n in names], carried),
               check_true("Every carried row valid", all(chains[f"{n}_ok"].all() for n in names),
-                         "Saved carried receipt"))
+                         SAVED + "c2_carried_chains_10m.npz"))
 
     # First doubling: the leading normal exponent of C2 changes sign on the stored circles.
     rows = first_crossing["rows"]
@@ -99,10 +101,10 @@ def _long_window_cascade(ctx, ref):
     lead = [r["weighted"][0] for r in final]
     first = float(np.interp(0, lead, [row["h"] for row in rows]))
     ctx.check(check_equal("First crossing: pull and measured P", sorted({(r["pull"], r["horizon"]) for r in final}),
-                          [(protocol["normal_pull_P"], protocol["measured_P"])], "Saved normal protocol"),
+                          [(protocol["normal_pull_P"], protocol["measured_P"])], SAVED + "c2_first_crossing_10m.json"),
               check_true("Leading normal sign change of C2 on the stored bracket", lead[0] < 0 < lead[1], SM42),
               check_close("First crossing equals the saved interpolation", first, first_crossing["zero"],
-                          "Saved C2 crossing record"),
+                          SAVED + "c2_first_crossing_10m.json"),
               check_rounds_to("First doubling (10^6 h)", first * 1e6, ref["first_doubling"], "Table SM7 and SM4.2"))
 
     # Later doublings: refit from the chain rates, compare with the saved record and the printed values.
@@ -111,9 +113,9 @@ def _long_window_cascade(ctx, ref):
     ctx.check(check_equal("Number of carried-chain doublings", len(events), ref["doublings"], "Table SM7"),
               check_equal("Fit points equal the saved record",
                           [(e["parent_h"], e["daughter_h"]) for e in events],
-                          [(e["parent_h"], e["daughter_h"]) for e in saved], "Saved doublings.json"),
+                          [(e["parent_h"], e["daughter_h"]) for e in saved], SAVED + "c2_doublings_10m.json"),
               check_close("Doubling estimates equal the saved record", [e["h_doubling"] for e in events],
-                          record["h_doublings"], "Saved doublings.json", atol=1e-12))
+                          record["h_doublings"], SAVED + "c2_doublings_10m.json", atol=1e-12))
     hs = np.array([e["h_doubling"] for e in events])
     ctx.check(check_true("Ordered estimates", np.all(np.diff(hs) > 0), "Table SM7"))
     for index, (value, printed) in enumerate(zip(hs[1:], ref["later_doublings"], strict=True), 2):
@@ -143,8 +145,8 @@ def _long_window_cascade(ctx, ref):
                               "Table SM7 and SM4.2"),
               check_rounds_to("First exceedance, main text (10^6 h)", first_above * 1e6, onset["main_text"],
                               "main Section 7.2"),
-              check_close("First exceedance equals the carried receipt", first_above,
-                          receipt["S7"]["first_single_window_h"], "Saved carried receipt"))
+              check_close("First exceedance equals the saved carried-chain record", first_above,
+                          runs["S7"]["first_single_window_h"], carried))
     i = int(np.argmin(np.abs(h * 1e6 - float(onset["positive_quarters_h"]))))
     ctx.check(check_rounds_to("Sampled rate with positive quarters (10^6 h)", h[i] * 1e6, onset["positive_quarters_h"],
                               SM42),
@@ -166,7 +168,7 @@ def _long_window_cascade(ctx, ref):
 
 
 def _classify(rates, rule):
-    """Census class of one run from its full-window rates (per P), as in the original runs."""
+    """Census class of one run from its full-window rates (per P)."""
     if rates[0] > rule["chaotic_above"]:
         return "chaotic"
     if abs(rates[0]) < rule["zero_band"] and abs(rates[1]) < rule["zero_band"]:
@@ -177,25 +179,25 @@ def _classify(rates, rule):
 
 
 def _long_window_census(ctx, ref):
-    receipt = json.loads(ctx.saved("routes_to_chaos/c2_census_10m.json").read_text())
+    census_record = json.loads(ctx.saved("routes_to_chaos/c2_census_10m.json").read_text())
     with np.load(ctx.saved("routes_to_chaos/c2_census_10m.npz")) as data:
         census = {key: data[key] for key in data.files}
     h, grid, rates, blocks = census["h"], census["h_grid"], census["rates_per_P"], census["lead_blocks_per_P"]
     ctx.check(check_equal("Census protocol (discarded, warm-up, measured P)",
-                          [receipt["burn_P"], receipt["warm_P"], receipt["total_measured_P"]], ref["protocol_P"],
-                          SM42),
+                          [census_record[key] for key in ("burn_P", "warm_P", "total_measured_P")],
+                          ref["protocol_P"], SM42),
               check_equal("Starts per learning rate", len(census["labels"]), ref["starts"], "Table SM7"),
               check_equal("Learning rates", len(grid), ref["rates"], "Table SM7"),
               check_rounds_to("Lowest census rate (10^6 h)", grid[0] * 1e6, ref["range"][0], "Table SM7"),
               check_rounds_to("Highest census rate (10^6 h)", grid[-1] * 1e6, ref["range"][1], "Table SM7"),
-              check_true("Every census run valid", census["ok"].all(), "Saved census"))
+              check_true("Every census run valid", census["ok"].all(), SAVED + "c2_census_10m.npz"))
     kind = np.array([_classify(r, ref["rule"]) for r in rates])
     ctx.check(check_true("Recomputed classes equal the saved classes", np.array_equal(kind, census["kind"]),
-                         "Saved census.npz"))
+                         SAVED + "c2_census_10m.npz"))
     counts = [{str(c): int(n) for c, n in zip(*np.unique(kind[h == x], return_counts=True), strict=True)}
               for x in grid]
-    ctx.check(check_true("Per-rate class counts equal the census receipt",
-                         counts == [row["counts"] for row in receipt["rows"]], "Saved census.json"),
+    ctx.check(check_true("Per-rate class counts equal the saved census record",
+                         counts == [row["counts"] for row in census_record["rows"]], SAVED + "c2_census_10m.json"),
               check_equal("Class totals (circle, torus, other, chaotic)",
                           [int(np.count_nonzero(kind == c)) for c in ("circle", "torus", "other", "chaotic")],
                           ref["totals"], ref["totals_source"]))

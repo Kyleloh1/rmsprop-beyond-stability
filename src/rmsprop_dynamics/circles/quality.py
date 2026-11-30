@@ -119,7 +119,7 @@ def exchange_defect_at_phases(k1, k2, omega, h, spec, theta):
 class FFTVerificationOptions:
     """Options of ``verify_pair_fft``."""
 
-    min_test_nodes: int = 2048  # m = max(min_test_nodes, 4 M); the circle workflows use 4096, as the saved runs did
+    min_test_nodes: int = 2048  # m = max(min_test_nodes, 4 M); the circle scripts use 4096, as the saved runs did
     test_nodes: object = None  # explicit m overriding the rule above
     offsets: tuple = QUALITY_OFFSETS  # grid offsets in units of 2 pi / m
     direct_points: int = 41  # random phases of the direct check

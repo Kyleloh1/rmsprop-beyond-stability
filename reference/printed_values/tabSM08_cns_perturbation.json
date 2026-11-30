@@ -15,6 +15,7 @@
     "source": "Table SM8 caption: measured over 10^7 iterations of P after 100,000 are discarded",
     "horizon_P": 10000000,
     "pull_P": 100000,
-    "trials": 2
+    "trials": 2,
+    "trials_source": "trials per endpoint stored in inputs/saved/routes_to_chaos/cns_brackets_10m.json"
   }
 }

@@ -1,7 +1,8 @@
 """Table SM9: the last computed circles on the two saved autonomous-Adam continuation paths.
 
 Reads the last pseudo-arclength sample of each path in inputs/saved/adam/adam_continuation.npz and
-recomputes its spatial amplitude and its off-grid residual under P = G_beta1^2 with A = A_sym.
+recomputes its spatial amplitude and its off-grid residual under P = G_beta1^2 with the matrix A. The
+saved residuals are those of inputs/saved/adam/adam_terminations.json.
 """
 
 import json
@@ -10,9 +11,9 @@ import numpy as np
 
 from rmsprop_dynamics.model.spec import load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_rounds_to
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM09_adam_last_circles'
+SCRIPT_ID = 'tabSM09_adam_last_circles'
 TITLE = 'Table SM9, last computed Adam circle centers'
 INPUTS = (
     "inputs/saved/adam/adam_continuation.npz",
@@ -28,16 +29,16 @@ Options = BaseOptions
 def run(options=None):
     """Verify the last accepted sample on both saved continuation paths."""
     from rmsprop_dynamics.circles.adam_circle import offgrid_defect, spatial_amplitude
-    from rmsprop_dynamics.model.adam import adam_sym_spec
+    from rmsprop_dynamics.model.adam import adam_spec
 
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = adam_sym_spec(model)
-    archived = json.loads(ctx.saved("adam/adam_terminations.json").read_text())
+    spec = adam_spec(model)
+    terminations = json.loads(ctx.saved("adam/adam_terminations.json").read_text())
     rows = []
     with np.load(ctx.saved("adam/adam_continuation.npz")) as data:
         for i, reference in enumerate(ctx.reference()):
-            mb, width = archived[i]["grid"]
+            mb, width = terminations[i]["grid"]
             last = data[f"path_{i}"][-1]
             k = last[:-2].reshape(mb, width)
             delta, beta1 = last[-2:]
@@ -45,15 +46,15 @@ def run(options=None):
             amplitude = spatial_amplitude(k)
             offgrid = offgrid_defect(k, delta, beta1, h, spec)
             row = dict(h=h, beta1=float(beta1), amplitude=amplitude, offgrid=offgrid,
-                       archived_offgrid=archived[i]["offgrid"])
+                       saved_offgrid=terminations[i]["offgrid"])
             rows.append(row)
             ctx.check(check_rounds_to(f"Branch {i + 1}: learning rate", h * 1e7, reference["h"], "Table SM9"),
                       check_rounds_to(f"Branch {i + 1}: beta1", float(beta1), reference["beta1"], "Table SM9"),
                       check_rounds_to(f"Branch {i + 1}: spatial amplitude", amplitude, reference["amplitude"],
                                       "Table SM9"),
-                      check_rounds_to(f"Branch {i + 1}: archived residual", archived[i]["offgrid"],
+                      check_rounds_to(f"Branch {i + 1}: saved residual", terminations[i]["offgrid"],
                                       reference["offgrid"], "Table SM9"),
-                      check_bound(f"Branch {i + 1}: replay off-grid residual", offgrid, "Table SM9",
-                                  upper=2 * archived[i]["offgrid"], note="Fresh floating-point residual."))
+                      check_bound(f"Branch {i + 1}: recomputed off-grid residual", offgrid, "Table SM9",
+                                  upper=2 * terminations[i]["offgrid"], note="at most twice the saved residual"))
     ctx.save_json("adam_last_circles.json", rows)
     return ctx.finish(model_binding(spec, model))

@@ -1,5 +1,5 @@
 {
-  "source": "Figure SM3 caption and the panel titles of reference/paper_figures/Bif-Analysis-Images/c2_onset_sections.pdf; section extract and point counts of chain S4, saved as inputs/saved/routes_to_chaos/c2_onset_sections_S4.npz (extracted from the original array with SHA-256 989bef9ee56bb7e29d275a22d8790540aab4e2b2f8d0113b46fc10e6cb66e35d)",
+  "source": "Figure SM3 caption and the panel titles and markers of reference/paper_figures/Bif-Analysis-Images/c2_onset_sections.pdf; section points of chain S4 saved as inputs/saved/routes_to_chaos/c2_onset_sections_S4.npz",
   "titles": [
     "1.05306",
     "1.053092",
@@ -16,7 +16,7 @@
     111,
     111
   ],
-  "journal_pdf_sha256": "cd2f5d2eba3a3653a95d75ed29289b02dd17bdb6089728364d6730ec36401e43",
+  "paper_pdf_sha256": "cd2f5d2eba3a3653a95d75ed29289b02dd17bdb6089728364d6730ec36401e43",
   "onset_first_exceedance": "1.05309285",
-  "onset_first_exceedance_source": "Table SM7 and workflow c2_doubling_route: first full-window leading FTLE above 2e-5 per P on chain S7 (main text 1.053093)"
+  "onset_first_exceedance_source": "Table SM7 and Section SM4.2: first full-window leading FTLE above 2e-5 per P on chain S7 (the main text rounds it to 1.053093)"
 }

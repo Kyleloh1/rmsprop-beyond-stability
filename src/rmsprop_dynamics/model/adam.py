@@ -9,7 +9,7 @@ and G_{beta1}(X, M, W) = (X', M', W'). At beta1 = 0 eliminating M gives the RMSP
 of ``model.maps`` with beta = beta2. P = G o G, and the code name F is the paper's G_{beta1}.
 
 The state order is (X1, X2, X3, M1, M2, M3, W1, W2, W3); functions take one state (9,)
-or a batch (m, 9). Binary64 in the operation order above, which is that of the published
+or a batch (m, 9). Binary64 in the operation order above, which is that of the paper's
 Adam atlas and circle continuation; A X uses ``maps.matvec``. 1 - beta1 is evaluated at
 run time, and 1 - beta2 defaults to the run-time value 1.0 - 0.98 used by both computations.
 The numba kernels in ``rmsprop_dynamics.kernels.adam`` repeat these formulas; tests check
@@ -37,7 +37,7 @@ class AdamMapSpec:
     beta2: float = BETA
     one_minus_beta2: float = ONE_MINUS_BETA_RUNTIME  # binary64 value used for 1-beta2; default 1.0-0.98 at run time
     epsilon: float = EPSILON
-    label: str = "A_sym autonomous Adam"  # name recorded in receipts
+    label: str = "autonomous Adam"  # name recorded in receipts
 
     def __post_init__(self):
         a = np.array(self.a, dtype=np.float64, copy=True)
@@ -61,17 +61,17 @@ class AdamMapSpec:
                     one_minus_beta1="1.0-beta1 evaluated at run time")
 
 
-def adam_sym_spec(model, one_minus_beta2="runtime"):
-    """The ``AdamMapSpec`` of A_sym with beta2 = 0.98 and eps = 1e-7.
+def adam_spec(model, one_minus_beta2="runtime"):
+    """The ``AdamMapSpec`` of A with beta2 = 0.98 and eps = 1e-7.
 
     ``one_minus_beta2`` is 'runtime' (1.0-0.98 = 0x1.47ae147ae1480p-6, the value of the
-    published Adam arrays) or 'literal' (0.02).
+    paper's Adam arrays) or 'literal' (0.02).
     """
     require(one_minus_beta2 in ("runtime", "literal"), "rmsprop_dynamics:adam:BadOneMinusBeta",
             f"one_minus_beta2={one_minus_beta2!r}")
     q2 = 1.0 - model.beta if one_minus_beta2 == "runtime" else ONE_MINUS_BETA_LITERAL
     return AdamMapSpec(a=model.a, beta2=model.beta, one_minus_beta2=q2, epsilon=model.epsilon,
-                       label=f"A_sym autonomous Adam ({one_minus_beta2} 1-beta2, epsilon outside)")
+                       label=f"autonomous Adam ({one_minus_beta2} 1-beta2, epsilon outside)")
 
 
 def _split(z):
@@ -177,7 +177,7 @@ def origin_threshold_h(beta1, lambda_max, epsilon=EPSILON):
     """The linear stability boundary h(beta1) of the origin, the dashed curve of Figure 17.
 
     Evaluated as ((2 eps)(1 + beta1))/((1 - beta1) lambda_max), the operation order of the
-    published figure, which used lambda_max = 1.18.
+    figure, which uses lambda_max = 1.18.
     """
     beta1 = np.asarray(beta1, dtype=np.float64)
     return 2.0 * epsilon * (1 + beta1) / ((1 - beta1) * lambda_max)

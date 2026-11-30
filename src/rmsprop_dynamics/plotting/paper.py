@@ -1,9 +1,9 @@
 """Typography of the printed figures: all text in STIX at a size that prints at 9 pt.
 
-``WorkflowContext.save_figure`` uses this when a workflow runs with ``style='paper'``. The
+``ScriptContext.save_figure`` uses this when a script runs with ``style='paper'``. The
 design width is the printed width the figure was laid out for, a fraction of 468 pt for the
-figures restyled for the arXiv layout and of the SIAM text width 6.151 in = 442.87 pt for the
-figures redrawn for the SIAM layout; each workflow's ``Options.design_width_pt`` holds it.
+figures laid out for the arXiv version and of the SIAM text width 6.151 in = 442.87 pt for the
+figures redrawn for the SIAM layout; each script's ``Options.design_width_pt`` holds it.
 The figure keeps its own size, the text size is iterated until
 size * design_width / pdf_width = 9, and the PDF is saved with a tight bounding box, so its
 width depends on the text size. Nothing here changes plotted data.
@@ -63,7 +63,7 @@ def paper_pdf_bytes(fig, design_width_pt, text_pt=PAPER_TEXT_PT, pad_inches=0.10
     Returns (content, record), record holding the source and printed sizes, the PDF width and
     height and the iteration count. With source size s and tight PDF width w(s), the printed size
     is s * design_width/w(s); the iteration s <- text_pt * w(s)/design_width stops within 1e-3 pt.
-    ``uniform_text=False`` keeps the workflow's sizes and scales only the rcParams default.
+    ``uniform_text=False`` keeps the script's sizes and scales only the rcParams default.
     """
     require(design_width_pt > 0, "rmsprop_dynamics:plotting:BadDesignWidth",
             f"design_width_pt={design_width_pt!r}")

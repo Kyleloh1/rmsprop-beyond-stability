@@ -1,4 +1,4 @@
-"""Plot samples from the archived Adam continuation paths of the November manuscript.
+"""Plot samples from the saved Adam continuation paths (inputs/saved/adam/adam_continuation.npz).
 
 The autonomous Adam state is (X, M, W); one iterate is G_beta1 and P is its square. The angular shift
 stored at a node is that of P.

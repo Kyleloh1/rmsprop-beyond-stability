@@ -17,7 +17,7 @@
     1.0539
   ],
   "long_window": {
-    "source": "Supplement Table SM7, row 'Second torus-doubling sequence', and Supplement Section SM4.2, paragraph 'Second torus-doubling sequence'; Section 7.3. rows, lead_cut_per_G: receipt and analysis script of the original 10^7-iteration runs (not distributed).",
+    "source": "Supplement Table SM7, row 'Second torus-doubling sequence', and Supplement Section SM4.2, paragraph 'Second torus-doubling sequence'; Section 7.3. lead_cut_per_G is the leading FTLE per G above which a row's strand count is left unresolved.",
     "protocol": {
       "measured_P": 10000000,
       "warm_P": 10000,
@@ -27,10 +27,6 @@
         7000000
       ]
     },
-    "rows": [
-      574,
-      601
-    ],
     "lead_cut_per_G": 1e-05,
     "strands": [
       3,

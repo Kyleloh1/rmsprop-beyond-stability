@@ -12,13 +12,13 @@ The inside sweep uses h_i = (h_max i)/(count-1), sets X_j += amp sin((i+1)(j+1))
 den_j = sqrt(W'_j W'_j + eps/(h_i h_i)) (+inf at h = 0) in place of W_j + e. The master sweep uses
 the literal 0.02 for 1-beta and the inside sweep 1.0 - 0.98 evaluated at run time.
 
-The kernels repeat the statements of the C++ programs and are FMA-free. The master sweep reproduces
-its published array bit for bit. The inside-sweep program was built with clang's default
-contraction, so only ``_inside_sweep_clang_contract`` (fp_contract='legacy_clang') reproduces that
-array; the figure uses the FMA-free kernel.
+The kernels fix the order of every operation and are FMA-free. The master sweep reproduces the
+array behind Figure 3 bit for bit. The saved inside-sweep array was computed with fused
+multiply-adds, so only ``_inside_sweep_fused`` (fp_contract='fma') reproduces it; the figure uses
+the FMA-free kernel.
 
 The odd-parity completion of Figures 1, SM7 and SM9 applies G once to P-orbit samples of
-``kernels.trajectories`` to get the states after an odd number of G steps. The published figures
+``kernels.trajectories`` to get the states after an odd number of G steps. The paper's figures
 formed A X there with NumPy ``einsum`` (Figure 1) or BLAS ``x @ A.T`` (Figures SM7, SM9), whose
 roundings ``MATVEC_ORDERS`` names; they were identified with NumPy 2.1.2 on Accelerate (arm64), and
 NumPy 2.5.1 on Accelerate rounds ``x @ A.T`` the same way.
@@ -81,7 +81,7 @@ def matvec_rows(a, x, order="left_to_right"):
 def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
     """Kernel of ``master_sweep``; carries ``x`` and ``w`` in place and writes out[i, k] = X_1 after step burn+k.
 
-    Returns -1, or the first row after which the state is not finite (where the published sweep stopped).
+    Returns -1, or the first row after which the state is not finite (where the sweep of Figure 3 stops).
     """
     n = table.shape[0]
     for i in range(n):
@@ -109,7 +109,7 @@ def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
 
 @dataclass(frozen=True)
 class MasterSweepOptions:
-    """Options of ``master_sweep``; the defaults are those of the published master sweep."""
+    """Options of ``master_sweep``; the defaults are those of Figure 3."""
 
     burn: int = 50_000  # discarded G steps per learning rate
     record: int = 150  # recorded G steps per learning rate
@@ -117,7 +117,7 @@ class MasterSweepOptions:
     start_w: tuple = (1e-8, 1e-8, 1e-8)
     w_floor: float = 1e-8  # W_j <- fmax(W_j, w_floor) before each row
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_LITERAL  # the literal 0.02, as in the published sweep
+    one_minus_beta: float = ONE_MINUS_BETA_LITERAL  # the literal 0.02
     epsilon: float = EPSILON
 
     def __post_init__(self):
@@ -139,8 +139,8 @@ class SweepResult(ResultBase):
     time_unit: str = "G step"
     placement: str = "outside"  # 'outside' or 'inside'
 
-    def legacy_bytes(self):
-        """Bytes in the layout of the published output files, little-endian float64.
+    def paper_bytes(self):
+        """Bytes in the layout whose hashes are saved, little-endian float64.
 
         Outside: the X_1 values row-major in (h index, step). Inside: pairs (h, X_1) per recorded step.
         """
@@ -156,7 +156,7 @@ def master_sweep_input_table(h, seed=20260928, amplitude=1e-8):
     """Rebuild the (n, 4) master-sweep input table (h, jitter_1, jitter_2, jitter_3).
 
     jitter = amplitude (U - 0.5) with U = np.random.default_rng(seed).random((n, 3)); with the saved
-    grid ``h`` the table's '<f8' bytes are the published input file.
+    grid ``h`` the table's '<f8' bytes are the saved grid.
     """
     h = np.asarray(h, dtype=np.float64)
     require(h.ndim == 1 and h.size >= 1, "rmsprop_dynamics:sweeps:WrongShape", "h must be a non-empty vector")
@@ -168,7 +168,7 @@ def master_sweep(table, a, options=MasterSweepOptions()):
     """Carry one epsilon-outside state through the rows (h, jitter_1, jitter_2, jitter_3) of ``table``.
 
     The sweep is sequential, so a prefix of the table gives a prefix of the output. Raises
-    rmsprop_dynamics:sweeps:NonFiniteSweep where the published sweep stopped with exit status 6.
+    rmsprop_dynamics:sweeps:NonFiniteSweep where the sweep stops.
     """
     table = np.ascontiguousarray(table, dtype=np.float64)
     a = np.ascontiguousarray(a, dtype=np.float64)
@@ -221,11 +221,11 @@ def _inside_sweep(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, re
 
 
 @jit
-def _inside_sweep_clang_contract(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, record, beta, q,
+def _inside_sweep_fused(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, record, beta, q,
                                  eps, out_h, out_x):
-    """``_inside_sweep`` with the fused multiply-adds of the legacy clang build.
+    """``_inside_sweep`` with fused multiply-adds.
 
-    Clang fuses a*b + c within one C++ expression, taking the left product when both operands of + are
+    It fuses a*b + c within one expression, taking the left product when both operands of + are
     products. Here that fuses X_j + amp sin(...) as fma(amp, sin(...), X_j),
     g_j as fma(A_j2, X_2, fma(A_j0, X_0, A_j1 X_1)), b2 W W + (1-b2) g g as fma(b2 W, W, ((1-b2) g) g)
     and W' W' + eps/(h h) as fma(W', W', eps/(h h)).
@@ -256,12 +256,12 @@ def _inside_sweep_clang_contract(a, start, stop, count, h_max, x, w, jitter_ampl
                 out_x[i - start, k - burn] = x[0]
 
 
-FP_CONTRACT_MODES = ("off", "legacy_clang")
+FP_CONTRACT_MODES = ("off", "fma")
 
 
 @dataclass(frozen=True)
 class InsideSweepOptions:
-    """Options of ``inside_sweep``; the defaults are those of the published inside sweep."""
+    """Options of ``inside_sweep``; the defaults are those of Figure SM8."""
 
     count: int = 9999  # grid size of h_i = (h_max i)/(count-1)
     h_max: float = 0.006
@@ -272,9 +272,9 @@ class InsideSweepOptions:
     start_x: tuple = (1e-8, 1e-8, 1e-8)
     start_w: tuple = (1e-8, 1e-8, 1e-8)
     beta: float = BETA
-    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1.0 - 0.98 evaluated at run time, as in the published sweep
+    one_minus_beta: float = ONE_MINUS_BETA_RUNTIME  # 1.0 - 0.98 evaluated at run time
     epsilon: float = EPSILON
-    fp_contract: str = "off"  # 'off' (FMA-free) or 'legacy_clang' (reproduces the published array)
+    fp_contract: str = "off"  # 'off' (FMA-free) or 'fma' (reproduces the saved array)
 
     def __post_init__(self):
         require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:sweeps:BadContract",
@@ -292,8 +292,7 @@ class InsideSweepOptions:
 def inside_sweep(a, options=InsideSweepOptions()):
     """Carry one epsilon-inside state through h_i = (h_max i)/(count-1).
 
-    At h = 0 the denominator is +inf, so X stays put while W relaxes. There is no finiteness check,
-    as in the published sweep.
+    At h = 0 the denominator is +inf, so X stays put while W relaxes. There is no finiteness check.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.shape == (3, 3), "rmsprop_dynamics:sweeps:WrongShape", "a must be 3x3")
@@ -302,13 +301,13 @@ def inside_sweep(a, options=InsideSweepOptions()):
     w = np.array(options.start_w, dtype=np.float64)
     out_h = np.empty(stop)
     out_x = np.empty((stop, options.record))
-    kernel = _inside_sweep if options.fp_contract == "off" else _inside_sweep_clang_contract
+    kernel = _inside_sweep if options.fp_contract == "off" else _inside_sweep_fused
     kernel(a, 0, stop, options.count, options.h_max, x, w, options.jitter_amplitude, options.burn,
            options.record, options.beta, options.one_minus_beta, options.epsilon, out_h, out_x)
     return SweepResult(schema="rmsprop-inside-sweep-v1", h=freeze(out_h), x1=freeze(out_x),
                        final_state=freeze(np.concatenate([x, w])), placement="inside",
                        arithmetic=(ARITHMETIC_BINARY64 if options.fp_contract == "off" else
-                                   "IEEE binary64, round to nearest; fused multiply-adds of the legacy clang "
+                                   "IEEE binary64, round to nearest; fused multiply-adds as in _inside_sweep_fused "
                                    "build (-ffp-contract=on)"),
                        map_convention=("G_I(X,W): g=A X, W'=sqrt(beta W*W+(1-beta) g*g), "
                                        "X'=X-g/sqrt(W'*W'+eps/h^2); one state carried across h"))
@@ -351,9 +350,9 @@ def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITER
     """Apply G once to P-orbit samples ``even`` (m, 6) or (n, m, 6) to get the other parity class.
 
     ``h`` is a float for (m, 6) input and (n,) otherwise. G is W' = sqrt((beta W) W + (q g) g),
-    X' = X - g/(W' + eps/h) with g = A X summed in ``matvec_order``; the published figures used
+    X' = X - g/(W' + eps/h) with g = A X summed in ``matvec_order``; the paper's figures use
     'einsum_neon' (Figure 1) and 'blas_fma_chain' (Figures SM7, SM9). The defaults use the literal 0.02
-    for 1-beta, as the published reconstructions did, while the trajectory kernel that made ``even``
+    for 1-beta, as the paper's figures do, while the trajectory kernel that made ``even``
     uses 1.0 - 0.98, 5 ulp larger, so the interleaved sequence is not exactly one orbit of one map.
     """
     require(matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:sweeps:BadMatvecOrder", f"order={matvec_order!r}")
@@ -391,7 +390,7 @@ def interleave_parities(even, odd):
 
 
 def centered_radius(y, quantile=0.95):
-    """Quantile of the distances |y_k - mean(y)| of the (m, c) samples ``y`` (the radius of the published figures)."""
+    """Quantile of the distances |y_k - mean(y)| of the (m, c) samples ``y`` (the radius in the paper's figures)."""
     y = np.asarray(y, dtype=np.float64)
     require(y.ndim == 2 and y.shape[0] >= 1, "rmsprop_dynamics:sweeps:WrongShape", f"y must be (m, c), got {y.shape}")
     require(0.0 < quantile < 1.0, "rmsprop_dynamics:sweeps:BadQuantile", f"quantile={quantile}")

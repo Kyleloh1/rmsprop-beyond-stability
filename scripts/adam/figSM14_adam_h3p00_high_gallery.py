@@ -1,10 +1,10 @@
 """Figure SM14: autonomous-Adam orbit clouds at h = 3e-6 for beta1 = 0.4, 0.5, ..., 0.9.
 
-Draws the h = 3e-6 orbits of compute_adam_gallery (G_beta1 with A = A_sym, beta2 = 0.98, eps = 1e-7) as in
-Figure SM13, two consecutive states of every four from the final 50,000 of 240,000 G steps, by default with
-the orbits of the legacy clang build (fp_contract='legacy_clang'). The origin marker of the beta1 = 0.9 panel
-is enlarged (radius 2.3 pt) and labelled "origin" at 9 pt on the page; that label was added to the published
-PDF afterwards and so prints smaller than the other text.
+Draws the h = 3e-6 orbits of compute_adam_gallery (G_beta1 with the matrix A, beta2 = 0.98, eps = 1e-7) as in
+Figure SM13, two consecutive states of every four from the final 50,000 of 240,000 G steps, by default
+the orbits computed with fused multiply-adds (fp_contract='fma'), the arithmetic of the paper's panels.
+The origin marker of the beta1 = 0.9 panel is enlarged (radius 2.3 pt) and labelled "origin" at 9 pt on
+the page, smaller than the other text, as in the paper's figure.
 """
 
 from dataclasses import dataclass
@@ -12,17 +12,17 @@ from dataclasses import dataclass
 import numpy as np
 
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.model.adam import adam_sym_spec
+from rmsprop_dynamics.model.adam import adam_spec
 from rmsprop_dynamics.model.spec import load_exact_model
 from rmsprop_dynamics.plotting.adam import GalleryFigureOptions, run_gallery
 from rmsprop_dynamics.verification import check_bound
-from rmsprop_dynamics.workflow import WorkflowContext, model_binding
+from rmsprop_dynamics.context import ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM14_adam_h3p00_high_gallery"
+SCRIPT_ID = "figSM14_adam_h3p00_high_gallery"
 TITLE = "Figure SM14: Adam orbit clouds at h = 3e-6, beta1 = 0.4 ... 0.9"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
-    "outputs/compute_adam_gallery/data/adam_gallery_legacy_clang.npz",
+    "outputs/compute_adam_gallery/data/adam_gallery_fma.npz",
 )
 OUTPUTS = (
     "outputs/figSM14_adam_h3p00_high_gallery/figures/adam_fixed_h3p00_beta1_high_gallery.pdf",
@@ -33,7 +33,7 @@ CAPTION = "Figure SM14 caption"
 
 @dataclass(frozen=True)
 class Options(GalleryFigureOptions):
-    """Options of the Figure SM14 workflow; the defaults draw the submitted figure.
+    """Options of the Figure SM14 script; the defaults draw the figure as printed.
 
     The other fields are those of plotting.adam.GalleryFigureOptions.
     """
@@ -41,7 +41,7 @@ class Options(GalleryFigureOptions):
     design_width_pt: float = 444.6  # 0.95 x 468 pt
     width: float = 8.2  # inches
     row_height: float = 2.257  # inches per row (1.22 x 1.85)
-    fp_contract: str = "legacy_clang"  # 'legacy_clang' plots the published orbits, 'off' the FMA-free ones
+    fp_contract: str = "fma"  # 'fma' plots the orbits of the paper's figure, 'off' the FMA-free ones
     margins: tuple = (.095, .99, .14, .90, .42, .58)  # subplot left, right, bottom, top, wspace, hspace
     math_text: bool = True  # math-text tick labels
     origin_panels: tuple = (0.9,)  # panels with the enlarged origin marker
@@ -61,7 +61,7 @@ class Options(GalleryFigureOptions):
 def run(options=None):
     """Draw Figure SM14 and check its panels and the caption claims."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     gallery = run_gallery(ctx, options, "adam_fixed_h3p00_beta1_high_gallery.pdf", ctx.reference(), CAPTION)
     if not options.quick:
@@ -69,4 +69,4 @@ def run(options=None):
         ctx.check(check_bound(f"beta1={options.origin_beta1:g} orbit at the origin (max |X|)", at_origin, CAPTION,
                               upper=options.origin_bound, mode="bound",
                               note="contraction to the origin; FMA-insensitive"))
-    return ctx.finish(model_binding(adam_sym_spec(model), model))
+    return ctx.finish(model_binding(adam_spec(model), model))

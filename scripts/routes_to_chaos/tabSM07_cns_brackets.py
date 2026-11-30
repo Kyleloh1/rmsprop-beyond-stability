@@ -1,9 +1,9 @@
 """Table SM7: normal sign brackets of the primary circle C_NS and its first sign change.
 
-Replays the saved normal Lyapunov estimates per P = G o G (weighted spectra of the normal cocycle on the saved
+Reads the saved normal Lyapunov estimates per P = G o G (weighted spectra of the normal cocycle on the saved
 circle pairs, 100,000 P returns discarded and 10^7 measured) at the bracket endpoints of the second to sixth
-doubling candidates of C_NS, and recomputes the secant zero of the first sign change from the saved bracket
-in the operation order of the original script. A full run also projects a fresh zero-memory trajectory at
+doubling candidates of C_NS, and recomputes the secant zero lo - r(lo) (hi - lo) / (r(hi) - r(lo)) of the
+first sign change from the saved bracket. A full run also projects a fresh zero-memory trajectory at
 h = 1.001845e-6 (4096 P returns after the first 10^7) onto the saved circle C0.
 """
 
@@ -14,11 +14,11 @@ import numpy as np
 from rmsprop_dynamics.circles.project import CircleProjector, ProjectionOptions
 from rmsprop_dynamics.constants import PAPER_START_Z0
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_close, check_equal, check_rounds_to, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM07_cns_brackets'
+SCRIPT_ID = 'tabSM07_cns_brackets'
 TITLE = 'Table SM7, primary-circle normal sign brackets'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -33,14 +33,16 @@ OUTPUTS = (
     "outputs/tabSM07_cns_brackets/data/normal_sign_brackets.json",
 )
 PAPER_FIGURES = {}
+SAVED = "inputs/saved/routes_to_chaos/"
+PROTOCOL = "Table SM8 caption (100,000 discarded, 10^7 measured P)"
 
 
 Options = BaseOptions
 
 
 def run(options=None):
-    """Replay the saved sign brackets and, in a full run, the zero-start check."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    """Check the saved sign brackets and, in a full run, the zero-start trajectory."""
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
     _long_window_brackets(ctx, ref["long_window"])
@@ -56,13 +58,13 @@ def run(options=None):
         ctx.check(check_rounds_to("Zero-start median distance to C0", float(np.median(distances)),
                                   "5e-15", "Section SM4.2"))
         ctx.save_npz("c0_zero_start.npz", h=h, z0=PAPER_START_Z0, samples=samples, distance=distances)
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))
 
 
 def _long_window_brackets(ctx, ref):
     record = json.loads(ctx.saved("routes_to_chaos/cns_brackets_10m.json").read_text())
     horizon, pull = ref["horizon_P"], ref["pull_P"]
-    source = "Saved endpoint trials, leading weighted normal estimate per P"
+    source = SAVED + "cns_brackets_10m.json, leading weighted normal estimate per P"
     summary = {}
     for q, printed in ref["brackets"].items():
         endpoints = []
@@ -78,7 +80,7 @@ def _long_window_brackets(ctx, ref):
             final = [next(r for r in row["rows"] if r["horizon"] == horizon) for row in trials]
             ctx.check(check_equal(f"q={q}, {side}: pull and measured P of every trial",
                                   sorted({(r["pull"], r["horizon"]) for r in final}), [(pull, horizon)],
-                                  "Saved protocol: 100,000 discarded, 10^7 measured P"))
+                                  PROTOCOL))
             endpoints.append(dict(side=side, h=h, leading_per_P=[r["weighted"][0] for r in final],
                                   trials=[dict(phase=row["phase"], frame_seed=row["seed"], grid=row["grid"])
                                           for row in trials]))
@@ -90,17 +92,17 @@ def _long_window_brackets(ctx, ref):
                 ctx.check(check_rounds_to(f"q={q}: bracket midpoint (10^6 h)", (low["h"] + high["h"]) / 2 * 1e6,
                                           ref["main_text_near"][q], "main Section 7.1"))
         summary[q] = endpoints
-    archived = record["published"]
+    estimates = record["endpoint_estimates"]
     retained = 0
-    for row in archived:
+    for row in estimates:
         trials = [t for t in record["rows"]
                   if t["q"] == row["q"] and abs(t["h"] * 1e6 - row["h"]) < 1e-12]
         signs = {float(np.sign(next(r for r in t["rows"] if r["horizon"] == horizon)["weighted"][0]))
                  for t in trials}
         retained += bool(trials) and signs == {float(np.sign(row["rates_per_P"][0]))}
-    ctx.check(check_equal("Archived endpoints whose 10^7 P trials keep the archived sign",
-                          retained, len(archived), "Archived endpoint trials (cns_crossings.json, embedded)"),
-              info("Endpoint trials replayed at 10^7 P", len(record["rows"])))
+    ctx.check(check_equal("Saved endpoint estimates whose 10^7 P trials have the same sign",
+                          retained, len(estimates), SAVED + "cns_brackets_10m.json (endpoint_estimates)"),
+              info("Endpoint trials at 10^7 P", len(record["rows"])))
     ctx.save_json("normal_sign_brackets.json", dict(unit_h="h", unit_rates="per P", horizon_P=horizon,
                                                      pull_P=pull, brackets=summary))
 
@@ -109,9 +111,9 @@ def _long_window_first_sign_change(ctx, ref):
     first = ref["first_sign_change"]
     crossing = json.loads(ctx.saved("routes_to_chaos/cns_first_crossing_10m.json").read_text())
     sampled = json.loads(ctx.saved("routes_to_chaos/cns_first_sampled_10m.json").read_text())
-    source = "Saved first C_NS sign change, stored circles and secant refinements at 10^7 P"
+    source = SAVED + "cns_first_crossing_10m.json and cns_first_sampled_10m.json (circles and secant steps at 10^7 P)"
     ctx.check(check_equal("First sign change: measured and pulled P", [crossing["horizon"], crossing["pull"]],
-                          [ref["horizon_P"], ref["pull_P"]], "Saved protocol"),
+                          [ref["horizon_P"], ref["pull_P"]], PROTOCOL),
               check_true("Sampled circles agree with the crossing record", sampled == crossing["samples"], source))
     h = np.array([row["h"] for row in sampled])
     lead = np.array([row["weighted"][0] for row in sampled])

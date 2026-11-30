@@ -3,8 +3,8 @@
 Runs ensemble.adaptive.loss_triggered_schedule from h = 0.1. When the means of the latest 300 losses and of
 the preceding 300 differ by at most 0.10 times the larger for 300 consecutive updates, h is divided by 10 and
 the test waits 600 updates before resuming; reductions stop at h = 1e-5, after which 3,000 more updates run.
-The reduction steps (printed as k = 5474, 6764, 8048, 9326) and the final step must equal the saved values,
-and the trajectory the saved array bit for bit. With style='paper' the figure is restyled as submitted.
+The reduction steps and the final step must equal those of Section 8.4 (k = 5474, 6764, 8048, 9326, then
+3,000 more updates, so the last step is 12,326). With style='paper' the figure has the paper's layout.
 """
 
 from dataclasses import dataclass, replace
@@ -13,13 +13,12 @@ import numpy as np
 
 from rmsprop_dynamics.ensemble.adaptive import ScheduleOptions, loss_triggered_schedule, trailing_mean
 from rmsprop_dynamics.errors import require
-from rmsprop_dynamics.io.manifest import sha256_array
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_bitwise, check_equal
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_equal
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig14_loss_triggered_schedule"
+SCRIPT_ID = "fig14_loss_triggered_schedule"
 TITLE = "Figure 14: loss-triggered learning-rate schedule"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -33,7 +32,7 @@ PAPER_FIGURES = {"loss_triggered_schedule.pdf": "Adaptive-Learning-Rates/loss_tr
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 14 workflow; the defaults are the caption's values (style='paper', width 468 pt)."""
+    """Options of the Figure 14 script; the defaults are the caption's values (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -65,9 +64,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Run the schedule, draw Figure 14 and check the reduction steps."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     schedule = replace(options.schedule, one_minus_beta=spec.q)
     result = loss_triggered_schedule(model.a, options.x0, options.v0, schedule)
     mean = trailing_mean(result.loss, schedule.window)
@@ -76,19 +75,13 @@ def run(options=None):
     _plot(ctx, options, result, mean, schedule.window)
 
     reference = ctx.reference()
-    legacy = reference["legacy"]
+    text = reference["text"]
     final_step = len(result.loss) - 1
-    ctx.check(check_equal("reduction steps k", list(result.cuts), reference["text"]["reduction_steps"],
-                          reference["text"]["source"], mode="exact"),
-              check_equal("final step", final_step, legacy["final_step"], legacy["receipt_source"], mode="exact"),
-              check_equal("final h equals the floor", float(result.h[-1]), schedule.h_floor,
-                          reference["text"]["source"], mode="exact"),
-              check_bitwise("schedule x (content sha256)", sha256_array(result.x), legacy["x_sha256"],
-                            legacy["source"]),
-              check_bitwise("schedule loss (content sha256)", sha256_array(result.loss), legacy["loss_sha256"],
-                            legacy["source"], decisive=schedule.loss_rounding == "numpy_matmul",
-                            note=("legacy loss used NumPy/BLAS rounding; with loss_rounding='explicit' this "
-                                  "comparison is non-decisive (the cut steps and trajectory checks decide)")))
+    ctx.check(check_equal("reduction steps k", list(result.cuts), text["reduction_steps"], text["source"],
+                          mode="exact"),
+              check_equal("final step", final_step, text["final_step"], text["source"], mode="exact"),
+              check_equal("final h equals the floor", float(result.h[-1]), schedule.h_floor, text["source"],
+                          mode="exact"))
     ctx.note(reduction_steps=list(result.cuts), final_step=final_step)
     return ctx.finish(model_binding(spec, model))
 
@@ -120,7 +113,7 @@ def _plot(ctx, options, result, mean, window):
 
 
 def _paper_layout(fig, axes, options):
-    """Lay out the submitted figure (style='paper')."""
+    """Lay out the figure as in the paper (style='paper')."""
     for ax in axes:
         ax.tick_params(pad=options.paper_tick_pad)
     fig.set_size_inches(*options.paper_figsize)

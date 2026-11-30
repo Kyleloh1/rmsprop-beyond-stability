@@ -1,57 +1,16 @@
 {
- "_comment": "Reference values for scripts/circles_and_tori/compute_primary_circles.py, extracted from the authors' original computations. The workflow never reads those files.",
- "legacy_primary_birth": {
-  "source": "receipt of the original Figure 4 computation (not distributed)",
-  "note": "The legacy script plot_asym_primary_birth.py only evaluated the A_old PALC records under A_sym (512 phases, offset 0.213); it did not solve them.",
-  "record_A_sym_exchange_defect": {
-   "D-0003": 4.3520742565306136e-14,
-   "A-0009": 2.4424906541753444e-15
-  },
-  "record_omega": {
-   "D-0003": 0.14645416092726035,
-   "A-0009": 0.14513793192849164
-  },
-  "record_h": {
-   "D-0003": 5.579260172307548e-07,
-   "A-0009": 6.043069398690025e-07
-  },
-  "period_two_h": [
-   5.4946134739e-07,
-   5.579260172307548e-07,
-   6.043069398690025e-07
-  ],
-  "leading_period_two_multiplier_modulus": [
-   0.999176653605258,
-   1.001668424386376,
-   1.0137741517129872
-  ]
- },
+ "_comment": "Values printed in the paper that scripts/circles_and_tori/compute_primary_circles.py checks.",
  "paper": {
   "h_c": {
    "printed": "5.5222246e-7",
-   "value": 5.52222459685552e-07,
-   "source": "Section 7.1 (printed value); original numerical audit (full-precision value)"
-  },
-  "modulus_low": {
-   "h": 5.4946134739e-07,
-   "h_printed": "5.4946135e-7",
-   "printed": "0.9991767",
-   "source": "earlier draft of Section 7.1"
-  },
-  "modulus_high": {
-   "h": 5.579260172307548e-07,
-   "h_printed": "5.5792602e-7",
-   "printed": "1.0016684",
-   "source": "earlier draft of Section 7.1"
+   "source": "Section 7.1"
   },
   "figure4_defect_bound": {
    "value": 5e-14,
-   "phases": 512,
-   "offset": 0.213,
-   "source": "earlier draft of the Figure 4 caption; Supplement Section SM3.2 (invariance error below 5e-14); original check: 512 phases, offset 0.213"
+   "source": "Supplement Section SM3.2 (the primary period-two circle in Figure 4 has invariance error below 5e-14)"
   },
   "C_NS_attracting": {
-   "source": "earlier draft of Section 7.1"
+   "source": "Section 7.1 (above the crossing we compute the attracting period-two circle C_NS)"
   }
  }
 }

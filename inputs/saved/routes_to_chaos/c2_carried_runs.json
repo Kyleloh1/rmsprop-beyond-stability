@@ -1,0 +1,39 @@
+{
+  "S1": {
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 260.51553988456726,
+    "n_learning_rates": 101
+  },
+  "S2": {
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 193.9372317790985,
+    "n_learning_rates": 81
+  },
+  "S3": {
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 260.7080771923065,
+    "n_learning_rates": 101
+  },
+  "S4": {
+    "burn_P": 3000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 469.8195049762726,
+    "n_learning_rates": 201
+  },
+  "S7": {
+    "burn_P": 5000000,
+    "warm_P": 10000,
+    "measured_P": 10000000,
+    "elapsed_s": 344.72755098342896,
+    "n_learning_rates": 131,
+    "first_single_window_h": 1.05309285e-06,
+    "first_all_four_subwindows_h": 1.0530929e-06
+  }
+}

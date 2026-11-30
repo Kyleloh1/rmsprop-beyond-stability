@@ -15,7 +15,7 @@ s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--).
 
 Floquet multipliers (per P return) are the eigenvalues of DG(z_odd) DG(z_even). They are NaN when
 some new memory coordinate vanishes, where the square root in G is not differentiable.
-State order (X1, X2, X3, W1, W2, W3). The figures use a_sym_spec(model, 'runtime'), with 1-beta
+State order (X1, X2, X3, W1, W2, W3). The figures use model_spec(model, 'runtime'), with 1-beta
 evaluated as 1.0-0.98 as in the saved runs. A X is formed with model.maps.matvec (left-to-right
 sums); the saved runs used A @ x, which can differ in the last bit.
 """
@@ -54,7 +54,7 @@ class PeriodTwoProblem:
     """The symmetric period-two problem for one map specification (epsilon outside the root).
 
     lambda_max = None evaluates numpy.linalg.eigvalsh(A)[-1], as the saved runs did (1.18 up to about
-    1e-16 for A_sym). The parameter maps follow the operation order of the saved runs:
+    1e-16 for A). The parameter maps follow the operation order of the saved runs:
     c(kappa) = (0.5 kappa) L, h(kappa) = eps/c(kappa), rho = 1/kappa.
     """
 
@@ -395,7 +395,7 @@ def classify_multipliers(values, options=StabilityOptions()):
     unstable_strict and unstable_loose count |mu| > 1 + tol for the two tolerances; when they differ the
     type is 'undefined'. Otherwise unstable_type is 'none', 'real', 'complex_pair' or 'mixed' from the
     strictly unstable multipliers (real when |Im mu| <= real_imag_tol). status ('undefined',
-    'attracting' or 'unstable') is the line style of the published figure.
+    'attracting' or 'unstable') is the line style of Figure 2.
     """
     values = np.asarray(values, dtype=complex)
     available = bool(np.all(np.isfinite(values)))

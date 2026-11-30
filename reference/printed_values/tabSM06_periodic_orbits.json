@@ -1,60 +1,81 @@
 {
-  "_comment": "Supplement Table SM6 and the multiple-shooting records of the original computation that it was typed from. Written by hand from the supplement and the original arrays named below (not distributed).",
+  "_comment": "Supplement Table SM6 and the bounds used by the checks of the multiple-shooting refinement.",
   "printed": {
     "source": "Supplement Table SM6 and Section SM3.7",
-    "columns": ["map", "h/1e-6", "beta or beta1", "period", "error"],
-    "rows": [
-      {"id": "R-29376", "map": "RMSProp", "h_1e6": "2.652604167", "parameter": "0.93031875", "period": 108, "error": "5.55e-16"},
-      {"id": "R-29346", "map": "RMSProp", "h_1e6": "2.199479167", "parameter": "0.93031875", "period": 1814, "error": "8.88e-16"},
-      {"id": "R-29523", "map": "RMSProp", "h_1e6": "1.920000000", "parameter": "0.93656250", "period": 4706, "error": "7.77e-16"},
-      {"id": "A-17042", "map": "Adam", "h_1e6": "1.343229167", "parameter": "0.43500000", "period": 6455, "error": "8.88e-16"},
-      {"id": "A-25672", "map": "Adam", "h_1e6": "2.150520833", "parameter": "0.65500000", "period": 7077, "error": "3.89e-16"}
+    "columns": [
+      "map",
+      "h/1e-6",
+      "beta or beta1",
+      "period",
+      "error"
     ],
-    "magenta_rows": ["R-29376", "R-29346"],
+    "rows": [
+      {
+        "id": "R-29376",
+        "map": "RMSProp",
+        "h_1e6": "2.652604167",
+        "parameter": "0.93031875",
+        "period": 108,
+        "error": "5.55e-16"
+      },
+      {
+        "id": "R-29346",
+        "map": "RMSProp",
+        "h_1e6": "2.199479167",
+        "parameter": "0.93031875",
+        "period": 1814,
+        "error": "8.88e-16"
+      },
+      {
+        "id": "R-29523",
+        "map": "RMSProp",
+        "h_1e6": "1.920000000",
+        "parameter": "0.93656250",
+        "period": 4706,
+        "error": "7.77e-16"
+      },
+      {
+        "id": "A-17042",
+        "map": "Adam",
+        "h_1e6": "1.343229167",
+        "parameter": "0.43500000",
+        "period": 6455,
+        "error": "8.88e-16"
+      },
+      {
+        "id": "A-25672",
+        "map": "Adam",
+        "h_1e6": "2.150520833",
+        "parameter": "0.65500000",
+        "period": 7077,
+        "error": "3.89e-16"
+      }
+    ],
+    "magenta_rows": [
+      "R-29376",
+      "R-29346"
+    ],
     "magenta_source": "Supplement Section SM3.7: the first two rows are the magenta samples of Figure 10 (Figure 10 caption)"
   },
   "survey_cells": {
-    "source": "row index of the RMSProp (h, beta) grid (kernels.atlases.h_beta_grid, beta-major) and of the Adam (h, beta1) grid (kernels.adam.AdamAtlasOptions, original row order); the identifiers R-<index> and A-<index> of the original multiple-shooting records (not distributed)",
-    "R-29376": 29376, "R-29375": 29375, "R-29346": 29346, "R-29523": 29523, "A-17042": 17042, "A-25672": 25672
+    "source": "row index of the RMSProp (h, beta) grid (kernels.atlases.h_beta_grid, beta-major; the grid of inputs/saved/surveys/R_grid.npz) and of the Adam (h, beta1) grid (row order of kernels.adam.AdamAtlasOptions); the identifiers R-<index> and A-<index> name these rows",
+    "R-29376": 29376,
+    "R-29375": 29375,
+    "R-29346": 29346,
+    "R-29523": 29523,
+    "A-17042": 17042,
+    "A-25672": 25672
   },
   "residual_bound": {
     "value": 2e-15,
     "source": "upper bound for ||R_p||_inf after the Newton correction, in the 1e-15 range: the printed errors lie between 3.89e-16 and 8.88e-16 (Supplement Table SM6), i.e. a few units in the last place of states of size one; the exact digits depend on the operation order of the residual evaluation and are not compared"
   },
   "divisor_separation_lower": {
-    "value": 1e-6,
+    "value": 1e-06,
     "source": "lower bound for S_d = max_j |z_{j+d} - z_j|_inf over every proper divisor d of p; 1e-6 is the recurrence threshold delta of the classification rule (47) (Section 6.3.2). A cycle of exact period d would give S_d at rounding level"
   },
   "seed_correction_bound": {
-    "value": 1e-8,
-    "source": "upper bound for the total Newton correction |refined - seed|_inf; the forward-iterated seeds close to within 1e-11 (seed closure errors recorded in the receipt), so a larger correction would mean that Newton left the seeded orbit"
-  },
-  "private_orbits": {
-    "source": "refined cycles of the original multiple-shooting computation, array 'nodes' of each record (not distributed; binary64, A_sym from inputs/saved/model/exact_model.json). Statistics invariant under a phase shift and under the symmetry (X, M, W) -> (-X, -M, W) of both maps: the cycle means of W_1..W_3 and the maxima of |X_1|..|X_3|",
-    "tolerance": 1e-10,
-    "tolerance_source": "the original nodes differ from their own decimal cycles by up to 2.4e-10 before correction and agree with the cycles recomputed here to about 1e-11 after phase alignment; 1e-10 separates the same orbit from any other orbit of the grid cell",
-    "R-29376": {"sha256": "1b871bae724e12266411d2373e8627d17b59e47b5cb697e5de1e67a3e7035fd3", "period": 108,
-                "w_mean": [0.34460040033467054, 0.6169449286922112, 0.33105935776531453],
-                "x_absmax": [1.2111950753575342, 0.6859307451357255, 0.7120899280442892]},
-    "R-29375": {"sha256": "1281974125af3254404dd50352a4b2af6395de8caf6305d325a6e97f47adacc6", "period": 214,
-                "w_mean": [0.34509569227220865, 0.6171164546990674, 0.3306113120227422],
-                "x_absmax": [1.14302113930782, 0.6736851994207051, 0.7095066679240905]},
-    "R-29346": {"sha256": "617cecde7544e6c1c78d5f7b52d6825fd608377134c85e172551ba5221513037", "period": 1814,
-                "w_mean": [0.3377723134522984, 0.61137851575565, 0.3211529639582376],
-                "x_absmax": [1.2857112204530066, 0.703804014508976, 0.6911975336490355]},
-    "R-29523": {"sha256": "e319aeb49e46e7596cc89e3a021ada65127d9155044ffd9e3580d3c01c9c3ff0", "period": 4706,
-                "w_mean": [0.3346527474411629, 0.6044442931933309, 0.31504931096816197],
-                "x_absmax": [1.2229420450182782, 0.6937031556606039, 0.6842220373292952]},
-    "A-17042": {"sha256": "7f7cb03a764396bf874051bcf42a86b07765f145fd862680d9b44b29effeea55", "period": 6455,
-                "w_mean": [0.08698156333309763, 0.18140165496722, 0.07730961769663725],
-                "x_absmax": [0.5231902055905727, 0.6515754759093957, 0.5109199417233626]},
-    "A-25672": {"sha256": "709f71097882167425ddc70897ebceb89e038431f942c818e6d935ea8fe241c8", "period": 7077,
-                "w_mean": [0.04206345998400608, 0.09263976779481574, 0.03717297662172477],
-                "x_absmax": [0.21970905769897248, 0.30082148428448446, 0.20103872843537263]}
-  },
-  "private_residuals": {
-    "source": "receipt of the original multiple-shooting computation (not distributed), final entry of multiple_shooting_residuals (the printed error column; residual evaluated with NumPy A @ X)",
-    "R-29376": 6.661338147750939e-16, "R-29375": 6.661338147750939e-16, "R-29346": 8.881784197001252e-16,
-    "R-29523": 7.771561172376096e-16, "A-17042": 7.771561172376096e-16, "A-25672": 3.885780586188048e-16
+    "value": 1e-08,
+    "source": "upper bound for the total Newton correction |refined - seed|_inf; the forward-iterated seeds close to within 1e-11 (seed closure errors recorded in this script's receipt), so a larger correction would mean that Newton left the seeded orbit"
   }
 }

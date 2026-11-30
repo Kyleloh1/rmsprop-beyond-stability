@@ -9,7 +9,7 @@ from rmsprop_dynamics.kernels import reference
 from rmsprop_dynamics.kernels import trajectories as T
 from rmsprop_dynamics.kernels._jit import fma_instructions
 from rmsprop_dynamics.model.maps import rmsprop_jacobian, rmsprop_step
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.paths import setup_project_paths
 
 
@@ -37,7 +37,7 @@ def test_trajectory_kernel_matches_python_twin(model):
 
 
 def test_step_kernel_matches_numpy_map(model):
-    spec = a_sym_spec(model, "runtime")
+    spec = model_spec(model, "runtime")
     z = np.array(constants.START_Z0)
     jac = np.zeros((6, 6))
     zc = z.copy()

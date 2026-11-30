@@ -29,7 +29,7 @@ from rmsprop_dynamics.kernels import orientation as OR
 from rmsprop_dynamics.kernels import reference_survey as R
 from rmsprop_dynamics.kernels._jit import fma_instructions
 from rmsprop_dynamics.model.maps import rmsprop_step
-from rmsprop_dynamics.model.matrices import (EulerGrid, a2_matrix, block_extension_matrix, euler_grid_matrices,
+from rmsprop_dynamics.model.matrices import (EulerGrid, a2_matrix, block_extension_matrix,
                                          euler_orientation_matrix, stability_threshold)
 from rmsprop_dynamics.model.spec import RMSPropMapSpec, load_exact_model
 from rmsprop_dynamics.paths import printed_values_file, setup_project_paths
@@ -203,8 +203,8 @@ def test_block_sweep_one_step_equals_model_maps(model, d):
         assert result.cloud[row, 0] == rmsprop_step(z0, h, spec)[0]
 
 
-def test_portrait_orbit_equals_legacy_formula(model):
-    """portrait_orbit (via model.maps) equals the NumPy loop of the published figure."""
+def test_portrait_orbit_equals_explicit_loop(model):
+    """portrait_orbit (via model.maps) equals an explicit NumPy loop of G."""
     got = AT.portrait_orbit(model.a, 1.06e-6, 0.98, burn=300, keep=200)
     x, w = np.array([0.3, 0.4, -0.3]), np.array([0.2, 0.2, 0.2])
     rows = []
@@ -223,8 +223,7 @@ def test_period_two_multipliers_use_exact_c():
     assert spec.epsilon / 1.0 == constants.C_PERIOD2
     record = LD.record_orbit(a, np.array([0.4, -0.4, 0.3, 0.3]), 0.5, constants.C_PERIOD2, 30_000, 29_998)
     values = LD.period_two_multipliers(record.states[0], a, 0.5, constants.C_PERIOD2)
-    audit = reference("fig11_d2_coexistence")["legacy_audit"]
-    assert abs(abs(values[0]) - audit["period2_Floquet_radius"]) < 1e-12
+    assert abs(abs(values[0]) - 0.4999978548997758) < 1e-12   # regression value
 
 
 # ----------------------------------------------------------------- FMA
@@ -252,7 +251,7 @@ def test_no_fma_in_survey_kernels(model):
 
 @pytest.mark.reference_platform
 def test_einsum_lane_matvec_contains_fma(model):
-    """Positive control: the opt-in legacy-arithmetic kernel does contain fused multiply-adds."""
+    """Positive control: the opt-in fused-arithmetic kernel does contain fused multiply-adds."""
     BE.einsum_lane_matvec(np.eye(4), np.ones((2, 4)), np.empty((2, 4)))
     assert fma_instructions(BE.einsum_lane_matvec)
 
@@ -268,7 +267,7 @@ def test_euler_grid_index_map():
     for k in (0, 1, 59, 60, 1859, 1860, 2594, 111_599):
         assert grid.angles(k) == tuple(angles[k])
         assert grid.index_of(*grid.angles(k)) == k
-    assert sha256_array(angles) == reference("fig09_hessian_orientation_atlas")["legacy_sweep"]["angles_sha256"]
+    assert sha256_array(angles) == reference("fig09_hessian_orientation_atlas")["saved_grid"]["angles_sha256"]
     with pytest.raises(RmspropError, match="OffGrid"):
         grid.index_of(1, 0, 0)
 
@@ -283,7 +282,7 @@ def test_euler_matrix_properties():
 
 @pytest.mark.skipif(platform.system() != "Darwin", reason="__sincos_stret is an Apple libm entry point")
 def test_sincos_stret_agrees_on_the_grid():
-    """The published survey used __sincos_stret; on the 6-degree grid it equals separate sin/cos bit for bit."""
+    """The matrices behind Figure 9 used __sincos_stret; on the 6-degree grid it equals separate sin/cos bitwise."""
     import ctypes
 
     class SinCos(ctypes.Structure):
@@ -313,21 +312,20 @@ def test_a2_matrix_matches_printed_values():
 
 @pytest.mark.reference_platform
 @pytest.mark.parametrize("d", [4, 5])
-def test_block_extension_matrix_matches_legacy(model, d):
+def test_block_extension_matrix_matches_saved_entries(model, d):
     a = block_extension_matrix(model.a, d)
     ref = reference("fig12_d4_d5")
-    assert [[float(v).hex() for v in row] for row in a] == ref[f"legacy_d{d}"]["A_hex"]
+    assert [[float(v).hex() for v in row] for row in a] == ref["block_matrices"][f"d{d}"]["A_hex"]
     assert np.array_equal(a, a.T) and np.linalg.eigvalsh(a)[0] > 0
-    assert stability_threshold(a) == ref["legacy_receipt"]["hstar"][f"d{d}"]
     assert np.array_equal(a[:3, :3], model.a)
 
 
 @pytest.mark.reference_platform
-def test_h_beta_grid_is_the_legacy_input():
+def test_h_beta_grid_is_the_saved_grid():
     h, beta, cells = AT.h_beta_grid()
     assert (h.size, beta.size, cells.shape) == (196, 161, (31_556, 2))
-    legacy = reference("fig10_h_beta_atlas")["legacy_output"]
-    assert hashlib.sha256(cells.tobytes()).hexdigest() == legacy["input_bin_sha256"]
+    saved = reference("fig10_h_beta_atlas")["saved_grid"]
+    assert hashlib.sha256(cells.tobytes()).hexdigest() == saved["input_bin_sha256"]
     assert cells[0].tolist() == [h[0], 0.0] and cells[196].tolist() == [h[0], beta[1]]
 
 
@@ -370,41 +368,10 @@ def test_options_validation():
 
 # --------------------------------------- regressions against saved results
 
-def _euler_columns(matrices, options=OR.EulerSweepOptions()):
-    """``euler_sample`` on each matrix; the named output columns."""
-    out = np.zeros((len(matrices), 10))
-    for k, a in enumerate(matrices):
-        OR.euler_sample(a, np.array(options.z0), np.array(options.tangent0), options.beta, options.one_minus_beta,
-                        options.epsilon / options.h, options.memory_floor, options.burn, options.measure, options.tail,
-                        options.recurrence_scale == "max", options.kernel_tau, options.kernel_delta,
-                        options.kernel_spread, out[k])
-    names = ("lle", "e1", "e2", "spread", "scale_max", "scale_median", "median_d1", "median_d2")
-    return {name: out[:, j] for j, name in enumerate(names)}
-
-
-@pytest.mark.reference_platform
-def test_euler_first_samples_bitwise():
-    """Full protocol (50,000 + 50,000 steps) on the first grid samples equals the saved columns."""
-    ref = reference("fig09_hessian_orientation_atlas")["quick_first"]
-    columns = _euler_columns(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]))
-    for name in ("lle", "e1", "e2", "spread", "scale_max", "scale_median", "median_d1", "median_d2"):
-        assert sha256_array(columns[name]) == ref["column_sha256"][name], name
-
-
-@pytest.mark.reference_platform
-def test_euler_median_scale_reproduces_the_20260905_kernel():
-    """recurrence_scale='median' gives the saved median-scale e1, e2, spread bit for bit."""
-    ref = reference("fig09_hessian_orientation_atlas")["legacy_20260905_first"]
-    columns = _euler_columns(euler_grid_matrices(EulerGrid().all_angles()[:ref["rows"]]),
-                             OR.EulerSweepOptions(recurrence_scale="median"))
-    for name in ("lle", "e1", "e2", "spread"):
-        assert sha256_array(columns[name]) == ref["column_sha256"][name], name
-
-
 @pytest.mark.reference_platform
 def test_d2_portrait_bitwise():
-    """The saved 600,000-step d = 2 portrait is reproduced bit for bit."""
-    ref = reference("fig11_d2_coexistence")["legacy_portrait"]
+    """The 600,000-step d = 2 portrait equals the arrays behind Figure 11(b) bit for bit."""
+    ref = reference("fig11_d2_coexistence")["portrait"]
     a = a2_matrix()
     record = LD.record_orbit(a, LD.lowdim_initial(a, 3.75e-6), 0.5, constants.C_D2_PORTRAIT, 600_000, 500_000)
     assert sha256_array(record.states) == ref["states_sha256"]

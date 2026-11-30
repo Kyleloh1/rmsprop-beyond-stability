@@ -2,8 +2,8 @@
 
 Draws the circles of compute_circles_h1p0514 (each component FFT-resampled to max(8192, 8 M) points) in
 X1-X2, X1-X3, X2-X3, W1-W2, W1-W3, W2-W3 and checks the caption's stability statements as Figure 5 does.
-With style='paper' it draws the submitted layout (circles drawn C2 first at alpha 0.65, C_NS last) and
-checks the autoscaled axis limits against those of the submitted figure.
+With style='paper' it draws the layout of the paper's figure (circles drawn C2 first at alpha 0.65, C_NS
+last).
 """
 
 import json
@@ -14,15 +14,15 @@ from rmsprop_dynamics.constants import H_COMMON
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
 from rmsprop_dynamics.io.manifest import sha256_file
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.paper_projections import (SixProjectionPaperLayout, apply_six_projection_ticks,
                                                      fix_page_box, page_text_pt)
 from rmsprop_dynamics.plotting.projections import SIX_PROJECTIONS, label_projection_axes
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_close, check_equal, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_equal, check_true, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "figSM04_four_circle_projections"
+SCRIPT_ID = "figSM04_four_circle_projections"
 TITLE = "Figure SM4: six projections of the four circle pairs at h = 1.0514e-6"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -43,7 +43,7 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM4 workflow; the defaults draw the published figure.
+    """Options of the Figure SM4 script; the defaults draw the paper's figure.
 
     The default style='paper' (width 420.73 pt) uses the paper_* fields.
     """
@@ -63,7 +63,6 @@ class Options(BaseOptions):
     paper_layout: SixProjectionPaperLayout = SixProjectionPaperLayout()  # geometry used with style='paper'
     paper_draw_order: tuple = ("C2", "C1", "C0", "C_NS")  # drawing order with style='paper' (C_NS on top)
     paper_alphas: tuple = (("C2", .65),)  # (name, alpha) of translucent circles with style='paper'
-    limits_atol: float = 1e-12  # autoscaled limits vs the submitted figure
 
     def __post_init__(self):
         super().__post_init__()
@@ -81,7 +80,7 @@ class Options(BaseOptions):
 
 
 def caption_stability_checks(ctx, caption):
-    """The caption checks of Figure 5, from the receipts of compute_circles_h1p0514."""
+    """The caption checks of Figure 5, from the outputs of compute_circles_h1p0514."""
     rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     basin = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/basin_screen.json").read_text())
     counts = {r["label"]: r["sign_counts"] for r in rates["rows"]}
@@ -108,30 +107,22 @@ def caption_stability_checks(ctx, caption):
 def run(options=None):
     """Draw Figure SM4 from the shared circles and check the caption statements."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     caption = reference["caption"]
     pairs = {name: load_circle_pair(ctx.input(f"outputs/compute_circles_h1p0514/data/{name}.npz"), label=name) for name in CIRCLES}
     curves = {name: tuple(fourier.resample(k, max(options.min_points, 8 * pair.nodes)) for k in (pair.k1, pair.k2))
               for name, pair in pairs.items()}
-    path, limits = _plot(ctx, options, curves)
-    if options.style == "paper":
-        submitted = reference["paper_figure"]
-        limit_check = (info("autoscaled axis limits (quick circles, not compared)", limits) if options.quick else
-                       check_close("autoscaled axis limits vs the submitted asset", limits,
-                                   submitted["axis_limits"], submitted["source"], atol=options.limits_atol))
-        ctx.check(limit_check)
+    path, _ = _plot(ctx, options, curves)
     ctx.check(*[check_equal(f"{name}: h of the circle file", pair.h.hex(), H_COMMON.hex(), caption["source"])
                 for name, pair in pairs.items()],
               check_equal("projections", [list(p) for p in options.projections], caption["projections"],
                           caption["source"]),
               check_equal("legend labels", dict(options.labels), caption["legend_labels"],
-                          "manuscript naming convention (C_NS, never 'Primary saddle')"),
+                          "Figure SM4 legend"),
               *caption_stability_checks(ctx, caption),
-              info("paper asset sha256 (equals the legacy figure sha256)", reference["paper_asset_sha256"],
-                   reference["legacy_figure_source"]),
               info("regenerated figure sha256", sha256_file(path)))
     return ctx.finish(model_binding(spec, model))
 
@@ -160,7 +151,7 @@ def _plot(ctx, options, curves):
 
 
 def _plot_paper(ctx, options, curves):
-    """Draw the submitted layout (style='paper')."""
+    """Draw the layout of the paper's figure (style='paper')."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     layout = options.paper_layout

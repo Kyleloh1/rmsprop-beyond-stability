@@ -1,4 +1,4 @@
-"""Loading circle pairs and tori saved by other workflows.
+"""Loading circle pairs and tori saved by other scripts.
 
 A circle pair file (.npz) holds K1, K2 of shape (M, 6) on theta_j = 2 pi j/M, omega in radians
 with G(K1(theta)) = K2(theta + omega) and G(K2(theta)) = K1(theta + omega) (rho_P = omega/pi), and
@@ -6,7 +6,7 @@ the learning rate h. A torus file holds one P-invariant component K of shape (n1
 grid (2 pi i/n1, 2 pi j/n2), its rotation vector Omega (radians per P return) and optionally h.
 State order X1, X2, X3, W1, W2, W3. Every loader records the file's SHA-256 and keeps the stored h
 (stored_h) next to the requested h, so that a caller can check the difference (the h = 1.0514e-6
-seed files store h one ulp below H_COMMON); it never substitutes the stored value silently.
+two starting-guess files store h one ulp below H_COMMON); it never substitutes the stored value silently.
 """
 
 from dataclasses import dataclass

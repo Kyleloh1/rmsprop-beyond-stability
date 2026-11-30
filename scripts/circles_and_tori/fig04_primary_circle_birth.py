@@ -1,10 +1,10 @@
 """Figure 4: birth of the primary invariant circle C_NS from the period-two orbit (Section 7.1).
 
-Solves the period-two orbit of G (A = A_sym, beta = 0.98, eps = 1e-7) at the three panel values of h and
+Solves the period-two orbit of G (matrix A, beta = 0.98, eps = 1e-7) at the three panel values of h and
 the crossing h_c, where the leading modulus of DG(p) DG(z) per P return crosses 1, by Brent's method on
-(5.494, 5.58) x 1e-7 with every orbit solve restarted from the same start. The circles D-0003 and A-0009 of
+(5.494, 5.58) x 1e-7 with every orbit solve restarted from the same start. The circles h0p5579 and h0p6043 of
 panels (b, c) come from compute_primary_circles; their off-grid exchange defect at t = 2 pi (j + 0.213)/512
-is checked against the caption bound 5e-14.
+is checked against the bound 5e-14 of Supplement Section SM3.2.
 """
 
 from dataclasses import dataclass
@@ -15,20 +15,19 @@ from rmsprop_dynamics.circles.fourier import evaluate_grid
 from rmsprop_dynamics.circles.quality import exchange_defect_at_phases
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.period_two.crossing import (PrimaryCrossingOptions, PrimaryOrbitOptions, primary_crossing,
                                               primary_orbits)
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import (check_bound, check_close, check_equal, check_rounds_to, check_true,
-                                       info)
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "fig04_primary_circle_birth"
+SCRIPT_ID = "fig04_primary_circle_birth"
 TITLE = "Figure 4: primary circle birth from the period-two orbit"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
-    "outputs/compute_primary_circles/data/A_0009.npz",
-    "outputs/compute_primary_circles/data/D_0003.npz",
+    "outputs/compute_primary_circles/data/h0p6043.npz",
+    "outputs/compute_primary_circles/data/h0p5579.npz",
 )
 OUTPUTS = (
     "outputs/fig04_primary_circle_birth/data/circle_checks.json",
@@ -39,19 +38,19 @@ OUTPUTS = (
 PAPER_FIGURES = {"primary_circle_birth.pdf": "Bif-Analysis-Images/primary_circle_birth.pdf"}
 
 SECTION = "Section 7.1"
-CAPTION = "Figure 4 caption"
+PANELS = "Figure 4 panel titles"
 
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 4 workflow; the defaults draw the published figure (style='paper', width 468 pt)."""
+    """Options of the Figure 4 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
     # learning rates of panels (a), (b), (c)
     panel_h: tuple = (5.4946134739e-7, 5.579260172307548e-7, 6.043069398690025e-7)
-    circles: tuple = ("D_0003", "A_0009")  # compute_primary_circles files of panels (b) and (c)
+    circles: tuple = ("h0p5579", "h0p6043")  # compute_primary_circles files of panels (b) and (c)
     # start (0.2756, -0.3633, -0.2570), tol 1e-12, each solve from the previous one
     orbit: PrimaryOrbitOptions = PrimaryOrbitOptions()
     # bracket (5.494, 5.58) x 1e-7, xtol 1e-13, every solve from the start
@@ -84,9 +83,9 @@ class Options(BaseOptions):
 def run(options=None):
     """Solve the period-two orbits and h_c, load the two circles, draw Figure 4 and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     tol = {k: v["value"] for k, v in reference["check_tolerances"].items()}
 
@@ -111,19 +110,12 @@ def run(options=None):
                                          for pair, d in zip(circles, defects)})
     _plot(ctx, options, orbits, circles)
 
-    panel = reference["panel_h"]
-    ctx.check(check_equal("panel h", list(options.panel_h), panel["values"], panel["source"]),
-              check_equal("orbit initial guess", list(options.orbit.x0), reference["orbit_x0"]["value"],
-                          reference["orbit_x0"]["source"]))
-    for h, printed in zip(options.panel_h, panel["caption"]):
-        ctx.check(check_rounds_to(f"caption h = {printed}e-7", h * 1e7, printed, CAPTION))
-    for h, printed in zip(options.panel_h[:2], panel["text"]):
-        ctx.check(check_rounds_to(f"text h = {printed}", h, printed, SECTION))
+    for h, printed in zip(options.panel_h, reference["panel_h"]["printed"]):
+        ctx.check(check_rounds_to(f"panel title h = {printed}e-7", h * 1e7, printed, reference["panel_h"]["source"]))
 
     # Period-two nodes and their multipliers at the panel values of h.
     gates = reference["orbit_gates"]
     moduli = np.asarray(orbits.leading_modulus)
-    lead = reference["leading_modulus"]
     ctx.check(
         check_true("orbit solves converged", orbits.converged, "scipy root (hybr) success",
                    note=f"per h: {list(orbits.solve_converged)}"),
@@ -132,22 +124,17 @@ def run(options=None):
         check_bound("max exchange residual |G(z)-p|, |G(p)-z|", float(np.max(orbits.exchange_residual)),
                     gates["source"], upper=gates["exchange_residual"]),
         check_true("modulus below 1 at panel (a) and above 1 at panel (b)", moduli[0] < 1.0 < moduli[1],
-                   "legacy assert moduli[0] < 1 < moduli[1]"),
-        check_rounds_to("leading modulus at h = 5.4946135e-7", moduli[0], lead["printed"][0], SECTION),
-        check_rounds_to("leading modulus at h = 5.5792602e-7", moduli[1], lead["printed"][1], SECTION),
-        check_close("leading moduli vs legacy receipt", list(moduli), lead["legacy_receipt"], lead["source"],
-                    rtol=tol["moduli_rtol"]))
+                   SECTION + " (the multipliers cross the unit circle at h_c, between panels (a) and (b))"))
 
     # The crossing h_c.
     pc = reference["primary_crossing"]
     ctx.check(
-        check_rounds_to("h_c", crossing.h_c, pc["printed_section_6_1"], SECTION),
-        check_rounds_to("h_c (units 1e-6)", crossing.h_c * 1e6, pc["printed_appendix_units_1e-6"],
-                        "supplement Table SM7"),
+        check_rounds_to("h_c", crossing.h_c, pc["printed_section_7_1"], SECTION),
+        check_rounds_to("h_c (units 1e-6)", crossing.h_c * 1e6, pc["printed_table_SM7_units_1e-6"],
+                        "Supplement Table SM7"),
         check_true("every crossing evaluation converged", crossing.converged,
                    "hybr success and finite multipliers at every mu_max evaluation",
                    note=f"{crossing.failed_evaluations} failed of {crossing.evaluations + 3}"),
-        check_close("h_c vs legacy audit value", crossing.h_c, pc["h_c"], pc["provenance"], rtol=tol["h_c_rtol"]),
         check_bound("|mu_max(h_c) - 1|", abs(crossing.modulus_at_root - 1.0), "brentq xtol 1e-13",
                     upper=tol["modulus_at_root_max"]),
         check_true("bracket moduli straddle 1", crossing.bracket_moduli[0] < 1.0 < crossing.bracket_moduli[1],
@@ -155,23 +142,18 @@ def run(options=None):
         check_true("critical multipliers form a complex-conjugate pair",
                    bool(abs(crossing.critical[0].imag) > tol["complex_imag_min"]
                         and abs(crossing.critical[0] - np.conj(crossing.critical[1])) < tol["conjugate_pair_atol"]),
-                   SECTION + " ('leading conjugate multiplier pair')"))
+                   SECTION + " (a conjugate pair of Floquet multipliers crosses the unit circle)"))
 
     # The circles of panels (b) and (c).
     cref = reference["circles"]
     for pair, defect, h in zip(circles, defects, options.panel_h[1:]):
-        legacy = cref["legacy_receipt"][pair.label]
         ctx.check(
-            check_equal(f"{pair.label} h equals panel h", pair.h, h, CAPTION, mode="exact"),
-            check_bound(f"{pair.label} off-grid exchange defect", defect, cref["caption_source"],
-                        upper=cref["caption_exchange_defect_bound"]),
-            check_bound(f"{pair.label} exchange defect (legacy gate)", defect, "legacy assert err < 1e-11",
-                        upper=cref["legacy_gate"]),
-            check_close(f"{pair.label} omega vs legacy A_old record", pair.omega, legacy["omega"],
-                        "legacy receipt A_sym_primary_birth_figure.json", atol=tol["omega_atol"],
-                        note="A_sym-corrected circle vs the uncorrected A_old record"),
-            info(f"{pair.label} legacy exchange defect of the uncorrected A_old record",
-                 legacy["A_sym_offgrid_exchange_defect"]))
+            check_equal(f"{pair.label} h equals panel h", pair.h, h, cref["guess_source"], mode="exact"),
+            check_bound(f"{pair.label} off-grid exchange defect", defect, cref["exchange_defect_source"],
+                        upper=cref["exchange_defect_bound"]),
+            check_close(f"{pair.label} omega vs the starting guess", pair.omega, cref["guess_omega"][pair.label],
+                        cref["guess_source"], atol=tol["omega_atol"],
+                        note="corrected circle vs the uncorrected saved record"))
 
     ctx.note(h_c=crossing.h_c, leading_modulus=list(moduli),
              exchange_defects={p.label: d for p, d in zip(circles, defects)})

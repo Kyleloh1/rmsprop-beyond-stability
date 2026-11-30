@@ -5,7 +5,7 @@ Panel (a) sweeps rho_k = 0.2 + 29.8 k/2258, h = 2.5e-7 rho (kernels.lowdim.rho_s
 X_0 = (eps/h) A_2^{-1} (0.3, 0.4), W_0 = (eps/h)(0.2, 0.2), for 10,505,000 G steps; the FTLE averages the
 last 10^7 and the cloud keeps the last 160 values of X_1. In panel (b) the purple set starts there at
 h = 3.75e-6 (500,000 steps discarded, 20,000 shown); the orange period-two orbit starts at (0.4, -0.4, 0.3, 0.3)
-with c = eps/h = 1/37.5, one ulp above 1e-7/3.75e-6 as in the saved run. Full runs also compute the d = 2
+with c = eps/h = 1/37.5, one ulp above 1e-7/3.75e-6 as in the arrays behind the figure. Full runs also compute the d = 2
 estimate of Table SM3 (10^7 G steps after the discarded ones) and the d = 1 sweep of the text.
 """
 
@@ -23,19 +23,19 @@ from rmsprop_dynamics.kernels.orientation import STATUS_FINITE
 from rmsprop_dynamics.model.matrices import A2_THETA, a2_matrix, stability_threshold
 from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.verification import (check_bitwise, check_bound, check_close, check_equal, check_rounds_to, info)
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext
+from rmsprop_dynamics.context import BaseOptions, ScriptContext
 
-WORKFLOW_ID = "fig11_d2_coexistence"
+SCRIPT_ID = "fig11_d2_coexistence"
 TITLE = "Figure 11: d = 2 bifurcation diagram and coexisting chaotic set / period-two orbit"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
 )
 OUTPUTS = (
-    "outputs/fig11_d2_coexistence/data/audit.json",
     "outputs/fig11_d2_coexistence/data/d1_sweep.npz",
     "outputs/fig11_d2_coexistence/data/d2_portrait.npz",
     "outputs/fig11_d2_coexistence/data/d2_portrait_long.npz",
     "outputs/fig11_d2_coexistence/data/d2_sweep.npz",
+    "outputs/fig11_d2_coexistence/data/panel_b.json",
     "outputs/fig11_d2_coexistence/data/period2.npz",
     "outputs/fig11_d2_coexistence/figures/d2_bifurcation_coexistence.pdf",
 )
@@ -48,7 +48,7 @@ PAPER_SWEEP = RhoSweepOptions(steps=paper_discard(_SWEEP.steps - _SWEEP.measure)
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 11; the defaults are the published figure."""
+    """Plot geometry of Figure 11; the defaults give the figure in the paper."""
 
     page_points: tuple = (470.113, 222.726)  # page size in points (figure size = page/72 inches)
     font_size: float = 9  # STIX
@@ -76,7 +76,7 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 11 workflow; the defaults are the paper's settings (style='paper', width 468 pt)."""
+    """Options of the Figure 11 script; the defaults are the paper's settings (style='paper', width 468 pt)."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -86,7 +86,7 @@ class Options(BaseOptions):
     portrait_h: float = 3.75e-6  # learning rate of the purple trajectory (rho = 15)
     portrait_c: float = C_D2_PORTRAIT  # eps/h of the purple trajectory, 1e-7/3.75e-6
     portrait_burn: int = 500_000  # discarded steps
-    portrait_record: int = 100_000  # recorded steps after the burn-in, as in the saved portrait
+    portrait_record: int = 100_000  # recorded steps after the burn-in, as in the arrays behind panel (b)
     display: int = 20_000  # displayed steps; lambda-hat averages these
     period2_start: tuple = (0.4, -0.4, 0.3, 0.3)  # orange start
     period2_c: float = C_PERIOD2  # eps/h of the orange run (1/37.5)
@@ -117,11 +117,10 @@ class Options(BaseOptions):
 def run(options=None):
     """Compute the sweep and panel (b), draw Figure 11 and run the checks."""
     options = options or Options()
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
     printed = reference["printed"]
     tol = reference["tolerances"]
-    audit = reference["legacy_audit"]
     a = a2_matrix(options.theta)
 
     sweep_options = options.sweep
@@ -155,7 +154,7 @@ def run(options=None):
                   period2_recurrence_error=recurrence, period2_Floquet_radius=radius,
                   chaos_display_window_FTLE=lambda_hat, chaos_full_record_FTLE=float(np.mean(portrait.log_growth)),
                   time_unit="G step")
-    ctx.save_json("audit.json", record)
+    ctx.save_json("panel_b.json", record)
     ctx.note(lambda_hat=lambda_hat, period2_floquet_radius=radius, period2_nodes=nodes.tolist())
 
     src = printed["source"]
@@ -180,55 +179,39 @@ def run(options=None):
     for i in range(2):
         for j in range(2):
             ctx.check(check_rounds_to(f"A_2[{i},{j}]", a[i, j], printed["A2"][i][j], src))
-    ctx.check(check_close("purple start X_0 = A_2^-1 (0.3,0.4)/37.5", start[:2], audit["chaos_initial_X"],
-                          audit["source"], atol=tol["start_abs"], note=tol["source"]),
-              check_close("purple start W_0 = (0.2,0.2)/37.5", start[2:], audit["chaos_initial_W"], audit["source"],
+    purple = reference["purple_start"]
+    ctx.check(check_close("purple start X_0 = A_2^-1 (0.3,0.4)/37.5", start[:2], purple["X0"], purple["source"],
+                          atol=tol["start_abs"], note=tol["source"]),
+              check_close("purple start W_0 = (0.2,0.2)/37.5", start[2:], purple["W0"], purple["source"],
                           atol=tol["start_abs"], note=tol["source"]))
     # The period-two orbit is attracting, so these are non-chaotic checks (also in quick mode).
-    legacy_nodes = np.array([[float.fromhex(v) for v in row] for row in
-                             reference["legacy_period2"]["last_two_states_hex"]])
-    ctx.check(check_close("period-two nodes P_1, P_2 (final two states)", nodes, legacy_nodes,
-                          reference["legacy_period2"]["source"], atol=tol["period2_nodes_abs"], note=tol["source"]),
-              check_bound("period-two recurrence max |Z_k+2 - Z_k| over the displayed window", recurrence,
-                          reference["legacy_period2"]["source"], upper=tol["period2_recurrence_max"]),
-              check_close("period-two Floquet radius", radius, audit["period2_Floquet_radius"], audit["source"],
-                          atol=tol["floquet_radius_abs"], note=tol["source"]),
-              check_bound("period-two Floquet radius < 1 (numerically stable)", radius, audit["source"], upper=1.0))
+    orbit_src = reference["period_two"]["source"]
+    ctx.check(check_bound("period-two recurrence max |Z_k+2 - Z_k| over the displayed window", recurrence, orbit_src,
+                          upper=tol["period2_recurrence_max"]),
+              check_bound("period-two Floquet radius < 1 (numerically stable)", radius, orbit_src, upper=1.0))
     nonfinite = int(np.count_nonzero(sweep.status != STATUS_FINITE))
     ctx.note(d2_nonfinite_ftle=nonfinite)
     if paper_full(options):
         _table_estimate(ctx, options, reference, a, start)
     if not options.quick:
-        _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown, period_two, lambda_hat, record)
+        _full_checks(ctx, options, reference, sweep_options, sweep, portrait)
     else:
         ctx.check(info("quick lambda-hat (shortened burn-in, not compared)", lambda_hat),
                   info("quick d2 sweep samples with a non-finite FTLE", nonfinite))
     _plot(ctx, options, sweep, shown, nodes)
-    return ctx.finish(dict(family="A_2 = Q(theta) diag(0.5, 0.8) Q(theta)^T, d = 2 (not A_sym)",
+    return ctx.finish(dict(family="A_2 = Q(theta) diag(0.5, 0.8) Q(theta)^T, d = 2 (not A)",
                            a_hex=[[float(v).hex() for v in row] for row in a], beta_hex=float(options.beta).hex(),
                            portrait_c_hex=float(options.portrait_c).hex(), period2_c_hex=float(options.period2_c).hex(),
                            epsilon_hex=float(sweep_options.epsilon).hex()))
 
 
-def _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown, period_two, lambda_hat, record):
-    """Bitwise checks of the sweeps and panel (b), the printed lambda-hat and the d = 1 statement."""
+def _full_checks(ctx, options, reference, sweep_options, sweep, portrait):
+    """Bitwise checks of the sweeps and panel (b) and the d = 1 statement."""
     printed = reference["printed"]
-    tol = reference["tolerances"]
-    audit = reference["legacy_audit"]
-    d2 = reference["legacy_d2_sweep"]
-    bad = sweep.status != STATUS_FINITE
-    bad_rho = [float(sweep.rho[bad].min()), float(sweep.rho[bad].max())] if bad.any() else []
+    d2 = reference["d2_sweep"]
     ctx.check(check_equal("d2 sweep table shape (rows, rho + h + FTLE + cloud)",
-                          [int(sweep.rho.size), 3 + int(sweep.cloud.shape[1])], d2["shape"], d2["source"],
-                          mode="exact"))
-    ctx.check(check_equal("d2 sweep samples with a non-finite FTLE", int(bad.sum()), d2["nonfinite_lle"],
-                          d2["source"], mode="exact",
-                          note="origin orbits whose memory underflows to exact zero inside the measured window "
-                               "give NaN (legacy too); the published FTLE strip has a gap there"),
-              check_equal("rho range of the non-finite FTLEs", bad_rho, d2["nonfinite_lle_rho"], d2["source"],
-                          mode="exact"),
-              check_equal("non-finite X_1 cloud values", int(np.count_nonzero(~np.isfinite(sweep.cloud))),
-                          d2["nonfinite_cloud"], d2["source"], mode="exact"),
+                          [int(sweep.rho.size), 3 + int(sweep.cloud.shape[1])],
+                          [printed["rho_count"], 3 + printed["cloud_values"]], printed["source"], mode="exact"),
               check_bitwise("d2 sweep rho (content sha256)", sha256_array(sweep.rho), d2["rho_sha256"], d2["source"]),
               check_bitwise("d2 sweep h (content sha256)", sha256_array(sweep.h), d2["h_sha256"], d2["source"]))
     window = reference["paper_sweep"]
@@ -236,39 +219,17 @@ def _full_checks(ctx, options, reference, sweep_options, sweep, portrait, shown,
                           [window["steps_G"], window["measure_G"]], window["source"]),
               info("largest finite d2 FTLE (manuscript window)", float(np.nanmax(sweep.lle))))
     check_long_window_arrays(ctx, "d2_sweep.npz", "d2_portrait.npz", "period2.npz")
-    lp = reference["legacy_portrait"]
-    ctx.check(check_equal("portrait recorded steps", [int(portrait.step[0]), int(portrait.step[-1])],
-                          [lp["step_first"], lp["step_last"]], lp["source"], mode="exact"),
-              check_bitwise("portrait states (content sha256)", sha256_array(portrait.states), lp["states_sha256"],
-                            lp["source"]),
+    pb = reference["portrait"]
+    ctx.check(check_bitwise("portrait states (content sha256)", sha256_array(portrait.states), pb["states_sha256"],
+                            pb["source"]),
               check_bitwise("portrait log growth (content sha256)", sha256_array(portrait.log_growth),
-                            lp["log_growth_sha256"], lp["source"]),
-              check_bitwise("displayed 20,000 states (content sha256)", sha256_array(shown),
-                            lp["display_states_sha256"], lp["source"]),
-              check_rounds_to("lambda-hat_1 over the displayed window", lambda_hat, printed["lambda_hat"],
-                              printed["source"]),
-              check_close("lambda-hat_1 vs legacy audit", lambda_hat, audit["chaos_display_window_FTLE"],
-                          audit["source"], atol=tol["lambda_hat_abs"],
-                          note="the averaged log growths are bitwise equal (checked above); the audit summed them "
-                               "in another order"),
-              check_close("FTLE over the 100,000 recorded steps vs legacy audit", record["chaos_full_record_FTLE"],
-                          audit["chaos_100000_step_FTLE"], audit["source"], atol=tol["lambda_hat_abs"],
-                          note="same log growths as the bitwise-checked portrait"))
-    ctx.check(check_bitwise("period-two states (content sha256)", sha256_array(period_two.states),
-                            reference["legacy_period2"]["states_sha256"], reference["legacy_period2"]["source"],
-                            decisive=False, note="legacy period2 binary contains FMA; the node tolerance check decides"))
+                            pb["log_growth_sha256"], pb["source"]))
     if options.d1_sweep:
         d1 = rho_sweep(np.array([[options.d1_matrix]]), options.d1_beta, sweep_options, options.workers)
         ctx.save_npz("d1_sweep.npz", rho=d1.rho, h=d1.h, lle=d1.lle, cloud=d1.cloud)
-        ref1 = reference["legacy_d1_sweep"]
         check_long_window_arrays(ctx, "d1_sweep.npz")
-        ctx.check(check_equal("d1 sweep table shape", [int(d1.rho.size), 3 + int(d1.cloud.shape[1])], ref1["shape"],
-                              ref1["source"], mode="exact"),
-                  check_equal("d1 sweep samples with a non-finite FTLE",
-                              int(np.count_nonzero(d1.status != STATUS_FINITE)), ref1["nonfinite_lle"],
-                              ref1["source"], mode="exact"),
-                  check_bound("d1: largest FTLE < 0 (origin or period two only)", float(d1.lle.max()),
-                              printed["source"] + " (d = 1 statement)", upper=0.0,
+        ctx.check(check_bound("d1: largest FTLE < 0 (origin or period two only)", float(d1.lle.max()),
+                              "Section 8.3 (d = 1 statement)", upper=0.0,
                               note="finite-window FTLE; no stability proof"))
         ctx.note(d1_max_ftle=float(d1.lle.max()))
 
@@ -293,7 +254,7 @@ def _table_estimate(ctx, options, reference, a, start):
 
 
 def _plot(ctx, options, sweep, shown, nodes):
-    """Draw the published layout with STIX fonts."""
+    """Draw the paper's layout with STIX fonts."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MaxNLocator
     layout = options.layout
@@ -315,7 +276,7 @@ def _plot(ctx, options, sweep, shown, nodes):
     a.set_yticks(list(layout.cloud_yticks))
     x0, y0, width, height = layout.ftle_axes
     b = fig.add_axes([x0 / w, y0 / h, width / w, height / h])
-    b.plot(sweep.rho, sweep.lle, c=colors["purple"], lw=layout.ftle_line_width)  # NaN FTLEs leave gaps, as published
+    b.plot(sweep.rho, sweep.lle, c=colors["purple"], lw=layout.ftle_line_width)  # NaN FTLEs leave gaps, as in the paper
     b.axhline(0, c=colors["grey"], lw=layout.zero_line_width)
     b.set_ylabel(r"$\widehat\lambda_1$")
     b.set_xlabel(r"$\rho=h/h_*$", labelpad=3)

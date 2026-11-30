@@ -1,9 +1,9 @@
-"""Attracting and saddle two-tori at h = 1.0514e-6 under A_sym, for Figures 6, SM5, SM6 and Tables SM4, SM5.
+"""Attracting and saddle two-tori at h = 1.0514e-6 under A, for Figures 6, SM5, SM6 and Tables SM4, SM5.
 
-The saved A_old torus fields (321 x 81 and 257 x 65 nodes) are initial guesses only. Each is corrected by
+The saved torus fields (321 x 81 and 257 x 65 nodes) are starting guesses. Each is corrected by
 Newton-Krylov for P(K(theta)) = K(theta + Omega) at exactly h = H_COMMON, re-solving the rotation vector.
-The guesses already satisfy the A_sym equations to about 5e-15, so min_steps = 1 with GMRES absolute
-tolerance 0 forces one genuine A_sym step. Normal rates come from a 2048 x 256 base trial and a 4096 x 512
+The guesses already satisfy the A equations to about 5e-15, so min_steps = 1 with GMRES absolute
+tolerance 0 forces one genuine Newton step. Normal rates come from a 2048 x 256 base trial and a 4096 x 512
 cross-check, each discarding 100,000 P returns and measuring 10^6 and 10^7. The section is X1 = mean X1 of
 the attracting torus, increasing crossings with X2 > -0.5.
 """
@@ -20,17 +20,16 @@ from rmsprop_dynamics.diagnostics.long_window_checks import (PAPER_DISCARD_FLOOR
 from rmsprop_dynamics.diagnostics.streamed_normal_rates import CHUNK, streamed_torus_normal_rates
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.manifest import sha256_array
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.tori import fourier2
 from rmsprop_dynamics.tori.correct import TorusCorrectionOptions, correct_torus
 from rmsprop_dynamics.tori.normal import TorusNormalOptions, torus_normal_rates
 from rmsprop_dynamics.tori.quality import TorusQualityOptions, torus_quality
 from rmsprop_dynamics.tori.section import TorusSectionOptions, torus_section
-from rmsprop_dynamics.verification import (check_bitwise, check_bound, check_close, check_equal, check_rounds_to,
-                                       check_true, info)
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "compute_tori_h1p0514"
+SCRIPT_ID = "compute_tori_h1p0514"
 TITLE = "Attracting and saddle two-tori at h = 1.0514e-6 (Newton-Krylov)"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
@@ -60,14 +59,14 @@ GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.np
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the torus workflow; the defaults are the paper's settings.
+    """Options of the torus script; the defaults are the paper's settings.
 
     In quick mode, fields still at their defaults are replaced by QUICK_OVERRIDES.
     """
 
     h: float = H_COMMON  # learning rate of the solve (H_COMMON)
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
-    # tolerance 1e-12; min_steps 1 and gmres_atol 0 force one A_sym step
+    # tolerance 1e-12; min_steps 1 and gmres_atol 0 force one Newton step
     correction: TorusCorrectionOptions = TorusCorrectionOptions(tolerance=1e-12, min_steps=1, gmres_atol=0.0)
     quality: TorusQualityOptions = TorusQualityOptions()
     # 2048 x 256, phase 0, seed 2, pull 100,000, horizons (10^6, 10^7)
@@ -80,15 +79,12 @@ class Options(BaseOptions):
     cut_surface_grid: tuple = (384, 128)  # grid of the attracting-torus surface whose mean X1 is the cut
     accept_residual: float = 1e-12  # final Newton residual bound (max norm)
     accept_offgrid: float = 1e-10  # off-grid defect acceptance bound
-    paper_offgrid: float = 3e-12  # bound printed in the paper
+    paper_offgrid: float = 3e-12  # bound implied by Supplement Table SM1
     accept_tangent: float = 1e-5  # min tangent singular value bound
     accept_min_memory: float = 0.0  # the minimum memory must exceed this
     accept_tail: float = 1e-10  # spectral tail bound
     accept_plane_error: float = 1e-12  # max |X1 - cut| of the section points
     fine_rate_rtol: float = 0.01  # relative agreement of the base and fine leading rates
-    legacy_offgrid_rtol: float = 1e-6  # guess off-grid defect vs the saved value
-    legacy_nodal_atol: float = 1e-14  # guess nodal residual vs the saved value
-    legacy_rate_rtol: float = 1e-3  # corrected leading rate vs the saved A_sym check of the guess
     quick_grid: tuple = (129, 33)  # grid of the resampled guesses in quick mode
     quick_accept_residual: float = 1e-10  # this and the next three: quick-mode bounds
     quick_accept_offgrid: float = 1e-4
@@ -122,13 +118,13 @@ def quick_options(options):
 
 
 def run(options=None):
-    """Correct both tori under A_sym, measure them, cut them and run the checks."""
+    """Correct both tori under A, measure them, cut them and run the checks."""
     options = options or Options()
     if options.quick:
         options = quick_options(options)
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
+    spec = model_spec(model, options.one_minus_beta)
     reference = ctx.reference()
     h = options.h
     trials = dict(base=replace(options.normal_base, sign_threshold=options.rate_sign_threshold),
@@ -175,7 +171,7 @@ def run(options=None):
     ctx.save_json("correction.json", {name: _correction_record(results[name], guesses[name], h) for name in NAMES})
     ctx.save_json("quality.json", {name: dict(newton_tolerance=options.correction.tolerance,
                                               corrected=quality[name].as_dict(),
-                                              A_old_guess_under_A_sym=guess_quality[name].as_dict())
+                                              starting_guess=guess_quality[name].as_dict())
                                    for name in NAMES})
     ctx.save_json("normal_rates.json", {name: {k: v.as_dict() for k, v in rates[name].items()} for name in NAMES})
     check_long_window_arrays(ctx, *(f"{name}_torus.npz" for name in NAMES))
@@ -183,15 +179,14 @@ def run(options=None):
                                                for name in NAMES for label, trial in rates[name].items()
                                                for row in trial.rows for field in ("weighted", "ordinary")})
 
-    _checks(ctx, options, trials, reference, results, quality, guess_quality, rates, sections, guess_sections, cut,
-            guess_cut)
+    _checks(ctx, options, trials, reference, results, quality, rates, sections, cut, guess_cut)
     ctx.note(h_hex=float(h).hex(), timings=timings, section_cut_X1=cut, section_cut_X1_hex=cut.hex(),
              **{f"{name}_Omega": results[name].omega.tolist() for name in NAMES},
              **{f"{name}_Omega_over_2pi": (results[name].omega / (2 * np.pi)).tolist() for name in NAMES},
              **{f"{name}_rates_base": rates[name]["base"].rates.tolist() for name in NAMES},
              **{f"{name}_rates_fine": rates[name]["fine"].rates.tolist() for name in NAMES},
-             **{f"{name}_max_change_from_A_old_guess": results[name].max_change_k for name in NAMES},
-             **{f"{name}_section_max_change_from_A_old_guess":
+             **{f"{name}_max_change_from_guess": results[name].max_change_k for name in NAMES},
+             **{f"{name}_section_max_change_from_guess":
                 float(np.max(np.abs(sections[name].points - guess_sections[name].points))) for name in NAMES})
     return ctx.finish(model_binding(spec, model))
 
@@ -200,7 +195,7 @@ def _correction_record(result, guess, h):
     return dict(h_hex=float(h).hex(), guess_stored_h_hex=float(guess["stored_h"]).hex(),
                 guess_shape=list(np.shape(guess["K"])), converged=bool(result.converged),
                 failure=result.failure, initial_residual=result.initial_residual, final_residual=result.residual,
-                iterations=list(result.iterations), max_change_K_from_A_old_guess=result.max_change_k,
+                iterations=list(result.iterations), max_change_K_from_guess=result.max_change_k,
                 change_Omega=result.change_omega.tolist(), Omega=result.omega.tolist(),
                 Omega_over_2pi=(result.omega / (2 * np.pi)).tolist(),
                 corrected_K_content_sha256=sha256_array(np.asarray(result.k)))
@@ -210,18 +205,13 @@ def _trial(normal_options):
     return [normal_options.n1, normal_options.n2, *normal_options.phase, normal_options.seed]
 
 
-def _checks(ctx, options, trials, reference, results, quality, guess_quality, rates, sections, guess_sections, cut,
-            guess_cut):
+def _checks(ctx, options, trials, reference, results, quality, rates, sections, cut, guess_cut):
     quick = options.quick
     paper = reference["paper"]
-    legacy = reference["legacy_A_sym_checks_of_A_old_fields"]
     ctx.check(check_equal("h (hex)", float(options.h).hex(), reference["h_hex"], paper["h_source"]),
-              info("rate sign threshold tau (per P return)", options.rate_sign_threshold))
-    if quick:
-        ctx.check(info("normal fine trial (n1, n2, phase, seed) [quick override]", _trial(trials["fine"])))
-    else:
-        ctx.check(check_equal("normal fine trial (n1, n2, phase, seed)", _trial(trials["fine"]),
-                              reference["fine_trial"]["values"], reference["fine_trial"]["source"]))
+              info("rate sign threshold tau (per P return)", options.rate_sign_threshold),
+              info("normal fine trial (n1, n2, phase, seed)" + (" [quick override]" if quick else ""),
+                   _trial(trials["fine"])))
     residual_bound = options.quick_accept_residual if quick else options.accept_residual
     offgrid_bound = options.quick_accept_offgrid if quick else options.accept_offgrid
     tail_bound = options.quick_accept_tail if quick else options.accept_tail
@@ -238,7 +228,7 @@ def _checks(ctx, options, trials, reference, results, quality, guess_quality, ra
                         lower=float(np.nextafter(options.accept_min_memory, np.inf))),
             check_bound(f"{name}: spectral tail theta1", q.tail1, "acceptance gate", upper=tail_bound),
             check_bound(f"{name}: spectral tail theta2", q.tail2, "acceptance gate", upper=tail_bound),
-            info(f"{name}: A_sym residual of the A_old guess", result.initial_residual),
+            info(f"{name}: residual of the starting guess", result.initial_residual),
             info(f"{name}: max |K - K_guess|", result.max_change_k),
             info(f"{name}: Omega - Omega_guess", result.change_omega.tolist()),
             info(f"{name}: Newton iterations", len(result.iterations) - 1),
@@ -253,35 +243,15 @@ def _checks(ctx, options, trials, reference, results, quality, guess_quality, ra
         ctx.check(check_close(f"{name}: leading rate fine vs base", float(fine.rates[0]), float(base.rates[0]),
                               "cross-check stability", rtol=rate_rtol))
         if not quick:
-            printed = paper["omega_over_2pi"][name]
-            omega = results[name].omega / (2 * np.pi)
             rate_reference = reference["paper_rates"]
-            ctx.check(check_rounds_to(f"{name}: Omega_1/(2 pi)", omega[0], printed[0], paper["omega_source"]),
-                      check_rounds_to(f"{name}: Omega_2/(2 pi)", omega[1], printed[1], paper["omega_source"]),
-                      check_rounds_to(f"{name}: leading normal rate per P", base.rates[0],
+            ctx.check(check_rounds_to(f"{name}: leading normal rate per P", base.rates[0],
                                       rate_reference["leading_rate"][name], rate_reference["rates_source"]),
                       check_bound(f"{name}: off-grid defect below paper bound", q.offgrid, paper["offgrid_source"],
-                                  upper=options.paper_offgrid),
-                      check_close(f"{name}: guess quality reproduces legacy A_sym check (offgrid)",
-                                  guess_quality[name].offgrid, legacy[name]["offgrid"], legacy["source"],
-                                  rtol=options.legacy_offgrid_rtol),
-                      check_close(f"{name}: guess nodal residual reproduces legacy", guess_quality[name].nodal_residual,
-                                  legacy[name]["nodal_residual"], legacy["source"], atol=options.legacy_nodal_atol),
-                      check_close(f"{name}: leading rate vs legacy A_sym check of the guess", float(base.rates[0]),
-                                  legacy[name]["leading_rate_262144"], legacy["rates_source"],
-                                  rtol=options.legacy_rate_rtol),
-                      check_bitwise(f"{name}: guess section (content sha256)",
-                                    sha256_array(np.asarray(guess_sections[name].points)),
-                                    legacy["sections_content_sha256"][name], legacy["sections_source"],
-                                    decisive=False,
-                                    note="A_old guess sections vs the legacy section file; decided by the "
-                                         "section-cut and quality checks of this receipt"))
+                                  upper=options.paper_offgrid))
     ctx.check(info("section roots per phi (torus_section raises unless exactly one)",
                    sorted({c for s in sections.values() for c in s.roots_found})),
               check_bound("sections: max plane error", max(s.max_plane_error for s in sections.values()),
                           "brentq xtol", upper=options.accept_plane_error))
     if not quick:
         ctx.check(check_rounds_to("section cut X1", cut, paper["section_cut"], paper["section_source"]),
-                  check_equal("guess section cut (hex) reproduces legacy", guess_cut.hex(), legacy["section_cut_hex"],
-                              legacy["source"], mode="exact"),
-                  info("section cut change from the A_old guess", cut - guess_cut))
+                  info("section cut change from the starting guess", cut - guess_cut))

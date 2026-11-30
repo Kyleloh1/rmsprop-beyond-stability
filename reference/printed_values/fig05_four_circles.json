@@ -1,9 +1,6 @@
 {
- "_comment": "Reference values for Figure 5, extracted from the authors' original computations.",
+ "_comment": "Figure 5 as printed in the paper.",
  "paper_asset": "reference/paper_figures/Multistability/four_circles_h10514.pdf",
- "paper_asset_sha256": "98b0c3e16323a3950c1b3c6d0560b904f8552fc8cf0d06f97cf42eeb1f370f5d",
- "legacy_figure_sha256": "98b0c3e16323a3950c1b3c6d0560b904f8552fc8cf0d06f97cf42eeb1f370f5d",
- "legacy_figure_source": "receipt of the original Figure 5 computation (not distributed; figure_sha256); the paper asset is the unedited original output",
  "caption": {
   "h": "1.0514e-6",
   "projection": "X1-X2",

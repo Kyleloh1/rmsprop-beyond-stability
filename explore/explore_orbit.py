@@ -14,7 +14,7 @@ Without --matrix, --h or a start, each dimension uses the setting of the paper:
 
     d = 1    A = [[0.8]],   h = 3.75e-6, start of the d = 1 sweep of Section 8.3
     d = 2    A = A_2,       h = 3.75e-6, start of Figure 11(b)
-    d = 3    A = A_sym,     h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
+    d = 3    A = A,     h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
     d = 4,5  A = A_d(0.1),  h = 1.06e-6, starts of Figure 12, W = 0
 """
 
@@ -49,7 +49,7 @@ def paper_setting(d):
         return a, h, lowdim_initial(a, h), None, "A = [[0.8]]" if d == 1 else "A = A_2"
     a3 = load_exact_model(setup_project_paths().saved / "model" / "exact_model.json").a
     if d == 3:
-        return a3, 1.06e-6, np.array(PAPER_START_Z0), None, "A = A_sym"
+        return a3, 1.06e-6, np.array(PAPER_START_Z0), None, "A = A"
     options = BlockSweepOptions()
     tail = options.x_tail_d4 if d == 4 else options.x_tail_d5
     z0 = np.r_[options.x_head, tail, np.zeros(d)]

@@ -10,7 +10,7 @@ with a Jacobian singular in the M directions, so use explore_orbit.py.
     .venv/bin/python explore/explore_adam_orbit.py --h 1.05e-6 --beta1 0.3 --start 200000 --end 1200000
     .venv/bin/python explore/explore_adam_orbit.py --d 5 --h 1.06e-6 --beta1 0.01 --plot X1,X4
 
-Without --matrix, --h or a start: for d = 3, A = A_sym, h = 1.92e-6, X = (0.3, 0.4, -0.3), M = W = 0 (the
+Without --matrix, --h or a start: for d = 3, A = A, h = 1.92e-6, X = (0.3, 0.4, -0.3), M = W = 0 (the
 Adam rows of Table SM3); for other d, the matrix, h and (X, W) start of explore_orbit.py with M = 0, which
 are not paper settings.
 """

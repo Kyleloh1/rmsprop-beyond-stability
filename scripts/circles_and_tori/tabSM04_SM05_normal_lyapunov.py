@@ -9,11 +9,11 @@ are compared with round-half-even rounding.
 from decimal import Decimal, ROUND_HALF_EVEN
 import json
 
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_equal
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM04_SM05_normal_lyapunov'
+SCRIPT_ID = 'tabSM04_SM05_normal_lyapunov'
 TITLE = 'Tables SM4 and SM5, normal Lyapunov exponent checks'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -28,7 +28,7 @@ Options = BaseOptions
 
 def run(options=None):
     """Aggregate two QR columns for C0 and one for each phase-zero torus."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     circles = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     tori = json.loads(ctx.input("outputs/compute_tori_h1p0514/data/normal_rates.json").read_text())
@@ -57,4 +57,4 @@ def run(options=None):
                 ctx.check(check_equal(f"{name}: {field} {endpoint} (10^-6 per P)",
                                       str(rounded), expected, "Table SM5"))
     ctx.save_json("normal_lyapunov_ranges.json", rows)
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))

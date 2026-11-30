@@ -12,7 +12,7 @@ from rmsprop_dynamics.kernels import reference_sweeps as R
 from rmsprop_dynamics.kernels import sweeps as S
 from rmsprop_dynamics.kernels._jit import fma_instructions
 from rmsprop_dynamics.model.maps import rmsprop_step
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.numerics import fp_flags_silenced
 from rmsprop_dynamics.paths import script_file, setup_project_paths
 
@@ -51,9 +51,9 @@ def test_master_sweep_is_sequential_prefix(model):
     assert np.array_equal(prefix.x1, full.x1[:3])
 
 
-def test_master_sweep_legacy_bytes_layout(model):
+def test_master_sweep_paper_bytes_layout(model):
     result = S.master_sweep(_table(), model.a, SMALL_MASTER)
-    flat = np.frombuffer(result.legacy_bytes(), dtype="<f8")
+    flat = np.frombuffer(result.paper_bytes(), dtype="<f8")
     assert np.array_equal(flat, result.x1.ravel())
 
 
@@ -70,7 +70,7 @@ def test_master_input_table_shape_and_range():
     assert np.array_equal(table, S.master_sweep_input_table(h))
 
 
-@pytest.mark.parametrize("contract", ["off", "legacy_clang"])
+@pytest.mark.parametrize("contract", ["off", "fma"])
 def test_inside_sweep_matches_twin(model, contract):
     options = S.InsideSweepOptions(count=5, burn=300, record=12, fp_contract=contract)
     result = S.inside_sweep(model.a, options)
@@ -92,10 +92,10 @@ def test_inside_sweep_prefix_and_contract_differ(model):
     base = S.InsideSweepOptions(count=9999, stop=6, burn=2000, record=10)
     plain = S.inside_sweep(model.a, base)
     fused = S.inside_sweep(model.a, S.InsideSweepOptions(count=9999, stop=6, burn=2000, record=10,
-                                                         fp_contract="legacy_clang"))
+                                                         fp_contract="fma"))
     assert np.array_equal(plain.x1[0], fused.x1[0])  # h = 0: X only receives the jitter
     assert not np.array_equal(plain.x1, fused.x1)
-    pairs = np.frombuffer(plain.legacy_bytes(), dtype="<f8").reshape(6, 10, 2)
+    pairs = np.frombuffer(plain.paper_bytes(), dtype="<f8").reshape(6, 10, 2)
     assert np.array_equal(pairs[:, :, 0], np.repeat(plain.h[:, None], 10, axis=1))
     assert np.array_equal(pairs[:, :, 1], plain.x1)
 
@@ -116,7 +116,7 @@ def test_matvec_and_odd_parity_match_twin(model, order):
 def test_odd_parity_left_to_right_equals_map(model):
     rng = np.random.default_rng(6)
     states = np.column_stack([rng.normal(size=(30, 3)), rng.uniform(0.05, 0.7, size=(30, 3))])
-    spec = a_sym_spec(model, "literal")
+    spec = model_spec(model, "literal")
     assert np.array_equal(S.odd_parity_states(states, 2.4e-6, model.a), rmsprop_step(states, 2.4e-6, spec))
     batch = S.odd_parity_states(np.stack([states, states]), np.array([2.4e-6, 1e-5]), model.a)
     assert np.array_equal(batch[0], rmsprop_step(states, 2.4e-6, spec))
@@ -166,13 +166,13 @@ def test_sweep_kernels_are_fma_free(model):
 
 @pytest.mark.skipif(not ARM64, reason="positive control needs a hardware fmadd (arm64)")
 def test_fused_kernels_do_contain_fma(model):
-    """Positive control for the FMA detector: the legacy-emulation kernels are fused by design."""
+    """Positive control for the FMA detector: the kernels with fused multiply-adds are fused by design."""
     x, w, out_h, out_x = np.full(3, 1e-8), np.full(3, 1e-8), np.empty(3), np.empty((3, 2))
-    S._inside_sweep_clang_contract(model.a, 0, 3, 9999, 0.006, x, w, 1e-8, 5, 2, 0.98, 1.0 - 0.98, 1e-7,
+    S._inside_sweep_fused(model.a, 0, 3, 9999, 0.006, x, w, 1e-8, 5, 2, 0.98, 1.0 - 0.98, 1e-7,
                                    out_h, out_x)
     states = np.column_stack([np.ones((4, 3)) * 0.3, np.ones((4, 3)) * 0.2])
     S._odd_parity_fused(states, 1e-6, model.a, 0.98, 0.02, 1e-7, 2, np.empty((4, 6)))
-    for kernel in (S._inside_sweep_clang_contract, S._odd_parity_fused):
+    for kernel in (S._inside_sweep_fused, S._odd_parity_fused):
         assert fma_instructions(kernel) != [], kernel.__name__
 
 
@@ -204,7 +204,7 @@ def test_centered_radius():
 
 def _fig08_module():
     path = script_file(setup_project_paths(), "fig07_chaotic_attractor_h1p06")
-    spec = importlib.util.spec_from_file_location("fig08_workflow_for_tests", path)
+    spec = importlib.util.spec_from_file_location("fig08_script_for_tests", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module

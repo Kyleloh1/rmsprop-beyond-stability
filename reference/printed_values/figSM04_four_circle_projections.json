@@ -1,9 +1,6 @@
 {
- "_comment": "Reference values for Figure SM4, extracted from the authors' original computations.",
+ "_comment": "Figure SM4 as printed in the paper.",
  "paper_asset": "reference/paper_figures/Multistability/four_circles_projections.pdf",
- "paper_asset_sha256": "3a06ef6fb46aa7344ea6f054074390d8d0e3253ae5ee3503e29705b2d895836c",
- "legacy_figure_sha256": "3a06ef6fb46aa7344ea6f054074390d8d0e3253ae5ee3503e29705b2d895836c",
- "legacy_figure_source": "receipt of the original Figure SM4 computation (not distributed; figure_sha256); the paper asset is the unedited original output",
  "caption": {
   "h": "1.0514e-6",
   "projections": [
@@ -55,47 +52,5 @@
    }
   },
   "source": "Figure SM4 caption"
- },
- "paper_figure": {
-  "asset": "reference/paper_figures/Multistability/four_circles_projections.pdf",
-  "axis_limits": [
-   [
-    -1.3097389665283634,
-    1.3097389665283619,
-    -0.9331527396268854,
-    0.9331527396269678
-   ],
-   [
-    -1.3097389665283634,
-    1.3097389665283619,
-    -0.8466859702262989,
-    0.8466859702263378
-   ],
-   [
-    -0.9331527396268854,
-    0.9331527396269678,
-    -0.8466859702262989,
-    0.8466859702263378
-   ],
-   [
-    0.22627337823294338,
-    0.3748597232626721,
-    0.4609866529772648,
-    0.606118758155889
-   ],
-   [
-    0.22627337823294338,
-    0.3748597232626721,
-    0.23090172195857817,
-    0.3309766408318777
-   ],
-   [
-    0.4609866529772648,
-    0.606118758155889,
-    0.23090172195857817,
-    0.3309766408318777
-   ]
-  ],
-  "source": "submitted asset reference/paper_figures/Multistability/four_circles_projections.pdf: axis limits (x0, x1, y0, y1) of the six panels as recorded by the script that replotted the asset (not distributed), autoscaled from the A_sym circles"
  }
 }

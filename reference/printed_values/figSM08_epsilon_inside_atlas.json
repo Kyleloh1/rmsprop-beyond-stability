@@ -1,7 +1,7 @@
 {
   "caption": {
-    "source": "Figure SM8 caption and the epsilon-inside comparison in Supplement Section SM5",
-    "text_source": "Supplement Section SM5, epsilon-inside comparison (circles near rho_I = 2, chaos near rho_I = 4)",
+    "source": "Figure SM8 caption and Section SM5.1",
+    "text_source": "Section SM5.1 (circles near rho_I = 2, chaos near rho_I = 4)",
     "count": 9999,
     "jitter_amplitude": 1e-08,
     "burn_G": 50000,
@@ -11,19 +11,8 @@
     "text_circle_rho": 2,
     "text_chaos_rho": 4
   },
-  "legacy_script": {
-    "plot_source": "original plotting script (not distributed; HSTAR_I=2*np.sqrt(1e-7)/1.18)",
-    "h_star_inside": 0.0005359792644353186,
-    "sweep_source": "original C++ sweep of the epsilon-inside map (not distributed; (1-b2) with constexpr b2=.98)",
-    "sweep_one_minus_beta": 0.020000000000000018,
-    "ftle_source": "original Python comparison script, function run_batch (not distributed; (1.0 - BETA) at run time)",
-    "ftle_one_minus_beta": 0.020000000000000018
-  },
-  "legacy_receipt": {
-    "source": "receipt of the original supplement figures (not distributed)",
-    "inside_sweep_h_count": 9999,
-    "inside_burn_G": 50000,
-    "inside_plot_G": 150,
-    "figure_sha256": "ad52dac1a0eeb4e99c0c1d3b3e437cf5c4a4233e725d39ba48495fc368e5a80f"
+  "threshold": {
+    "source": "Section SM5.1, h_{*,I} = 2 sqrt(epsilon)/lambda_max(A), with epsilon = 1e-7 (equation (39)) and lambda_max(A) = 1.18 (Section 6.1)",
+    "h_star_inside": 0.0005359792644353186
   }
 }

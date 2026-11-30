@@ -1,9 +1,9 @@
 """Layout helpers for the printed RMSProp figures.
 
-Most figures are saved with a tight bounding box (``plotting.paper``), and the restyled
+Most figures are saved with a tight bounding box (``plotting.paper``), and the
 supplementary figures typeset linear tick labels as math text (``use_math_text``). Figures 8
 and SM7 were instead drawn at their printed size, 0.95 x 6.151 in wide with 9 pt text, and saved
-uncropped. ``pin_page`` gives that page through ``WorkflowContext.save_figure``: an invisible
+uncropped. ``pin_page`` gives that page through ``ScriptContext.save_figure``: an invisible
 artist covering the canvas makes the tight box equal the canvas, and with ``design_width_pt``
 equal to the canvas width the text-size iteration keeps the drawn size.
 
@@ -14,13 +14,13 @@ move by one raster pixel, so ``pin_page`` raises the canvas size by the few ulp 
 the pixel grid. Sizes are in PDF points (1/72 in) unless stated.
 """
 
-PAGE_FRAME_GID = "rmsprop_supp_page_frame"
+PAGE_FRAME_GID = "rmsprop_page_frame"
 
 
 def pin_page(fig, dpi=None):
     """Make the saved page of ``fig`` equal its canvas, with no crop and no padding.
 
-    Returns the ``paper_typography`` keyword arguments for ``WorkflowContext.save_figure``:
+    Returns the ``paper_typography`` keyword arguments for ``ScriptContext.save_figure``:
     ``pad_inches=0`` and, if given, ``dpi``. The figure gains a transparent zero-width rectangle
     covering the canvas (gid ``PAGE_FRAME_GID``), and its size may grow by a few ulp. An artist
     beyond the canvas still enlarges the page, so ``pdf_page_pt`` of the saved file shows whether

@@ -16,7 +16,7 @@ arm64 accumulates in two NEON lanes of fused multiply-adds, even j in one and od
 other, and then adds the lanes (identified against exact rational fma for d = 4, 5). The default
 ``matvec='explicit'`` sums left to right without FMA (``model.maps.matvec``); in the chaotic
 range its orbits differ macroscopically from the saved ones and Figure 12 is checked
-statistically. ``matvec='einsum_legacy'`` evaluates the lane formula with explicit fused
+statistically. ``matvec='einsum_fma'`` evaluates the lane formula with explicit fused
 multiply-adds (``einsum_lane_matvec``, independent of the installed NumPy) and reproduces the
 saved arrays bit for bit; it exists only to confirm the code and the printed values.
 """
@@ -33,7 +33,7 @@ from ..model.maps import matvec
 from ..numerics import require_finite
 from ..results import ResultBase, freeze
 
-MATVEC_MODES = ("explicit", "einsum_legacy")
+MATVEC_MODES = ("explicit", "einsum_fma")
 
 
 @jit
@@ -74,7 +74,7 @@ class BlockSweepOptions:
     x_tail_d5: tuple = (1e-5, -5e-6)  # initial (X_4, X_5) for d = 5
     w_tail: float = 1e-5  # initial W_4, W_5
     floor: float = MEMORY_FLOOR  # lower bound of W' in divisions and of the tangent norm
-    matvec: str = "explicit"  # 'explicit' or 'einsum_legacy' (module docstring)
+    matvec: str = "explicit"  # 'explicit' or 'einsum_fma' (module docstring)
 
     def __post_init__(self):
         require(len(self.h_linspace) == 3 and int(self.h_linspace[2]) >= 1, "rmsprop_dynamics:block:BadGrid",
@@ -146,11 +146,11 @@ def block_extension_sweep(a, options=BlockSweepOptions(), h=None, x0=None):
     c = (options.epsilon / h)[:, None]
     total = options.burn + options.measure
     first_cloud = total - options.cloud
-    legacy = options.matvec == "einsum_legacy"
+    fused = options.matvec == "einsum_fma"
     g = np.empty((n, d))
     dg = np.empty((n, d))
     for k in range(total):
-        if legacy:
+        if fused:
             einsum_lane_matvec(a, np.ascontiguousarray(x), g)
             einsum_lane_matvec(a, np.ascontiguousarray(tx), dg)
         else:

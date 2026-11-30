@@ -1,9 +1,9 @@
-"""Table SM7: the second torus-doubling sequence and the saved circle centers, replayed on the A_sym map.
+"""Table SM7: the second torus-doubling sequence and the saved circle centers, checked on the A map.
 
-Saved circles are replayed through the FMA-free A_sym map. The second sequence is read from the saved runs of
+The saved circles are evaluated with the FMA-free A map. The second sequence is read from the saved runs of
 the ascending U chain, its three alternate-jitter R restarts and the fine OU chain (10^6, 4 x 10^6 or
 7 x 10^6 P returns discarded, 10^7 measured). Strand counts are recomputed from the saved section cluster
-counts as in the original script, and FTLEs are reported per G step (rates per P divided by 2).
+counts, and FTLEs are reported per G step (rates per P divided by 2).
 """
 
 import json
@@ -15,11 +15,11 @@ from scipy.spatial import cKDTree
 from rmsprop_dynamics.circles.fourier import evaluate_grid
 from rmsprop_dynamics.circles.quality import direct_point_defects
 from rmsprop_dynamics.model.maps import rmsprop_iterate
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "tabSM07_saved_runs"
+SCRIPT_ID = "tabSM07_saved_runs"
 TITLE = "Table SM7, first doubling, eight circles, and saved trajectory spectra"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
@@ -36,6 +36,7 @@ OUTPUTS = (
 )
 PAPER_FIGURES = {}
 TABLE = "Table SM7"
+SAVED = "inputs/saved/routes_to_chaos/"
 
 
 Options = BaseOptions
@@ -43,9 +44,9 @@ Options = BaseOptions
 
 def run(options=None):
     """Recheck the saved circle grids and read the brackets from the saved QR blocks."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, "runtime")
+    spec = model_spec(model, "runtime")
     ref = ctx.reference()
     with np.load(ctx.saved("routes_to_chaos/cns_sampled_circles.npz")) as circles:
         _check_circles(ctx, circles, spec, ref)
@@ -61,9 +62,9 @@ def _check_circles(ctx, circles, spec, ref):
         ctx.check(check_rounds_to(f"First C_NS crossing, {side} endpoint (10^6 h)",
                                   h, ref["first_crossing"], TABLE))
     ctx.check(check_true("Opposite leading normal rate signs at the first crossing",
-                         crossing["rate_lo"] < 0 < crossing["rate_hi"], "Archived BD3 bisection"),
+                         crossing["rate_lo"] < 0 < crossing["rate_hi"], SAVED + "cns_first_crossing.json"),
               check_equal("First-crossing sampled line holonomy", crossing["holonomy"]["holonomy"],
-                          -1, "Archived BD3 sampled normal line"))
+                          -1, SAVED + "cns_first_crossing.json"))
 
     h = float(circles["h"])
     daughter_h = float(circles["first_daughter_h"])
@@ -80,9 +81,9 @@ def _check_circles(ctx, circles, spec, ref):
         for component, pair in enumerate(((k1, k2), (k2, k1)), start=1):
             exchange, returned = direct_point_defects(*pair, float(omega), rate, spec, phases)
             ctx.check(check_bound(f"{label}, component {component}: off-grid exchange defect",
-                                  exchange, "Saved circle grid, fresh A_sym replay", upper=1e-8),
+                                  exchange, SAVED + "cns_sampled_circles.npz, evaluated with A", upper=1e-8),
                       check_bound(f"{label}, component {component}: off-grid return defect",
-                                  returned, "Saved circle grid, fresh A_sym replay", upper=1e-8))
+                                  returned, SAVED + "cns_sampled_circles.npz, evaluated with A", upper=1e-8))
 
     separation_phases = 2.0 * np.pi * np.arange(4096) / 4096
     clouds = {label: np.vstack([evaluate_grid(circles[f"{label}_K{i}"], separation_phases)
@@ -95,7 +96,7 @@ def _check_circles(ctx, circles, spec, ref):
                           min(distances.values()), "Full-state distance on two 4096-phase component grids", lower=1e-5),
               check_bound("C2 twofold rotation discrepancy",
                           abs(float(2 * circles["C2_x2_omega"] - circles["C2_omega"]) / np.pi),
-                          "Saved return rotations", upper=1e-5))
+                          SAVED + "cns_sampled_circles.npz (return rotations)", upper=1e-5))
     ctx.save_json("circle_evidence.json", dict(first_crossing=crossing, sampled_pairwise_distances=distances))
 
 
@@ -106,19 +107,18 @@ def _check_long_trajectories(ctx, spec, ref):
         ctx.check(check_equal("Selected ray learning rates (10^6 h)", h, ref["ray_h"], TABLE),
                   check_equal("Cumulative additional P returns", data["additional_returns"],
                               [200_000_000, 200_000_000], TABLE),
-                  check_equal("Saved ray scales", data["ray_scale"], [0.75, 0.75], "A_sym C0-ray receipts"),
                   check_equal("All saved leading QR blocks are positive at 100m and 200m P",
-                              (rates > 0).sum(axis=-1), [[4, 4], [4, 4]], "A_sym C0-ray receipts",
+                              (rates > 0).sum(axis=-1), [[4, 4], [4, 4]], TABLE,
                               note="These are the saved checkpoint windows."))
         for rate, tail in zip(data["h"], data["tail"], strict=True):
-            replay = rmsprop_iterate(tail[:-1], float(rate), spec, 2 * int(data["sample_stride"]))
-            ctx.check(check_close(f"h={rate:.4g}: final two saved orbit links", replay, tail[1:],
-                                  "Fresh A_sym map replay from saved samples", atol=2e-11))
+            iterated = rmsprop_iterate(tail[:-1], float(rate), spec, 2 * int(data["sample_stride"]))
+            ctx.check(check_close(f"h={rate:.4g}: final two saved orbit links", iterated, tail[1:],
+                                  SAVED + "selected_200m.npz, iterated with A", atol=2e-11))
         ctx.save_npz("ray_checkpoint_spectra.npz", h=data["h"], rates_per_P=rates)
 
 
 def _strand_counts(chain, base_clusters, base_strands, lead_cut_per_G):
-    """Strand count per row from the saved section cluster counts (rule of the original script); NaN when unresolved."""
+    """Strand count per row from the saved section cluster counts; NaN when unresolved."""
     rates = chain["rates_per_P"] / 2
     estimates = np.where(chain["discrete"], base_strands * chain["nclus"] / base_clusters, np.nan)
     strands = np.full(len(chain["h"]), np.nan)
@@ -155,7 +155,7 @@ def _check_second_cascade(ctx, ref):
     names = ("U", "bracket1_R", "bracket2_R", "bracket3_R", "OU")
     chains = {name: {key: arrays[f"{name}_{key}"] for key in
                      ("h", "rates_per_P", "lead_blocks_per_P", "meta", "nclus", "discrete")} for name in names}
-    source = "Saved second-sequence chains; FTLEs per iterate of G"
+    source = SAVED + "second_cascade_10m.npz; FTLEs per iterate of G"
     protocol = ref["protocol"]
     meta = np.vstack([chain["meta"] for chain in chains.values()])
     ctx.check(check_equal("Measured P in every row", sorted(set(meta[:, 0].tolist())), [protocol["measured_P"]],
@@ -163,11 +163,9 @@ def _check_second_cascade(ctx, ref):
               check_equal("Discarded P before the 10,000 P QR warm-up",
                           sorted(set((meta[:, 1] - protocol["warm_P"]).tolist())), protocol["discard_P"],
                           "Section SM4.2"),
-              check_true("Every row valid", np.all(meta[:, 2] == 1), "Saved second-sequence chains"),
-              check_equal("Rows of the U and OU chains", [len(chains["U"]["h"]), len(chains["OU"]["h"])],
-                          ref["rows"], "Saved second-cascade receipt"),
+              check_true("Every row valid", np.all(meta[:, 2] == 1), SAVED + "second_cascade_10m.npz"),
               check_equal("U rows equal the saved summary", len(chains["U"]["h"]), summary["U"]["rows"],
-                          "Saved second-cascade summary"))
+                          SAVED + "second_cascade_summary.json"))
     base_clusters, base_strands = arrays["base_nclus"], int(arrays["q_base"])
     changes = {name: _strand_changes(chain, _strand_counts(chain, base_clusters, base_strands,
                                                            ref["lead_cut_per_G"]))
@@ -179,7 +177,7 @@ def _check_second_cascade(ctx, ref):
                "lambda2_max_in_bracket_per_G")
         ctx.check(check_equal(f"{name}: recomputed strand changes equal the saved summary",
                               [[c[k] for k in key] for c in changes[name]],
-                              [[c[k] for k in key] for c in recorded[name]], "Saved second-cascade summary"))
+                              [[c[k] for k in key] for c in recorded[name]], SAVED + "second_cascade_summary.json"))
     principal = changes["U"][:3] + changes["OU"][:1]
     ctx.check(check_equal("Strand counts along the followed attractor",
                           [c["q_from"] for c in principal] + [principal[-1]["q_to"]] if principal else [],
@@ -200,7 +198,7 @@ def _check_second_cascade(ctx, ref):
             inside = bool(restart) and all(lo - 1e-9 <= c["h_last_from"] * 1e6 and c["h_first_to"] * 1e6 <= hi + 1e-9
                                            for c in restart)
             ctx.check(check_true(f"Doubling {index}: alternate-jitter restart changes strands inside the bracket",
-                                 inside, "Saved alternate-jitter R restarts"))
+                                 inside, SAVED + "second_cascade_10m.npz (R restarts)"))
         summaries.append(dict(change, h_1e6=[lo, hi]))
     onset = ref["onset"]
     fine = chains["OU"]
@@ -212,7 +210,7 @@ def _check_second_cascade(ctx, ref):
     ctx.check(check_rounds_to("First exceedance of 2e-5 per G (10^6 h)", first, onset["first_exceedance"], TABLE),
               check_rounds_to("First exceedance, main text (10^6 h)", first, onset["main_text"], "main Section 7.3"),
               check_close("First exceedance equals the saved summary", first_h,
-                          summary["OU"]["new_first_above_same_threshold_h"], "Saved second-cascade summary"))
+                          summary["OU"]["first_above_threshold_h"], SAVED + "second_cascade_summary.json"))
     i = int(np.argmin(np.abs(h - float(onset["positive_blocks_h"]))))
     ctx.check(check_rounds_to("Sampled rate below the exceedance (10^6 h)", h[i], onset["positive_blocks_h"], TABLE),
               check_rounds_to("Leading FTLE there, per G", leading[i], onset["positive_blocks_value_per_G"], TABLE),

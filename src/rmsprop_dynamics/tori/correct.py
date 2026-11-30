@@ -51,7 +51,7 @@ class TorusNewtonOperator:
     """Jacobian action and block-Fourier preconditioner at one Newton iterate.
 
     ``modes`` is 'real' (n2//2 + 1 LU factors) or 'complex' (all n2); ``reuse`` supplies the factors of an
-    earlier operator. Attributes: jacobians (n1, n2, 6, 6), omega_columns (n1, n2, 6, 2), factors,
+    operator of the previous iteration. Attributes: jacobians (n1, n2, 6, 6), omega_columns (n1, n2, 6, 2), factors,
     aib = A0^{-1} B (m, 2) and schur (2, 2).
     """
 
@@ -160,8 +160,8 @@ class TorusCorrectionResult(ResultBase):
 def correct_torus(K, omega, h, spec, options=TorusCorrectionOptions()):
     """Newton-Krylov correction of a torus component at fixed h (see the module docstring).
 
-    The initial field may come from another map (e.g. an A_old torus) and serve only as a guess; ``spec`` is the map
-    solved (A_sym for the paper). ``converged`` is True when the max-norm residual is below ``options.tolerance``
+    The initial field is only a starting guess and need not be invariant under ``spec``; ``spec`` is the map
+    solved (A for the paper). ``converged`` is True when the max-norm residual is below ``options.tolerance``
     after at least ``options.min_steps`` steps. Non-convergence is recorded, never raised.
     """
     K0, omega0 = validate_torus(K, omega, h, spec)

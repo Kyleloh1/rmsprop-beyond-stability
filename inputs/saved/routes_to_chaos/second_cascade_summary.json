@@ -1,9 +1,5 @@
 {
   "unit": "P return for windows and stored rates",
-  "source_sha256": {
-    "expA_A.npz": "b2622d5d7b2fa11e9ec4195a1ede7436a23b7c4a1cea9064aa938fe5b4ddf6d9",
-    "expA_followup_onset.npz": "70aae6f89366401002e780bc0b4619b0918f38880726cd20928eb9ba15e7f565"
-  },
   "coarse_bracket_restarts": [
     {
       "name": "bracket1_R",
@@ -170,10 +166,8 @@
     }
   ],
   "OU": {
-    "old_first_above_original_threshold_h": 1.961928e-06,
-    "new_first_above_same_threshold_h": 1.961928e-06,
-    "old_first_all_ten_positive_h": 1.961926e-06,
-    "new_first_strictly_positive_h": 1.9615e-06,
+    "first_above_threshold_h": 1.961928e-06,
+    "first_strictly_positive_h": 1.9615e-06,
     "threshold_per_G": 2e-05,
     "fourth_near_zero_peak_h": 1.961804e-06,
     "fourth_second_per_P": -3.143182728338561e-06,

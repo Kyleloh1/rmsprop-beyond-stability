@@ -1,22 +1,21 @@
-"""Hash checks of the paper revision that initializes memory at zero.
+"""Hash checks of arrays against the saved hashes of the arrays behind the paper.
 
-In a full run, the arrays of each named NPZ output (relative to the workflow's data directory) are
-compared by SHA-256 with the saved manuscript run in checksums/array_hashes_zero_memory.json.
+In a full run, the arrays of each named NPZ output (relative to the script's data directory) are
+compared by SHA-256 with inputs/saved/checksums/array_hashes_paper_runs.json.
 """
 
 import json
 
 from ..verification import check_bitwise
-from ..io.saved_run_names import saved_run_name
 
-REFERENCE_SOURCE = "Independent zero-memory manuscript run, 2026-11-18"
+REFERENCE_SOURCE = "Arrays behind the paper (inputs/saved/checksums/array_hashes_paper_runs.json)"
 
 
 def check_paper_arrays(ctx, *names):
     """In a full run, record one decisive bitwise check per reference key of the named NPZ outputs."""
     if ctx.options.quick:
         return
-    reference = json.loads(ctx.saved("checksums/array_hashes_zero_memory.json").read_text())[saved_run_name(ctx.workflow_id)]
+    reference = json.loads(ctx.saved("checksums/array_hashes_paper_runs.json").read_text())[ctx.script_id]
     outputs = {entry["path"]: entry for entry in ctx.outputs}
     for name in names:
         hashes = outputs[f"data/{name}"]["content_sha256"]

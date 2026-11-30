@@ -1,4 +1,4 @@
-"""Verification checks recorded in every workflow receipt.
+"""Verification checks recorded in every script receipt.
 
 A check compares a computed quantity with a number printed in the paper, a saved value (in
 ``reference/printed_values/`` or ``inputs/saved/``) or a content hash of a saved array, and
@@ -14,7 +14,7 @@ Modes:
     bound        the value lies in [lower, upper]
     statistical  a chaotic or rounding-dependent quantity lies in an explicit band
     info         recorded for the report, not judged
-Status 'fail' means a decisive check does not hold and the workflow fails. 'warn' means a
+Status 'fail' means a decisive check does not hold and the script fails. 'warn' means a
 non-decisive check does not hold, either because another recorded check decides (for example a
 bitwise comparison with an array saved by FMA-contracting arithmetic, decided by a statistical
 check) or because of a documented discrepancy between the paper's wording and the computation;
@@ -144,7 +144,7 @@ def check_bitwise(key, sha, reference_sha, source, decisive=True, note=""):
 def check_band(key, value, reference, source, abs_band=None, rel_band=None, note=""):
     """Statistical check ``|value - reference| <= abs_band + rel_band |reference|``; NaN fails.
 
-    The band must come from an independent source (reference file, earlier run, analysis), never
+    The band must come from an independent source (a saved file, a separate computation, analysis), never
     from the same run.
     """
     require(abs_band is not None or rel_band is not None, "rmsprop_dynamics:verification:NoBand",

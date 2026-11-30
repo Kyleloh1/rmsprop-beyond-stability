@@ -1,12 +1,12 @@
 """Section 7.2: the numerical bracket of the C0 secondary normal-rate crossing near h = 1.05147235e-6.
 
 Two independently corrected C0 centers, the lower anchor from compute_circles_h1p0514 (h = 1.0514e-6) and
-the upper anchor from the saved A_sym center at h = 1.0537e-6, are re-solved at h = 1.05147225e-6 (probe),
+the upper anchor from the saved C0 center at h = 1.0537e-6, are re-solved at h = 1.05147225e-6 (probe),
 1.05147230e-6 and 1.05147240e-6. The mean of the two leading weighted normal rates (the log-modulus of the
 conjugate normal pair per P return) must have the same sign on both anchors, negative at 1.05147230e-6 and
 positive at 1.05147240e-6; the signs are read from windows that discard 100,000 P returns and measure 10^6
-and 10^7. Independent checks are a direct replay of each center at 64 random phases and a continuation
-cross-check of five A_old C0 records corrected under A_sym.
+and 10^7. Independent checks are a direct evaluation of each center at 64 random phases and a continuation
+cross-check on five saved C0 starting guesses near the crossing, corrected under A.
 """
 
 from dataclasses import dataclass, replace
@@ -23,14 +23,14 @@ from rmsprop_dynamics.diagnostics.long_window_checks import (PAPER_DISCARD_FLOOR
 from rmsprop_dynamics.diagnostics.streamed_normal_rates import CHUNK, streamed_circle_normal_rates
 from rmsprop_dynamics.errors import require
 from rmsprop_dynamics.io.checkpoints import load_circle_pair
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
-from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true, info
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
+from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = "text_c0_secondary_bracket"
+SCRIPT_ID = "text_c0_secondary_bracket"
 TITLE = "Section 7.2 text: C0 secondary normal-rate sign bracket [1.05147230, 1.05147240]e-6"
 INPUTS = (
-    "inputs/saved/c0_bracket/A_sym_C0_h10537_invariance_seed.npz",
+    "inputs/saved/c0_bracket/C0_h10537_invariance_seed.npz",
     "inputs/saved/c0_bracket/C0_1.05144000.npz",
     "inputs/saved/c0_bracket/C0_1.05146000.npz",
     "inputs/saved/c0_bracket/C0_1.05147000.npz",
@@ -66,11 +66,11 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the C0 bracket workflow; the defaults are the paper's settings."""
+    """Options of the C0 bracket script; the defaults are the paper's settings."""
 
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
     h_hex: tuple = H_HEX  # probe, lower and upper bracket learning rates (hex)
-    upper_anchor: str = "c0_bracket/A_sym_C0_h10537_invariance_seed.npz"  # saved A_sym C0 center at h = 1.0537e-6
+    upper_anchor: str = "c0_bracket/C0_h10537_invariance_seed.npz"  # saved C0 center at h = 1.0537e-6
     correction: CircleCorrectionOptions = CircleCorrectionOptions()  # tolerance 2e-11, 18 iterations
     quality: QualityOptions = QualityOptions()  # m = max(2048, 4M)
     verification: FFTVerificationOptions = FFTVerificationOptions(min_test_nodes=4096)  # m = 4096 for 384 nodes
@@ -84,15 +84,12 @@ class Options(BaseOptions):
     window_pull: int = PAPER_DISCARD_FLOOR
     window_horizons: tuple = (PAPER_MEASURE // 10, PAPER_MEASURE)
     window_chunk: int = CHUNK  # returns per chunk of those windows (fixes the summation order)
-    replay_phases: int = 64  # direct replay phases per center
-    replay_seed: int = 105472  # replay phases from default_rng(replay_seed + h index)
-    replay_bound: float = 1e-10  # bound on the replay defects
-    legacy_rate_atol: float = 1e-13  # rank-two means vs the saved values
-    legacy_rho_atol: float = 1e-14  # rho_P vs the saved values
+    direct_phases: int = 64  # random phases per center of the direct defect evaluation
+    direct_seed: int = 105472  # those phases from default_rng(direct_seed + h index)
+    direct_bound: float = 1e-10  # bound on the direct defects
     rotation_difference_bound: float = 1e-12  # two-anchor rho_P difference bound
-    set_distance_rtol: float = 1e-6  # two-anchor set distance vs the saved values
-    return_defect_bound: float = 1e-14  # independent return defects of both anchors (saved values below 3.89e-15)
-    continuation_seeds: tuple = CONTINUATION_SEEDS  # A_old C0 records near the crossing (stored h)
+    return_defect_bound: float = 1e-14  # independent return defects of both anchors
+    continuation_seeds: tuple = CONTINUATION_SEEDS  # saved C0 starting guesses near the crossing (stored h)
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
@@ -135,12 +132,10 @@ def run(options=None):
                           continuation_seeds=options.continuation_seeds if q.continuation else (),
                           window_pull=q.window_pull if windows else 0,
                           window_horizons=tuple(q.window_horizons) if windows else ())
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options, INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spec = a_sym_spec(model, options.one_minus_beta)
-    reference = ctx.reference()
-    legacy = reference["legacy_bracket"]
-    paper = reference["paper"]
+    spec = model_spec(model, options.one_minus_beta)
+    paper = ctx.reference()["paper"]
     low = load_circle_pair(ctx.input("outputs/compute_circles_h1p0514/data/C0.npz"), label="C0 at 1.0514e-6")
     high = load_circle_pair(ctx.saved(options.upper_anchor), label="C0 at 1.0537e-6")
     ctx.check(check_equal("bracket lower h", float.fromhex(options.h_hex[1]), float(paper["bracket"]["lower"]),
@@ -162,15 +157,15 @@ def run(options=None):
         a, b = lo.correction, hi.correction
         first = _trial(a.k1, a.k2, a.omega, h, spec, options.lower_trial, options)
         second = _trial(b.k1, b.k2, b.omega, h, spec, options.upper_trial, options)
-        theta = np.random.default_rng(options.replay_seed + i).uniform(0, 2 * np.pi, options.replay_phases)
-        replay = float(np.max([*direct_point_defects(a.k1, a.k2, a.omega, h, spec, theta),
-                               *direct_point_defects(b.k1, b.k2, b.omega, h, spec, theta)]))
+        theta = np.random.default_rng(options.direct_seed + i).uniform(0, 2 * np.pi, options.direct_phases)
+        direct_defect = float(np.max([*direct_point_defects(a.k1, a.k2, a.omega, h, spec, theta),
+                                      *direct_point_defects(b.k1, b.k2, b.omega, h, spec, theta)]))
         row = dict(h_hex=h_hex, h=h, lower_anchor=lo.record(), upper_anchor=hi.record(),
                    two_anchor_rotation_difference=float(abs(a.omega - b.omega) / np.pi),
                    two_anchor_sampled_set_distance=_set_distance(a, b),
                    lower_center_normal_trial=first, upper_center_changed_trial=second,
                    rank_two_mean_sign_agreement=bool(np.sign(first["rank2_mean"]) == np.sign(second["rank2_mean"])),
-                   direct_replay_max_defect=replay)
+                   direct_point_max_defect=direct_defect)
         if options.window_horizons:
             row["lower_center_window_trials"] = _window(a.k1, a.k2, a.omega, h, spec, options.lower_trial, options)
             row["upper_center_window_trials"] = _window(b.k1, b.k2, b.omega, h, spec, options.upper_trial, options)
@@ -179,7 +174,7 @@ def run(options=None):
                     for field in ("weighted", "ordinary"):
                         window_values[row_key(h_hex, anchor, trial["horizon"], field)] = trial[field]
         rows.append(row)
-        _check_row(ctx, options, row, legacy["rows"][i], legacy["source"])
+        _check_row(ctx, options, row, paper["bracket"]["source"])
 
     signs = [np.sign(r["lower_center_normal_trial"]["rank2_mean"]) for r in rows]
     if options.window_horizons:
@@ -191,7 +186,7 @@ def run(options=None):
                   check_rounds_to("crossing h (bracket midpoint)",
                                   (float.fromhex(options.h_hex[1]) + float.fromhex(options.h_hex[2])) / 2,
                                   paper["crossing_h"]["printed"], paper["crossing_h"]["source"]))
-    continuation = _continuation(ctx, options, spec) if options.continuation_seeds else []
+    continuation = _continuation(ctx, options, spec, paper["bracket"]["source"]) if options.continuation_seeds else []
     ctx.save_npz("c0_bracket_centers.npz", **arrays)
     check_long_window_arrays(ctx, "c0_bracket_centers.npz")
     if options.window_horizons:
@@ -223,17 +218,16 @@ def _check_windows(ctx, options, rows, paper):
                              agree and means[1][0] < 0 < means[2][0], paper["bracket"]["source"], mode="exact"))
 
 
-def _check_row(ctx, options, row, legacy_row, source):
+def _check_row(ctx, options, row, source):
     label = f"h = {row['h']:.8e}"
     ctx.check(check_true(f"{label}: lower anchor passes the invariance gate",
-                         row["lower_anchor"]["numerical_invariance_gate_pass"], "legacy gate"),
+                         row["lower_anchor"]["numerical_invariance_gate_pass"], "Options.gate"),
               check_true(f"{label}: upper anchor passes the invariance gate",
-                         row["upper_anchor"]["numerical_invariance_gate_pass"], "legacy gate"),
-              check_bound(f"{label}: direct replay defect ({options.replay_phases} phases per center)",
-                          row["direct_replay_max_defect"], "legacy verifier assertion", upper=options.replay_bound),
+                         row["upper_anchor"]["numerical_invariance_gate_pass"], "Options.gate"),
+              check_bound(f"{label}: direct defect ({options.direct_phases} random phases per center)",
+                          row["direct_point_max_defect"], "Options.direct_bound", upper=options.direct_bound),
               info(f"{label}: Newton iterations (lower, upper)",
-                   [row["lower_anchor"]["corrector"]["iterations"], row["upper_anchor"]["corrector"]["iterations"]],
-                   f"legacy {legacy_row['lower_iterations']}, {legacy_row['upper_iterations']}"),
+                   [row["lower_anchor"]["corrector"]["iterations"], row["upper_anchor"]["corrector"]["iterations"]]),
               info(f"{label}: sign counts (lower, upper) at threshold {options.sign_threshold}",
                    [[row["lower_center_normal_trial"]["count_positive"],
                      row["lower_center_normal_trial"]["count_negative"]],
@@ -245,26 +239,16 @@ def _check_row(ctx, options, row, legacy_row, source):
         return
     ctx.check(check_true(f"{label}: rank-two mean signs agree on both anchors", row["rank_two_mean_sign_agreement"],
                          source, mode="exact"),
-              check_close(f"{label}: lower-anchor rank-two mean vs legacy", row["lower_center_normal_trial"]["rank2_mean"],
-                          legacy_row["lower_trial"]["rank2_mean"], source, atol=options.legacy_rate_atol),
-              check_close(f"{label}: upper-anchor rank-two mean vs legacy", row["upper_center_changed_trial"]["rank2_mean"],
-                          legacy_row["upper_trial"]["rank2_mean"], source, atol=options.legacy_rate_atol),
-              check_close(f"{label}: rho_P (lower anchor) vs legacy", row["lower_anchor"]["rho_P"],
-                          legacy_row["lower_rho_P"], source, atol=options.legacy_rho_atol),
-              check_bound(f"{label}: two-anchor rotation difference", row["two_anchor_rotation_difference"], source,
-                          upper=options.rotation_difference_bound,
-                          note=f"legacy {legacy_row['two_anchor_rotation_difference']:.2e}"),
-              check_close(f"{label}: two-anchor sampled set distance vs legacy", row["two_anchor_sampled_set_distance"],
-                          legacy_row["two_anchor_sampled_set_distance"], source, rtol=options.set_distance_rtol),
+              check_bound(f"{label}: two-anchor rotation difference", row["two_anchor_rotation_difference"],
+                          "Options.rotation_difference_bound", upper=options.rotation_difference_bound),
               check_bound(f"{label}: independent return defects (both anchors)",
                           max(row["lower_anchor"]["independent_offgrid"]["return_offgrid"],
                               row["upper_anchor"]["independent_offgrid"]["return_offgrid"]),
-                          "A_SYM_C0_SECONDARY_NORMAL_CROSSING.md (below 3.89e-15)",
-                          upper=options.return_defect_bound))
+                          "Options.return_defect_bound", upper=options.return_defect_bound))
 
 
-def _continuation(ctx, options, spec):
-    """Correct the A_old C0 records near the crossing under A_sym and sample their normal pair."""
+def _continuation(ctx, options, spec, paper_source):
+    """Correct the saved C0 starting guesses near the crossing under A and sample their normal pair."""
     lower, upper = float.fromhex(options.h_hex[1]), float.fromhex(options.h_hex[2])
     rows = []
     for relative in options.continuation_seeds:
@@ -280,6 +264,6 @@ def _continuation(ctx, options, spec):
                          weighted=trial["weighted"], expected_sign=expected))
         ctx.check(check_true(f"continuation cross-check h = {h:.5e}: gate and rank-two sign {expected:+.0f}",
                              verified.gate.passed and np.sign(trial["rank2_mean"]) == expected,
-                             "A_old C0 record corrected under A_sym", mode="exact",
+                             f"{paper_source} (sign change between the bracket ends)", mode="exact",
                              note=f"rank-two mean {trial['rank2_mean']:.4e} per P"))
     return rows

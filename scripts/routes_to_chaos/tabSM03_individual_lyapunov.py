@@ -15,21 +15,21 @@ from rmsprop_dynamics.constants import PAPER_ADAM_START, PAPER_START_Z0
 from rmsprop_dynamics.diagnostics.long_window_checks import PAPER_MEASURE, check_long_window_arrays, paper_discard
 from rmsprop_dynamics.ensemble.lyapunov_protocols import QRExponentOptions, qr_exponents
 from rmsprop_dynamics.kernels.adam import AdamAtlasOptions
-from rmsprop_dynamics.kernels.survey_adam import survey_adam_cell_clang
-from rmsprop_dynamics.model.spec import a_sym_spec, load_exact_model
+from rmsprop_dynamics.kernels.survey_adam import survey_adam_cell_fused
+from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.verification import check_bound, check_equal, check_rounds_to, check_true
-from rmsprop_dynamics.workflow import BaseOptions, WorkflowContext, model_binding
+from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
-WORKFLOW_ID = 'tabSM03_individual_lyapunov'
+SCRIPT_ID = 'tabSM03_individual_lyapunov'
 TITLE = 'Table SM3, individual Lyapunov estimates'
 INPUTS = (
     "inputs/saved/checksums/array_hashes_nonsurvey.json",
     "inputs/saved/model/exact_model.json",
-    "outputs/fig11_d2_coexistence/data/audit.json",
+    "outputs/fig11_d2_coexistence/data/panel_b.json",
     "outputs/fig11_d2_coexistence/data/d2_portrait_long.npz",
-    "outputs/fig12_d4_d5/data/A_sym_d4_bifurcation.npz",
-    "outputs/fig12_d4_d5/data/A_sym_d4_d5_figure.json",
-    "outputs/fig12_d4_d5/data/A_sym_d5_bifurcation.npz",
+    "outputs/fig12_d4_d5/data/d4_bifurcation.npz",
+    "outputs/fig12_d4_d5/data/d4_d5_figure.json",
+    "outputs/fig12_d4_d5/data/d5_bifurcation.npz",
 )
 OUTPUTS = (
     "outputs/tabSM03_individual_lyapunov/data/adam_individual.npz",
@@ -46,10 +46,10 @@ PAPER_ADAM_WINDOW = (paper_discard(50_000), PAPER_MEASURE)
 
 def run(options=None):
     """Assemble the seven estimates and check the displayed precision."""
-    ctx = WorkflowContext(__file__, WORKFLOW_ID, options or Options(), INPUTS, OUTPUTS)
+    ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
-    spectra, adam = _zero_memory_estimates(ctx, model)
-    d2 = json.loads(ctx.input("outputs/fig11_d2_coexistence/data/audit.json").read_text())
+    spectra, adam = _paper_run_estimates(ctx, model)
+    d2 = json.loads(ctx.input("outputs/fig11_d2_coexistence/data/panel_b.json").read_text())
     rows = {"RMSProp d=3": {"discarded": spectra["discarded_P"], "measured": spectra["measured_P"],
                             "count_unit": "P", "leading": float(np.mean(spectra["leading_per_G"]))},
             "RMSProp d=2": {"discarded": d2["burn_G"], "measured": d2["displayed_consecutive_steps"],
@@ -58,10 +58,10 @@ def run(options=None):
         with np.load(ctx.input("outputs/fig11_d2_coexistence/data/d2_portrait_long.npz")) as long:
             rows["RMSProp d=2"] = {"discarded": int(long["burn_G"]), "measured": int(long["measure_G"]),
                                    "count_unit": "G", "leading": float(long["ftle"])}
-    d4d5_window = json.loads(ctx.input("outputs/fig12_d4_d5/data/A_sym_d4_d5_figure.json").read_text())
+    d4d5_window = json.loads(ctx.input("outputs/fig12_d4_d5/data/d4_d5_figure.json").read_text())
     for dimension in (4, 5):
         if not ctx.options.quick:
-            with np.load(ctx.input(f"outputs/fig12_d4_d5/data/A_sym_d{dimension}_bifurcation.npz")) as sweep:
+            with np.load(ctx.input(f"outputs/fig12_d4_d5/data/d{dimension}_bifurcation.npz")) as sweep:
                 ftle = float(sweep["leading_ftle_per_G"][sweep["h"] == 1.06e-6].item())
             rows[f"RMSProp d={dimension}"] = dict(discarded=d4d5_window["burn_G"], measured=d4d5_window["measure_G"],
                                                   count_unit="G", leading=ftle)
@@ -76,10 +76,10 @@ def run(options=None):
                                   [discarded, measured], "Table SM3"),
                       check_rounds_to(f"{name}: leading rate", row["leading"], printed, "Table SM3"))
     ctx.save_json("individual_lyapunov.json", rows)
-    return ctx.finish(model_binding(a_sym_spec(model), model))
+    return ctx.finish(model_binding(model_spec(model), model))
 
 
-def _zero_memory_estimates(ctx, model):
+def _paper_run_estimates(ctx, model):
     start = np.tile(PAPER_START_Z0, (4, 1))
     start[1:, :3] += np.eye(3) * 1e-6
     quick = ctx.options.quick
@@ -107,7 +107,7 @@ def _zero_memory_estimates(ctx, model):
     out = np.empty((len(ADAM_BETA1), 5))
     rows = []
     for i, beta1 in enumerate(ADAM_BETA1):
-        survey_adam_cell_clang(np.array(PAPER_ADAM_START), beta1, ADAM_H, model.a, adam.beta2,
+        survey_adam_cell_fused(np.array(PAPER_ADAM_START), beta1, ADAM_H, model.a, adam.beta2,
                                adam.one_minus_beta2, model.epsilon, adam.w_floor, adam.norm_floor,
                                burn, measure, 128, 2e-4, 1e-6, out[i])
         ctx.check(check_equal(f"Adam beta1={beta1:g}: finite orbit and tangent", int(out[i, 4]), 0, "Table SM3"))
