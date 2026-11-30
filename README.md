@@ -36,7 +36,8 @@ the code against the paper, we suggest reading these first.
 The scripts call our library in `src/rmsprop_dynamics/`. We keep saved inputs in
 `inputs/saved/`, and the figures and numbers as printed in the paper in
 `reference/`. [`scripts/README.md`](scripts/README.md) lists every script with the
-files it reads and writes. Our orbit explorers are in `explore/`. We use
+files it reads and writes. Two scripts for exploring other orbits are in
+`explore/`. We use
 `maintainers/`, `paper_map.toml` and `tests/` to maintain the repository, and a
 reader does not need them to follow a computation.
 
@@ -87,21 +88,23 @@ ImageMagick (`magick`).
 On an Apple M4 with six threads the full run took us about 5.3 hours, most of it
 in the three parameter surveys. Set `NUMBA_NUM_THREADS` to choose the
 number of threads.
-`reproduce.py run --quick` runs every computation with short windows in a few
-minutes, and we use it as an installation check. To regenerate one result, give
-the name of its script, or the start of the name, for example
+`reproduce.py run --quick` runs every computation with far fewer iterations in a
+few minutes, and we use it to check an installation. To regenerate one result,
+give the name of its script, or the start of the name, for example
 
 ```bash
-.venv/bin/python reproduce.py run fig01 --quick    # Figure 1 with short windows, in seconds
-.venv/bin/python reproduce.py run fig05            # Figure 5 and the scripts it reads from, about 5 minutes
+.venv/bin/python reproduce.py run fig01 --quick    # Figure 1 with fewer iterations, in seconds
+.venv/bin/python reproduce.py run fig05            # Figure 5 and the scripts whose output it uses, about 5 minutes
 ```
 
 At the top of each script we list the files it reads in `INPUTS` and the files
 it writes in `OUTPUTS`, and [`scripts/README.md`](scripts/README.md) collects
-these lists for every script. A script writes its data, figures and a record of
-its checks (`receipt.json`) to `outputs/<script>/`, and `verify` collects the
-records in [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md). That
-report is the one from our last full run.
+these lists for every script. Each script compares its results with the values
+printed in the paper. It writes its data, its figures and a file `receipt.json`,
+which lists these comparisons and whether each one passed, to
+`outputs/<script>/`. The command `verify` gathers the comparisons of all scripts
+in [`docs/VERIFICATION_REPORT.md`](docs/VERIFICATION_REPORT.md). That report is
+the one from our last full run.
 `figures-compare` renders each regenerated figure next to the one in the paper
 (`reference/paper_figures/`) and writes an index to
 `outputs/figure_comparison/INDEX.md`. In our runs, 25 of the 34 figures come out
@@ -109,16 +112,18 @@ pixel-identical to the printed ones at 110 dpi. The other nine show the same
 data with small differences in layout, because we restyled the printed versions
 after computing them. We drew the printed Figures 6, 13 and SM6 in MATLAB.
 
-We made the saved content hashes on macOS on Apple silicon. On another system the
-math library can change the last bits of a result. There we report a hash mismatch
-as a warning, and the checks with stated tolerances decide.
+Some comparisons require a computed array to equal ours exactly, to the last
+bit. We ran them on a Mac with Apple silicon. On another system the math library
+can change the last digits of a result, so there an inexact match is reported
+only as a warning. The comparisons that allow a stated tolerance then decide
+whether the result agrees with the paper.
 
 ## Exploring other orbits
 
 [`explore/explore_orbit.py`](explore/README.md) plots one orbit of RMSProp in
-dimension 1 to 5 for a Hessian, learning rate, initial state and window of
-iterates that you choose, and computes its full Lyapunov spectrum and
-Kaplan-Yorke dimension over the window. Without options it uses the setting we
+dimension 1 to 5 for a Hessian, learning rate, initial state and range of
+iterations that you choose, and computes its full Lyapunov spectrum and
+Kaplan-Yorke dimension over that range. Without options it uses the setting we
 use in the paper for each dimension. `explore/explore_adam_orbit.py` does the
 same for the autonomous Adam map, with the momentum beta1 as a further option. We
 wrote these for readers who want to look at orbits the paper does not show.
@@ -155,18 +160,19 @@ gives the files each script reads and writes. For the main text:
 
 ## Numerical notes
 
-We do all computations in binary64 floating point, and they are reproducible on
-the setup we tested. They are numerical evidence, not interval-validated proofs.
-We compute Lyapunov exponents with QR reorthonormalization. Every exponent that
-we print, plot or use for a classification in the paper is measured over $10^7$
+We do all computations in double precision, and they are reproducible on the
+setup we tested. They are numerical evidence, not computer-assisted proofs. We
+compute Lyapunov exponents with the standard QR method. Every exponent that we
+print, plot or use for a classification in the paper is measured over $10^7$
 iterations of the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for
 circles and tori) after discarding at least 100,000 iterations. Some scans in
-Table SM7, Table SM8 and Figure SM3 carry the final state from one learning rate
-to the next over hundreds of rates and take many hours. For these the scripts
-replay our saved results from `inputs/saved/` and check them against the paper.
-[`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how each row of
-Table SM7 is covered, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md)
-lists every saved input with its source and hash.
+Table SM7, Table SM8 and Figure SM3 start each learning rate from the final state
+at the previous one, over hundreds of learning rates, and take many hours. For
+these the scripts read our saved results from `inputs/saved/` instead of
+recomputing them, and compare them with the paper.
+[`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how the code
+checks each row of Table SM7, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md)
+lists every saved input with where it came from and a checksum.
 
 We note that certain chaotic orbits depend on the order of floating-point
 operations. The scripts that reproduce them fix that order, as we describe in
