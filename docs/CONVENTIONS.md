@@ -1,10 +1,10 @@
 # Conventions
 
-These conventions hold everywhere in the repository. Every function docstring restates the ones it relies on.
+We follow these conventions everywhere in the repository, unless a docstring says otherwise.
 
 ## The map
 
-Normalized RMSProp with the regularizer outside the square root:
+We iterate normalized RMSProp with the regularizer outside the square root:
 
 ```
 g   = A X                                     (A symmetric positive definite)
@@ -12,94 +12,109 @@ W'  = sqrt( beta W*W + (1-beta) g*g )         (componentwise)
 X'  = X - g / (W' + eps/h)
 ```
 
-- **Names.** The code calls this one-step map `F`; the paper calls it `G`. The return map is `P = G o G`. Circles of `G` come in pairs `(K1, K2)` exchanged by `G`; each component is invariant under `P`.
-- **Units.** Every exponent, rotation number and iteration count states whether it is per `G` step or per `P` return.
+- **Names.** The code calls this map `F`, and the paper calls it `G`. We write `P = G o G` for the map over two steps
+  and call one step of `P` a *return*. The circles of `G` come in pairs `(K1, K2)` that `G` maps to each other, so each
+  circle of a pair is invariant under `P`.
+- **Units.** Every exponent, rotation number and iteration count says whether it is per step of `G` or per return.
 - **Variants.**
-  - Epsilon inside (Fig. SM8): `X' = X - g / sqrt(W'*W' + eps/h^2)`.
+  - Regularizer inside the square root (Fig. SM8): `X' = X - g / sqrt(W'*W' + eps/h^2)`.
   - Original coordinates (Figs. 13–14): `x = h X`, `v = h^2 W^2`.
   - Autonomous Adam (Section 9): the state is `(X, M, W)`.
 
 ## Model
 
-- **Matrix.** `A = A_sym = (A_old + A_old^T)/2` in exact rational arithmetic (`inputs/saved/model/exact_model.json`, SHA-256 `1246b259...aa50`). Each entry is rounded once to binary64. Eigenvalues are 0.5, 0.8 and 1.18 up to about 1e-16.
+- **Matrix.** The matrix `A` is the symmetric part `(A_old + A_old^T)/2` of a matrix `A_old` that we used in early
+  computations, formed in exact rational arithmetic. Its exact entries are in `inputs/saved/model/exact_model.json`.
+  The code calls it `A_sym`. We round each entry once to double precision. The eigenvalues are 0.5, 0.8 and 1.18 up to
+  about 1e-16.
 - **Constants.** `beta = 0.98`, `eps = 1e-7`.
-- **Separately specified matrices.** These are not A_sym:
-  - the Euler-angle family (Fig. 9);
-  - the d=2 matrix `A_2` (Fig. 11);
-  - the d=4/5 block extensions (Fig. 12).
-- **A_old.** A_old objects appear only as Newton initial guesses. Every plotted object is solved under A_sym.
+- **Other matrices.** These figures use their own matrices, not `A`:
+  - the family of rotated Hessians (Fig. 9);
+  - the two-dimensional matrix `A_2` (Fig. 11);
+  - the four- and five-dimensional extensions (Fig. 12).
+- **A_old.** We use objects computed with `A_old` only as starting guesses for Newton's method. Every plotted object
+  is computed with `A`.
 
 ## State order
 
 - RMSProp: `(X1, X2, X3, W1, W2, W3)`.
 - Adam: `(X1, X2, X3, M1, M2, M3, W1, W2, W3)`.
-- States are row vectors inside arrays of shape `(..., 6)`.
+- A state is a row of an array of shape `(..., 6)`.
+
+## Initial states
+
+The RMSProp orbits start at `(0.3, 0.4, -0.3, 0, 0, 0)`, with the memory `W` at zero. For Adam, `M` and `W` both start
+at zero, and in dimensions four and five every memory coordinate starts at zero. Scripts that start on a computed
+invariant set, and the two-dimensional example of Fig. 11, use the initial states stated in the paper. Default options
+of the library that the paper does not use reproduce our earlier experiments.
 
 ## Fourier data
 
-- **Grids.** Circle components are sampled on the endpoint-free grid `theta_j = 2 pi j / M`, `j = 0..M-1`, as `(M, 6)` arrays. Tori are sampled on `(n1, n2, 6)` product grids.
+- **Grids.** We sample a circle at the `M` equally spaced angles `theta_j = 2 pi j / M`, `j = 0..M-1`, as an `(M, 6)`
+  array. We sample a torus on an `(n1, n2, 6)` grid of angle pairs.
 - **Coefficient order.**
-  - Grid coefficients use NumPy FFT order (`np.fft.fftfreq`).
-  - Centered coefficient arrays run over modes `-N..N` with the zero mode in row `N`. Columns `0:6` are `K1` and `6:12` are `K2`.
-- **Circle pair equations.**
+  - Coefficients computed from a grid are in NumPy's FFT order (`np.fft.fftfreq`).
+  - Centered coefficient arrays run over the modes `-N..N`, with the zero mode in row `N`. Columns `0:6` hold `K1` and
+    columns `6:12` hold `K2`.
+- **Equations of a circle pair.**
   - `G(K1(theta)) = K2(theta + omega)` and `G(K2(theta)) = K1(theta + omega)`.
-  - The return rotation number is `rho_P = omega/pi`.
+  - The rotation number per return is `rho_P = omega/pi`.
 
 ## Arithmetic
 
-- **Precision.** IEEE binary64 with round-to-nearest.
-- **Summation.** Kernels sum `A X` left to right, `(a_i0 x_0 + a_i1 x_1) + a_i2 x_2`, without BLAS.
-- **No FMA.** numba kernels use `fastmath=False`, and a test checks their assembly for fused multiply-add instructions.
-- **Constants by bit pattern.** Constants whose binary64 value matters are pinned by bit pattern in `src/rmsprop_dynamics/constants.py`. For example, `1-0.98` and the literal `0.02` differ by 5 ulp, and different computations of the paper used different ones. Each kernel states which it uses.
+- **Precision.** IEEE double precision (binary64) with rounding to nearest.
+- **Summation order.** We sum `A X` from left to right, `(a_i0 x_0 + a_i1 x_1) + a_i2 x_2`, and do not call a
+  linear-algebra library, whose summation order can vary.
+- **No fused multiply-add.** A fused multiply-add computes `a*b + c` with a single rounding, so it can change the last
+  digits of a result. Our compiled functions are built with `fastmath=False`, and a test checks their machine code
+  for fused multiply-add instructions.
+- **Constants by bit pattern.** When the exact double-precision value of a constant matters, we fix its bits in
+  `src/rmsprop_dynamics/constants.py`. For example, the double-precision values of `1-0.98` and `0.02` differ by five
+  units in the last place, and different computations in the paper used different ones. Each function says which it
+  uses.
+- **Earlier arithmetic.** Some of the printed chaotic orbits were computed by code whose compiler (clang) used fused
+  multiply-adds. Optional modes such as `fp_contract='legacy_clang'` reproduce that arithmetic.
 
-## Evidence
+## What the results are
 
-- **Label.** Every result is REPRODUCIBLE_FLOATING_POINT.
-- **What is not claimed.** Nothing in this repository is an interval certificate. Residuals, Lyapunov exponents, normal rates and classifications are floating-point diagnostics. Chaos, invariant objects, bifurcations and attracting sets are neither proved nor validated here.
+Every result here is a floating-point computation that reproduces on the setup we tested. Nothing in this repository
+is a computer-assisted proof. Residuals, Lyapunov exponents, normal rates and classes are floating-point estimates. We
+do not prove chaos, invariant objects, bifurcations or attracting sets here.
 
-## Verification modes
+## Kinds of check
 
-Each workflow records checks in its `receipt.json`:
+Each script compares its results with the paper and lists the comparisons in its `receipt.json`.
 
-| Mode | Meaning |
+| Kind | Meaning |
 |---|---|
-| `config` | an option equals the value stated in the caption or text |
-| `exact` | a deterministic, non-chaotic quantity (equality or a tight tolerance) |
-| `bitwise` | the content hash equals that of the saved A_sym array |
+| `config` | an option equals the value stated in the caption or the text |
+| `exact` | a quantity that does not depend sensitively on rounding equals its reference, exactly or to a tight tolerance |
+| `bitwise` | a computed array equals our saved array exactly; we compare their SHA-256 checksums |
 | `tolerance` | `abs(value - reference) <= atol + rtol*abs(reference)` |
 | `rounds_to` | the value, rounded to the printed digits, equals the number printed in the paper |
 | `bound` | the value lies in a stated interval |
-| `statistical` | a chaotic quantity, or one that depends on the compiler flags of the legacy clang build, lies in an explicit band; the band comes from an independent source, never from the same run |
-| `info` | recorded for the report, not judged |
+| `statistical` | a quantity that is chaotic, or that depends on how the original code was compiled, lies in a stated band; the band comes from an independent computation, never from the same run |
+| `info` | recorded for the report and not judged |
 
-Each check ends with one of four statuses:
+Some checks decide whether a result agrees with the paper, and others do not. Each check ends with one of four
+statuses:
 - `pass`: the check holds.
-- `fail`: a decisive check does not hold.
-- `warn`: a non-decisive check does not hold. This happens in one of two cases:
-  - another recorded check decides; for example, a bitwise comparison with an array produced by FMA-contracting legacy arithmetic, where a statistical check or a legacy-arithmetic-mode check decides;
-  - the paper's wording disagrees with the computation.
+- `fail`: a check that decides does not hold.
+- `warn`: a check that does not decide does not hold. This happens in two cases:
+  - another check decides. For example, an exact comparison with an array that was computed with fused multiply-adds
+    is decided by a `statistical` check, or by a check in the matching arithmetic mode;
+  - the wording of the paper disagrees with the computation.
 
-  The check's note says which case applies.
+  The note of the check says which case applies.
 - `info`: recorded only.
 
-Checks made in an opt-in legacy-arithmetic mode (`fp_contract='legacy_clang'` and the like) are decisive.
+Checks made in one of the optional arithmetic modes above decide.
 
+## Figure SM17
 
-## Zero-memory manuscript revision
-
-For `reproduce.py run`, the standard normalized RMSProp initial state is
-`(0.3, 0.4, -0.3, 0, 0, 0)`. In the Adam ordering `(X, M, W)`, both
-`M` and `W` start at zero. The dimension-four and dimension-five examples
-also set every memory coordinate to zero. Workflows with their own
-initial states, such as iteration on a computed invariant set or the
-two-dimensional coexistence example, retain the protocol stated in
-the manuscript. Non-paper workflow defaults reproduce the earlier
-experiments.
-
-The Figure SM17 reproduction uses the fused arithmetic of the manuscript
-asset. At beta1 = 0.76 the stable trajectory has subnormal spatial and
-momentum coordinates after burn-in. The measured rate per step of G_beta1 is about
--0.0202 with contraction and -0.1372 without it. The unfused replay agrees with
-the spatial-momentum decay rate across all eight sampled stable momenta.
-The Figure SM17 caption and the verification report flag the rounding-sensitive
-sample. Its estimate remains negative and the point is shown in the regenerated figure.
+Figure SM17 uses fused multiply-adds, as the computation behind the printed figure did. At beta1 = 0.76 the orbit
+converges, and after the discarded iterations its `X` and `M` coordinates are subnormal numbers, smaller than about
+1e-308. There the leading exponent per step of `G_beta1` is about -0.0202 with fused multiply-adds and -0.1372 without
+them. Without them, the exponent agrees with the rate at which `X` and `M` decay, at all eight sampled values of beta1
+where the orbit converges. The caption of Figure SM17 and the verification report point out this value. Both
+estimates are negative, and the point is shown in the regenerated figure.
