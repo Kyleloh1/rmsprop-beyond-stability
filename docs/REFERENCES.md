@@ -1,6 +1,6 @@
 # References
 
-The methods implemented in this repository, with the modules that use them. Every DOI below was resolved through the Crossref API (doi.org for the arXiv DOI) on 2026-11-18, and the authors, title, year, volume and pages were checked against the record.
+The methods implemented in this repository, with the modules that use them. We checked the authors, title, year, volume and pages of every reference below against the record of its DOI.
 
 ## The paper
 

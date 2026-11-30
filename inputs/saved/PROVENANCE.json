@@ -475,7 +475,7 @@
  },
  {
   "file": "checksums/figure_sha256.json",
-  "sha256": "d2975d3cf30cb81f38acc307c83ca076268612e82a22279b5cabdc4090f8da87",
+  "sha256": "49c50c09ced5018c6c82909ab79dc556fdbf7178553254c7734b30a287756889",
   "bytes": 3945,
   "contents": "checksums of the 34 figure files in `reference/paper_figures/`",
   "read_by": [
