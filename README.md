@@ -36,10 +36,10 @@ the code against the paper, we suggest reading these first.
 The scripts call our library in `src/rmsprop_dynamics/`. We keep saved inputs in
 `inputs/saved/`, and the figures and numbers as printed in the paper in
 `reference/`. [`scripts/README.md`](scripts/README.md) lists every script with the
-files it reads and writes. Two scripts for exploring other orbits are in
-`explore/`. We use
-`maintainers/`, `paper_map.toml` and `tests/` to maintain the repository, and a
-reader does not need them to follow a computation.
+files it reads and writes. In `explore/` there are two further scripts, not used
+for the paper, that plot an orbit of RMSProp or Adam for parameters you choose
+and compute its Lyapunov exponents. We describe them in
+[Exploring other orbits](#exploring-other-orbits) below.
 
 ## The map
 
