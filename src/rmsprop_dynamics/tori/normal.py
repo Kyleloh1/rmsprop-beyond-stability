@@ -26,7 +26,7 @@ ROW_KEYS = ("horizon", "pull", "frame_seed", "weighted", "ordinary", "count_posi
 
 @dataclass(frozen=True)
 class TorusNormalOptions:
-    """Options of ``torus_normal_rates``; the defaults are the base trial of the saved runs."""
+    """Settings of ``torus_normal_rates``; the defaults are the base trial of the saved runs."""
 
     n1: int = 2048  # interpolation grid; the fine cross-check of the saved runs used (4096, 512)
     n2: int = 256
@@ -39,6 +39,7 @@ class TorusNormalOptions:
     sign_threshold: float = 0.0  # tau of the sign counts; 0 counts strict signs
 
     def __post_init__(self):
+        """Check that the grid, phase, horizons and counts are in range."""
         require(self.n1 >= 4 and self.n2 >= 4, "rmsprop_dynamics:tori:BadGrid", f"n1={self.n1}, n2={self.n2}")
         require(len(self.phase) == 2, "rmsprop_dynamics:tori:BadPhase", f"phase={self.phase}")
         require(len(self.horizons) >= 1 and all(int(h) >= 2 for h in self.horizons),
@@ -49,7 +50,7 @@ class TorusNormalOptions:
 
 @dataclass(frozen=True)
 class TorusNormalRatesResult(ResultBase):
-    """Output of ``torus_normal_rates``."""
+    """The four normal rates of a torus per P return and the interpolation errors, from ``torus_normal_rates``."""
 
     h: float = 0.0
     omega: np.ndarray = None
@@ -66,7 +67,7 @@ class TorusNormalRatesResult(ResultBase):
     time_unit: str = "P return"
 
     def as_dict(self):
-        """JSON-friendly dict with the keys of the saved files plus the sign counts and their threshold."""
+        """Return the results as a dict for JSON: the keys of the saved files, the sign counts and their threshold."""
         return dict(h_hex=float(self.h).hex(), Omega=self.omega.tolist(), grid=list(self.grid),
                     phase=list(self.phase), seed=self.seed, pull=self.pull,
                     pointwise_errors_K_D1_D2=self.pointwise_errors.tolist(), rows=list(self.rows),
@@ -76,6 +77,11 @@ class TorusNormalRatesResult(ResultBase):
 
 
 def _interpolate(src, coords, n1, n2):
+    """Return the values (n, 6) of the field ``src`` at n grid coordinates, by periodic cubic B-splines.
+
+    ``src`` is (n1', n2', 6), resampled here to an (n1, n2) grid, and ``coords`` (2, n) holds the positions in
+    units of that grid.
+    """
     fine = fourier2.resize(src, n1, n2)
     values = np.empty((coords.shape[1], 6))
     for j in range(6):
@@ -85,10 +91,11 @@ def _interpolate(src, coords, n1, n2):
 
 
 def torus_normal_cocycle(K, omega, h, spec, options=TorusNormalOptions()):
-    """Rank-4 normal cocycle of a torus component along its rigid-rotation orbit.
+    """Return the 4x4 normal cocycle matrices of a torus component along its orbit, and the interpolation errors.
 
-    Returns (matrices, pointwise_errors): N_t for t = -pull..max(horizons) - 1, shape (pull + max(horizons), 4, 4),
-    and the (3,) max audit errors of the spline values of K, D_1 K, D_2 K.
+    The matrices N_t (see the top of this module), t = -pull..max(horizons) - 1, have shape
+    (pull + max(horizons), 4, 4). The (3,) errors are the largest differences between the splines of K, D_1 K,
+    D_2 K and the exact interpolants, at randomly chosen orbit phases.
     """
     K, omega = validate_torus(K, omega, h, spec)
     n_max = int(max(options.horizons))
@@ -113,9 +120,11 @@ def torus_normal_cocycle(K, omega, h, spec, options=TorusNormalOptions()):
 
 
 def torus_normal_rates(K, omega, h, spec, options=TorusNormalOptions()):
-    """Weighted and ordinary normal rates of a torus component, one row per horizon.
+    """Compute the four normal Lyapunov rates of a torus component, per P return, over several horizons.
 
-    The rows are those of ``circles.cocycle.cocycle_rates`` without the circle-specific ``rank2_mean``.
+    The normal cocycle of ``torus_normal_cocycle`` is averaged by ``circles.cocycle.cocycle_rates``, with the
+    ordinary and the weighted Birkhoff mean; one row per horizon, without the circle-specific ``rank2_mean``.
+    Returns a ``TorusNormalRatesResult``.
     """
     K, omega = validate_torus(K, omega, h, spec)
     matrices, audit = torus_normal_cocycle(K, omega, h, spec, options)

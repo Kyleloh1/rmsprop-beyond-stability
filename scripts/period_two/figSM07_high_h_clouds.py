@@ -42,7 +42,7 @@ PAPER_FIGSIZE = (5.84345, 3.27)
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM7 script; the defaults are the paper's settings."""
+    """Settings of the trajectories, the plotted states and the layout of Figure SM7; the defaults are the paper's."""
     style: str = "paper"  # 'paper' draws the figure as printed, with 9 pt text
     design_width_pt: float = 420.7284  # printed width in points
 
@@ -83,6 +83,7 @@ class Options(BaseOptions):
     fixed_page: bool = True  # with style='paper', save the whole canvas uncropped, not the tight bounding box
 
     def __post_init__(self):
+        """Check the title style, the plot window, the number of learning rates, 1-beta and the sampled window."""
         super().__post_init__()
         require(self.title_style in ("g", "power_of_ten"), "rmsprop_dynamics:figSM07:BadTitleStyle",
                 f"title_style={self.title_style!r}")
@@ -97,11 +98,12 @@ class Options(BaseOptions):
 
 
 def plotted_states(even, h, a, options, plotted_last):
-    """X states drawn in each panel, every plot_every-th of the last ``plotted_last`` G states.
+    """Return the X states drawn in each panel: every plot_every-th of the last ``plotted_last`` G states.
 
-    ``even`` holds (n, m, 6) samples at consecutive P returns for the n learning rates ``h``. Returns an
-    (n, plotted_last // plot_every, 3) array, equal to even[:, -plotted_last/2 :: plot_every/2, :3]
-    when the stride and the count are even.
+    ``even`` is (n, m, 6), the states at consecutive P returns for the n learning rates ``h`` (n,), and ``a``
+    the matrix A. Returns an (n, plotted_last // plot_every, 3) array, equal to
+    even[:, -plotted_last/2 :: plot_every/2, :3] when the stride and the count are even. Otherwise
+    the states of odd step number are computed with one step of G and interleaved.
     """
     if options.plot_every % 2 == 0 and plotted_last % 2 == 0:
         return even[:, -(plotted_last // 2)::options.plot_every // 2, :3].copy()
@@ -112,7 +114,12 @@ def plotted_states(even, h, a, options, plotted_last):
 
 
 def run(options=None):
-    """Compute the six orbits, draw Figure SM7 and check the configuration."""
+    """Compute the six large-h orbits, draw Figure SM7 and check the caption values.
+
+    Each orbit is sampled after every P return in the final window; the plotted states and their centered
+    radii are saved. A full run also checks that the radii at the largest h nearly agree (the
+    saturation stated in the caption). Returns the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -168,9 +175,9 @@ def run(options=None):
 
 
 def power_of_ten_label(value):
-    """TeX of a positive ``value`` as m x 10^e with the mantissa printed by %g, such as '2.4\\times10^{-6}'.
+    """Return the TeX text m x 10^e of a positive ``value``, with the mantissa m printed by %g.
 
-    A mantissa 1 is dropped ('10^{-5}'), and value = 1 gives '1'.
+    2.4e-6 becomes 2.4 times 10^{-6}; a mantissa 1 is dropped ('10^{-5}'), and value = 1 gives '1'.
     """
     if value == 1:
         return "1"
@@ -181,6 +188,10 @@ def power_of_ten_label(value):
 
 
 def _plot(ctx, options, h, plotted):
+    """Draw the 2 x 3 panels of X1-X2 clouds of Figure SM7, one per learning rate, and return the saved PDF's path.
+
+    ``plotted`` is the (6, n, 3) array of ``plotted_states``.
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8", options.style, **dict(options.rc_overrides))
     fig, axes = plt.subplots(2, 3, figsize=options.figsize, sharex=options.shared_axes, sharey=options.shared_axes)

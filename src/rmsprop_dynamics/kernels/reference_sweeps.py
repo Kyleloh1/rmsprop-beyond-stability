@@ -10,12 +10,15 @@ from fractions import Fraction
 
 
 def fma_exact(a, b, c):
-    """IEEE fused multiply-add: a*b + c computed exactly with Fractions, then rounded once to nearest even."""
+    """Return a*b + c computed exactly with Fractions and rounded once to nearest even, the IEEE fused multiply-add."""
     return float(Fraction(a) * Fraction(b) + Fraction(c))
 
 
 def matvec_row(a, x, order):
-    """Twin of ``sweeps._matvec_plain`` and ``sweeps._matvec_fused`` for one row ``x`` of length 3."""
+    """Twin of ``sweeps._matvec_plain`` and ``sweeps._matvec_fused`` for one vector: returns A x as a list.
+
+    ``x`` has length 3 and ``order`` is one of ``sweeps.MATVEC_ORDERS``.
+    """
     out = [0.0] * 3
     for i in range(3):
         if order == "left_to_right":
@@ -30,7 +33,10 @@ def matvec_row(a, x, order):
 
 
 def master_sweep(table, a, burn, record, start_x, start_w, beta, q, eps, w_floor):
-    """Twin of ``sweeps._master_sweep``; returns (out, final_state), out[i] holding the ``record`` X_1 values of row i."""
+    """Twin of ``sweeps._master_sweep``: returns (out, final_state).
+
+    out[i] is the list of the ``record`` X_1 values of row i.
+    """
     x = list(start_x)
     w = list(start_w)
     out = []
@@ -59,7 +65,10 @@ def master_sweep(table, a, burn, record, start_x, start_w, beta, q, eps, w_floor
 
 def inside_sweep(a, stop, count, h_max, jitter_amplitude, burn, record, beta, q, eps, start_x, start_w,
                  fp_contract="off"):
-    """Twin of ``sweeps._inside_sweep`` and ``sweeps._inside_sweep_fused``; returns (h, out, final_state)."""
+    """Twin of ``sweeps._inside_sweep`` and ``sweeps._inside_sweep_fused`` for rows 0..stop-1.
+
+    Returns (list of h, list of X_1 values per row, final state).
+    """
     fused = fp_contract == "fma"
     x = list(start_x)
     w = list(start_w)
@@ -98,7 +107,7 @@ def inside_sweep(a, stop, count, h_max, jitter_amplitude, burn, record, beta, q,
 
 
 def odd_parity(states, h, a, beta, q, eps, order):
-    """Twin of ``sweeps._odd_parity_plain`` and ``sweeps._odd_parity_fused``; ``states`` is a list of 6-lists."""
+    """Twin of ``sweeps._odd_parity_plain`` and ``sweeps._odd_parity_fused``: returns G of each 6-list of ``states``."""
     c = eps / h
     out = []
     for z in states:

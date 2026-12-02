@@ -40,32 +40,40 @@ LATEX_NAMES = MappingProxyType({"C_NS": r"$C_{\mathrm{NS}}$", "C0": r"$C_0$", "C
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Table 1 script."""
+    """Settings of Table 1: the choice of 1-beta of the upstream circles and the numbers of printed digits."""
 
     one_minus_beta: str = "runtime"  # must match the upstream circles
     rho_decimals: int = 8
     rate_digits: int = 3  # decimals of the rate mantissa
 
     def __post_init__(self):
+        """Check that 1-beta is 'runtime' or 'literal'."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:tab01:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
 
 
 def format_rate(value, digits=3):
-    r"""LaTeX scientific notation with explicit sign, e.g. '+6.086\times10^{-2}'."""
+    """Return ``value`` in LaTeX scientific notation with explicit sign and ``digits`` decimals in the mantissa.
+
+    For example 0.06086 becomes '+6.086' followed by the LaTeX times sign and 10^{-2}.
+    """
     mantissa, exponent = f"{value:+.{digits}e}".split("e")
     return f"{mantissa}\\times10^{{{int(exponent)}}}"
 
 
 def format_rate_plain(value, digits=3):
-    """Plain scientific notation with explicit sign, e.g. '+6.086e-2'."""
+    """Return ``value`` in plain scientific notation with explicit sign, for example '+6.086e-2'."""
     mantissa, exponent = f"{value:+.{digits}e}".split("e")
     return f"{mantissa}e{int(exponent)}"
 
 
 def run(options=None):
-    """Assemble Table 1 from the shared circle outputs and verify every entry."""
+    """Write Table 1 as CSV and LaTeX from the shared circles and check every printed entry.
+
+    For each circle the table lists rho_P = omega/pi and the leading normal rate per P return. Returns
+    the ``ScriptResult``; a quick run checks the rotation numbers but only records the rates.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

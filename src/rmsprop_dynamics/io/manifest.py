@@ -8,7 +8,7 @@ import numpy as np
 
 
 def sha256_file(path):
-    """SHA-256 hex digest of a file's bytes."""
+    """Return the SHA-256 of a file's bytes as a hex string."""
     digest = hashlib.sha256()
     with open(path, "rb") as handle:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
@@ -17,9 +17,10 @@ def sha256_file(path):
 
 
 def sha256_array(array):
-    """SHA-256 of an array's raw little-endian C-order bytes, without dtype or shape.
+    """Return the SHA-256 of an array's little-endian bytes in C order, without dtype or shape, as a hex string.
 
-    This content hash replaces file hashes for .npz files, whose zip timestamps change on every write.
+    Computed arrays are compared by this hash, because the hash of an .npz file changes at every
+    write with the time stamps of its zip container.
     """
     array = np.ascontiguousarray(array)
     if array.dtype.byteorder == ">":
@@ -28,7 +29,7 @@ def sha256_array(array):
 
 
 def write_manifest(folder):
-    """Write MANIFEST.sha256 ('sha256  relative/path' lines) for the other files under folder; return its path."""
+    """Write MANIFEST.sha256 in ``folder``, one line 'sha256  relative/path' for every other file; return its path."""
     folder = Path(folder)
     lines = []
     for path in sorted(p for p in folder.rglob("*") if p.is_file() and p.name != "MANIFEST.sha256"):
@@ -39,19 +40,20 @@ def write_manifest(folder):
 
 
 def save_npz(path, **arrays):
-    """Save arrays with np.savez_compressed and return {name: {sha256, shape, dtype}} of their contents."""
+    """Save the named arrays with np.savez_compressed and return {name: {sha256, shape, dtype}} of their contents."""
     np.savez_compressed(path, **arrays)
     return {name: dict(sha256=sha256_array(np.asarray(value)), shape=list(np.shape(value)),
                        dtype=str(np.asarray(value).dtype)) for name, value in arrays.items()}
 
 
 def write_json(path, payload):
-    """Write payload as indented JSON, converting NumPy values, Paths and dataclasses; returns the path."""
+    """Write ``payload`` as indented JSON, converting NumPy values, paths and dataclasses; return the path."""
     Path(path).write_text(json.dumps(payload, indent=2, default=_json_default) + "\n")
     return Path(path)
 
 
 def _json_default(value):
+    """Convert a value that the json module cannot write: arrays, NumPy numbers, paths, dataclasses, else its string."""
     if isinstance(value, np.ndarray):
         return value.tolist()
     if isinstance(value, (np.floating,)):

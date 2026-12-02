@@ -21,20 +21,21 @@ from .correct import (CircleCorrectionOptions, CircleCorrectionResult, circle_pa
 
 @dataclass(frozen=True)
 class AmplitudeCorrectionOptions:
-    """Options of ``correct_circle_pair_amplitude``."""
+    """Settings of the Newton iteration in ``correct_circle_pair_amplitude``."""
 
     tolerance: float = 1e-14  # max-norm residual of all 12M+2 equations
     max_iterations: int = 40  # Newton iterations
     max_halvings: int = 30  # step halvings in the line search
 
     def __post_init__(self):
+        """Check that the tolerance and the iteration limits are positive."""
         require(self.tolerance > 0 and int(self.max_iterations) >= 1 and int(self.max_halvings) >= 1,
                 "rmsprop_dynamics:circles:BadAmplitudeOptions", f"{self}")
 
 
 @dataclass(frozen=True)
 class AmplitudeCorrectionResult(ResultBase):
-    """Output of ``correct_circle_pair_amplitude``."""
+    """A circle pair and learning rate solved at a prescribed amplitude, from ``correct_circle_pair_amplitude``."""
 
     k1: np.ndarray = None
     k2: np.ndarray = None
@@ -49,7 +50,7 @@ class AmplitudeCorrectionResult(ResultBase):
     failure: str = ""
 
     def summary(self):
-        """JSON-friendly summary without arrays."""
+        """Return a dict of the scalar results and the history, without the grids, for JSON."""
         return dict(schema=self.schema, nodes=len(self.k1), h=self.h, h_hex=float(self.h).hex(), omega=self.omega,
                     amplitude=self.amplitude, iterations=self.iterations, initial_residual=self.initial_residual,
                     residual=self.residual, converged=self.converged, failure=self.failure,
@@ -57,6 +58,7 @@ class AmplitudeCorrectionResult(ResultBase):
 
 
 def _amplitude_residual(k1, k2, omega, h, spec, anchor, direction, amplitude_direction, amplitude):
+    """Return the 12M+2 residuals: both invariance equations, the phase equation and the amplitude equation."""
     m = len(k1)
     r1, r2 = circle_pair_residual(k1, k2, omega, h, spec)
     return np.concatenate((r1.ravel(), r2.ravel(), [np.dot(k1[0] - anchor, direction),
@@ -65,10 +67,12 @@ def _amplitude_residual(k1, k2, omega, h, spec, anchor, direction, amplitude_dir
 
 def correct_circle_pair_amplitude(k1, k2, omega, h, spec, amplitude_direction, amplitude,
                                   options=AmplitudeCorrectionOptions(), anchor=None, direction=None):
-    """Newton for (K1, K2, omega, h) at prescribed amplitude ``amplitude`` = s; M must be even.
+    """Solve for (K1, K2, omega, h) of a circle pair with amplitude ``amplitude`` = s, by damped Newton steps.
 
-    The extra Jacobian column is dG/dh on K1 and K2. The line search is that of ``correct_circle_pair`` and also
-    requires h > 0. Failure is reported through ``converged``, not an exception.
+    The (M, 6) grids, omega and h given are the starting guess; M must be even. ``amplitude_direction`` (6,)
+    is the vector a of the amplitude equation, normalized here. ``anchor`` and ``direction`` are as in
+    ``correct_circle_pair``, as is the step rule, which here also requires h > 0. The extra column of the
+    Jacobian is dG/dh on K1 and K2. Failure is reported through ``converged``, not an exception.
     """
     k1 = np.array(k1, dtype=float, copy=True)
     k2 = np.array(k2, dtype=float, copy=True)
@@ -135,10 +139,11 @@ def correct_circle_pair_amplitude(k1, k2, omega, h, spec, amplitude_direction, a
 
 
 def seed_from_floquet(z, h, spec, mu, v, radius, nodes):
-    """Linear circle seed K1 = z + r Re(v e^{i theta}) around a period-two point z of P.
+    """Return a starting guess (K1, K2, omega) for the circle pair near a period-two point z, by linearization.
 
-    (mu, v) is a complex eigenpair of DP(z) with Im mu > 0. Returns (K1, K2, omega) with omega = arg(mu) / 2 and
-    K2 = S_{-omega} G_h(K1), so that P(K1(theta)) = K1(theta + arg mu) + O(r^2).
+    (mu, v) is a complex eigenpair of DP(z) with Im mu > 0, ``radius`` = r and ``nodes`` = M. The circle is
+    K1 = z + r Re(v e^{i theta}), with omega = arg(mu)/2 and K2 = S_{-omega} G_h(K1), so that
+    P(K1(theta)) = K1(theta + arg mu) + O(r^2).
     """
     require(np.imag(mu) > 0, "rmsprop_dynamics:circles:BadEigenvalue", "use the eigenvalue with Im mu > 0")
     theta = 2 * np.pi * np.arange(int(nodes)) / int(nodes)
@@ -161,18 +166,19 @@ class ContinuationStep:
 
 @dataclass(frozen=True)
 class HContinuationResult(ResultBase):
-    """Output of ``continue_in_h``."""
+    """Circle pairs followed through a list of learning rates, from ``continue_in_h``."""
 
     final: CircleCorrectionResult = None  # CircleCorrectionResult at the last h
     steps: tuple = ()  # one ContinuationStep per h value
 
 
 def continue_in_h(first, second, h_values, spec, options=CircleCorrectionOptions(raise_on_failure=False)):
-    """Natural-parameter continuation of a circle pair through ``h_values`` with a secant predictor.
+    """Follow a circle pair through the learning rates ``h_values``, correcting it at each one.
 
     ``first`` and ``second`` are (k1, k2, omega, h) tuples of two converged solutions on one grid, ``second`` the
-    most recent; the prediction extrapolates grids and omega linearly in h. Each step uses the default phase
-    condition of the predicted K1. Raises rmsprop_dynamics:circles:ContinuationFailed if a correction fails.
+    most recent. Each starting guess extrapolates the grids and omega linearly in h from the last two solutions;
+    the phase equation is the default one of the predicted K1. A failed correction raises
+    rmsprop_dynamics:circles:ContinuationFailed, or CorrectorFailed when options.raise_on_failure is True.
     """
     require(len(h_values) >= 1, "rmsprop_dynamics:circles:BadContinuation", "no h values given")
     previous, current = first, second
@@ -195,6 +201,8 @@ def continue_in_h(first, second, h_values, spec, options=CircleCorrectionOptions
 
 @dataclass(frozen=True)
 class AmplitudeContinuationResult(ResultBase):
+    """Circle pairs followed in their amplitude, from ``continue_in_amplitude``."""
+
 
     chain: tuple = ()  # AmplitudeCorrectionResults, the two inputs first
     reached_stop_h: object = None  # None when no stop_h was given
@@ -202,11 +210,13 @@ class AmplitudeContinuationResult(ResultBase):
 
 def continue_in_amplitude(first, second, amplitudes, spec, amplitude_direction,
                           options=AmplitudeCorrectionOptions(), stop_h=None):
-    """Continue a circle branch in the amplitude s, with h an unknown.
+    """Follow a circle branch through the amplitudes ``amplitudes``, with h an unknown at each one.
 
-    ``first`` and ``second`` are converged AmplitudeCorrectionResults; (K1, K2, omega, h) are extrapolated
-    linearly in s. With ``stop_h`` the run stops after the first solution whose h passes stop_h in the direction
-    of travel. Raises rmsprop_dynamics:circles:ContinuationFailed if a correction fails.
+    ``first`` and ``second`` are converged AmplitudeCorrectionResults. Each starting guess extrapolates
+    (K1, K2, omega, h) linearly in s from the last two solutions and is corrected by
+    ``correct_circle_pair_amplitude``. With ``stop_h`` the run stops after the first solution whose h reaches or
+    passes stop_h in the direction of travel. Raises rmsprop_dynamics:circles:ContinuationFailed if a correction
+    fails.
     """
     require(first.converged and second.converged, "rmsprop_dynamics:circles:BadContinuation",
             "both starting solutions must be converged")

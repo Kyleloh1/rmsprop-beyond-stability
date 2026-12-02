@@ -32,7 +32,7 @@ PAPER_FIGURES = {"loss_triggered_schedule.pdf": "Adaptive-Learning-Rates/loss_tr
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 14 script; the defaults are the caption's values (style='paper', width 468 pt)."""
+    """Settings of the learning-rate schedule and of the layout; the defaults are the caption's values."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -54,6 +54,7 @@ class Options(BaseOptions):
     paper_tick_pad: float = 3  # tick label pad with style='paper'
 
     def __post_init__(self):
+        """Check the choice of 1 - beta and the type of ``schedule``."""
         super().__post_init__()
         require(self.one_minus_beta in ("literal", "runtime"), "rmsprop_dynamics:fig14:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -62,7 +63,11 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Run the schedule, draw Figure 14 and check the reduction steps."""
+    """Run RMSProp with the loss-triggered schedule, draw Figure 14 and check when the rate was reduced.
+
+    The steps of the reductions, the last step and the last learning rate must equal those of
+    Section 8.4. Saves the states, losses, learning rates, reduction steps and trailing means of the loss.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -87,6 +92,10 @@ def run(options=None):
 
 
 def _plot(ctx, options, result, mean, window):
+    """Draw Figure 14: the learning rate (a) and the loss with its trailing mean (b) against the step.
+
+    Dashed lines mark the reductions; ``mean`` holds the trailing means over ``window`` losses.
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8p5", options.style)
     losses, rates, cuts = result.loss, result.h, result.cuts
@@ -113,7 +122,7 @@ def _plot(ctx, options, result, mean, window):
 
 
 def _paper_layout(fig, axes, options):
-    """Lay out the figure as in the paper (style='paper')."""
+    """Change the size, axes positions, colours and legend of a drawn figure to those of the paper."""
     for ax in axes:
         ax.tick_params(pad=options.paper_tick_pad)
     fig.set_size_inches(*options.paper_figsize)

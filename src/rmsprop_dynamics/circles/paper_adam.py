@@ -11,10 +11,13 @@ from ..verification import check_bound
 
 
 def paper_adam_branch(ctx, branch, indices, spec):
-    """Plotted pairs of one Adam branch, with a shifted-grid check of the P = G² defect at each node.
+    """Read one saved Adam continuation branch and return the circles that the paper plots.
 
-    ``branch`` is 0 for the lower learning rate and 1 for the higher; index 0 in ``indices`` selects the initial
-    point. Returns h, the selected triples (K, G_beta1(K), beta1), and the triple of the last node.
+    ``branch`` is 0 for the lower learning rate and 1 for the higher; ``indices`` selects the saved nodes of the
+    branch, and index 0 is its initial point. For each selected circle and for the last one, the defect of
+    P = G o G on a shifted phase grid is recorded as a check in ``ctx``. Returns h, the list of
+    (K, G_beta1(K), beta1) with the curves sampled at ``ctx.options.samples`` phases, and the same triple for
+    the last node of the branch.
     """
     with np.load(ctx.saved("adam/adam_continuation.npz")) as data:
         h = float(data[f"h_{branch}"])

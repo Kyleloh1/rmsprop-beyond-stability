@@ -31,7 +31,7 @@ ADAM_MAP_CONVENTION = (
 
 @dataclass(frozen=True)
 class AdamMapSpec:
-    """Fixed parameters of the autonomous Adam map; h and beta1 are passed with each call."""
+    """Parameters of the autonomous Adam map that stay fixed; h and beta1 are passed with each call."""
 
     a: np.ndarray  # (3,3) symmetric positive-definite Hessian
     beta2: float = BETA
@@ -40,6 +40,7 @@ class AdamMapSpec:
     label: str = "autonomous Adam"  # name recorded in receipts
 
     def __post_init__(self):
+        """Check the parameters and replace ``a`` by a read-only float64 copy."""
         a = np.array(self.a, dtype=np.float64, copy=True)
         require(a.shape == (3, 3), "rmsprop_dynamics:adam:WrongShape", f"A must be 3x3, got {a.shape}")
         require(np.all(np.isfinite(a)) and np.array_equal(a, a.T), "rmsprop_dynamics:adam:BadMatrix",
@@ -53,7 +54,7 @@ class AdamMapSpec:
         object.__setattr__(self, "a", a)
 
     def describe(self):
-        """JSON-friendly record of every parameter, with hex bit patterns."""
+        """Return a dict of all parameters for JSON receipts, with each float as a hex string."""
         return dict(label=self.label, map=ADAM_MAP_CONVENTION,
                     a_hex=[[float(v).hex() for v in row] for row in self.a],
                     beta2_hex=float(self.beta2).hex(), one_minus_beta2_hex=float(self.one_minus_beta2).hex(),
@@ -62,10 +63,11 @@ class AdamMapSpec:
 
 
 def adam_spec(model, one_minus_beta2="runtime"):
-    """The ``AdamMapSpec`` of A with beta2 = 0.98 and eps = 1e-7.
+    """Return the ``AdamMapSpec`` of the paper's matrix A, with beta2 = 0.98 and eps = 1e-7.
 
-    ``one_minus_beta2`` is 'runtime' (1.0-0.98 = 0x1.47ae147ae1480p-6, the value of the
-    paper's Adam arrays) or 'literal' (0.02).
+    ``model`` is the ``ExactModelSpec`` of ``load_exact_model``. ``one_minus_beta2`` chooses the
+    double-precision value of 1 - beta2: 'runtime' is 1.0-0.98 = 0x1.47ae147ae1480p-6, the value
+    used for the paper's Adam arrays, and 'literal' is 0.02.
     """
     require(one_minus_beta2 in ("runtime", "literal"), "rmsprop_dynamics:adam:BadOneMinusBeta",
             f"one_minus_beta2={one_minus_beta2!r}")
@@ -75,12 +77,14 @@ def adam_spec(model, one_minus_beta2="runtime"):
 
 
 def _split(z):
+    """Split a state z of shape (..., 9) into X, M and W, each of shape (..., 3)."""
     z = np.asarray(z, dtype=np.float64)
     require(z.shape[-1] == 9, "rmsprop_dynamics:adam:WrongStateLength", f"state length {z.shape[-1]} != 9")
     return z[..., 0:3], z[..., 3:6], z[..., 6:9]
 
 
 def _check(h, beta1, spec):
+    """Check that ``spec`` is an ``AdamMapSpec``, h > 0 and -1 < beta1 < 1; raise ``RmspropError`` otherwise."""
     require(isinstance(spec, AdamMapSpec), "rmsprop_dynamics:adam:BadSpec", "spec must be an AdamMapSpec")
     require(h > 0, "rmsprop_dynamics:adam:BadRate", f"h={h}")
     # Pseudo-arclength trial points may probe slightly below beta1 = 0.
@@ -88,9 +92,10 @@ def _check(h, beta1, spec):
 
 
 def adam_step(z, h, beta1, spec):
-    """One step of G_{beta1}; the output has the shape of z.
+    """Apply one step of G_{beta1} to the state z and return the image, with the same shape as z.
 
-    Continuation may probe beta1 slightly below 0.
+    h is the learning rate and beta1 the momentum parameter; beta1 may be slightly negative,
+    because continuation in beta1 can evaluate trial points below 0.
     """
     _check(h, beta1, spec)
     x, m, w = _split(z)
@@ -102,7 +107,7 @@ def adam_step(z, h, beta1, spec):
 
 
 def adam_jacobian(z, h, beta1, spec):
-    """Jacobian DG_{beta1}(z) and the parameter column dG/dbeta1, as (jac, dbeta1).
+    """Return the Jacobian DG_{beta1}(z) and the derivative dG/dbeta1 at z, as (jac, dbeta1).
 
     jac has shape (9,9) or (m,9,9), rows outputs (X', M', W') and columns inputs; dbeta1 has
     the shape of z. With den = W' + eps/h, b_i = (q2 g_i)/W'_i, c_i = (beta2 W_i)/W'_i and
@@ -145,8 +150,9 @@ def adam_jacobian(z, h, beta1, spec):
 
 
 def adam_return_with_derivatives(z, h, beta1, spec):
-    """P(z), DP(z) and dP/dbeta1 for a batch z of shape (m, 9).
+    """Return P(z) = G(G(z)) with its Jacobian and its beta1 derivative, for states z of shape (m, 9).
 
+    The result is (P(z), DP(z), dP/dbeta1) with shapes (m, 9), (m, 9, 9) and (m, 9), from
     DP = DG(G(z)) DG(z) and dP/dbeta1 = DG(G(z)) dG/dbeta1(z) + dG/dbeta1(G(z)).
     """
     z = np.atleast_2d(np.asarray(z, dtype=np.float64))
@@ -160,12 +166,13 @@ def adam_return_with_derivatives(z, h, beta1, spec):
 
 
 def origin_threshold_beta1(h, lambda_max, epsilon=EPSILON):
-    """Momentum beta1* at which h lies on the linear stability boundary of the origin.
+    """Return the momentum beta1* for which h lies on the linear stability boundary of the origin.
 
-    The boundary for epsilon-outside Adam, derived in Section SM9.6 and drawn dashed in
-    Figure 17, is h = 2 eps (1 + beta1)/((1 - beta1) lambda_max); Bock and Weiss
-    (Corollary III.5) prove local exponential convergence below it for 0 < beta1 < 1.
-    Solving for beta1 gives beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps);
+    The boundary for Adam with the regularizer outside the root, derived in Section SM9.6 and
+    drawn dashed in Figure 17, is h = 2 eps (1 + beta1)/((1 - beta1) lambda_max), where lambda_max
+    is the largest eigenvalue of A. Solving for beta1 gives
+    beta1* = (h lambda_max - 2 eps)/(h lambda_max + 2 eps). Bock and Weiss (Corollary III.5) prove
+    local exponential convergence below the boundary for 0 < beta1 < 1.
     Figure SM17 prints 0.72203 at h = 1.05e-6.
     """
     require(h > 0 and lambda_max > 0, "rmsprop_dynamics:adam:BadThreshold", "h and lambda_max must be positive")
@@ -174,10 +181,11 @@ def origin_threshold_beta1(h, lambda_max, epsilon=EPSILON):
 
 
 def origin_threshold_h(beta1, lambda_max, epsilon=EPSILON):
-    """The linear stability boundary h(beta1) of the origin, the dashed curve of Figure 17.
+    """Return the learning rate on the linear stability boundary of the origin, the dashed curve of Figure 17.
 
-    Evaluated as ((2 eps)(1 + beta1))/((1 - beta1) lambda_max), the operation order of the
-    figure, which uses lambda_max = 1.18.
+    ``beta1`` is a number or an array, and the result has its shape. Evaluated as
+    ((2 eps)(1 + beta1))/((1 - beta1) lambda_max), the operation order of the figure, which uses
+    lambda_max = 1.18.
     """
     beta1 = np.asarray(beta1, dtype=np.float64)
     return 2.0 * epsilon * (1 + beta1) / ((1 - beta1) * lambda_max)

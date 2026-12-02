@@ -59,9 +59,10 @@ GUESS_FILES = MappingProxyType({"attracting": "tori_h1p0514/attracting_common.np
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the torus script; the defaults are the paper's settings.
+    """Settings of the torus corrections, normal-rate trials, sections and acceptance bounds.
 
-    In quick mode, fields still at their defaults are replaced by QUICK_OVERRIDES.
+    The defaults are the paper's. In a quick run, fields still at their defaults are replaced by
+    QUICK_OVERRIDES.
     """
 
     h: float = H_COMMON  # learning rate of the solve (H_COMMON)
@@ -92,6 +93,7 @@ class Options(BaseOptions):
     quick_fine_rate_rtol: float = 0.2
 
     def __post_init__(self):
+        """Check the learning rate, the choice of 1-beta, the grids, the chunk length and the sign threshold."""
         super().__post_init__()
         require(self.h > 0, "rmsprop_dynamics:compute_tori_h1p0514:BadH", f"h={self.h}")
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:compute_tori_h1p0514:BadOneMinusBeta",
@@ -111,14 +113,19 @@ QUICK_OVERRIDES = MappingProxyType(dict(
 
 
 def quick_options(options):
-    """Replace the fields still at their defaults by QUICK_OVERRIDES."""
+    """Return ``options`` with every field still at its default replaced by its value in QUICK_OVERRIDES."""
     defaults = Options.__dataclass_fields__
     return replace(options, **{k: v for k, v in QUICK_OVERRIDES.items()
                                if getattr(options, k) == defaults[k].default})
 
 
 def run(options=None):
-    """Correct both tori under A, measure them, cut them and run the checks."""
+    """Compute the attracting and the saddle torus at h = H_COMMON with their normal rates and sections.
+
+    Each saved field is corrected by Newton-Krylov under A and saved. Its invariance defects, tangent
+    singular values and normal rates per P return are measured, and both tori and their starting guesses
+    are cut by X1 = mean X1 of the attracting torus. Returns the ``ScriptResult``.
+    """
     options = options or Options()
     if options.quick:
         options = quick_options(options)
@@ -192,6 +199,11 @@ def run(options=None):
 
 
 def _correction_record(result, guess, h):
+    """Return the JSON record of one Newton-Krylov solve.
+
+    It holds the residuals, the iterations, the rotation vector Omega in radians per P return (and divided
+    by 2 pi), the change from the starting guess and the content hash of the corrected field.
+    """
     return dict(h_hex=float(h).hex(), guess_stored_h_hex=float(guess["stored_h"]).hex(),
                 guess_shape=list(np.shape(guess["K"])), converged=bool(result.converged),
                 failure=result.failure, initial_residual=result.initial_residual, final_residual=result.residual,
@@ -202,10 +214,17 @@ def _correction_record(result, guess, h):
 
 
 def _trial(normal_options):
+    """Return the normal-rate trial settings [n1, n2, phase1, phase2, seed] that are recorded with the checks."""
     return [normal_options.n1, normal_options.n2, *normal_options.phase, normal_options.seed]
 
 
 def _checks(ctx, options, trials, reference, results, quality, rates, sections, cut, guess_cut):
+    """Compare the tori, their normal rates and the sections with the acceptance bounds and the paper.
+
+    Per torus: Newton convergence, residual, off-grid defect, tangent singular value, memory, spectral
+    tails, the signs of the normal rates in both trials, the agreement of the two trials and, in a full
+    run, the printed leading rate per P return. Bounds are relaxed in a quick run.
+    """
     quick = options.quick
     paper = reference["paper"]
     ctx.check(check_equal("h (hex)", float(options.h).hex(), reference["h_hex"], paper["h_source"]),

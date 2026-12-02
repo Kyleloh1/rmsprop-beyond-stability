@@ -4,9 +4,10 @@ A circle pair file (.npz) holds K1, K2 of shape (M, 6) on theta_j = 2 pi j/M, om
 with G(K1(theta)) = K2(theta + omega) and G(K2(theta)) = K1(theta + omega) (rho_P = omega/pi), and
 the learning rate h. A torus file holds one P-invariant component K of shape (n1, n2, 6) on the
 grid (2 pi i/n1, 2 pi j/n2), its rotation vector Omega (radians per P return) and optionally h.
-State order X1, X2, X3, W1, W2, W3. Every loader records the file's SHA-256 and keeps the stored h
-(stored_h) next to the requested h, so that a caller can check the difference (the h = 1.0514e-6
-two starting-guess files store h one ulp below H_COMMON); it never substitutes the stored value silently.
+State order X1, X2, X3, W1, W2, W3. Every loader records the file's SHA-256 and keeps the h stored
+in the file (stored_h) next to the requested h, so that a caller can compare them: two
+starting-guess files for h = 1.0514e-6 store h one ulp below H_COMMON. The stored value replaces
+the requested one only if no h is requested.
 """
 
 from dataclasses import dataclass
@@ -20,7 +21,10 @@ from .manifest import sha256_file
 
 @dataclass(frozen=True)
 class CirclePair:
-    """A circle pair (K1, K2) exchanged by G."""
+    """Two closed curves K1, K2 that G maps to each other, sampled on a grid, with their phase shift omega.
+
+    They satisfy G(K1(theta)) = K2(theta + omega) and G(K2(theta)) = K1(theta + omega).
+    """
 
     k1: np.ndarray  # (M, 6) read-only grid values
     k2: np.ndarray
@@ -32,6 +36,7 @@ class CirclePair:
     stored_h: object = None  # h found in the file, which may differ from h
 
     def __post_init__(self):
+        """Check that K1 and K2 are both (M, 6) arrays and store read-only copies of them."""
         k1, k2 = freeze(self.k1), freeze(self.k2)
         require(k1.ndim == 2 and k1.shape[1] == 6 and k1.shape == k2.shape, "rmsprop_dynamics:io:WrongShape",
                 f"K1 {k1.shape} and K2 {k2.shape} must both be (M,6)")
@@ -40,17 +45,20 @@ class CirclePair:
 
     @property
     def nodes(self):
-        """Number of grid nodes M."""
+        """Number M of grid points on each circle."""
         return self.k1.shape[0]
 
     @property
     def rho_p(self):
-        """Rotation number omega/pi per P return."""
+        """Rotation number omega/pi of each circle per return of P."""
         return self.omega / np.pi
 
 
 def load_circle_pair(path, h=None, label=""):
-    """Load a circle-pair .npz (keys K1, K2, omega, h); h=None attaches the stored h."""
+    """Read a circle pair from an .npz file with keys K1, K2, omega and h, and return a ``CirclePair``.
+
+    ``h`` is the learning rate attached to the pair; None takes the one stored in the file.
+    """
     with np.load(path) as data:
         k1, k2 = data["K1"].copy(), data["K2"].copy()
         omega = float(data["omega"])
@@ -63,7 +71,10 @@ def load_circle_pair(path, h=None, label=""):
 
 @dataclass(frozen=True)
 class Torus:
-    """One P-invariant torus component K(theta1, theta2)."""
+    """One two-dimensional torus K(theta1, theta2) invariant under P, sampled on a grid.
+
+    It satisfies P(K(theta)) = K(theta + omega) with the rotation vector ``omega``.
+    """
 
     k: np.ndarray  # (n1, n2, 6) read-only grid values
     omega: np.ndarray  # (2,) rotation vector of P, radians per return
@@ -74,6 +85,7 @@ class Torus:
     stored_h: object = None
 
     def __post_init__(self):
+        """Check that K is an (n1, n2, 6) array and store read-only copies of K and omega."""
         k = freeze(self.k)
         require(k.ndim == 3 and k.shape[2] == 6, "rmsprop_dynamics:io:WrongShape", f"K {k.shape} must be (n1,n2,6)")
         object.__setattr__(self, "k", k)
@@ -81,7 +93,10 @@ class Torus:
 
 
 def load_torus(path, h=None, label=""):
-    """Load a torus .npz (keys K, Omega and optionally h); h=None attaches the stored h."""
+    """Read a torus from an .npz file with keys K, Omega and optionally h, and return a ``Torus``.
+
+    ``h`` is the learning rate attached to the torus; None takes the one stored in the file.
+    """
     with np.load(path) as data:
         k = data["K"].copy()
         omega = data["Omega"].copy()

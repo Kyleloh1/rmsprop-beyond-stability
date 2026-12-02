@@ -35,16 +35,20 @@ PAPER_HORIZONS = (1_000_000, 10_000_000)
 
 
 class BirkhoffAccumulator:
-    """Running weighted-Birkhoff and ordinary sums of per-step logs for several horizons (returns of P)."""
+    """Running weighted and ordinary sums of the log growths of d columns, for several numbers of returns of P."""
 
     def __init__(self, horizons, d):
+        """Start all sums at zero for the window lengths ``horizons`` and ``d`` columns."""
         self.horizons = tuple(int(n) for n in horizons)
         self.weighted = {n: np.zeros(d) for n in self.horizons}
         self.weight = {n: 0.0 for n in self.horizons}
         self.ordinary = {n: np.zeros(d) for n in self.horizons}
 
     def add(self, k, logs):
-        """Add the (m, d) per-step logs of one chunk at step indices k (negative k are pull-in steps)."""
+        """Add the (m, d) log growths of one chunk, with return indices k (m,).
+
+        Negative k are the returns discarded before the measurement, and each window uses 0 <= k < horizon.
+        """
         for n in self.horizons:
             sel = (k >= 0) & (k < n)
             if not sel.any():
@@ -56,9 +60,10 @@ class BirkhoffAccumulator:
             self.ordinary[n] += logs[sel].sum(axis=0)
 
     def rows(self, pull, sign_threshold, head):
-        """One row per horizon with the weighted and ordinary rates and the sign counts beyond sign_threshold.
+        """Return one dict per window length with the weighted and ordinary rates per return of P.
 
-        The head labels are placed after horizon and pull.
+        A row also has the mean of the first two weighted rates (rank2_mean) and the numbers of weighted rates
+        above sign_threshold and below -sign_threshold. The entries of the dict ``head`` follow horizon and pull.
         """
         out = []
         for n in self.horizons:
@@ -72,11 +77,15 @@ class BirkhoffAccumulator:
 
 
 def initial_frame(d, seed):
-    """Orthonormal (d, d) initial frame, the Q factor of a default_rng(seed) normal matrix (as circles.cocycle)."""
+    """Return the orthonormal (d, d) initial frame, the Q factor of a default_rng(seed) normal matrix.
+
+    It is the frame that circles.cocycle uses.
+    """
     return np.ascontiguousarray(np.linalg.qr(np.random.default_rng(seed).normal(size=(d, d)))[0])
 
 
 def _validate(pull, horizons, chunk, sign_threshold):
+    """Check the numbers of returns, the chunk size and the sign threshold."""
     require(int(pull) >= 0 and int(chunk) >= 1, "rmsprop_dynamics:streamed_normal:BadLengths",
             f"pull={pull}, chunk={chunk}")
     require(len(horizons) >= 1 and all(int(n) >= 2 for n in horizons), "rmsprop_dynamics:streamed_normal:BadHorizons",
@@ -87,10 +96,11 @@ def _validate(pull, horizons, chunk, sign_threshold):
 def streamed_circle_normal_rates(k1, k2, omega, h, spec, phase=0.0, grid=16384, pull=PAPER_PULL,
                                  horizons=PAPER_HORIZONS, frame_seed=2, sign_threshold=1e-7, chunk=CHUNK,
                                  splines=None):
-    """Weighted and ordinary normal rates of a circle pair, accumulated chunk by chunk.
+    """Compute the weighted and ordinary normal rates of a circle pair, forming the cocycle chunk by chunk.
 
-    Returns one row per horizon with the keys of the circles.cocycle.normal_rates rows; rates and the
-    sign threshold are per return. splines optionally reuses a SplineCircle of k1 at grid.
+    k1, k2 are the (M, 6) samples of the pair. Returns one dict per horizon with the keys of the
+    circles.cocycle.normal_rates rows; rates and the sign threshold are per return of P. ``phase`` is the
+    start angle, ``pull`` the discarded returns, and ``splines`` optionally reuses a SplineCircle of k1 at grid.
     """
     _validate(pull, horizons, chunk, sign_threshold)
     splines = splines or SplineCircle(k1, grid)
@@ -109,10 +119,11 @@ def streamed_circle_normal_rates(k1, k2, omega, h, spec, phase=0.0, grid=16384, 
 
 
 def streamed_circle_rate_trials(k1, k2, omega, h, spec, phases, options=NormalRateOptions(), chunk=CHUNK):
-    """Chunked normal rates of a circle pair at several start phases with one shared spline.
+    """Compute the normal rates of a circle pair at several start phases, forming the cocycle chunk by chunk.
 
-    The result is a NormalRateTrialsResult, phase-major and horizon-minor, with the fields of
-    circles.cocycle.normal_rate_trials; the phase in options is ignored.
+    Returns a ``NormalRateTrialsResult`` with one row per phase and horizon (all horizons of the first phase
+    first) and the fields of circles.cocycle.normal_rate_trials. All phases share one spline, and the phase
+    in ``options`` is ignored. Rates are per return of P.
     """
     require(len(phases) >= 1, "rmsprop_dynamics:streamed_normal:BadPhases", "at least one phase is required")
     splines = SplineCircle(k1, options.grid)
@@ -131,9 +142,13 @@ def streamed_circle_rate_trials(k1, k2, omega, h, spec, phases, options=NormalRa
 
 
 class TorusSplines:
-    """Periodic cubic B-spline coefficients of K, D_1 K and D_2 K, each Fourier-resized to an (n1, n2) grid."""
+    """Periodic cubic splines of K, D_1 K and D_2 K of a torus, for evaluation at arbitrary angles.
+
+    Each field is first resampled by Fourier interpolation on an (n1, n2) grid.
+    """
 
     def __init__(self, K, n1, n2):
+        """Compute the spline coefficients of the torus K, shape (m1, m2, 6), on an (n1, n2) grid."""
         self.n1, self.n2 = int(n1), int(n2)
         self.coefficients = []
         for order in (None, 0, 1):
@@ -142,22 +157,28 @@ class TorusSplines:
             self.coefficients.append([spline_filter(fine[:, :, j], order=3, mode="grid-wrap") for j in range(6)])
 
     def values(self, coords):
-        """[K, D_1 K, D_2 K] as (m, 6) arrays at (2, m) grid coordinates phase_i n_i/(2 pi)."""
+        """Return [K, D_1 K, D_2 K] as (m, 6) arrays at (2, m) grid coordinates phase_i n_i/(2 pi)."""
         return [np.stack([map_coordinates(c, coords, order=3, prefilter=False, mode="grid-wrap") for c in field],
                          axis=1) for field in self.coefficients]
 
 
 def _coords(phase, t, omega, n1, n2):
+    """Return the angles phase + t omega mod 2 pi, shape (m, 2), and their (2, m) coordinates on the (n1, n2) grid.
+
+    t (m,) counts returns of P and omega is the rotation vector in radians per return.
+    """
     ph = np.remainder(np.array(phase, dtype=float) + t[:, None] * omega, 2 * np.pi)
     return ph, np.stack([ph[:, 0] * n1 / (2 * np.pi), ph[:, 1] * n2 / (2 * np.pi)])
 
 
 def streamed_torus_normal_rates(K, omega, h, spec, options=TorusNormalOptions(), chunk=CHUNK):
-    """Weighted and ordinary normal rates of an (n1, n2, 6) torus component, accumulated chunk by chunk.
+    """Compute the weighted and ordinary normal rates of an (n1, n2, 6) torus component, chunk by chunk.
 
-    omega is the rotation vector in radians per return of P. Each row has horizon, pull, grid, phase,
-    frame_seed, weighted (4,), ordinary (4,), rank2_mean, the sign counts and sign_threshold; the
-    interpolation audit is that of tori.normal.torus_normal_cocycle at the same phases.
+    omega is the rotation vector in radians per return of P, and rates are per return. Each row of the
+    returned ``TorusNormalRatesResult`` has horizon, pull, grid, phase, frame_seed, weighted (4,), ordinary
+    (4,), rank2_mean, the sign counts and sign_threshold. pointwise_errors are the largest differences of
+    the splines of K, D_1 K and D_2 K from direct Fourier evaluation, at the randomly chosen phases that
+    tori.normal.torus_normal_cocycle also uses.
     """
     o = options
     _validate(o.pull, o.horizons, chunk, o.sign_threshold)

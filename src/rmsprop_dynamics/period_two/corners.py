@@ -24,7 +24,7 @@ from .symmetric import (CORNER_LABELS, FULL_GATE, REDUCED_GATE, CornerClass, Cor
 
 @dataclass(frozen=True)
 class CornerContinuationOptions:
-    """Options of the four-corner continuation; the defaults are the values of the saved runs."""
+    """Settings of the continuation from the four corners; the defaults are the values of the saved runs."""
 
     corners: tuple = CORNER_LABELS
     seed_kappas: tuple = (4.0e-4, 2.0e-4, 1.0e-4)  # corner-seed parameters; the last seeds the continuation
@@ -38,6 +38,7 @@ class CornerContinuationOptions:
     full_gate: float = FULL_GATE  # one-step full-map residual gate
 
     def __post_init__(self):
+        """Check the corner names, the seed parameters and the types of the nested options."""
         require(isinstance(self.corners, tuple) and set(self.corners) <= set(CORNER_LABELS) and len(self.corners) > 0,
                 "rmsprop_dynamics:period_two:BadCorners", f"corners={self.corners}")
         require(len(self.seed_kappas) > 0 and all(0 < k < 1 for k in self.seed_kappas),
@@ -54,7 +55,7 @@ class CornerContinuationOptions:
 
 @dataclass(frozen=True)
 class CornerPath(ResultBase):
-    """One corner-seeded path with its plotted markers."""
+    """The branch continued from one corner, with the sheets and markers that Figure 2 draws on it."""
 
     corner: CornerClass = None
     seeds: CornerSeed = None  # corrected large-h seeds and asymptotic errors
@@ -68,6 +69,7 @@ class CornerPath(ResultBase):
 
     @property
     def rho(self):
+        """The normalized learning rate rho = h/h_* of the ordered nodes, shape (n,)."""
         return np.asarray(self.analysis.rho)[self.order]
 
     @property
@@ -82,21 +84,22 @@ class CornerPath(ResultBase):
 
     @property
     def status(self):
-        """Line-style status of the ordered nodes."""
+        """Stability of each ordered node, 'attracting', 'unstable' or 'undefined', which sets its line style."""
         return tuple(self.analysis.status[i] for i in self.order)
 
     @property
     def fold(self):
-        """First accepted FoldPoint, or None."""
+        """The first accepted ``FoldPoint`` of the branch, or None."""
         folds = self.analysis.accepted_folds
         return folds[0] if folds else None
 
 
 def corner_path_markers(analysis, path, fold, order):
-    """Sheets and markers of a corner path: (sheet, fold_index, markers, endpoint).
+    """Return the sheets and the plotted markers of a corner path as (sheet, fold_index, markers, endpoint).
 
-    The endpoint is 'threshold' when the kappa-increasing run stopped at the origin, otherwise
-    'unresolved'.
+    sheet (n,) is 1 up to and including the fold node and 2 after it; fold_index is that node, the one
+    nearest in X to ``fold``, or -1. markers lists (node, label) pairs. endpoint is 'threshold' when the
+    kappa-increasing run stopped at the origin, otherwise 'unresolved'.
     """
     n = len(order)
     x = np.asarray(analysis.x)[order]
@@ -114,7 +117,10 @@ def corner_path_markers(analysis, path, fold, order):
 
 
 def align_representatives(x):
-    """Flip X_j to -X_j where that brings it closer to the previous node (plotting only); (n, d) -> (n, d)."""
+    """Return a copy of the (n, d) array x with rows X_j replaced by -X_j where that is closer to the previous row.
+
+    X_j and -X_j belong to the same orbit, and this makes the plotted curve continuous.
+    """
     x = np.array(x, dtype=float, copy=True)
     for j in range(1, len(x)):
         if np.linalg.norm(x[j] + x[j - 1]) < np.linalg.norm(x[j] - x[j - 1]):
@@ -123,7 +129,7 @@ def align_representatives(x):
 
 
 def status_runs(status):
-    """Runs of constant line-style status as (status, first, last) node indices to draw.
+    """Split the nodes into runs of constant line style; returns a list of (status, first, last) node indices.
 
     A run [start, end) is drawn over nodes max(0, start-1) .. min(n-1, end), so consecutive runs share
     their joining nodes.
@@ -140,7 +146,10 @@ def status_runs(status):
 
 @dataclass(frozen=True)
 class CornerContinuation(ResultBase):
-    """Result of continue_from_corners; converged means every requested path passes its residual gates."""
+    """The branches continued from all requested corners.
+
+    converged means that every branch satisfies its bounds on the residuals.
+    """
 
     problem: object = None
     classes: tuple = ()  # all four CornerClass
@@ -148,7 +157,11 @@ class CornerContinuation(ResultBase):
 
 
 def continue_from_corners(problem, options=CornerContinuationOptions()):
-    """Seed at the asymptotic corners of a d = 3 problem and continue toward smaller h (Figure 2)."""
+    """Continue the branches that start at the corners of a d = 3 problem (Figure 2); returns a ``CornerContinuation``.
+
+    For each requested corner the orbits at large h are found with corner_seeds, the last of them is
+    continued in both kappa directions with continue_seed, and analyze_path evaluates every node.
+    """
     classes = corner_classes(problem.a)
     paths = {}
     history = History()

@@ -22,11 +22,13 @@ from rmsprop_dynamics.kernels.survey_adam import survey_kind
 
 @jit
 def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, out, measured_ends, sums):
-    """One (h, beta) cell of the atlas; writes (ftle, e1, e2, kind, status) into ``out`` (5,).
+    """Compute one (h, beta) cell of the atlas and write (ftle, e1, e2, kind, status) into ``out`` (5,).
 
-    ``a`` is the (3, 3) Hessian; ``z0`` and ``t0`` are the (6,) start state and tangent; ``floor``
-    bounds W' below in the tangent division; ``first_index`` is the first k of the lag-1 differences;
-    ``tau`` and ``delta`` are the FTLE and recurrence thresholds.
+    The orbit and its tangent start at ``z0`` and ``t0`` (6,) and make ``burn`` discarded and
+    ``measure`` measured G steps; ftle is per G step, and e1, e2 are the recurrence errors of the last
+    ``m`` states. ``a`` is the (3, 3) Hessian; ``floor`` bounds W' below in the tangent division;
+    ``first_index`` is the first k of the lag-1 differences; ``tau`` and ``delta`` are the thresholds
+    of ftle and of e1, e2. The formulas and the status codes are in the docstring of kernels/atlases.py.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -143,11 +145,15 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
 @jit
 def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta, spread_min,
                  out, measured_ends, sums):
-    """Run one Euler-sweep sample and fill ``out`` (10,).
+    """Run one sample of the orientation survey, for one Hessian ``a`` (3, 3), and fill ``out`` (10,).
 
-    ``out`` = (lle, e1, e2, spread, scale_max, scale_median, median_d1, median_d2, kernel_code,
-    status), status 0 finite and 2 non-finite. ``recurrence_scale_max`` = False selects the
-    median scale.
+    The orbit of G and its tangent start at ``z0`` and ``t0`` and make ``burn`` discarded and ``measure``
+    measured steps; the last ``m`` states give the recurrence errors. ``out`` is (lle per G step, e1, e2,
+    spread, scale_max, scale_median, median_d1, median_d2, kernel_code, status), with status 0 finite
+    and 2 non-finite: e1, e2 are the median distances median_d1, median_d2 of states one and two steps
+    apart, divided by scale_max, or by scale_median if ``recurrence_scale_max`` is False; spread is the
+    root of the total variance of the states, divided by scale_median. ``tau``, ``delta`` and
+    ``spread_min`` enter kernel_code only.
     """
     n = a.shape[0]
     dim = 2 * n
@@ -247,10 +253,12 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
 @jit
 def survey_adam_cell_fused(start, beta1, h, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
                            tau, delta, out, measured_ends, sums):
-    """One Adam survey cell with the tangent propagated through the burn-in, with fused multiply-adds.
+    """Compute one Adam survey cell with fused multiply-adds and write its five results into ``out`` (5,).
 
-    ``start`` is the (9,) initial state and ``a`` the (3, 3) Hessian. Writes into ``out`` (5,) the FTLE
-    per G step, e1, e2, the class of ``survey_kind`` and the status bits of ``kernels.adam``.
+    The orbit of G_beta1 starts at ``start`` (9,) and makes ``burn`` discarded and ``measure`` measured
+    steps, with a tangent propagated throughout. ``out`` receives the leading exponent per G step, the
+    recurrence errors e1 and e2 of the last ``tail_length`` states, the class of ``survey_kind`` and the
+    status bits of ``kernels.adam``. ``a`` is the (3, 3) Hessian and q2 the value of 1-beta2.
     """
     z = start.copy()
     t = np.zeros(9)
@@ -283,10 +291,11 @@ def survey_adam_cell_fused(start, beta1, h, a, beta2, q2, eps, w_floor, norm_flo
 @jit_parallel
 def rmsprop_batch(a, hs, betas, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta,
                   results, measured_ends, sums):
-    """Run ``atlas_cell`` with recorded sums over n (h, beta) cells in parallel.
+    """Compute n RMSProp (h, beta) cells in parallel with the ``atlas_cell`` of this module.
 
-    ``hs`` and ``betas`` are (n,); row k of ``results`` (n, 5) and of ``sums`` (n, B), prefilled with
-    NaN, is overwritten by cell k.
+    ``hs`` and ``betas`` are (n,). Cell k writes row k of ``results`` (n, 5) and, at the iteration
+    counts ``measured_ends`` (B,), its running log sums into row k of ``sums`` (n, B), which the
+    caller fills with NaN beforehand.
     """
     for k in prange(hs.shape[0]):
         atlas_cell(a, hs[k], betas[k], eps, z0, t0, floor, burn, measure, m, first_index, tau, delta,
@@ -296,10 +305,11 @@ def rmsprop_batch(a, hs, betas, eps, z0, t0, floor, burn, measure, m, first_inde
 @jit_parallel
 def euler_batch(matrices, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max,
                 tau, delta, spread_min, results, measured_ends, sums):
-    """Run ``euler_sample`` with recorded sums over n Hessians ``matrices`` (n, 3, 3) in parallel.
+    """Compute n samples of the orientation survey in parallel with the ``euler_sample`` of this module.
 
-    Row k of ``results`` (n, 10) and of ``sums`` (n, B), prefilled with NaN, is overwritten by
-    Hessian k.
+    ``matrices`` (n, 3, 3) are the Hessians. Sample k writes row k of ``results`` (n, 10) and, at the
+    iteration counts ``measured_ends`` (B,), its running log sums into row k of ``sums`` (n, B),
+    which the caller fills with NaN beforehand.
     """
     for k in prange(matrices.shape[0]):
         euler_sample(matrices[k], z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max,
@@ -308,10 +318,11 @@ def euler_batch(matrices, z0, t0, beta, q, c, floor, burn, measure, m, recurrenc
 @jit_parallel
 def adam_batch(start, beta1s, hs, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
                tau, delta, results, measured_ends, sums):
-    """Run ``survey_adam_cell_fused`` with recorded sums over n (h, beta1) cells in parallel.
+    """Compute n Adam (h, beta1) cells in parallel with the ``survey_adam_cell_fused`` of this module.
 
-    ``beta1s`` and ``hs`` are (n,); row k of ``results`` (n, 5) and of ``sums`` (n, B), prefilled
-    with NaN, is overwritten by cell k.
+    ``beta1s`` and ``hs`` are (n,). Cell k writes row k of ``results`` (n, 5) and, at the iteration
+    counts ``measured_ends`` (B,), its running log sums into row k of ``sums`` (n, B), which the
+    caller fills with NaN beforehand.
     """
     for k in prange(hs.shape[0]):
         survey_adam_cell_fused(start, beta1s[k], hs[k], a, beta2, q2, eps, w_floor, norm_floor, burn, measure,

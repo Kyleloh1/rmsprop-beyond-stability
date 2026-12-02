@@ -19,20 +19,20 @@ from ..results import ResultBase, freeze
 
 
 def modes(m):
-    """Integer Fourier modes 0, 1, ..., -1 of an m-point grid, in NumPy FFT order."""
+    """Return the integer Fourier modes 0, 1, ..., -1 of an m-point grid, in NumPy FFT order."""
     return np.fft.fftfreq(m, 1.0 / m)
 
 
 def coefficients(K):
-    """Fourier coefficients fft(K, axis=0) / M of (M, d) grid data, in FFT order."""
+    """Return the Fourier coefficients c_m = fft(K, axis=0)/M of (M, d) grid data, in FFT order."""
     return np.fft.fft(K, axis=0) / K.shape[0]
 
 
 def evaluate_grid(K, theta):
-    """Trigonometric interpolant of (M, d) grid data at phases ``theta``; returns (n, d).
+    """Return the values at the phases ``theta`` (n,) of the trigonometric interpolant of (M, d) grid data.
 
-    Accelerate's complex matrix product can raise spurious floating-point flags on finite data, so they are
-    silenced and the result is required to be finite instead.
+    The result has shape (n, d). Accelerate's complex matrix product can raise spurious floating-point
+    flags on finite data, so they are silenced and the result is required to be finite instead.
     """
     c = np.fft.fft(K, axis=0) / len(K)
     m = modes(len(K))
@@ -44,30 +44,38 @@ def evaluate_grid(K, theta):
 
 
 def spectral_shift(K, omega):
-    """Spectral phase shift (S_omega K)(theta_j) = K(theta_j + omega) on the same grid."""
+    """Return K(theta_j + omega) on the same grid, for (M, d) grid data K and a shift omega in radians.
+
+    Each Fourier coefficient is multiplied by exp(i m omega); this is the operator S_omega.
+    """
     m = modes(K.shape[0])
     c = np.fft.fft(K, axis=0)
     return np.real(np.fft.ifft(c * np.exp(1j * m * omega)[:, None], axis=0))
 
 
 def spectral_derivative(K):
-    """Spectral derivative dK/dtheta on the same grid (Nyquist term dropped for even M)."""
+    """Return dK/dtheta on the same grid, for (M, d) grid data K.
+
+    Each Fourier coefficient is multiplied by i m; for even M the Nyquist term is dropped.
+    """
     m = modes(K.shape[0])
     c = np.fft.fft(K, axis=0)
     return np.real(np.fft.ifft(c * (1j * m)[:, None], axis=0))
 
 
 def shift_matrix(m, omega):
-    """Real (m, m) matrix S with S @ K = spectral_shift(K, omega) for grid data K."""
+    """Return the real (m, m) matrix S with S @ K = spectral_shift(K, omega) for m-node grid data K."""
     k = modes(m)
     w = np.fft.fft(np.eye(m), axis=0)
     return np.real(np.fft.ifft(w * np.exp(1j * k * omega)[:, None], axis=0))
 
 
 def tail_ratio(K, fraction=0.25):
-    """Share of the non-constant Fourier energy in modes with |m| > (1 - fraction) (M // 2).
+    """Return the share of the non-constant Fourier energy in the high modes of (M, d) grid data.
 
-    Returns 0 for constant data. The acceptance gates require a value below 1e-8.
+    The high modes are those with |m| > (1 - fraction) (M // 2), and the energy is the sum of the
+    squared coefficient moduli. The result is 0 for constant data. The acceptance test of
+    ``circles.quality`` requires a value below 1e-8.
     """
     c = np.abs(np.fft.fft(K, axis=0)) / K.shape[0]
     m = K.shape[0]
@@ -78,15 +86,16 @@ def tail_ratio(K, fraction=0.25):
 
 
 def resample(K, m):
-    """Resample (M, d) grid data to ``m`` nodes by Fourier interpolation (scipy.signal.resample)."""
+    """Return (M, d) grid data resampled to ``m`` nodes by Fourier interpolation (scipy.signal.resample)."""
     require(int(m) >= 3, "rmsprop_dynamics:circles:BadGrid", f"m={m}")
     return _scipy_resample(K, int(m), axis=0)
 
 
 def evaluate_centered(gamma, theta):
-    """Evaluate centered (2N+1, c) coefficients at phases ``theta``; returns (n, c).
+    """Return the values at the phases ``theta`` (n,) of a Fourier series given by centered coefficients.
 
-    The sum over modes is taken in the order of ``einsum('tk,kj->tj', optimize=False)``.
+    ``gamma`` has shape (2N+1, c), with row k + N holding mode k, and the result has shape (n, c). The
+    sum over modes is taken in the order of ``einsum('tk,kj->tj', optimize=False)``.
     """
     gamma = np.asarray(gamma)
     require((gamma.shape[0] - 1) % 2 == 0, "rmsprop_dynamics:circles:BadCoefficients",
@@ -98,27 +107,28 @@ def evaluate_centered(gamma, theta):
 
 
 def centered_to_grid(gamma, m):
-    """Evaluate a centered (2N+1, 12) circle-pair record on an m-node grid; returns (K1, K2)."""
+    """Return the grids (K1, K2), each (m, 6), of a circle pair given by centered (2N+1, 12) coefficients."""
     values = evaluate_centered(gamma, 2 * np.pi * np.arange(m) / m)
     return values[:, :6].copy(), values[:, 6:].copy()
 
 
 @dataclass(frozen=True)
 class PhaseAlignmentOptions:
-    """Options of ``align_pair_phase``."""
+    """Settings of the phase search in ``align_pair_phase``."""
 
     oversample: int = 16  # the search grid has oversample * M phases
     newton_steps: int = 20  # maximum Newton refinements of the shift
     step_tolerance: float = 1e-17  # Newton refinement stops at a step below this
 
     def __post_init__(self):
+        """Check that the search grid and tolerance are positive and the step count is not negative."""
         require(int(self.oversample) >= 1 and int(self.newton_steps) >= 0 and self.step_tolerance > 0,
                 "rmsprop_dynamics:circles:BadAlignmentOptions", f"{self}")
 
 
 @dataclass(frozen=True)
 class PhaseAlignmentResult(ResultBase):
-    """Output of ``align_pair_phase``."""
+    """A circle pair moved to the phase and component order of a reference pair, from ``align_pair_phase``."""
 
     shift: float = None  # phase shift s (radians) applied to the candidate
     swapped: bool = None  # True when the candidate components were exchanged
@@ -128,14 +138,15 @@ class PhaseAlignmentResult(ResultBase):
 
 
 def align_pair_phase(reference, candidate, options=PhaseAlignmentOptions()):
-    """Phase shift s and component order that best align a candidate circle pair with a reference.
+    """Find the phase shift s and component order that best align a candidate circle pair with a reference.
 
-    A solution of the pair equations remains one after theta -> theta + s and after swapping K1 and K2. For each
-    order, s maximizes corr(s) = Re sum_m w_m exp(i m s), w_m = sum over components of conj(r_m) c_m, which
-    minimizes the L2 distance between reference(theta) and candidate(theta + s). The maximum is located on a
-    grid of oversample * M phases and refined by Newton's method on corr'(s) = 0, which reaches rounding
-    accuracy where a search on function values stops near sqrt(machine epsilon). The order with the smaller
-    max node distance is returned.
+    ``reference`` and ``candidate`` are pairs of (M, 6) grids. A solution of the pair equations remains one
+    after theta -> theta + s and after swapping K1 and K2. For each order, s maximizes
+    corr(s) = Re sum_m w_m exp(i m s), w_m = sum over components of conj(r_m) c_m, where r and c are the
+    Fourier coefficients of reference and candidate. This minimizes the L2 distance between reference(theta)
+    and candidate(theta + s). The maximum is located on a grid of oversample * M phases and refined by
+    Newton's method on corr'(s) = 0, which reaches rounding accuracy, where a search on function values
+    stops near sqrt(machine epsilon). The order with the smaller max node distance is returned.
     """
     r1, r2 = (np.asarray(k, dtype=float) for k in reference)
     c1, c2 = (np.asarray(k, dtype=float) for k in candidate)

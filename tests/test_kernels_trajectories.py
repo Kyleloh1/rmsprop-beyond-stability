@@ -15,6 +15,7 @@ from rmsprop_dynamics.paths import setup_project_paths
 
 @pytest.fixture(scope="module")
 def model():
+    """The paper's exact model (A, beta, eps), read from the saved inputs."""
     return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
@@ -23,6 +24,7 @@ SMALL = T.TrajectoryWindowOptions(checkpoints=(300, 700), window=64, stride=4, q
 
 
 def test_trajectory_kernel_matches_python_twin(model):
+    """Samples, end states and block exponents of two short jobs equal the pure-Python version bit for bit."""
     starts = np.array([constants.START_Z0, [0.1, -0.2, 0.3, 0.25, 0.2, 0.15]])
     hs = np.array([1.06e-6, 1.95e-6])
     result = T.trajectory_windows(starts, hs, model.a, SMALL)
@@ -37,6 +39,7 @@ def test_trajectory_kernel_matches_python_twin(model):
 
 
 def test_step_kernel_matches_numpy_map(model):
+    """``step3`` gives the state and the Jacobian of ``model.maps`` bit for bit."""
     spec = model_spec(model, "runtime")
     z = np.array(constants.START_Z0)
     jac = np.zeros((6, 6))
@@ -47,6 +50,7 @@ def test_step_kernel_matches_numpy_map(model):
 
 
 def test_qr_chain_matches_numpy_qr():
+    """The log growth of the QR chain agrees with log|diag R| of ``numpy.linalg.qr`` to 1e-10."""
     rng = np.random.default_rng(3)
     matrices = rng.normal(size=(20, 5, 5))
     frame, logs = T.qr_cocycle_chain(matrices, np.eye(5))
@@ -59,6 +63,7 @@ def test_qr_chain_matches_numpy_qr():
 
 
 def test_qr_chain_matches_python_twin_bitwise():
+    """The QR chain equals its pure-Python version bit for bit."""
     rng = np.random.default_rng(11)
     matrices = rng.normal(size=(15, 5, 5))
     frame0 = np.linalg.qr(rng.normal(size=(5, 5)))[0]
@@ -84,6 +89,7 @@ def test_no_fma_in_compiled_kernels(model):
 
 
 def test_options_validation():
+    """Overlapping checkpoints and windows that do not fit stride or block number are rejected."""
     with pytest.raises(RmspropError, match="CheckpointOverlap"):
         T.TrajectoryWindowOptions(checkpoints=(20000, 25000))
     with pytest.raises(RmspropError, match="BadStride"):

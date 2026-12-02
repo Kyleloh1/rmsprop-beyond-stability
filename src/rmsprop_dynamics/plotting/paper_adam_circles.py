@@ -31,7 +31,10 @@ FIG15_COLOR_POSITIONS = (0.05, 0.25, 0.45, 0.65, 0.85)
 
 
 def beta1_colour(beta1, knots, positions=FIG15_COLOR_POSITIONS, cmap="viridis"):
-    """RGBA colour cmap(np.interp(beta1, knots, positions)) of a circle, ``knots`` the beta1 of Figure 16."""
+    """Return the RGBA colour of the circle with momentum ``beta1``, cmap(np.interp(beta1, knots, positions)).
+
+    ``knots`` are the beta1 values of the circles in Figure 16, which have the colours at ``positions``.
+    """
     import matplotlib
     return matplotlib.colormaps[cmap](float(np.interp(beta1, knots, positions)))
 
@@ -40,14 +43,14 @@ def continued_circles_figure_paper(columns, knots, size=(SM10_WIDTH_IN, SM10_HEI
                                    diamond=SM10_DIAMOND, ticks=SM10_TICKS,
                                    margins_in=(0.53, 0.05, 0.80, 0.22), gaps_in=(0.56, 0.44),
                                    legend_rows_in=(0.27, 0.09), label_x_pt=3.0, legend_gap_pt=5.0):
-    """Figure SM10 as printed: X and M projections of two continued branches.
+    """Draw Figure SM10 as printed: X1-X3 and M1-M3 projections of the circles on two continued branches.
 
     ``columns`` is a list of (h, curves, last), curves a list of (u, v, beta1) and last the triple of
-    the last circle, marked by black diamonds at phase 0. ``margins_in`` is (left, right, bottom,
-    top), ``gaps_in`` (horizontal, vertical), ``legend_rows_in`` the heights of the two legend rows
-    above the bottom edge; ``label_x_pt`` and ``legend_gap_pt`` place the legend row labels. Returns
-    (fig, layout), layout holding the colour positions per column and the legend widths in points.
-    Axis limits are autoscaled from the curves.
+    the last circle, marked by black diamonds at phase 0; ``knots`` is as in ``beta1_colour``.
+    ``margins_in`` is (left, right, bottom, top), ``gaps_in`` (horizontal, vertical) and
+    ``legend_rows_in`` the heights of the two legend rows above the bottom edge; ``label_x_pt`` and
+    ``legend_gap_pt`` place the legend row labels. Returns (fig, layout), layout holding the colour
+    positions per column and the legend widths in points. Axis limits are autoscaled from the curves.
     """
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D

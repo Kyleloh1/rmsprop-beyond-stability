@@ -32,7 +32,7 @@ PAPER_FIGURES = {"circle_continuation_x1x3_m1m3.pdf": "Adam/circle_continuation_
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 16 script."""
+    """Settings of Figure 16: which circles of the saved continuation path are drawn, and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 458.64  # printed width in points
 
@@ -42,6 +42,7 @@ class Options(BaseOptions):
     dpi: int = 300
 
     def __post_init__(self):
+        """Check that the node indices are increasing and the plot settings are valid."""
         super().__post_init__()
         require(len(self.nodes) >= 1 and all(int(j) >= 0 for j in self.nodes) and list(self.nodes) == sorted(self.nodes),
                 "rmsprop_dynamics:fig16:BadNodes", f"nodes={self.nodes} must be increasing non-negative indices")
@@ -50,7 +51,11 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure 16 and check the plotted circles."""
+    """Draw Figure 16 from the saved continuation path at h = 7.8089e-7 and check the plotted circles.
+
+    ``paper_adam_branch`` bounds the defect of P = G_beta1^2 of each plotted circle on a shifted
+    grid; h and the beta1 of the last circle are compared with the caption.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

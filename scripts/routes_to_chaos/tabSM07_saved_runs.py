@@ -43,7 +43,10 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Recheck the saved circle grids and read the brackets from the saved QR blocks."""
+    """Check three groups of rows of Table SM7 against saved runs: the circles, the long orbits and the second sequence.
+
+    Writes the circle comparison, the rates of the long orbits per P, and the doubling brackets.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spec = model_spec(model, "runtime")
@@ -56,6 +59,12 @@ def run(options=None):
 
 
 def _check_circles(ctx, circles, spec, ref):
+    """Check the saved circles of Table SM7 on the map with A: first crossing, invariance and separation.
+
+    ``circles`` holds the pairs (K1, K2, omega) of eight circles and of the first daughter circle. Each
+    must satisfy the exchange and return equations between the grid points, and any two of the eight
+    must be at least 1e-5 apart on the sampled grids. Writes circle_evidence.json.
+    """
     crossing = json.loads(ctx.saved("routes_to_chaos/cns_first_crossing.json").read_text())
     bracket = [float.fromhex(crossing[key]) * 1e6 for key in ("h_lo", "h_hi")]
     for h, side in zip(bracket, ("low", "high"), strict=True):
@@ -101,6 +110,11 @@ def _check_circles(ctx, circles, spec, ref):
 
 
 def _check_long_trajectories(ctx, spec, ref):
+    """Check the saved long orbits at two learning rates (``selected_200m.npz``).
+
+    The leading QR rates of all blocks must be positive after 10^8 and 2 x 10^8 returns, and the map with
+    A must carry each saved tail state to the next one. Saves the rates per P.
+    """
     with np.load(ctx.saved("routes_to_chaos/selected_200m.npz")) as data:
         h = np.round(data["h"] * 1e6, 8)
         rates = np.stack([data["rates_100m_per_P"], data["rates_200m_per_P"]], axis=1)
@@ -118,7 +132,12 @@ def _check_long_trajectories(ctx, spec, ref):
 
 
 def _strand_counts(chain, base_clusters, base_strands, lead_cut_per_G):
-    """Strand count per row from the saved section cluster counts; NaN when unresolved."""
+    """Return the number of strands of the attractor at each learning rate of a chain, NaN where it is not resolved.
+
+    ``chain`` holds the saved numbers of clusters of the orbit on three sections. A section gives the
+    count base_strands times nclus / base_clusters when it is discrete, and a count is accepted if two
+    sections agree and the leading rate is at most ``lead_cut_per_G`` per step of G.
+    """
     rates = chain["rates_per_P"] / 2
     estimates = np.where(chain["discrete"], base_strands * chain["nclus"] / base_clusters, np.nan)
     strands = np.full(len(chain["h"]), np.nan)
@@ -133,7 +152,12 @@ def _strand_counts(chain, base_clusters, base_strands, lead_cut_per_G):
 
 
 def _strand_changes(chain, strands):
-    """Changes of the resolved strand count in scan order, with the second-FTLE maximum per G."""
+    """Return the changes of the resolved strand count along a chain, as a list of dicts in scan order.
+
+    Each gives the two counts, the last learning rate with the former and the first with the latter,
+    the number of unresolved rows between, and the maximum of the second exponent (per step of G)
+    between them with its learning rate.
+    """
     second = chain["rates_per_P"][:, 1] / 2
     out, last = [], None
     for i, q in enumerate(strands):
@@ -149,6 +173,13 @@ def _strand_changes(chain, strands):
 
 
 def _check_second_cascade(ctx, ref):
+    """Check the second torus-doubling sequence of Table SM7 and its onset against the saved chains.
+
+    Strand counts and their changes are recomputed for the ascending chain U, the restarts R and the
+    fine chain OU, and compared with the saved summary and the printed brackets. The onset is the
+    first learning rate of OU with a leading FTLE per step of G above the cutoff. Writes
+    second_cascade_brackets.json.
+    """
     summary = json.loads(ctx.saved("routes_to_chaos/second_cascade_summary.json").read_text())
     with np.load(ctx.saved("routes_to_chaos/second_cascade_10m.npz")) as data:
         arrays = {key: data[key] for key in data.files}

@@ -20,7 +20,10 @@ from .cocycle import periodic_spline
 
 @dataclass(frozen=True)
 class ProjectionResult(ResultBase):
-    """Output of ``CircleProjector.project``; arrays have the leading shape of the points."""
+    """Nearest points of a circle pair to given states, from ``CircleProjector.project``.
+
+    The arrays have the shape of the points without their last axis.
+    """
 
     distance: np.ndarray = None  # Euclidean distances to the pair
     phase: np.ndarray = None  # refined phases in [0, 2 pi)
@@ -29,32 +32,40 @@ class ProjectionResult(ResultBase):
     max_grid_distance_excess: float = None  # max(nearest-sample distance - distance)
 
     def diagnostics(self):
+        """Return the two accuracy measures of the projection as a dict for JSON."""
         return dict(max_stationarity=self.max_stationarity, max_grid_distance_excess=self.max_grid_distance_excess)
 
 
 @dataclass(frozen=True)
 class ProjectionOptions:
+    """Settings of ``CircleProjector``."""
+
 
     grid: int = 32768  # resampled points per component for the k-d tree and splines
     newton_steps: int = 8  # Newton refinements of the phase
     workers: int = 4  # k-d tree query threads
 
     def __post_init__(self):
+        """Check that the grid, step count and thread count are in range."""
         require(int(self.grid) >= 16 and int(self.newton_steps) >= 0 and int(self.workers) >= 1,
                 "rmsprop_dynamics:circles:BadProjectionOptions", f"{self}")
 
 
 def _wrap(phase):
-    """Phases modulo 2 pi in [0, 2 pi) (np.mod can round up to 2 pi exactly)."""
+    """Return the phases modulo 2 pi, in [0, 2 pi); ``np.mod`` alone can round up to 2 pi."""
     wrapped = np.mod(phase, 2 * np.pi)
     wrapped[wrapped >= 2 * np.pi] = 0.0
     return wrapped
 
 
 class CircleProjector:
-    """Precomputed k-d tree and splines of an (M, 6) circle pair."""
+    """Finds the nearest point of a circle pair, given as (M, 6) grids, to any number of states.
+
+    The k-d tree and splines described at the top of this module are built once and used for every call.
+    """
 
     def __init__(self, k1, k2, options=ProjectionOptions()):
+        """Resample K1 and K2 to ``options.grid`` points and build the k-d tree and the periodic splines."""
         self.options = options
         grid = int(options.grid)
         self.reference = np.vstack([fourier.resample(k1, grid), fourier.resample(k2, grid)])
@@ -62,7 +73,10 @@ class CircleProjector:
         self.splines = (periodic_spline(k1, grid), periodic_spline(k2, grid))
 
     def project(self, points):
-        """Project (..., 6) points onto the pair."""
+        """Return the distance, phase and component of the nearest point of the pair to each (..., 6) state.
+
+        The result is a ``ProjectionResult``; the method is at the top of this module.
+        """
         points = np.asarray(points, dtype=float)
         require(points.shape[-1] == 6, "rmsprop_dynamics:circles:WrongShape", "points must have last axis 6")
         shape = points.shape[:-1]
@@ -101,5 +115,5 @@ class CircleProjector:
 
 
 def project_points(k1, k2, points, options=ProjectionOptions()):
-    """Distance and phase of (..., 6) points relative to a circle pair."""
+    """Return the ``ProjectionResult`` of (..., 6) states relative to a circle pair, with a new ``CircleProjector``."""
     return CircleProjector(k1, k2, options).project(points)

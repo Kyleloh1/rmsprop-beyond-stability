@@ -35,7 +35,7 @@ PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM17 script."""
+    """Settings of Figure SM17: the arithmetic of the plotted exponents and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 468.0  # printed width in points
 
@@ -47,6 +47,7 @@ class Options(BaseOptions):
     math_text: bool = True  # math-text tick labels, as in the paper's figure
 
     def __post_init__(self):
+        """Check the layout and that the arithmetic is 'off' or 'fma'."""
         super().__post_init__()
         require(self.width > 0 and self.height > 0 and len(self.xlim) == 2 and self.xlim[0] < self.xlim[1],
                 "rmsprop_dynamics:figSM17:BadLayout", "layout")
@@ -55,7 +56,13 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure SM17 and check the exponents above beta1*."""
+    """Draw the leading FTLE per step of G_beta1 against beta1 (Figure SM17) and check the exponents above beta1*.
+
+    Every exponent above the threshold beta1* of the origin must be negative. In a full run the
+    FMA-free exponents there are also compared with the decay rate (1/2) log beta1 of the
+    linearization at the origin, and momenta where the two arithmetics differ are reported as a
+    warning.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

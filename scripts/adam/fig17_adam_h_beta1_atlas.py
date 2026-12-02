@@ -38,7 +38,7 @@ PANEL_GROUPS = ((1.05e-6, (0.,)), (1.92e-6, (0., .02)), (2.4e-6, (.75,)), (3e-6,
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 17 script."""
+    """Settings of Figure 17: the panel orbits A-F, the stability curve, the arithmetic and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 421.2  # printed width in points
 
@@ -56,6 +56,7 @@ class Options(BaseOptions):
     coloring: str = "uniform"  # panel orbits in one colour ('uniform') or alternating blue/orange ('parity')
 
     def __post_init__(self):
+        """Check that there are six panels and letter offsets and that the remaining choices are valid."""
         super().__post_init__()
         require(self.coloring in CLOUD_COLORINGS, "rmsprop_dynamics:fig17:BadColoring", f"coloring={self.coloring!r}")
         require(len(self.portraits) == 6 and all(len(p) == 3 and p[1] > 0 and 0 <= p[2] < 1 for p in self.portraits)
@@ -68,7 +69,11 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure 17."""
+    """Draw Figure 17: the class map of the saved Adam survey with the stability curve, and the panel orbits A-F.
+
+    The six orbits are computed here; the classes come from compute_adam_atlas. One check compares
+    the grid dimensions with the paper.
+    """
     from matplotlib.ticker import MaxNLocator
 
     options = options or Options()

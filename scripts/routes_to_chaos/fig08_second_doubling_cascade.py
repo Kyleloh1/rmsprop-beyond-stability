@@ -37,7 +37,7 @@ PAPER_FIGURES = {"second_doubling_cascade.pdf": "Second-crossing/q3_doubling_cas
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 8 script; the defaults draw the paper's figure at its printed width 420.7284 pt."""
+    """Settings of the four orbits and the layout of Figure 8; the defaults draw the paper's figure."""
     style: str = "paper"
     design_width_pt: float = 420.7284
 
@@ -71,6 +71,7 @@ class Options(BaseOptions):
     fixed_page: bool = True  # with style='paper', save the whole canvas uncropped instead of the tight bounding box
 
     def __post_init__(self):
+        """Check that there are four panels, valid ticks and that the plotted window fits before the last return."""
         super().__post_init__()
         require(self.ticks is None or len(self.ticks) == 2, "rmsprop_dynamics:fig08:BadTicks",
                 "ticks must be None or (X_1 ticks, X_2 ticks)")
@@ -84,7 +85,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the four orbits and their odd-parity states, draw Figure 8 and run the checks."""
+    """Compute the four orbits of Figure 8, draw the figure and run the checks.
+
+    Each orbit is sampled once per P return, and the state one step of G later is computed from each
+    sample; the figure shows those. Saves both sets, and a full run compares the plotted states with their
+    saved hashes.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -110,6 +116,7 @@ def run(options=None):
 
 
 def _plot(ctx, options, points):
+    """Draw Figure 8: four X1-X2 panels of the states ``points`` (4, n, 6), each with a magnified inset."""
     import matplotlib.pyplot as plt
     from matplotlib.patches import Rectangle
     apply_style("serif_9", options.style, **dict(options.rc_overrides))

@@ -38,7 +38,10 @@ FRAME_GENERIC = 1
 
 @jit
 def g_step(z, h, a, beta, q, eps):
-    """One G step of the (6,) state ``z`` in place, in the operation order of ``trajectories.step3``."""
+    """Apply one step of G to the (6,) state ``z`` in place, in the operation order of ``trajectories.step3``.
+
+    ``a`` is the (3, 3) Hessian and q the value of 1-beta.
+    """
     x0 = z[0]
     x1 = z[1]
     x2 = z[2]
@@ -59,7 +62,10 @@ def g_step(z, h, a, beta, q, eps):
 
 @jit
 def g_step_tangent(z, h, a, beta, q, eps, v, tmp):
-    """One G step of ``z`` and of every column of the (6, k) frame ``v`` in place; ``tmp`` is a (24,) work array."""
+    """Apply one step of G to ``z`` (6,) and multiply each column of the frame ``v`` (6, k) by DG(z), in place.
+
+    The formulas are in the module docstring; ``tmp`` is a (24,) work array.
+    """
     k = v.shape[1]
     x0 = z[0]
     x1 = z[1]
@@ -103,7 +109,7 @@ def g_step_tangent(z, h, a, beta, q, eps, v, tmp):
 
 @jit
 def rescale_state(z, tiny, factor):
-    """Multiply ``z`` by ``factor`` when 0 < max|z_k| < tiny; returns 1 if it did, else 0."""
+    """Multiply ``z`` (6,) by ``factor`` in place if 0 < max|z_k| < tiny; return 1 if it did and 0 otherwise."""
     m = 0.0
     for i in range(6):
         value = abs(z[i])
@@ -118,7 +124,10 @@ def rescale_state(z, tiny, factor):
 
 @jit
 def p_advance(z, h, a, beta, q, eps, n, tiny, factor):
-    """``n`` P returns of the state in place, rescaling after each; returns the number of rescalings."""
+    """Advance the state ``z`` by ``n`` returns of P in place, calling ``rescale_state`` after each.
+
+    Returns the number of returns at which the state was rescaled.
+    """
     count = 0
     for _t in range(n):
         g_step(z, h, a, beta, q, eps)
@@ -129,10 +138,11 @@ def p_advance(z, h, a, beta, q, eps, n, tiny, factor):
 
 @jit
 def p_qr(z, h, a, beta, q, eps, n, nblocks, v, block_sums, record, tiny, factor):
-    """``n`` P returns with the frame ``v`` propagated and orthonormalized after each; returns the number of rescalings.
+    """Advance ``z`` and the frame ``v`` (6, k) by ``n`` returns of P in place; return the number of rescalings.
 
-    When ``record`` is true, log r_jj of return t is added to block_sums[t // (n // nblocks), j], the last
-    block absorbing a remainder; ``record`` = False is the QR warm-up.
+    The frame is orthonormalized after each return. If ``record`` is true, log r_jj of return t is added
+    to block_sums[t // (n // nblocks), j], the last block absorbing a remainder; with ``record`` = False
+    nothing is stored, which is used to let the frame settle before a measurement.
     """
     k = v.shape[1]
     tmp = np.empty(24)
@@ -175,6 +185,7 @@ def generic_frame(v):
 
 @jit
 def _set_frame(v, kind):
+    """Set the frame ``v`` with ``generic_frame`` if ``kind`` is FRAME_GENERIC and with ``identity_frame`` otherwise."""
     if kind == FRAME_GENERIC:
         generic_frame(v)
     else:
@@ -184,13 +195,14 @@ def _set_frame(v, kind):
 @jit_parallel
 def two_window_lanes(z0s, hs, a, beta, q, eps, burn_check, burn, warm, measure, nblocks, tiny, factor,
                      blocks_check, blocks, rescales, ends, max_abs_end):
-    """Two measurement windows per lane, lanes in parallel (``fig3b_lanes``).
+    """Measure the exponents of n independent orbits over two windows each, orbits in parallel (Figure 3(b)).
 
     ``z0s`` is (n, 6) and ``hs`` (n,). The check window covers returns burn_check + warm + 1 ..
     burn_check + warm + measure and the main window burn + warm + 1 .. burn + warm + measure, each after
-    a QR warm-up from the 'generic' frame; burn >= burn_check + warm + measure. ``blocks_check`` and
-    ``blocks`` (n, nblocks, k) receive per-P block means of log r_jj; ``rescales``, ``ends`` (final state,
-    rescaled units) and ``max_abs_end`` are per-lane outputs.
+    ``warm`` unrecorded returns from the 'generic' frame; burn >= burn_check + warm + measure.
+    ``blocks_check`` and ``blocks`` (n, nblocks, k) receive block means of log r_jj per return of P;
+    ``rescales`` (n,) counts the rescalings, ``ends`` (n, 6) is the final state as rescaled, and
+    ``max_abs_end`` (n,) its largest absolute entry.
     """
     n = z0s.shape[0]
     k = blocks.shape[2]
@@ -223,11 +235,12 @@ def two_window_lanes(z0s, hs, a, beta, q, eps, burn_check, burn, warm, measure, 
 @jit_parallel
 def qr_runs(z0s, hs, a, beta, q, eps, burn, warm, measure, nblocks, frame_kind, tiny, factor,
             block_rates, ends, rescales):
-    """Independent long QR runs, one per row of ``z0s`` (n, 6), rows in parallel.
+    """Measure the exponents of n independent orbits over one long window each, orbits in parallel.
 
-    After ``burn`` state-only returns the frame ``frame_kind`` (FRAME_IDENTITY or FRAME_GENERIC) is set,
-    ``warm`` returns of QR are discarded, and ``block_rates`` (n, nblocks, k) receives per-P block means
-    of log r_jj over ``measure`` returns; ``ends`` and ``rescales`` are per-row outputs.
+    ``z0s`` is (n, 6) and ``hs`` (n,). After ``burn`` returns of the state alone the frame is set
+    (FRAME_IDENTITY or FRAME_GENERIC), ``warm`` returns with the frame are not recorded, and
+    ``block_rates`` (n, nblocks, k) receives block means of log r_jj per return of P over ``measure``
+    returns. ``ends`` (n, 6) are the final states and ``rescales`` (n,) the numbers of rescalings.
     """
     n = z0s.shape[0]
     k = block_rates.shape[2]

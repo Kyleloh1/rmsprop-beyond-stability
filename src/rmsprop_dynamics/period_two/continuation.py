@@ -43,7 +43,10 @@ LANDING_OPTIONS = SeedOptions(bound=0.499999999, xtol=1e-14, ftol=1e-14, gtol=1e
 
 @dataclass(frozen=True)
 class PalcOptions:
-    """Options of the pseudo-arclength continuation; the defaults are the values of the saved runs."""
+    """Settings of the pseudo-arclength continuation: steps, scales, corrector, step control, stopping rules.
+
+    The defaults are the values of the saved runs.
+    """
 
     ds0: float = 0.012  # initial step in y
     ds_min: float = 2.0e-6
@@ -84,6 +87,7 @@ class PalcOptions:
     stability: StabilityOptions = StabilityOptions()  # used by the near-unit-circle test
 
     def __post_init__(self):
+        """Check the signs, ranges and types of all settings."""
         area = "rmsprop_dynamics:period_two:BadPalcOptions"
         require(_positive(self.ds_min) and self.ds_min <= self.ds0 <= self.ds_max, area,
                 "need 0 < ds_min <= ds0 <= ds_max")
@@ -110,16 +114,17 @@ class PalcOptions:
 
 
 def scaled_y(x, kappa, options=PalcOptions()):
-    """Scaled continuation variable y = (X/x_scale, kappa/k_scale), of shape (d+1,)."""
+    """Return the scaled continuation variable y = (X/x_scale, kappa/k_scale) of a point, shape (d+1,)."""
     return np.r_[np.asarray(x, dtype=float) / options.x_scale, kappa / options.k_scale]
 
 
 def physical_y(y, options=PalcOptions()):
-    """Physical point (X, kappa) of a scaled variable y; the inverse of scaled_y."""
+    """Return the point (X, kappa) of a scaled variable y of shape (d+1,); the inverse of ``scaled_y``."""
     return options.x_scale * y[:-1], options.k_scale * float(y[-1])
 
 
 def _scaled_system(y, problem, options):
+    """Return r at the scaled point y and its (d, d+1) Jacobian with respect to y."""
     x, kappa = physical_y(y, options)
     r, jx, jk = reduced_residual(x, problem.c_from_kappa(kappa), problem.a, jacobian=True,
                                  dc=0.5 * problem.lambda_max)
@@ -127,7 +132,11 @@ def _scaled_system(y, problem, options):
 
 
 def tangent_at(y, problem, previous=None, options=PalcOptions()):
-    """Unit tangent at y (last right singular vector of the scaled Jacobian), flipped to agree with previous."""
+    """Return the unit tangent of the branch at the scaled point y, shape (d+1,).
+
+    It is the last right singular vector of the scaled Jacobian; its sign is chosen so that its inner
+    product with ``previous`` is not negative, when ``previous`` is given.
+    """
     _, j = _scaled_system(y, problem, options)
     _, _, vh = svd(j, full_matrices=True)
     t = vh[-1]
@@ -138,7 +147,7 @@ def tangent_at(y, problem, previous=None, options=PalcOptions()):
 
 
 def palc_correct(y_pred, tangent, problem, options=PalcOptions()):
-    """Newton corrector on F(y) = [R(y); t . (y - y_pred)] = 0.
+    """Correct a predicted point to the branch by Newton's method on F(y) = [R(y); t . (y - y_pred)] = 0.
 
     Returns (y, converged, iterations, last_correction_norm). Each update is damped by the first
     alpha = 1, 1/2, ... >= line_search_min whose trial point stays in the corrector box and reduces
@@ -182,7 +191,11 @@ def palc_correct(y_pred, tangent, problem, options=PalcOptions()):
 
 
 def _near_unit(x, kappa, problem, options):
-    """(near_unit, fallback): fallback is True when the evaluation raised and near_unit was forced."""
+    """Return (near_unit, fallback) for the step control at one point of a branch.
+
+    near_unit is True when some multiplier has | |mu| - 1 | < near_unit_tol or none is finite. fallback is
+    True when the multipliers could not be evaluated, and near_unit is then set to True.
+    """
     try:
         values, _ = period_two_multipliers(canonicalize(x), problem.h_from_kappa(kappa), problem.spec,
                                            options.stability)
@@ -193,11 +206,12 @@ def _near_unit(x, kappa, problem, options):
 
 
 def continue_direction(problem, x0, k0, direction, options=PalcOptions()):
-    """Follow the branch from (x0, k0) with initial kappa direction +1 (smaller h) or -1 (larger h).
+    """Follow the branch from (x0, k0), starting with kappa increasing (+1, smaller h) or decreasing (-1).
 
     Returns (points, reason, history). Each point is a dict with y, tangent, ds, iterations, correction
-    and near_unit_fallback; reason is 'max_steps', 'corrector_failed', 'kappa_min', 'origin_threshold',
-    'computational_boundary' or 'closed_isola'. The branch may turn around at a fold.
+    and near_unit_fallback, the first being the starting point. reason says why the run stopped:
+    'max_steps', 'corrector_failed', 'kappa_min', 'origin_threshold', 'computational_boundary' or
+    'closed_isola' (the module docstring explains them). The branch may turn around at a fold.
     """
     require(direction in (-1, 1, -1.0, 1.0), "rmsprop_dynamics:period_two:BadDirection", f"direction={direction}")
     require(np.isfinite(k0) and 0 < k0 <= 1, "rmsprop_dynamics:period_two:BadKappa", f"k0={k0}")
@@ -282,7 +296,7 @@ def continue_direction(problem, x0, k0, direction, options=PalcOptions()):
 
 @dataclass(frozen=True)
 class PalcPath(ResultBase):
-    """A continued branch through one seed, both initial kappa directions merged into one order."""
+    """A branch continued from one point in both kappa directions, with all its nodes in one order."""
 
     y: np.ndarray = None  # (n, d+1) scaled points in branch order
     x: np.ndarray = None  # (n, d) as continued, not canonicalized
@@ -298,20 +312,21 @@ class PalcPath(ResultBase):
 
     @property
     def rho(self):
-        """rho = 1/kappa at each point."""
+        """The normalized learning rate rho = h/h_* = 1/kappa at each node, shape (n,)."""
         return 1.0 / self.kappa
 
     @property
     def size(self):
+        """Number n of nodes on the path."""
         return len(self.kappa)
 
 
 def continue_seed(problem, x0, k0, options=PalcOptions()):
-    """Continue a branch through a seed in both kappa directions and merge the two runs into a PalcPath.
+    """Continue a branch from (x0, k0) in both kappa directions and merge the two runs into a ``PalcPath``.
 
     The path runs from the end of the kappa-decreasing run (reversed, tangents flipped) through the
-    seed to the end of the kappa-increasing run. For a corner seed at kappa_min the first point is the
-    kappa_min landing of the decreasing run and the second is the seed, as in the saved runs.
+    starting point to the end of the kappa-increasing run. For a corner seed at kappa_min the first point
+    is the kappa_min landing of the decreasing run and the second is the seed, as in the saved runs.
     """
     down, down_reason, down_history = continue_direction(problem, x0, k0, -1.0, options)
     up, up_reason, up_history = continue_direction(problem, x0, k0, +1.0, options)
@@ -332,10 +347,11 @@ def continue_seed(problem, x0, k0, options=PalcOptions()):
 
 
 def match_multipliers(values):
-    """Order the (n, m) multiplier sets of a branch continuously; undefined rows stay NaN.
+    """Reorder the multipliers at each node so that every column varies continuously along the branch.
 
-    The first finite set is sorted by (|mu|, arg mu, Re, Im), and each later one is permuted by a
-    minimum-cost assignment of |mu_prev - mu_new|.
+    ``values`` is an (n, m) array with one set of multipliers per node, and the result has its shape; a
+    row with a non-finite entry becomes NaN. The first finite set is sorted by (|mu|, arg mu, Re, Im), and
+    each later one is permuted by a minimum-cost assignment of |mu_prev - mu_new|.
     """
     values = np.asarray(values, dtype=complex)
     if not len(values):
@@ -361,7 +377,7 @@ def match_multipliers(values):
 
 @dataclass(frozen=True)
 class FoldOptions:
-    """Levenberg-Marquardt fold refinement and its acceptance test (defaults of the saved runs)."""
+    """Settings of the Levenberg-Marquardt refinement of a fold and of its acceptance test (saved-run values)."""
 
     ftol: float = 1.0e-13  # scipy root(method='lm') tolerances
     xtol: float = 1.0e-13
@@ -373,6 +389,7 @@ class FoldOptions:
     dedupe_tol: float = 1.0e-5  # folds of one branch closer than this in (X, kappa) are merged
 
     def __post_init__(self):
+        """Check that the tolerances are positive and ``kappa_range`` is an interval."""
         area = "rmsprop_dynamics:period_two:BadFoldOptions"
         for name in ("ftol", "xtol", "min_norm", "max_move", "max_residual", "max_det", "dedupe_tol"):
             require(_positive(getattr(self, name)), area, f"{name}={getattr(self, name)} must be positive")
@@ -396,10 +413,15 @@ class FoldPoint(ResultBase):
 
 
 def refine_fold(problem, x0, k0, options=FoldOptions()):
-    """Refine a fold from a nearby node by solving r = 0, det D_X r = 0; returns (x, kappa, accepted, defect)."""
+    """Refine a fold from a nearby node (x0, k0) by solving r = 0, det D_X r = 0 for (X, kappa).
+
+    Returns (x, kappa, accepted, defect): the canonical X, kappa, whether the acceptance test of
+    ``options`` passed, and the sup norm of the two equations at the refined point.
+    """
     x0 = np.asarray(x0, dtype=float)
 
     def fun(v):
+        """Return the d+1 values [r(X); det D_X r] at v = (X, kappa)."""
         x, k = v[:-1], v[-1]
         r, jx, _ = reduced_residual(x, problem.c_from_kappa(k), problem.a, jacobian=True)
         return np.r_[r, np.linalg.det(jx)]
@@ -417,7 +439,7 @@ def refine_fold(problem, x0, k0, options=FoldOptions()):
 
 @dataclass(frozen=True)
 class CrossingOptions:
-    """Settings for refining a unit-circle crossing of the spectral radius between two nodes."""
+    """Settings for locating the rho where the spectral radius passes 1 between two nodes of a branch."""
 
     xtol: float = 2.0e-12  # brentq tolerances in rho
     rtol: float = 2.0e-12
@@ -427,6 +449,7 @@ class CrossingOptions:
     corrector: SeedOptions = SeedOptions(bound=0.499999999, xtol=2e-14, ftol=2e-14, gtol=2e-14, max_nfev=1200)
 
     def __post_init__(self):
+        """Check that the tolerances are positive and the types are right."""
         area = "rmsprop_dynamics:period_two:BadCrossingOptions"
         require(_positive(self.xtol) and _positive(self.rtol) and _positive(self.min_norm), area,
                 "xtol, rtol and min_norm must be positive")
@@ -437,7 +460,7 @@ class CrossingOptions:
 
 @dataclass(frozen=True)
 class UnitCrossing:
-    """Outcome of refine_unit_crossing."""
+    """Outcome of ``refine_unit_crossing``: the crossing found, or why none was found."""
 
     refined: bool
     reason: str = ""  # '' when refined, otherwise why not
@@ -447,12 +470,20 @@ class UnitCrossing:
 
 
 class _CorrectionFailed(Exception):
+    """Raised inside ``refine_unit_crossing`` when an orbit or its multipliers cannot be computed at some rho."""
+
     def __init__(self, rho):
+        """Store the value rho at which the correction failed."""
         super().__init__(f"fixed-rho correction failed at rho={rho!r}")
         self.rho = rho
 
 
 def _correct_at(problem, x_guess, rho, options, stability):
+    """Return the orbit X at rho, corrected from x_guess by least squares, and its multipliers.
+
+    Raises ``_CorrectionFailed`` when the correction is not accepted, X is close to the origin, or a
+    multiplier is not finite.
+    """
     kappa = 1.0 / rho
     sol = solve_reduced_least_squares(x_guess, problem.c_from_kappa(kappa), problem.a, options.corrector,
                                       canonical=True)
@@ -466,19 +497,22 @@ def _correct_at(problem, x_guess, rho, options, stability):
 
 def refine_unit_crossing(problem, x_a, rho_a, x_b, rho_b, options=CrossingOptions(),
                          stability=StabilityOptions()):
-    """Locate rho where the spectral radius crosses 1 between two nodes of one sheet, with no fold between.
+    """Locate the rho at which the spectral radius max|mu| passes 1 between two nodes without a fold between them.
 
-    brentq solves max|mu(X(rho))| - 1 = 0, where X(rho) is the fixed-rho least-squares correction of
-    the linear interpolant of the nodes. A change between two nonzero unstable counts has no root. When
-    f has no sign change or a correction fails, refined is False and the reason is recorded.
+    The nodes are (x_a, rho_a) and (x_b, rho_b). brentq solves max|mu(X(rho))| - 1 = 0, where X(rho) is the
+    orbit found by least squares at rho from the linear interpolant of the nodes. If the function has no
+    sign change between the nodes, as when the number of unstable multipliers is nonzero at both, or a
+    correction fails, the returned ``UnitCrossing`` has refined = False and gives the reason.
     """
     x_a, x_b = np.asarray(x_a, dtype=float), np.asarray(x_b, dtype=float)
 
     def guess(rho):
+        """Return the linear interpolant of the two nodes at rho."""
         alpha = (rho - rho_a) / (rho_b - rho_a)
         return (1.0 - alpha) * x_a + alpha * x_b
 
     def f(rho):
+        """Return max|mu| - 1 of the orbit at rho."""
         _, values = _correct_at(problem, guess(rho), rho, options, stability)
         return float(np.max(np.abs(values)) - 1.0)
 
@@ -495,7 +529,7 @@ def refine_unit_crossing(problem, x_a, rho_a, x_b, rho_b, options=CrossingOption
 
 @dataclass(frozen=True)
 class StabilityChange:
-    """A change of the strict unstable count between consecutive defined nodes."""
+    """A change of the number of strictly unstable multipliers between two consecutive nodes where it is defined."""
 
     bracket: tuple  # (i, j) node indices, j > i
     rho_bracket: tuple
@@ -513,9 +547,10 @@ class StabilityChange:
 
 @dataclass(frozen=True)
 class BranchAnalysis(ResultBase):
-    """Full-map diagnostics at every node of a PalcPath.
+    """Residuals, multipliers and stability at every node of a ``PalcPath``, with its folds and stability changes.
 
-    residual is the largest two-step residual; converged means both reduced_pass and full_pass hold.
+    residual is the largest two-step residual; converged means that the largest reduced residual and the
+    largest one-step residual are both below their bounds (reduced_pass and full_pass in ``gates``).
     """
 
     x: np.ndarray = None  # (n, d) canonical representatives
@@ -542,11 +577,16 @@ class BranchAnalysis(ResultBase):
 
     @property
     def accepted_folds(self):
-        """Folds whose refinement passed the acceptance test."""
+        """The folds whose refinement passed the acceptance test, in branch order."""
         return tuple(f for f in self.folds if f.converged)
 
 
 def _stability_change(problem, rows, path, cls, strict, dk, i, j, crossing, stability, refine):
+    """Return the ``StabilityChange`` between nodes i and j, whose counts of unstable multipliers differ.
+
+    The crossing of the unit circle is located with ``refine_unit_crossing`` unless a fold lies between the
+    nodes, both counts are nonzero or ``refine`` is False; the reason is then recorded.
+    """
     across = bool(np.any(dk[i:j] * dk[i + 1:j + 1] < 0))
     record = dict(bracket=(i, j), rho_bracket=(1.0 / path.kappa[i], 1.0 / path.kappa[j]),
                   dimension=(int(strict[i]), int(strict[j])),
@@ -572,12 +612,13 @@ def _stability_change(problem, rows, path, cls, strict, dk, i, j, crossing, stab
 
 def analyze_path(problem, path, stability=StabilityOptions(), folds=FoldOptions(), crossing=CrossingOptions(),
                  refine_crossings=True, reduced_gate=REDUCED_GATE, full_gate=FULL_GATE):
-    """Evaluate every node of a PalcPath, refine its folds and locate its stability changes.
+    """Evaluate every node of a ``PalcPath``, refine its folds and locate its stability changes.
 
-    At each tangent sign change the node with the smaller |t_kappa| seeds refine_fold, and accepted
-    folds within dedupe_tol of an accepted fold are dropped. Crossings with a count change to
-    or from zero, not across a fold, are refined when refine_crossings is set. reduced_gate and
-    full_gate bound the reduced residual and the one-step full-map residual.
+    Returns a ``BranchAnalysis``. At each sign change of the kappa component t_kappa of the tangent, the
+    node with the smaller |t_kappa| starts refine_fold, and accepted folds within dedupe_tol of an
+    accepted fold are dropped. A change of the unstable count to or from zero, not across a fold, is
+    located when refine_crossings is set. reduced_gate and full_gate are the upper bounds that the
+    reduced residual and the one-step residual of G must satisfy.
     """
     require(_positive(reduced_gate) and _positive(full_gate), "rmsprop_dynamics:period_two:BadGate",
             "gates must be positive")

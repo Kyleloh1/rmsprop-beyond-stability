@@ -16,6 +16,7 @@ from rmsprop_dynamics.context import BaseOptions, upstream_ids
 
 
 def test_rounds_to_formats():
+    """``rounds_to`` understands printed numbers with exponent, sign or percent, and rejects a wrong digit."""
     assert rounds_to(0.004389536781648077, "4.39e-3")
     assert rounds_to(0.06086, "+6.086e-2")
     assert rounds_to(0.999176653605258, "0.9991767")
@@ -25,6 +26,7 @@ def test_rounds_to_formats():
 
 
 def test_check_helpers():
+    """The check functions return 'pass', 'fail' or 'warn' as their arguments require."""
     assert check_close("x", 1.0, 1.0 + 1e-13, "t", atol=1e-12).status == "pass"
     assert check_close("x", 1.0, 1.1, "t", atol=1e-12).status == "fail"
     assert check_bitwise("x", "a", "b", "t", decisive=False).status == "warn"
@@ -32,23 +34,27 @@ def test_check_helpers():
 
 
 def test_require_raises_namespaced_error():
+    """The exception raised by ``require`` carries the identifier it was given."""
     with pytest.raises(RmspropError) as info:
         require(False, "rmsprop_dynamics:test:Example", "message")
     assert info.value.identifier == "rmsprop_dynamics:test:Example"
 
 
 def test_base_options_validation():
+    """``BaseOptions`` rejects an unknown plotting style."""
     with pytest.raises(RmspropError, match="BadStyle"):
         BaseOptions(style="comic")
 
 
 def test_content_hash_ignores_container():
+    """``sha256_array`` depends on the values of the array and not on the object that holds them."""
     a = np.arange(6, dtype=float)
     assert sha256_array(a) == sha256_array(a.copy())
     assert sha256_array(a) != sha256_array(a + 1)
 
 
 def test_saved_inputs_match_manifest():
+    """Every saved input has the SHA-256 listed in its manifest, and the model file the one in ``constants``."""
     paths = setup_project_paths()
     for line in (paths.saved / "MANIFEST.sha256").read_text().splitlines():
         digest, name = line.split("  ", 1)
@@ -57,6 +63,7 @@ def test_saved_inputs_match_manifest():
 
 
 def test_manuscript_figure_assets_match_recorded_hashes():
+    """The paper's figure files are those of the paper map and have their recorded SHA-256."""
     paths = setup_project_paths()
     manifest = paths.saved / "checksums" / "figure_sha256.json"
     expected = json.loads(manifest.read_text())
@@ -67,6 +74,7 @@ def test_manuscript_figure_assets_match_recorded_hashes():
 
 
 def _load_scripts():
+    """Import every script and return the list of (path, module)."""
     paths = setup_project_paths()
     files = script_files(paths)
     modules = []
@@ -79,6 +87,7 @@ def _load_scripts():
 
 
 def test_every_script_follows_the_contract():
+    """Every script defines the names of the script contract, and its declared files exist or have a producer."""
     paths = setup_project_paths()
     modules = _load_scripts()
     ids = {module.SCRIPT_ID for _, module in modules}
@@ -104,6 +113,7 @@ def test_every_script_follows_the_contract():
 
 
 def test_every_paper_figure_has_a_script():
+    """Every figure file of the paper is named in the PAPER_FIGURES of some script."""
     paths = setup_project_paths()
     covered = set()
     for _, module in _load_scripts():

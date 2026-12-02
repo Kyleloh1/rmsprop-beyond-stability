@@ -29,7 +29,7 @@ from spectrum_kernels import MEMORY_FLOOR, check_window, measure_step, spectrum_
 
 @jit
 def adam_step(z, a, beta1, beta2, q, c, znew):
-    """One G_beta1 step of the (3d,) state z = (X, M, W) into znew; q is the value used for 1 - beta2, c = eps/h."""
+    """Write G_beta1(z) to znew for a state z = (X, M, W) (3d,); c = eps/h and q is the value used for 1 - beta2."""
     n = a.shape[0]
     p = 1.0 - beta1
     for i in range(n):
@@ -46,7 +46,10 @@ def adam_step(z, a, beta1, beta2, q, c, znew):
 
 @jit
 def adam_jacobian(z, a, beta1, beta2, q, c, floor, jac, znew):
-    """DG_beta1(z) into jac (3d, 3d) and G_beta1(z) into znew, equal to adam_step's; floor bounds W' below."""
+    """Write the Jacobian DG_beta1(z) to jac (3d, 3d) and G_beta1(z) to znew, the latter equal to that of adam_step.
+
+    floor bounds W' from below in the divisions that form jac.
+    """
     n = a.shape[0]
     p = 1.0 - beta1
     for i in range(3 * n):
@@ -81,9 +84,9 @@ def adam_jacobian(z, a, beta1, beta2, q, c, floor, jac, znew):
 @jit
 def adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
                        keep_every):
-    """Advance z to iterate stop, measuring the spectrum over iterates start..stop-1.
+    """Iterate G_beta1 from z to iterate stop and sum the logs of the Lyapunov spectrum over iterates start..stop-1.
 
-    Arguments and return value as spectrum_kernels.spectrum_core, with 3d columns.
+    Arguments and return value are as in spectrum_kernels.spectrum_core, with 3d columns.
     """
     m = z.shape[0]
     block = (stop - start) // block_sums.shape[0]
@@ -116,7 +119,7 @@ def adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_su
 
 @jit
 def adam_spectrum_d1(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 1: state (X_1, M_1, W_1), a 3 x 3 Jacobian, three exponents. Arguments as ``adam_spectrum_core``."""
+    """Run ``adam_spectrum_core`` for d = 1: state (X_1, M_1, W_1), a 3 x 3 Jacobian, three exponents."""
     if z.shape[0] != 3 or a.shape[0] != 1:
         raise ValueError("adam_spectrum_d1 needs a 1x1 matrix and a state of length 3")
     return adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
@@ -125,7 +128,7 @@ def adam_spectrum_d1(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums
 
 @jit
 def adam_spectrum_d2(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 2: state (X_1, X_2, M_1, M_2, W_1, W_2), a 6 x 6 Jacobian. Arguments as ``adam_spectrum_core``."""
+    """Run ``adam_spectrum_core`` for d = 2: state (X_1, X_2, M_1, M_2, W_1, W_2), a 6 x 6 Jacobian, six exponents."""
     if z.shape[0] != 6 or a.shape[0] != 2:
         raise ValueError("adam_spectrum_d2 needs a 2x2 matrix and a state of length 6")
     return adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
@@ -134,7 +137,7 @@ def adam_spectrum_d2(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums
 
 @jit
 def adam_spectrum_d3(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 3: state (X_1..X_3, M_1..M_3, W_1..W_3), a 9 x 9 Jacobian. Arguments as ``adam_spectrum_core``."""
+    """Run ``adam_spectrum_core`` for d = 3: state (X_1..X_3, M_1..M_3, W_1..W_3), a 9 x 9 Jacobian, nine exponents."""
     if z.shape[0] != 9 or a.shape[0] != 3:
         raise ValueError("adam_spectrum_d3 needs a 3x3 matrix and a state of length 9")
     return adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
@@ -143,7 +146,7 @@ def adam_spectrum_d3(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums
 
 @jit
 def adam_spectrum_d4(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 4: state (X_1..X_4, M_1..M_4, W_1..W_4), a 12 x 12 Jacobian. Arguments as ``adam_spectrum_core``."""
+    """Run ``adam_spectrum_core`` for d = 4: state (X_1..X_4, M_1..M_4, W_1..W_4), a 12 x 12 Jacobian, 12 exponents."""
     if z.shape[0] != 12 or a.shape[0] != 4:
         raise ValueError("adam_spectrum_d4 needs a 4x4 matrix and a state of length 12")
     return adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
@@ -152,7 +155,7 @@ def adam_spectrum_d4(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums
 
 @jit
 def adam_spectrum_d5(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 5: state (X_1..X_5, M_1..M_5, W_1..W_5), a 15 x 15 Jacobian. Arguments as ``adam_spectrum_core``."""
+    """Run ``adam_spectrum_core`` for d = 5: state (X_1..X_5, M_1..M_5, W_1..W_5), a 15 x 15 Jacobian, 15 exponents."""
     if z.shape[0] != 15 or a.shape[0] != 5:
         raise ValueError("adam_spectrum_d5 needs a 5x5 matrix and a state of length 15")
     return adam_spectrum_core(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit,
@@ -160,7 +163,7 @@ def adam_spectrum_d5(z, a, beta1, beta2, q, c, floor, start, stop, v, block_sums
 
 
 def adam_spectrum_kernel(d):
-    """The Adam QR kernel adam_spectrum_d1 ... adam_spectrum_d5 for dimension d."""
+    """Return the compiled function adam_spectrum_d1 ... adam_spectrum_d5 for dimension d."""
     if d == 1:
         return adam_spectrum_d1
     elif d == 2:
@@ -176,11 +179,11 @@ def adam_spectrum_kernel(d):
 
 def adam_lyapunov_spectrum(z0, a, h, beta1, start, end, beta2=0.98, one_minus_beta2=None, epsilon=1e-7,
                            blocks=10, keep=100_000, floor=MEMORY_FLOOR):
-    """Orbit of G_beta1 from z0 with its full Lyapunov spectrum over the window start..end-1.
+    """Compute an orbit of G_beta1 from z0 and its full Lyapunov spectrum over the window of iterates start..end-1.
 
     z0 is the (3d,) normalized state (X, M, W) and 0 < beta1 < 1; one_minus_beta2 None means 1.0 - beta2 at run
     time. The other arguments and the returned dict are as in spectrum_kernels.lyapunov_spectrum, with 3d
-    exponents per G_beta1 step.
+    exponents per G_beta1 step, and the dict also holds beta1.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]

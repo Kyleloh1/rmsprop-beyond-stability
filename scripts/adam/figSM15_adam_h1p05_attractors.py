@@ -4,8 +4,8 @@ Draws the h = 1.05e-6 orbits of compute_adam_gallery (G_beta1 with the matrix A,
 X1-X2 clouds of the 50,000 G steps after 100,000 discarded ones, plotting two consecutive states of every four.
 The default fp_contract='fma' plots the orbits computed with fused multiply-adds, the arithmetic of the
 paper's panels, which it regenerates exactly; fp_contract='off' plots the FMA-free ones. The beta1 = 0.72
-panel is drawn in units
-of 1e-4, and enlarged markers show the period-two orbit at beta1 = 0.72 and the origin at beta1 = 0.73.
+panel is drawn in units of 1e-4, and enlarged markers show the period-two orbit at beta1 = 0.72 and the
+origin at beta1 = 0.73.
 """
 
 from dataclasses import dataclass
@@ -31,7 +31,7 @@ CAPTION = "Figure SM15 caption"
 
 @dataclass(frozen=True)
 class Options(GalleryFigureOptions):
-    """Options of the Figure SM15 script; the defaults draw the figure as printed.
+    """Settings of Figure SM15; the defaults draw the figure as printed.
 
     The other fields are those of plotting.adam.GalleryFigureOptions.
     """
@@ -55,7 +55,10 @@ class Options(GalleryFigureOptions):
 
 
 def run(options=None):
-    """Draw Figure SM15 and check its panels."""
+    """Draw the nine orbit panels of Figure SM15 (h = 1.05e-6, beta1 = 0 to 0.73) and check their settings.
+
+    In a full run the marked orbits must be of period two at beta1 = 0.72 and at the origin at 0.73.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

@@ -12,6 +12,7 @@ from .errors import require
 
 @dataclass(frozen=True)
 class PaperFigure:
+    """One figure of the paper, the script that makes it and the file that corresponds to it."""
 
     number: str  # '1'..'16' (main text) or 'SM1'..'SM17' (supplement)
     label: str  # LaTeX label
@@ -22,6 +23,7 @@ class PaperFigure:
 
 @dataclass(frozen=True)
 class PaperTable:
+    """One table of the paper and the scripts that check its values."""
 
     number: str  # '1' or 'SM1'..'SM10'
     label: str
@@ -30,14 +32,17 @@ class PaperTable:
 
 @dataclass(frozen=True)
 class PaperMap:
-    """The parsed paper map, figures and tables in paper order."""
+    """The contents of ``paper_map.toml``: figures and tables as ``PaperFigure`` and ``PaperTable``, in its order.
+
+    ``manuscript`` is the table [manuscript] of the file as a dict.
+    """
 
     manuscript: dict
     figures: tuple
     tables: tuple
 
     def script_ids(self):
-        """Every script named by a figure or table, in order of first mention."""
+        """Return the names of all scripts named by a figure or table, in order of first mention, figures first."""
         ids = []
         for entry in self.figures:
             if entry.script not in ids:
@@ -49,14 +54,17 @@ class PaperMap:
         return ids
 
     def label_of(self, script_id):
-        """Paper numbers ('Fig. 3', 'Table SM2', ...) that a script produces or checks."""
+        """Return the list of paper items ('Fig. 3', 'Table SM2', ...) that a script produces or checks."""
         labels = [f"Fig. {f.number}" for f in self.figures if f.script == script_id]
         labels += [f"Table {t.number}" for t in self.tables if script_id in t.scripts]
         return labels
 
 
 def load_paper_map(paths):
-    """Read ``paper_map.toml`` at the repository root; numbers must be unique among figures and among tables."""
+    """Read ``paper_map.toml`` at the repository root and return it as a ``PaperMap``.
+
+    A number that appears twice among the figures or among the tables raises ``RmspropError``.
+    """
     data = tomllib.loads((paths.root / "paper_map.toml").read_text())
     figures = tuple(PaperFigure(**entry) for entry in data.get("figure", []))
     tables = tuple(PaperTable(number=t["number"], label=t["label"], scripts=tuple(t["scripts"]))

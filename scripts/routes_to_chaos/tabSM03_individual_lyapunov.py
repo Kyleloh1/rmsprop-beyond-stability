@@ -45,7 +45,11 @@ ADAM_BETA1 = (0., .01, .02)
 PAPER_ADAM_WINDOW = (paper_discard(50_000), PAPER_MEASURE)
 
 def run(options=None):
-    """Assemble the seven estimates and check the displayed precision."""
+    """Collect the leading Lyapunov estimates of Table SM3 from this and other scripts and check the printed digits.
+
+    The estimates are per step of G (or G_beta1). A quick run collects the d = 3, d = 2 and Adam
+    rows without comparing them.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     spectra, adam = _paper_run_estimates(ctx, model)
@@ -80,6 +84,13 @@ def run(options=None):
 
 
 def _paper_run_estimates(ctx, model):
+    """Compute and save the d = 3 and the Adam estimates of Table SM3; return (d = 3 record, Adam record).
+
+    d = 3: four nearby starts at h = 1.06e-6, from the QR of the tangent cocycle of P. A full run also
+    measures 2 x 10^8 returns at three learning rates, to bound the spread of the block rates.
+    Adam: one survey cell at h = 1.92e-6 for each beta1. Rates are per step of G (or G_beta1); the records hold the
+    discarded and measured counts and the leading rates.
+    """
     start = np.tile(PAPER_START_Z0, (4, 1))
     start[1:, :3] += np.eye(3) * 1e-6
     quick = ctx.options.quick

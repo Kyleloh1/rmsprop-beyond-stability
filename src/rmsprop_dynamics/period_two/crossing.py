@@ -22,18 +22,20 @@ PRIMARY_X0 = (0.2756, -0.3633, -0.2570)
 
 
 def _valid_x0(x0):
+    """Return True when x0 has three finite entries."""
     return len(x0) == 3 and all(np.isfinite(v) for v in x0)
 
 
 @dataclass(frozen=True)
 class PrimaryOrbitOptions:
-    """Options of the primary period-two solves; the defaults are the values of the saved runs."""
+    """Settings of the solves for the primary period-two orbit; the defaults are the values of the saved runs."""
 
     x0: tuple = PRIMARY_X0
     root_tol: float = 1.0e-12  # scipy.optimize.root tolerance
     sequential: bool = True  # True: each h starts from the previous solution; False: every solve starts at x0
 
     def __post_init__(self):
+        """Check the initial guess, the tolerance and the type of ``sequential``."""
         require(_valid_x0(self.x0), "rmsprop_dynamics:period_two:BadX0", "x0 must have three finite entries")
         require(_positive(self.root_tol), "rmsprop_dynamics:period_two:BadTol", f"root_tol={self.root_tol}")
         require(isinstance(self.sequential, bool), "rmsprop_dynamics:period_two:BadSequential", "sequential must be bool")
@@ -55,7 +57,11 @@ class PrimaryOrbits(ResultBase):
 
 
 def primary_orbits(h_values, spec, options=PrimaryOrbitOptions()):
-    """Solve the primary period-two orbit and its multipliers at each h."""
+    """Compute the primary period-two orbit and its Floquet multipliers at each learning rate in ``h_values``.
+
+    Returns a ``PrimaryOrbits``. Each orbit solves the gradient form of the equation with
+    solve_gradient_hybr, starting from the previous solution or, with sequential = False, from options.x0.
+    """
     require(len(h_values) > 0 and all(_positive(h) for h in h_values), "rmsprop_dynamics:period_two:BadH",
             f"h_values={h_values}")
     x = np.array(options.x0, dtype=float)
@@ -85,7 +91,7 @@ def primary_orbits(h_values, spec, options=PrimaryOrbitOptions()):
 
 @dataclass(frozen=True)
 class ModulusEvaluation:
-    """One evaluation of mu_max(h)."""
+    """The primary orbit at one h and its largest multiplier modulus mu_max(h), per return of P."""
 
     h: float
     x: np.ndarray  # (3,) hybr solution from x0
@@ -96,7 +102,10 @@ class ModulusEvaluation:
 
 
 def evaluate_leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
-    """Solve the primary orbit from x0 at h and return its leading multiplier modulus; never raises on failure."""
+    """Solve the primary orbit from x0 at h and return its largest multiplier modulus as a ``ModulusEvaluation``.
+
+    A solve that fails, or multipliers that are undefined, give converged = False instead of an error.
+    """
     require(_positive(h) and _valid_x0(x0) and _positive(root_tol), "rmsprop_dynamics:period_two:BadModulusInput",
             f"h={h}, x0={x0}, root_tol={root_tol}")
     sol = solve_gradient_hybr(np.array(x0, dtype=float), spec.epsilon / h, spec.a, root_tol, h=h)
@@ -108,7 +117,10 @@ def evaluate_leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
 
 
 def leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
-    """mu_max(h) of the primary orbit solved from x0; raises OrbitNotConverged when the solve fails."""
+    """Return mu_max(h), the largest multiplier modulus per return of P of the primary orbit solved from x0.
+
+    Raises ``RmspropError`` with the id OrbitNotConverged when the solve fails.
+    """
     ev = evaluate_leading_modulus(h, spec, x0, root_tol)
     require(ev.converged, "rmsprop_dynamics:period_two:OrbitNotConverged",
             f"primary period-two solve from x0 failed at h={h!r}")
@@ -117,7 +129,7 @@ def leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
 
 @dataclass(frozen=True)
 class PrimaryCrossingOptions:
-    """Options of the primary crossing root; the defaults are the values of the saved runs."""
+    """Settings of the root search for h_c; the defaults are the values of the saved runs."""
 
     bracket: tuple = (5.494, 5.58)  # in units of scale
     scale: float = 1.0e-7  # h = z scale
@@ -126,6 +138,7 @@ class PrimaryCrossingOptions:
     root_tol: float = 1.0e-12
 
     def __post_init__(self):
+        """Check the bracket, the scale, the tolerances and the initial guess."""
         require(len(self.bracket) == 2 and _positive(self.bracket[0]) and self.bracket[0] < self.bracket[1],
                 "rmsprop_dynamics:period_two:BadBracket", f"bracket={self.bracket}")
         require(_positive(self.scale) and _positive(self.xtol) and _positive(self.root_tol),
@@ -135,10 +148,10 @@ class PrimaryCrossingOptions:
 
 @dataclass(frozen=True)
 class PrimaryCrossing(ResultBase):
-    """The unit-modulus crossing of the primary period-two orbit; residual is |mu_max(h_c) - 1|.
+    """The learning rate h_c at which mu_max of the primary period-two orbit equals 1.
 
-    converged means every evaluation (bracket ends, brentq iterates and the final solve) had a
-    successful hybr solve and finite multipliers.
+    residual is |mu_max(h_c) - 1|. converged means every evaluation (bracket ends, brentq iterates and
+    the final solve) had a successful hybr solve and finite multipliers.
     """
 
     h_c: float = float("nan")
@@ -152,20 +165,23 @@ class PrimaryCrossing(ResultBase):
 
 
 def primary_crossing(spec, options=PrimaryCrossingOptions()):
-    """Locate h_c with mu_max(h_c) = 1; the history records every brentq evaluation.
+    """Find h_c with mu_max(h_c) = 1 by brentq on options.bracket; returns a ``PrimaryCrossing``.
 
-    Raises NoBracket when mu_max - 1 has no sign change on the bracket and NonFinite when an evaluation
-    has undefined multipliers.
+    The unknown is z = h/scale, the orbit is solved from the same x0 at every evaluation, and the history
+    records every brentq evaluation. Raises ``RmspropError`` with the id NoBracket when mu_max - 1 has no
+    sign change on the bracket and NonFinite when an evaluation has undefined multipliers.
     """
     inner = []
 
     def evaluate(z):
+        """Return the ``ModulusEvaluation`` at h = z scale, or raise if its modulus is not finite."""
         ev = evaluate_leading_modulus(z * options.scale, spec, options.x0, options.root_tol)
         require(np.isfinite(ev.modulus), "rmsprop_dynamics:period_two:NonFinite",
                 f"undefined multipliers at h={z * options.scale!r}")
         return ev
 
     def f(z):
+        """Return mu_max - 1 at h = z scale and record the evaluation in ``inner``."""
         ev = evaluate(z)
         inner.append((z, ev))
         return ev.modulus - 1.0
@@ -191,5 +207,5 @@ def primary_crossing(spec, options=PrimaryCrossingOptions()):
 
 
 def gradient_residual_inf(x, h, spec):
-    """Sup norm ||A X - 2cX/(1 - 2|X|)||_inf of the gradient-form residual at c = eps/h."""
+    """Return the sup norm ||A X - 2cX/(1 - 2|X|)||_inf of the gradient-form residual at c = eps/h."""
     return float(np.max(np.abs(gradient_residual(x, spec.epsilon / h, spec.a))))

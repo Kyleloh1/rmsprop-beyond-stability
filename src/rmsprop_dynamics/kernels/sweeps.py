@@ -42,7 +42,7 @@ MATVEC_ORDERS = ("left_to_right", "einsum_neon", "blas_fma_chain")
 
 @jit
 def _matvec_plain(a, x, out):
-    """out[r, i] = (a[i, 0] x[r, 0] + a[i, 1] x[r, 1]) + a[i, 2] x[r, 2], FMA-free."""
+    """Write A x for each row of ``x`` (m, 3) into ``out`` (m, 3), summed left to right without fused multiply-adds."""
     for r in range(x.shape[0]):
         for i in range(3):
             out[r, i] = a[i, 0] * x[r, 0] + a[i, 1] * x[r, 1] + a[i, 2] * x[r, 2]
@@ -50,7 +50,10 @@ def _matvec_plain(a, x, out):
 
 @jit
 def _matvec_fused(a, x, order, out):
-    """Fused orders 1 = 'einsum_neon' and 2 = 'blas_fma_chain' of ``MATVEC_ORDERS``."""
+    """Write A x for each row of ``x`` (m, 3) into ``out`` (m, 3), with a fused rounding of ``MATVEC_ORDERS``.
+
+    ``order`` is 1 for 'einsum_neon' and 2 for 'blas_fma_chain'.
+    """
     for r in range(x.shape[0]):
         for i in range(3):
             if order == 1:
@@ -60,7 +63,10 @@ def _matvec_fused(a, x, order, out):
 
 
 def matvec_rows(a, x, order="left_to_right"):
-    """(m, 3) rows g = A x[r] for the (m, 3) rows of ``x``, rounded as stated by ``order`` (one of MATVEC_ORDERS)."""
+    """Return the array (m, 3) of A x for the rows of ``x`` (m, 3), rounded as ``order`` states.
+
+    ``order`` is one of ``MATVEC_ORDERS``.
+    """
     require(order in MATVEC_ORDERS, "rmsprop_dynamics:sweeps:BadMatvecOrder", f"order={order!r}")
     a = np.ascontiguousarray(a, dtype=np.float64)
     x = np.ascontiguousarray(x, dtype=np.float64)
@@ -79,9 +85,10 @@ def matvec_rows(a, x, order="left_to_right"):
 
 @jit
 def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
-    """Kernel of ``master_sweep``; carries ``x`` and ``w`` in place and writes out[i, k] = X_1 after step burn+k.
+    """Compiled loop of ``master_sweep``: carries the state ``x``, ``w`` in place through the rows of ``table`` (n, 4).
 
-    Returns -1, or the first row after which the state is not finite (where the sweep of Figure 3 stops).
+    Writes out[i, k] = X_1 after step burn+k+1 at learning rate table[i, 0]. Returns -1, or the first row
+    after which the state is not finite (where the sweep of Figure 3 stops).
     """
     n = table.shape[0]
     for i in range(n):
@@ -109,7 +116,7 @@ def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
 
 @dataclass(frozen=True)
 class MasterSweepOptions:
-    """Options of ``master_sweep``; the defaults are those of Figure 3."""
+    """Run lengths, start state and map constants of ``master_sweep``; the defaults are those of Figure 3."""
 
     burn: int = 50_000  # discarded G steps per learning rate
     record: int = 150  # recorded G steps per learning rate
@@ -121,6 +128,7 @@ class MasterSweepOptions:
     epsilon: float = EPSILON
 
     def __post_init__(self):
+        """Check that the step counts, the start state and the constants are valid."""
         require(self.burn >= 0 and self.record >= 1, "rmsprop_dynamics:sweeps:BadSteps",
                 f"burn={self.burn}, record={self.record}")
         require(len(self.start_x) == 3 and len(self.start_w) == 3, "rmsprop_dynamics:sweeps:WrongShape",
@@ -131,7 +139,7 @@ class MasterSweepOptions:
 
 @dataclass(frozen=True)
 class SweepResult(ResultBase):
-    """Output of ``master_sweep`` and ``inside_sweep``."""
+    """The X_1 values recorded at each learning rate by ``master_sweep`` or ``inside_sweep``, and the final state."""
 
     h: np.ndarray = None  # (n,) learning rates in sweep order
     x1: np.ndarray = None  # (n, record) recorded X_1 values, row i at h[i]
@@ -140,7 +148,7 @@ class SweepResult(ResultBase):
     placement: str = "outside"  # 'outside' or 'inside'
 
     def paper_bytes(self):
-        """Bytes in the layout whose hashes are saved, little-endian float64.
+        """Return the recorded values as little-endian float64 bytes, in the layout whose SHA-256 hashes are saved.
 
         Outside: the X_1 values row-major in (h index, step). Inside: pairs (h, X_1) per recorded step.
         """
@@ -153,10 +161,10 @@ class SweepResult(ResultBase):
 
 
 def master_sweep_input_table(h, seed=20260928, amplitude=1e-8):
-    """Rebuild the (n, 4) master-sweep input table (h, jitter_1, jitter_2, jitter_3).
+    """Return the (n, 4) input table of the master sweep, with rows (h, jitter_1, jitter_2, jitter_3).
 
-    jitter = amplitude (U - 0.5) with U = np.random.default_rng(seed).random((n, 3)); with the saved
-    grid ``h`` the table's '<f8' bytes are the saved grid.
+    jitter = amplitude (U - 0.5) with U = np.random.default_rng(seed).random((n, 3)). For the saved
+    grid ``h`` (n,) the bytes of the table equal those of the saved table.
     """
     h = np.asarray(h, dtype=np.float64)
     require(h.ndim == 1 and h.size >= 1, "rmsprop_dynamics:sweeps:WrongShape", "h must be a non-empty vector")
@@ -165,10 +173,12 @@ def master_sweep_input_table(h, seed=20260928, amplitude=1e-8):
 
 
 def master_sweep(table, a, options=MasterSweepOptions()):
-    """Carry one epsilon-outside state through the rows (h, jitter_1, jitter_2, jitter_3) of ``table``.
+    """Run the master sweep of Figure 3: carry one state of G through the learning rates in ``table``, in order.
 
-    The sweep is sequential, so a prefix of the table gives a prefix of the output. Raises
-    rmsprop_dynamics:sweeps:NonFiniteSweep where the sweep stops.
+    ``table`` is (n, 4) with rows (h, jitter_1, jitter_2, jitter_3) and ``a`` the (3, 3) Hessian. At each
+    row the state is perturbed by the jitter, ``burn`` steps are discarded and X_1 is recorded for
+    ``record`` steps; returns a ``SweepResult``. A prefix of the table gives a prefix of the output.
+    Raises rmsprop_dynamics:sweeps:NonFiniteSweep where the sweep stops.
     """
     table = np.ascontiguousarray(table, dtype=np.float64)
     a = np.ascontiguousarray(a, dtype=np.float64)
@@ -193,7 +203,11 @@ def master_sweep(table, a, options=MasterSweepOptions()):
 @jit
 def _inside_sweep(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, record, beta, q, eps,
                   out_h, out_x):
-    """Kernel of ``inside_sweep`` for rows start..stop-1: out_h[i-start] = h_i, out_x[i-start, k] = X_1 after step burn+k."""
+    """Compiled loop of ``inside_sweep`` for rows start..stop-1; carries the state ``x``, ``w`` in place.
+
+    Row i has learning rate h_i = (h_max i)/(count-1), written to out_h[i-start], and
+    out_x[i-start, k] = X_1 after step burn+k+1.
+    """
     divisor = float(count - 1)
     g = np.empty(3)
     xn = np.empty(3)
@@ -223,12 +237,12 @@ def _inside_sweep(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, re
 @jit
 def _inside_sweep_fused(a, start, stop, count, h_max, x, w, jitter_amplitude, burn, record, beta, q,
                                  eps, out_h, out_x):
-    """``_inside_sweep`` with fused multiply-adds.
+    """Do the same as ``_inside_sweep`` with fused multiply-adds.
 
-    It fuses a*b + c within one expression, taking the left product when both operands of + are
-    products. Here that fuses X_j + amp sin(...) as fma(amp, sin(...), X_j),
-    g_j as fma(A_j2, X_2, fma(A_j0, X_0, A_j1 X_1)), b2 W W + (1-b2) g g as fma(b2 W, W, ((1-b2) g) g)
-    and W' W' + eps/(h h) as fma(W', W', eps/(h h)).
+    They fuse a*b + c within one expression, taking the left product when both operands of + are
+    products: X_j + amp sin(...) is fma(amp, sin(...), X_j),
+    g_j is fma(A_j2, X_2, fma(A_j0, X_0, A_j1 X_1)), beta W W + q g g is fma(beta W, W, (q g) g)
+    and W' W' + eps/(h h) is fma(W', W', eps/(h h)).
     """
     divisor = float(count - 1)
     g = np.empty(3)
@@ -261,7 +275,7 @@ FP_CONTRACT_MODES = ("off", "fma")
 
 @dataclass(frozen=True)
 class InsideSweepOptions:
-    """Options of ``inside_sweep``; the defaults are those of Figure SM8."""
+    """Grid, run lengths, start state and map constants of ``inside_sweep``; the defaults are those of Figure SM8."""
 
     count: int = 9999  # grid size of h_i = (h_max i)/(count-1)
     h_max: float = 0.006
@@ -277,6 +291,7 @@ class InsideSweepOptions:
     fp_contract: str = "off"  # 'off' (FMA-free) or 'fma' (reproduces the saved array)
 
     def __post_init__(self):
+        """Check that the grid, the step counts, the start state and the arithmetic mode are valid."""
         require(self.fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:sweeps:BadContract",
                 f"fp_contract={self.fp_contract!r}")
         require(self.count >= 2 and self.h_max > 0, "rmsprop_dynamics:sweeps:BadGrid",
@@ -290,9 +305,11 @@ class InsideSweepOptions:
 
 
 def inside_sweep(a, options=InsideSweepOptions()):
-    """Carry one epsilon-inside state through h_i = (h_max i)/(count-1).
+    """Run the sweep of Figure SM8: carry one state of the map with epsilon inside the root through all h.
 
-    At h = 0 the denominator is +inf, so X stays put while W relaxes. There is no finiteness check.
+    The learning rates are h_i = (h_max i)/(count-1) and ``a`` is the (3, 3) Hessian; returns a
+    ``SweepResult`` with the X_1 values of ``record`` steps per learning rate. At h = 0 the denominator
+    is +inf, so X stays put while W relaxes. There is no finiteness check.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.shape == (3, 3), "rmsprop_dynamics:sweeps:WrongShape", "a must be 3x3")
@@ -318,7 +335,10 @@ def inside_sweep(a, options=InsideSweepOptions()):
 
 @jit
 def _odd_parity_plain(states, h, a, beta, q, eps, out):
-    """out = G(states) for (m, 6) states, epsilon outside, FMA-free."""
+    """Write G(z) for each row z of ``states`` (m, 6) into ``out`` (m, 6), without fused multiply-adds.
+
+    The map has epsilon outside the root.
+    """
     c = eps / h
     for r in range(states.shape[0]):
         for i in range(3):
@@ -331,7 +351,7 @@ def _odd_parity_plain(states, h, a, beta, q, eps, out):
 
 @jit
 def _odd_parity_fused(states, h, a, beta, q, eps, order, out):
-    """``_odd_parity_plain`` with g in a fused order (1 einsum_neon, 2 blas_fma_chain)."""
+    """Do the same as ``_odd_parity_plain`` with A X in a fused order (1 'einsum_neon', 2 'blas_fma_chain')."""
     c = eps / h
     for r in range(states.shape[0]):
         for i in range(3):
@@ -347,13 +367,13 @@ def _odd_parity_fused(states, h, a, beta, q, eps, order, out):
 
 def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITERAL, epsilon=EPSILON,
                       matvec_order="left_to_right"):
-    """Apply G once to P-orbit samples ``even`` (m, 6) or (n, m, 6) to get the other parity class.
+    """Return G applied to each state of ``even``, orbit samples taken every return of P, in the same shape.
 
-    ``h`` is a float for (m, 6) input and (n,) otherwise. G is W' = sqrt((beta W) W + (q g) g),
-    X' = X - g/(W' + eps/h) with g = A X summed in ``matvec_order``; the paper's figures use
-    'einsum_neon' (Figure 1) and 'blas_fma_chain' (Figures SM7, SM9). The defaults use the literal 0.02
-    for 1-beta, as the paper's figures do, while the trajectory kernel that made ``even``
-    uses 1.0 - 0.98, 5 ulp larger, so the interleaved sequence is not exactly one orbit of one map.
+    ``even`` is (m, 6) with a float h, or (n, m, 6) with ``h`` (n,); the result holds the states after an
+    odd number of G steps. A X is summed in ``matvec_order``; the paper's figures use 'einsum_neon'
+    (Figure 1) and 'blas_fma_chain' (Figures SM7, SM9). The defaults use the literal 0.02 for 1-beta, as
+    the paper's figures do, while the trajectory kernel that made ``even`` uses 1.0 - 0.98, 5 ulp larger,
+    so the interleaved sequence is not exactly one orbit of one map.
     """
     require(matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:sweeps:BadMatvecOrder", f"order={matvec_order!r}")
     even = np.asarray(even, dtype=np.float64)
@@ -375,7 +395,7 @@ def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITER
 
 
 def interleave_parities(even, odd):
-    """(2m, c) array with ``even`` in rows 0, 2, 4, ... and ``odd`` in rows 1, 3, 5, ..."""
+    """Return the (2m, c) array with ``even`` (m, c) in rows 0, 2, 4, ... and ``odd`` (m, c) in rows 1, 3, 5, ..."""
     even = np.asarray(even)
     odd = np.asarray(odd)
     require(even.shape == odd.shape and even.ndim == 2, "rmsprop_dynamics:sweeps:WrongShape",
@@ -390,7 +410,10 @@ def interleave_parities(even, odd):
 
 
 def centered_radius(y, quantile=0.95):
-    """Quantile of the distances |y_k - mean(y)| of the (m, c) samples ``y`` (the radius in the paper's figures)."""
+    """Return the ``quantile`` of the distances |y_k - mean(y)| of the (m, c) samples ``y``.
+
+    This is the radius plotted in the paper's figures.
+    """
     y = np.asarray(y, dtype=np.float64)
     require(y.ndim == 2 and y.shape[0] >= 1, "rmsprop_dynamics:sweeps:WrongShape", f"y must be (m, c), got {y.shape}")
     require(0.0 < quantile < 1.0, "rmsprop_dynamics:sweeps:BadQuantile", f"quantile={quantile}")

@@ -29,7 +29,7 @@ CAPTION = "Figure SM11 caption"
 
 @dataclass(frozen=True)
 class Options(GalleryFigureOptions):
-    """Options of the Figure SM11 script; the defaults draw the figure as printed.
+    """Settings of Figure SM11; the defaults draw the figure as printed.
 
     The other fields are those of plotting.adam.GalleryFigureOptions.
     """
@@ -46,7 +46,7 @@ class Options(GalleryFigureOptions):
 
 
 def run(options=None):
-    """Draw Figure SM11 and check its panels."""
+    """Draw the nine orbit panels of Figure SM11 (h = 1.92e-6, beta1 <= 0.3) and check their settings."""
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

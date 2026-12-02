@@ -29,9 +29,10 @@ from . import fourier
 
 
 def householder_normal(tangent):
-    """Householder reflections H = I - 2 u u^T with H e_1 = T for (n, 6) tangents T of any length.
+    """Return the Householder reflections H = I - 2 u u^T with H e_1 = T/|T| for (n, 6) tangents T.
 
-    Returns (n, 6, 6); columns 2..6 of H span T^perp. Undefined when T = e_1 exactly.
+    The result has shape (n, 6, 6), and columns 2..6 of H are an orthonormal basis of the space normal
+    to T. Undefined when T/|T| = e_1 exactly.
     """
     tangent = tangent / np.linalg.norm(tangent, axis=-1, keepdims=True)
     e1 = np.zeros(6)
@@ -42,19 +43,20 @@ def householder_normal(tangent):
 
 
 def periodic_spline(K, grid):
-    """Periodic cubic spline on [0, 2 pi] through resample(K, grid) at theta = 2 pi j / grid."""
+    """Return the periodic cubic spline on [0, 2 pi] through (M, d) grid data K resampled to ``grid`` nodes."""
     values = fourier.resample(K, grid)
     values = np.vstack([values, values[0]])
     return CubicSpline(np.linspace(0, 2 * np.pi, grid + 1), values, bc_type="periodic")
 
 
 class SplineCircle:
-    """Periodic splines ``position`` and ``tangent`` of K1 and dK1/dtheta, bound to that K1 and grid.
+    """Periodic splines ``position`` and ``tangent`` of K1 and dK1/dtheta, kept for repeated evaluation.
 
-    ``k1_sha256`` hashes K1 so that ``require_matches`` refuses reuse with another K1 or grid.
+    ``k1_sha256`` hashes K1 so that ``require_matches`` refuses use with another K1 or grid.
     """
 
     def __init__(self, k1, grid=16384):
+        """Build the two splines of the (M, 6) grid ``k1`` on ``grid`` nodes."""
         require(int(grid) >= 16, "rmsprop_dynamics:circles:BadGrid", f"grid={grid}")
         k1 = np.ascontiguousarray(k1, dtype=float)
         self.grid = int(grid)
@@ -63,15 +65,16 @@ class SplineCircle:
         self.tangent = periodic_spline(fourier.spectral_derivative(k1), self.grid)
 
     def require_matches(self, k1, grid):
-        """Raise rmsprop_dynamics:circles:SplineMismatch unless built from this K1 at this grid."""
+        """Raise rmsprop_dynamics:circles:SplineMismatch unless the splines were built from ``k1`` on ``grid`` nodes."""
         require(self.grid == int(grid) and self.k1_sha256 == sha256_array(np.ascontiguousarray(k1, dtype=float)),
                 "rmsprop_dynamics:circles:SplineMismatch", "SplineCircle was built from another K1 or grid")
 
 
 def normal_cocycle_matrices(k1, k2, omega, h, spec, theta, grid=16384, splines=None):
-    """5x5 normal return cocycle N(theta) through the spline; returns a C-contiguous (n, 5, 5) array.
+    """Return the 5x5 normal cocycle matrices N(theta) of one P return, shape (n, 5, 5), C-contiguous.
 
-    ``k2`` is not used, since G(K1(t)) replaces K2(t + omega).
+    ``theta`` (n,) are phases in radians. K1 and its tangent are evaluated with ``splines``, built here from
+    K1 and ``grid`` when None. ``k2`` is not used, since G(K1(t)) replaces K2(t + omega).
     """
     if splines is None:
         splines = SplineCircle(k1, grid)
@@ -85,7 +88,10 @@ def normal_cocycle_matrices(k1, k2, omega, h, spec, theta, grid=16384, splines=N
 
 
 def direct_normal_cocycle(k1, k2, omega, h, spec, theta):
-    """5x5 normal return cocycle by direct Fourier interpolation, the reference for the spline version."""
+    """Return the 5x5 normal cocycle matrices N(theta), shape (n, 5, 5), by direct Fourier interpolation.
+
+    This is the reference for ``normal_cocycle_matrices``, which uses splines; ``k2`` is not used.
+    """
     theta = np.atleast_1d(np.asarray(theta, dtype=float))
     tangent_grid = fourier.spectral_derivative(k1)
     z1 = fourier.evaluate_grid(k1, theta)
@@ -97,7 +103,10 @@ def direct_normal_cocycle(k1, k2, omega, h, spec, theta):
 
 
 def birkhoff_weights(size):
-    """Weighted-Birkhoff weights of horizon ``size``, summing to 1 (endpoint weights may underflow to 0)."""
+    """Return the ``size`` weights of the weighted Birkhoff average, summing to 1.
+
+    The formula is at the top of this module; the weights at the ends may underflow to 0.
+    """
     s = (np.arange(size) + .5) / size
     weights = np.exp(-1 / (s * (1 - s)))
     return weights / weights.sum()
@@ -105,6 +114,8 @@ def birkhoff_weights(size):
 
 @dataclass(frozen=True)
 class NormalRateOptions:
+    """Settings of ``normal_rates``: the orbit, the starting frame, and the averaging windows."""
+
 
     phase: float = 0.0  # initial phase t_0 (radians)
     frame_seed: int = 2  # default_rng seed of the initial 5x5 frame
@@ -114,6 +125,7 @@ class NormalRateOptions:
     sign_threshold: float = 1e-6  # |rate| per P return beyond which a rate is counted; scripts pass their own
 
     def __post_init__(self):
+        """Check that the horizons are positive and the other lengths and the threshold are not negative."""
         require(len(self.horizons) >= 1 and all(int(n) > 0 for n in self.horizons),
                 "rmsprop_dynamics:circles:BadHorizons", f"horizons={self.horizons}")
         require(int(self.pull) >= 0, "rmsprop_dynamics:circles:BadPull", f"pull={self.pull}")
@@ -122,16 +134,17 @@ class NormalRateOptions:
 
 @dataclass(frozen=True)
 class NormalRatesResult(ResultBase):
-    """Output of ``normal_rates``; one row per horizon.
+    """Normal rates of a circle pair per P return, from ``normal_rates``; one row per horizon.
 
-    Row keys: horizon, pull, phase, frame_seed, cocycle_grid, weighted and ordinary (5 rates each), rank2_mean,
-    count_positive, count_negative, sign_threshold.
+    Keys of a row: horizon, pull, phase, frame_seed, cocycle_grid, weighted and ordinary (5 rates each),
+    rank2_mean, count_positive, count_negative, sign_threshold.
     """
 
     rows: tuple = ()
     time_unit: str = "P return"
 
     def row(self, horizon):
+        """Return the row measured over ``horizon`` P returns; ``KeyError`` if there is none."""
         for r in self.rows:
             if r["horizon"] == horizon:
                 return r
@@ -139,7 +152,12 @@ class NormalRatesResult(ResultBase):
 
 
 def normal_rates(k1, k2, omega, h, spec, options=NormalRateOptions(), splines=None):
-    """Weighted-Birkhoff normal rates of a circle pair, per P return; ``splines`` is reused if given."""
+    """Compute the five normal Lyapunov rates of a circle pair, per P return, over several horizons.
+
+    The normal cocycle is evaluated along theta_k = phase + 2 omega k and averaged by ``cocycle_rates``, with
+    the ordinary and the weighted Birkhoff mean. ``splines`` is a ``SplineCircle`` of K1 to use again.
+    Returns a ``NormalRatesResult``.
+    """
     pull = int(options.pull)
     n = max(int(v) for v in options.horizons)
     theta = options.phase + np.arange(-pull, n) * 2 * omega
@@ -156,10 +174,12 @@ def normal_rates(k1, k2, omega, h, spec, options=NormalRateOptions(), splines=No
 
 
 def cocycle_rates(matrices, pull, horizons, frame_seed=2, sign_threshold=1e-6):
-    """Ordinary and weighted-Birkhoff QR rates of a precomputed (pull + max(horizons), d, d) cocycle.
+    """Return the Lyapunov rates of a matrix sequence, by QR and by ordinary and weighted Birkhoff averages.
 
-    The matrices are applied in order and the first ``pull`` steps are discarded. Returns one dict per horizon
-    with the row keys of NormalRatesResult except phase and cocycle_grid; rates are per cocycle step.
+    ``matrices`` has shape (n, d, d), n >= pull + max(horizons). They are applied in order to an orthonormal
+    frame drawn from ``frame_seed``, with a QR factorization after each, and the log growths of the first
+    ``pull`` steps are discarded. Returns one dict per horizon with the row keys of ``NormalRatesResult``
+    except phase and cocycle_grid; rates are per matrix, that is per P return for the normal cocycle.
     """
     matrices = np.ascontiguousarray(matrices, dtype=float)
     require(matrices.ndim == 3 and matrices.shape[1] == matrices.shape[2] >= 2, "rmsprop_dynamics:circles:WrongShape",
@@ -186,14 +206,14 @@ def cocycle_rates(matrices, pull, horizons, frame_seed=2, sign_threshold=1e-6):
 
 
 def sign_counts(weighted, threshold):
-    """Counts dict(positive=#{rate > threshold}, negative=#{rate < -threshold})."""
+    """Return dict(positive, negative), the numbers of rates above ``threshold`` and below -``threshold``."""
     rates = np.asarray(weighted, dtype=float)
     return dict(positive=int(np.sum(rates > threshold)), negative=int(np.sum(rates < -threshold)))
 
 
 @dataclass(frozen=True)
 class NormalRateTrialsResult(ResultBase):
-    """Output of ``normal_rate_trials``."""
+    """Normal rates of one circle pair from several starting phases, from ``normal_rate_trials``."""
 
     trials: tuple = ()  # ``normal_rates`` rows, phase-major, horizon-minor
     sign_threshold: float = None  # threshold of the counts (per P return)
@@ -203,19 +223,26 @@ class NormalRateTrialsResult(ResultBase):
     time_unit: str = "P return"
 
     def trial(self, horizon, phase):
-        """The trial row with the given horizon and phase."""
+        """Return the row of the trial with the given horizon and starting phase; ``KeyError`` if there is none."""
         for t in self.trials:
             if t["horizon"] == horizon and t["phase"] == phase:
                 return t
         raise KeyError((horizon, phase))
 
     def all_counts(self, expected):
-        """True when there is at least one trial and every trial has sign counts equal to ``expected``."""
+        """Return True if there is a trial and every trial has the sign counts ``expected``.
+
+        ``expected`` is a dict(positive, negative).
+        """
         return bool(self.sign_counts) and all(s == dict(expected) for s in self.sign_counts)
 
 
 def normal_rate_trials(k1, k2, omega, h, spec, phases, options=NormalRateOptions()):
-    """Normal rates at several start phases with one shared spline; each phase replaces ``options.phase``."""
+    """Compute the normal rates of a circle pair from each starting phase in ``phases`` (radians).
+
+    Each phase replaces ``options.phase``, and one set of splines serves all trials. Returns a
+    ``NormalRateTrialsResult`` with the rows, their sign counts and the spread of the leading rate.
+    """
     require(len(phases) >= 1, "rmsprop_dynamics:circles:BadPhases", "at least one phase is required")
     splines = SplineCircle(k1, options.grid)
     trials = []

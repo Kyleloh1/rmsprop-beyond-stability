@@ -37,11 +37,13 @@ from .orientation import MEMORY_FLOOR, STATUS_FINITE, STATUS_NONFINITE, STATUS_U
 
 @jit
 def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta, out):
-    """One (h, beta) cell of the atlas; writes (ftle, e1, e2, kind, status) into ``out`` (5,).
+    """Compute one (h, beta) cell of the atlas and write (ftle, e1, e2, kind, status) into ``out`` (5,).
 
-    ``a`` is the (3, 3) Hessian; ``z0`` and ``t0`` are the (6,) start state and tangent; ``floor``
-    bounds W' below in the tangent division; ``first_index`` is the first k of the lag-1 differences;
-    ``tau`` and ``delta`` are the FTLE and recurrence thresholds.
+    The orbit and its tangent start at ``z0`` and ``t0`` (6,) and make ``burn`` discarded and
+    ``measure`` measured G steps; ftle is per G step, and e1, e2 are the recurrence errors of the last
+    ``m`` states. ``a`` is the (3, 3) Hessian; ``floor`` bounds W' below in the tangent division;
+    ``first_index`` is the first k of the lag-1 differences; ``tau`` and ``delta`` are the thresholds
+    of ftle and of e1, e2. The formulas and the status codes are in the docstring of kernels/atlases.py.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -149,7 +151,7 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
 
 @dataclass(frozen=True)
 class HBetaAtlasOptions:
-    """Options of the (h, beta) atlas cells; the defaults are those of Figure 10."""
+    """Run lengths, thresholds and initial data of the (h, beta) atlas cells; the defaults are those of Figure 10."""
 
     epsilon: float = EPSILON
     burn: int = 12_000  # discarded G steps
@@ -163,6 +165,7 @@ class HBetaAtlasOptions:
     memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
 
     def __post_init__(self):
+        """Check that the run lengths, the stored tail, the initial data and the thresholds are valid."""
         require(self.measure >= 1 and self.burn >= 0, "rmsprop_dynamics:atlases:BadLengths",
                 f"burn={self.burn}, measure={self.measure}")
         require(3 <= self.tail <= self.burn + self.measure, "rmsprop_dynamics:atlases:BadTail", f"tail={self.tail}")
@@ -175,10 +178,11 @@ class HBetaAtlasOptions:
 
 
 def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6), beta_linspace=(0.0, 0.999, 161)):
-    """The Figure 10 grid, beta-major, in the order of the saved grid.
+    """Return the grid of Figure 10 as (h, beta, cells), with beta as the slow index as in the saved grid.
 
     h = unique([linspace(*h_linspace), *h_extra]) (196 values) and beta = linspace(*beta_linspace).
-    Returns h (nh,), beta (nb,) and cells (nb*nh, 2) with columns (h, beta) and row i_beta nh + i_h.
+    The shapes are (nh,), (nb,) and (nb*nh, 2); ``cells`` has columns (h, beta), and the cell of indices
+    (i_beta, i_h) is row i_beta nh + i_h.
     """
     h = np.unique(np.r_[np.linspace(*h_linspace[:2], int(h_linspace[2])), list(h_extra)])
     beta = np.linspace(beta_linspace[0], beta_linspace[1], int(beta_linspace[2]))
@@ -187,10 +191,11 @@ def h_beta_grid(h_linspace=(0.1e-6, 3e-6, 193), h_extra=(1e-6, 1.06e-6, 1.92e-6)
 
 
 def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=20_000):
-    """(keep, 2) post-transient (X1, X2) after steps burn+1..burn+keep, for the atlas panels A-F of Figure 10.
+    """Return the (X1, X2) orbit of one atlas panel A-F of Figure 10, a (keep, 2) array.
 
-    The panels of the paper used NumPy ``A @ x``; ``model.maps.rmsprop_step`` gives the same bits on the
-    pinned platform.
+    The orbit of G starts at ``z0`` (6,), and the states after steps burn+1..burn+keep are kept. The
+    panels of the paper used NumPy ``A @ x``; ``model.maps.rmsprop_step`` gives the same bits on the
+    pinned platform. A non-finite state raises ``RmspropError``.
     """
     spec = RMSPropMapSpec(a=a, beta=beta, one_minus_beta=None, epsilon=epsilon, label="A (atlas panel)")
     z = np.array(z0, dtype=np.float64)
@@ -206,10 +211,11 @@ def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=2
 
 @jit
 def state_tail(a, h, beta, eps, z0, steps, out):
-    """Rerun of an atlas orbit without the tangent: the final ``out.shape[0]`` of ``steps`` G steps into ``out`` (m, 6).
+    """Run ``steps`` G steps from ``z0`` (6,) without a tangent and write the last m states into ``out`` (m, 6).
 
-    The update is that of ``atlas_cell`` without the tangent, so the orbit is the same bit for bit.
-    Returns 0 if every stored state is finite and 2 (``STATUS_NONFINITE``) otherwise.
+    The state update is that of ``atlas_cell``, so the orbit is the same bit for bit; this is the
+    second run of a cell that stopped there. Returns 0 if every stored state is finite and 2
+    (``STATUS_NONFINITE``) otherwise.
     """
     x = np.empty(3)
     w = np.empty(3)
@@ -242,9 +248,10 @@ def state_tail(a, h, beta, eps, z0, steps, out):
 
 @jit
 def tail_recurrence(tail, first_index, out):
-    """Write (e1, e2) of a stored (m, 6) tail into ``out``, with the arithmetic of ``atlas_cell``.
+    """Write the recurrence errors (e1, e2) of the stored states ``tail`` (m, 6) into ``out`` (2,).
 
-    Lag 1 uses k = first_index..m-1 and lag 2 uses k = 2..m-1.
+    They are the median distances between states one and two G steps apart, divided by max(1, largest
+    norm), in the arithmetic of ``atlas_cell``. Lag 1 uses k = first_index..m-1 and lag 2 k = 2..m-1.
     """
     m = tail.shape[0]
     maxnorm = 1.0
@@ -274,10 +281,12 @@ def tail_recurrence(tail, first_index, out):
 
 
 def rerun_recurrence(a, hs, betas, options=HBetaAtlasOptions()):
-    """Rerun without the tangent and recurrence errors of selected atlas cells, as in the paper's survey.
+    """Run selected atlas cells again without the tangent and return their recurrence errors, as in the paper's survey.
 
-    Returns (e1, e2, status, tail_maxnorm), each of shape (n,), for the final m states of a run of
-    burn + measure steps; status is 2 and e1 = e2 = nan when a stored state is not finite.
+    ``hs`` and ``betas`` are the (n,) parameters of the cells. Each cell makes burn + measure steps of
+    G, and the last m states are used. Returns (e1, e2, status, tail_maxnorm), each of shape (n,), where
+    tail_maxnorm is the largest norm of the m states; if a stored state is not finite, the status is
+    2 and the other three are nan.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     hs = np.atleast_1d(np.asarray(hs, dtype=np.float64))

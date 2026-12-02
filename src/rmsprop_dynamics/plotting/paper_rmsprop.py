@@ -21,8 +21,8 @@ def pin_page(fig, dpi=None):
     """Make the saved page of ``fig`` equal its canvas, with no crop and no padding.
 
     Returns the ``paper_typography`` keyword arguments for ``ScriptContext.save_figure``:
-    ``pad_inches=0`` and, if given, ``dpi``. The figure gains a transparent zero-width rectangle
-    covering the canvas (gid ``PAGE_FRAME_GID``), and its size may grow by a few ulp. An artist
+    ``pad_inches=0`` and, if given, ``dpi``. The figure gains a transparent rectangle of zero line
+    width covering the canvas (gid ``PAGE_FRAME_GID``), and its size may grow by a few ulp. An artist
     beyond the canvas still enlarges the page, so ``pdf_page_pt`` of the saved file shows whether
     everything lies on the canvas.
     """
@@ -42,10 +42,7 @@ def pin_page(fig, dpi=None):
 
 
 def use_math_text(fig):
-    """Typeset the tick labels of every linear axis of ``fig`` as ``$\\mathdefault{...}$``.
-
-    Returns the number of axes (x or y) changed.
-    """
+    """Set the tick labels of every linear axis of ``fig`` in math text; return the number of axes (x or y) changed."""
     from matplotlib.ticker import ScalarFormatter
     changed = 0
     for ax in fig.axes:
@@ -58,7 +55,11 @@ def use_math_text(fig):
 
 
 def _keep_pixel_grid(size, dpi, max_ulp=16):
-    """Smallest size >= ``size`` whose tight-save round trip keeps int(size * dpi)."""
+    """Return the smallest size >= ``size`` (inches) for which a tight save has int(size * dpi) pixels.
+
+    A tight save multiplies the size by 72 and by 1/72 first. At most ``max_ulp`` neighbouring
+    doubles are tried; if none works, ``size`` is returned.
+    """
     import numpy as np
     target, value = int(size * dpi), float(size)
     for _ in range(max_ulp):
@@ -69,7 +70,7 @@ def _keep_pixel_grid(size, dpi, max_ulp=16):
 
 
 def pdf_page_pt(path):
-    """(width, height) in points of the first MediaBox of a PDF file."""
+    """Return the (width, height) in points of the first page box (MediaBox) of a PDF file."""
     import re
     from pathlib import Path
     from ..errors import require

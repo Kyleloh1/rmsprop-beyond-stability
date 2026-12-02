@@ -31,7 +31,7 @@ from . import fourier
 
 @dataclass(frozen=True)
 class CircleCorrectionOptions:
-    """Options of ``correct_circle_pair``."""
+    """Settings of the Newton iteration in ``correct_circle_pair``."""
 
     tolerance: float = 2e-11  # success when the max-norm residual of all 12M+1 equations is below this
     max_iterations: int = 18  # Newton iterations
@@ -41,6 +41,7 @@ class CircleCorrectionOptions:
     raise_on_failure: bool = True  # False returns an unconverged result instead
 
     def __post_init__(self):
+        """Check that the settings are in range and the solver name is known."""
         require(self.tolerance > 0, "rmsprop_dynamics:circles:BadTolerance", f"tolerance={self.tolerance}")
         require(int(self.max_iterations) >= 1, "rmsprop_dynamics:circles:BadIterations",
                 f"max_iterations={self.max_iterations}")
@@ -54,10 +55,11 @@ class CircleCorrectionOptions:
 
 @dataclass(frozen=True)
 class CircleCorrectionResult(ResultBase):
-    """Output of ``correct_circle_pair``.
+    """A corrected circle pair and the record of its Newton iteration, from ``correct_circle_pair``.
 
-    ``residual`` is the max-norm of all 12M+1 equations, including the phase row also when the iteration cap is
-    reached (the saved runs omitted it there); ``history`` holds per-iteration 'residual' and 'step_length'.
+    ``residual`` is the max-norm of all 12M+1 equations, including the phase equation also when the
+    iteration limit is reached (the saved runs omitted it there); ``history`` holds the 'residual' and
+    'step_length' of each iteration.
     """
 
     k1: np.ndarray = None  # (M, 6) corrected grids (read-only)
@@ -73,10 +75,11 @@ class CircleCorrectionResult(ResultBase):
     failure: str = ""  # '' or the reason Newton stopped early
 
     def pair(self, label=""):
+        """Return the corrected grids, omega and h as a ``CirclePair``, for saving and for other solvers."""
         return CirclePair(self.k1, self.k2, self.omega, self.h, label)
 
     def summary(self):
-        """JSON-friendly summary without arrays."""
+        """Return a dict of the scalar results and the history, without the grids, for JSON."""
         return dict(schema=self.schema, nodes=self.nodes, h=self.h, h_hex=float(self.h).hex(),
                     omega=self.omega, rho_P=self.omega / np.pi, iterations=self.iterations,
                     initial_residual=self.initial_residual, residual=self.residual,
@@ -85,21 +88,25 @@ class CircleCorrectionResult(ResultBase):
 
 
 def circle_pair_residual(k1, k2, omega, h, spec):
-    """Invariance residuals (G(K1) - S_omega K2, G(K2) - S_omega K1) of (M, 6) grids, each (M, 6)."""
+    """Return the invariance residuals (G(K1) - S_omega K2, G(K2) - S_omega K1) on the grid.
+
+    K1, K2 and the two results have shape (M, 6); omega is the rotation in radians per step of G.
+    """
     r1 = rmsprop_step(k1, h, spec) - fourier.spectral_shift(k2, omega)
     r2 = rmsprop_step(k2, h, spec) - fourier.spectral_shift(k1, omega)
     return r1, r2
 
 
 def _phase_value(k1, anchor, direction):
+    """Return the left side of the phase equation, <K1(theta_0) - anchor, direction>."""
     return float(np.dot(k1[0] - anchor, direction))
 
 
 def circle_pair_jacobian(k1, k2, omega, h, spec, direction):
-    """Dense (12M+1, 12M+1) Jacobian of the pair and phase equations in (K1, K2, omega).
+    """Return the dense (12M+1, 12M+1) Jacobian of the pair and phase equations in (K1, K2, omega).
 
-    State coordinate a at node j has index 6 j + a in K1 and 6 M + 6 j + a in K2; the last column is d/domega
-    and the last row the phase condition with direction ``direction`` (6,).
+    State coordinate a at node j has index 6 j + a in K1 and 6 M + 6 j + a in K2; the last column is
+    d/domega and the last row the phase equation with direction ``direction`` (6,).
     """
     m = k1.shape[0]
     n = 12 * m
@@ -124,6 +131,10 @@ def circle_pair_jacobian(k1, k2, omega, h, spec, direction):
 
 
 def _solve(jac, rhs, solver):
+    """Solve jac x = rhs and return x; ``solver`` chooses the method.
+
+    'numpy' calls ``np.linalg.solve``, which copies jac. Otherwise jac is overwritten by its LU factors.
+    """
     if solver == "numpy":
         return np.linalg.solve(jac, rhs)
     lu = sl.lu_factor(jac.T, overwrite_a=True, check_finite=False)
@@ -131,17 +142,24 @@ def _solve(jac, rhs, solver):
 
 
 def default_phase_condition(k1):
-    """Default phase anchor v0 = K1(theta_0) and unit spectral tangent eta = K1'(theta_0) / |K1'(theta_0)|."""
+    """Return the default phase equation (v0, eta) of an (M, 6) grid K1.
+
+    v0 = K1(theta_0) is the anchor and eta = K1'(theta_0)/|K1'(theta_0)| the unit tangent there, computed
+    by spectral differentiation; both have shape (6,).
+    """
     eta = fourier.spectral_derivative(k1)[0]
     return np.array(k1[0], dtype=float), eta / np.linalg.norm(eta)
 
 
 def correct_circle_pair(k1, k2, omega, h, spec, options=CircleCorrectionOptions(), anchor=None,
                         direction=None):
-    """Damped Newton correction of a circle pair at fixed h (see the module docstring).
+    """Correct a starting guess to an invariant circle pair (K1, K2, omega) at fixed h by damped Newton steps.
 
-    ``anchor`` and ``direction`` default to ``default_phase_condition`` of the (resampled) seed. Raises
-    rmsprop_dynamics:circles:CorrectorFailed when Newton fails and options.raise_on_failure is True.
+    ``k1`` and ``k2`` are (M, 6) grids and ``omega`` the rotation in radians per step of G; the equations and
+    the step rule are at the top of this module. The phase equation uses ``anchor`` and ``direction`` (6,), by
+    default those of ``default_phase_condition`` for the (resampled) starting guess. Returns a
+    ``CircleCorrectionResult``. If Newton fails and options.raise_on_failure is True, raises
+    rmsprop_dynamics:circles:CorrectorFailed.
     """
     require(isinstance(spec, RMSPropMapSpec) and spec.placement == "outside",
             "rmsprop_dynamics:circles:BadSpec", "spec must be an epsilon-outside RMSPropMapSpec")

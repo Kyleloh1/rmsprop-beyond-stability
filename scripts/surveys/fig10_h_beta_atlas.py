@@ -42,7 +42,7 @@ PAPER_FIGURES = {"rmsprop_h_beta_atlas.pdf": "Parameter-Survey/rmsprop_h_beta_at
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 10; the defaults give the paper's figure."""
+    """Sizes, spacing, marker styles and colours of Figure 10; the defaults give the paper's figure."""
 
     figsize: tuple = (6.8, 5.5)  # inches
     font_size: float = 8  # text, axis labels and titles (DejaVu Serif)
@@ -69,7 +69,7 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 10 script; the defaults draw the paper's figure."""
+    """Settings of Figure 10: panel orbits A-F, stability line, labels and layout; the defaults draw it as printed."""
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 468.0  # printed width in points
 
@@ -84,6 +84,7 @@ class Options(BaseOptions):
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
+        """Check that there are six panels, enough plotted states, and five colours and labels."""
         super().__post_init__()
         require(len(self.portraits) == 6, "rmsprop_dynamics:fig10:BadPortraits", "the layout has six panels A-F")
         require(self.portrait_keep >= 2, "rmsprop_dynamics:fig10:BadKeep", "panels need at least two points")
@@ -92,7 +93,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Recompute the survey and the panels, check them and draw Figure 10."""
+    """Recompute the RMSProp survey in (h, beta) and the six panel orbits, draw Figure 10 and run the checks.
+
+    ``paper_survey`` classifies every grid cell and, in a full run, compares the arrays and class counts
+    with the saved hashes and the paper. The orbits of panels A-F are computed here and compared with
+    their saved hashes.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -112,7 +118,11 @@ def run(options=None):
 
 
 def _plot(ctx, options, h, beta, kind, portraits):
-    """Draw the atlas, its legend and the sample letters above panels A-F."""
+    """Draw Figure 10: the class map with the dashed line h_* and the sample letters, above the orbit panels A-F.
+
+    ``kind`` holds the class of each cell, ordered by beta and then h; ``portraits`` maps the letter of a
+    panel to its states.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.colors import BoundaryNorm, ListedColormap
     from matplotlib.patches import Patch

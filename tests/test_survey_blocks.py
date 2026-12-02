@@ -26,6 +26,7 @@ ENDS = np.array([1000, 2000, 3000], dtype=np.int64)
 
 
 def _generator():
+    """Import maintainers/generate_survey_blocks.py and return the module."""
     spec = importlib.util.spec_from_file_location("generate_survey_blocks",
                                                   ROOT / "maintainers/generate_survey_blocks.py")
     module = importlib.util.module_from_spec(spec)
@@ -34,10 +35,12 @@ def _generator():
 
 
 def test_generated_module_is_current():
+    """survey_blocks.py equals the text that the generator returns."""
     assert (ROOT / "src/rmsprop_dynamics/kernels/survey_blocks.py").read_text() == _generator().generate()
 
 
 def test_rmsprop_cells_match_source_kernel():
+    """``rmsprop_batch`` equals ``atlas_cell`` bit for bit, and the last sum over the window length is the FTLE."""
     hs, betas = np.array([0.5e-6, 1.06e-6, 2.5e-6]), np.array([0.98, 0.9, 0.5])
     opt = HBetaAtlasOptions(z0=PAPER_START_Z0, burn=500, measure=int(ENDS[-1]), tau=2e-4)
     args = (opt.epsilon, np.array(opt.z0), np.array(opt.tangent0), opt.memory_floor, opt.burn, opt.measure, opt.tail,
@@ -53,6 +56,7 @@ def test_rmsprop_cells_match_source_kernel():
 
 
 def test_orientation_cells_match_source_kernel():
+    """``euler_batch`` equals ``euler_sample`` bit for bit on three Hessians."""
     angles = np.array([[0, 0, 0], [60, -60, -144], [-120, 30, 12]])
     opt = EulerSweepOptions(z0=PAPER_START_Z0, burn=500, measure=int(ENDS[-1]))
     matrices = np.ascontiguousarray(euler_grid_matrices(angles))
@@ -68,6 +72,7 @@ def test_orientation_cells_match_source_kernel():
 
 
 def test_adam_cell_matches_source_kernel():
+    """The recording Adam kernel equals ``survey_adam_cell_fused`` bit for bit on two cells."""
     opt = AdamAtlasOptions(start=PAPER_ADAM_START, burn=500, measure=int(ENDS[-1]), fp_contract="fma")
     z0 = np.array(opt.start)
     for h, beta1 in ((1.05e-6, 0.0), (1.92e-6, 0.3)):
@@ -80,6 +85,7 @@ def test_adam_cell_matches_source_kernel():
 
 
 def test_adam_batch_matches_cells():
+    """``adam_batch`` equals ``survey_adam_cell_fused`` bit for bit on three cells."""
     opt = AdamAtlasOptions(start=PAPER_ADAM_START, burn=500, measure=int(ENDS[-1]), fp_contract="fma")
     z0 = np.array(opt.start)
     hs, beta1s = np.array([1.05e-6, 1.92e-6, 3.0e-6]), np.array([0.0, 0.3, 0.6])

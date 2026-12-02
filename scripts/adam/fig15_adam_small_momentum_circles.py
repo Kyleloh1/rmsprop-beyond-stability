@@ -33,7 +33,7 @@ PAPER_FIGURES = {"small_momentum_circles.pdf": "Adam/small_momentum_circles.pdf"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 15 script."""
+    """Settings of Figure 15: the three circles drawn, the layout, and the bounds on their defects."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 468.0  # printed width in points
 
@@ -47,6 +47,7 @@ class Options(BaseOptions):
     defect_bound: float = 1e-8  # off-grid P defect bound
 
     def __post_init__(self):
+        """Check the panel triples, the number of plotted phases, the layout and the bounds."""
         super().__post_init__()
         require(len(self.panels) >= 1 and all(len(p) == 3 and 0 <= p[2] < 1 for p in self.panels),
                 "rmsprop_dynamics:fig15:BadPanels", "panels must be (K key, delta key, beta1) triples")
@@ -57,7 +58,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Draw Figure 15 and check its circles."""
+    """Draw Figure 15 from the saved circles and check that each one is invariant.
+
+    Each circle K is drawn with its image G_beta1(K). The learning rate and momenta are compared
+    with the caption, and the residual on the grid and the defect of P between grid points are
+    recomputed and bounded.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

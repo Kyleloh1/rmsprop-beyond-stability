@@ -39,9 +39,9 @@ from spectrum_kernels import lyapunov_spectrum  # noqa: E402
 
 
 def paper_setting(d):
-    """Matrix, learning rate, initial state and 1-beta of the paper for dimension d.
+    """Return the paper's matrix, learning rate, initial state and 1-beta for dimension d.
 
-    Returns (a, h, z0, one_minus_beta, label); one_minus_beta is None for 1.0 - beta at run time.
+    The result is (a, h, z0, one_minus_beta, label); one_minus_beta is None for 1.0 - beta at run time.
     """
     if d in (1, 2):
         a = np.array([[0.8]]) if d == 1 else a2_matrix()
@@ -57,6 +57,7 @@ def paper_setting(d):
 
 
 def _floats(text, n, name):
+    """Return the n comma-separated numbers in ``text`` as an array; ``name`` is the option named in the error."""
     values = [float(v) for v in text.split(",")]
     if len(values) != n:
         raise SystemExit(f"{name} needs {n} comma-separated values, got {len(values)}")
@@ -64,8 +65,10 @@ def _floats(text, n, name):
 
 
 def memory_weight(beta, given, preset, default_beta=0.98):
-    """The value used for 1 - beta: ``given`` if set (it must equal 1 - beta), the preset at the default beta,
-    else None for 1.0 - beta at run time."""
+    """Return the value to use for 1 - beta, None meaning 1.0 - beta at run time.
+
+    It is ``given`` if set (it must equal 1 - beta to 1e-12), else ``preset`` at the default beta, else None.
+    """
     if given is not None:
         if abs(given - (1.0 - beta)) > 1e-12:
             raise SystemExit(f"the value for 1 - beta, {given}, does not match beta = {beta}")
@@ -74,26 +77,29 @@ def memory_weight(beta, given, preset, default_beta=0.98):
 
 
 def no_mixed_start(args, physical, normalized):
-    """Refuse a start given partly in physical and partly in normalized coordinates."""
+    """Stop the program if the start is given partly in physical and partly in normalized coordinates.
+
+    ``physical`` and ``normalized`` are the names of the command-line options of each kind.
+    """
     if any(getattr(args, n) for n in physical) and any(getattr(args, n) for n in normalized):
         raise SystemExit("give the initial state either in physical (" + ", ".join("--" + n for n in physical)
                          + ") or in normalized coordinates (" + ", ".join("--" + n for n in normalized) + "), not both")
 
 
 def settings_tag(**values):
-    """Eight hex digits of a hash of the run settings, so that runs with different settings get different files."""
+    """Return eight hex digits of a hash of the run settings, so that different settings give different file names."""
     import hashlib
     text = repr(sorted((k, np.asarray(v).tolist() if isinstance(v, np.ndarray) else v) for k, v in values.items()))
     return hashlib.sha256(text.encode()).hexdigest()[:8]
 
 
 def coordinate_labels(d):
-    """Labels X1..Xd, W1..Wd of the state coordinates."""
+    """Return the labels X1..Xd, W1..Wd of the state coordinates."""
     return [f"X{i + 1}" for i in range(d)] + [f"W{i + 1}" for i in range(d)]
 
 
 def main(argv=None):
-    """Parse the command line, compute the orbit and its spectrum, report them and save the plot."""
+    """Parse the command line, compute the orbit and its spectrum, print them and save the data and the plot."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--d", type=int, default=3, choices=[1, 2, 3, 4, 5], help="dimension (3)")
     p.add_argument("--matrix", help="Hessian as JSON, e.g. \"[[1.0, 0.2], [0.2, 0.5]]\" (default: the paper's)")
@@ -154,7 +160,7 @@ def main(argv=None):
 
 
 def describe_rates(a, h, epsilon, beta1=None):
-    """lambda_max of ``a`` and h relative to the stability threshold of the origin, as text.
+    """Return a text with lambda_max of ``a``, h, and h relative to the stability threshold of the origin.
 
     The threshold is h_* = 2 eps / lambda_max for RMSProp and h_*(beta1) = 2 eps (1 + beta1)/((1 - beta1)
     lambda_max) for Adam.
@@ -167,10 +173,10 @@ def describe_rates(a, h, epsilon, beta1=None):
 
 
 def report(r, step):
-    """Print the exponents with their block spread, the sum check, D_KY and warnings.
+    """Print the Lyapunov exponents with their spread over the blocks, their sum, D_KY and any warnings.
 
     r is the output of lyapunov_spectrum or adam_lyapunov_spectrum; step names the map whose steps the
-    exponents count ("G" or "G_beta1").
+    exponents count ("G" or "G_beta1"). The sum is printed next to the mean of log|det DG|, which it should equal.
     """
     if r["first_bad"] >= 0:
         print(f"warning: non-finite value at iterate {r['first_bad']:,} (the orbit probably reached the origin, "
@@ -188,7 +194,7 @@ def report(r, step):
 
 
 def plot_coordinates(text, names, default):
-    """The two or three coordinates named in ``text`` (or ``default``), checked against ``names``."""
+    """Return the list of two or three coordinates named in ``text`` (or ``default``), checked against ``names``."""
     plot = (text or default).split(",")
     if len(plot) not in (2, 3) or any(c not in names for c in plot):
         raise SystemExit(f"--plot takes 2 or 3 of {', '.join(names)}")
@@ -196,11 +202,11 @@ def plot_coordinates(text, names, default):
 
 
 def save_and_plot(r, names, plot, name, title, step, show, **saved):
-    """Write name.npz, .png and .pdf to outputs/explore/: the orbit projection and the spectrum.
+    """Save the results to name.npz and plot the orbit and the spectrum to name.png and .pdf, in outputs/explore/.
 
     r is the output of lyapunov_spectrum or adam_lyapunov_spectrum, plot the 2 or 3 of the coordinate labels
     names to draw, title the start of the orbit panel title, step ("G" or "G_beta1") the axis label; saved holds
-    further arrays and values stored in the .npz.
+    further arrays and values stored in the .npz. With show, the figure is also opened in a window.
     """
     out = ROOT / "outputs" / "explore"
     out.mkdir(parents=True, exist_ok=True)

@@ -42,7 +42,10 @@ PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM6 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Settings of the section of C0, the acceptance gate and the layout of Figure SM6.
+
+    The defaults draw the paper's figure (style='paper', width 468 pt).
+    """
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -83,6 +86,7 @@ class Options(BaseOptions):
     plane_error_bound: float = 1e-12  # bound on |X1 - cut| of the circle section points
 
     def __post_init__(self):
+        """Check the choice of 1-beta, the circle component and the numbers of coordinates."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig07:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -93,7 +97,13 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Load the saddle invariant torus, its section and C0, check the gate and draw Figure SM6."""
+    """Draw Figure SM6, the saddle torus and the circle C0 with their sections, and check the caption.
+
+    C0 is cut by the plane X1 = cut of the torus sections, and the point nearest the mean of the torus
+    section points is drawn in the inset. The checks cover the off-grid defects, the plane error and the statements
+    that this point is the only C0 point in the inset window and lies inside the torus section curve.
+    Returns the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -149,7 +159,11 @@ def run(options=None):
 
 
 def _inset_window(saddle_section, options):
-    """Limits ((W1 lo, hi), (W3 lo, hi)) of both insets: the torus section curve padded by inset_margin."""
+    """Return the limits ((W1 low, high), (W3 low, high)) shared by the two insets.
+
+    They are the range of the torus section curve in the inset coordinates, padded by ``inset_margin``
+    times its size.
+    """
     ci, cj = options.inset_coordinates
     bounds = saddle_section[:, [ci, cj]]
     low, high = bounds.min(axis=0), bounds.max(axis=0)
@@ -158,6 +172,11 @@ def _inset_window(saddle_section, options):
 
 
 def _plot(ctx, options, surface, curve, saddle_section, circle_points, window):
+    """Draw Figure SM6 and save the PDF.
+
+    Panel (a) is the torus surface with theta1 lines and panel (b) the circle, both in (W1, W2, W3) with
+    common limits. The insets show the torus section curve and the drawn circle point(s) in ``window``.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FormatStrFormatter, MaxNLocator
     apply_style("serif_9", options.style, **{"axes.titlesize": options.title_size})

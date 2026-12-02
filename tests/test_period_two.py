@@ -28,23 +28,26 @@ from rmsprop_dynamics.verification import rounds_to
 
 @pytest.fixture(scope="module")
 def spec():
+    """The RMSProp map parameters for A, with the run-time value of 1 - beta."""
     paths = setup_project_paths()
     return model_spec(load_exact_model(paths.saved / "model" / "exact_model.json"), "runtime")
 
 
 @pytest.fixture(scope="module")
 def problem(spec):
+    """The period-two problem for A."""
     return PeriodTwoProblem(spec)
 
 
 @pytest.fixture(scope="module")
 def orbit_x(spec):
-    """Primary period-two orbit at h = 6e-7 (s4 branch)."""
+    """The primary period-two orbit at h = 6e-7 (s4 branch) as (x, h)."""
     h = 6.0e-7
     return np.array(solve_gradient_hybr(np.array(PRIMARY_X0), spec.epsilon / h, spec.a).x), h
 
 
 def _fd(fun, x, step=1e-7):
+    """Return the Jacobian of ``fun`` at x by central differences, columns inputs."""
     cols = []
     for k in range(len(x)):
         e = np.zeros(len(x))
@@ -54,6 +57,7 @@ def _fd(fun, x, step=1e-7):
 
 
 def test_problem_parameters(problem):
+    """lambda_max, h_* and the conversions between kappa, c and h have their expected values."""
     assert abs(problem.lambda_max - 1.18) < 1e-14
     assert rounds_to(problem.h_star, "1.6949e-7")
     kappa = 0.3
@@ -62,12 +66,14 @@ def test_problem_parameters(problem):
 
 
 def test_problem_rejects_inside_placement(spec):
+    """A map with the regularizer inside the root is rejected."""
     from rmsprop_dynamics.model.spec import RMSPropMapSpec
     with pytest.raises(RmspropError, match="Placement"):
         PeriodTwoProblem(RMSPropMapSpec(a=spec.a, placement="inside"))
 
 
 def test_residual_forms_agree_and_jacobians(spec, orbit_x):
+    """Both residuals vanish at the orbit, and their Jacobians agree with central differences."""
     x, h = orbit_x
     c = spec.epsilon / h
     assert np.max(np.abs(gradient_residual(x, c, spec.a))) < 1e-14
@@ -82,6 +88,7 @@ def test_residual_forms_agree_and_jacobians(spec, orbit_x):
 
 
 def test_nodes_are_exchanged_by_the_map(spec, orbit_x):
+    """G maps each of the two points of the orbit to the other."""
     x, h = orbit_x
     z_even, z_odd = period_two_nodes(x, spec.a)
     assert np.max(np.abs(rmsprop_step(z_even, h, spec) - z_odd)) < 1e-14
@@ -89,6 +96,10 @@ def test_nodes_are_exchanged_by_the_map(spec, orbit_x):
 
 
 def test_multipliers_are_antipodal_and_cyclic(spec, orbit_x):
+    """The multipliers are the same for x and -x and for either starting point of the orbit.
+
+    At h = 6e-7, above the Neimark-Sacker point, a complex pair is unstable.
+    """
     x, h = orbit_x
     mu, m = period_two_multipliers(x, h, spec)
     mu_neg, _ = period_two_multipliers(-x, h, spec)
@@ -102,12 +113,14 @@ def test_multipliers_are_antipodal_and_cyclic(spec, orbit_x):
 
 
 def test_multipliers_undefined_at_zero_memory(spec):
+    """At x = 0, where W = 0, the multipliers are NaN and the orbit is classified 'undefined'."""
     mu, m = period_two_multipliers(np.zeros(3), 1e-6, spec)
     assert np.all(np.isnan(mu)) and np.all(np.isnan(m))
     assert classify_multipliers(mu)["status"] == "undefined"
 
 
 def test_classify_multipliers():
+    """Sets of multipliers are classified by kind of instability, and as undefined near the unit circle."""
     opts = StabilityOptions()
     stable = np.array([0.5, 0.9 + 0.1j, 0.9 - 0.1j, 0.2, 0.1, 0.3])
     assert classify_multipliers(stable, opts)["unstable_type"] == "none"
@@ -128,6 +141,7 @@ def test_classify_multipliers():
 
 
 def test_corner_classes_and_seed_asymptotics(problem):
+    """There are four admissible corners up to sign, and the error of the asymptotic formula is of second order."""
     classes = corner_classes(problem.a)
     assert [c.label for c in classes] == ["s1", "s2", "s3", "s4"]
     assert [c.sign_text for c in classes] == ["+++", "++-", "+-+", "+--"]
@@ -141,6 +155,7 @@ def test_corner_classes_and_seed_asymptotics(problem):
 
 
 def test_fixed_parameter_solvers_agree(spec, orbit_x):
+    """Least squares and Newton's method give the same orbit at a fixed parameter."""
     x, h = orbit_x
     c = spec.epsilon / h
     guess = x + 1e-4
@@ -152,6 +167,7 @@ def test_fixed_parameter_solvers_agree(spec, orbit_x):
 
 
 def test_tangent_and_corrector(problem):
+    """The tangent is a unit null vector of the extended Jacobian, and the corrector returns to the branch."""
     classes = corner_classes(problem.a)
     kappa = 0.01
     x0 = corner_asymptotic(classes[3].sign, problem.c_from_kappa(kappa), problem.a)
@@ -169,6 +185,7 @@ def test_tangent_and_corrector(problem):
 
 
 def test_s4_reaches_origin_and_crosses_unit_circle(problem):
+    """The s4 branch ends at h_* and has one stability change, a complex pair at the recorded h_c."""
     result = continue_from_corners(problem, CornerContinuationOptions(corners=("s4",)))
     s4 = result.paths["s4"]
     assert s4.path.reasons == ("kappa_min", "origin_threshold")
@@ -187,6 +204,7 @@ def test_s4_reaches_origin_and_crosses_unit_circle(problem):
 
 
 def test_s2_fold_matches_printed_value(problem):
+    """The s2 branch has one fold, at the printed rho, with the sheets and markers on either side of it."""
     result = continue_from_corners(problem, CornerContinuationOptions(corners=("s2",), refine_crossings=False))
     s2 = result.paths["s2"]
     folds = s2.analysis.accepted_folds
@@ -203,7 +221,10 @@ def test_s2_fold_matches_printed_value(problem):
 
 
 def test_default_step_control_stalls_after_s1_fold(problem):
-    """The default curvature rule stalls just past the fold of s1 (rho ~ 2.18839, Section 6.4.2)."""
+    """The default curvature rule stalls just past the fold of s1 (rho ~ 2.18839, Section 6.4.2).
+
+    With a lower bound on the step size the continuation goes on to its end.
+    """
     seeds = corner_seeds(problem, corner_classes(problem.a)[0])
     stalled = continue_seed(problem, np.array(seeds.x[-1]), 1e-4, PalcOptions())
     assert stalled.size == 5002 and stalled.reasons == ("kappa_min", "max_steps")
@@ -214,6 +235,7 @@ def test_default_step_control_stalls_after_s1_fold(problem):
 
 
 def test_analyze_path_gates(problem):
+    """The residual on a short path is below its bound, and every node has a stability label."""
     seeds = corner_seeds(problem, corner_classes(problem.a)[2])
     path = continue_seed(problem, np.array(seeds.x[-1]), 1e-4, PalcOptions(max_steps=40))
     analysis = analyze_path(problem, path, refine_crossings=False)
@@ -222,6 +244,7 @@ def test_analyze_path_gates(problem):
 
 
 def test_match_multipliers_recovers_permutation():
+    """Multipliers of neighbouring nodes are matched across a permutation, and NaN rows stay NaN."""
     a = np.array([0.1, 0.5 + 0.2j, 0.5 - 0.2j, 0.9, 1.2, 0.3])
     b = a + 1e-3
     perm = np.array([3, 0, 5, 1, 4, 2])
@@ -232,6 +255,7 @@ def test_match_multipliers_recovers_permutation():
 
 
 def test_status_runs_and_alignment():
+    """Runs of equal status overlap where they join, and x is replaced by -x where that is closer to its neighbour."""
     status = ["unstable", "unstable", "attracting", "attracting", "undefined"]
     assert status_runs(status) == [("unstable", 0, 2), ("attracting", 1, 4), ("undefined", 3, 4)]
     x = np.array([[0.1, 0.2, 0.3], [-0.1, -0.21, -0.3], [-0.1, -0.22, -0.3]])
@@ -240,6 +264,7 @@ def test_status_runs_and_alignment():
 
 
 def test_primary_orbits_and_crossing(spec):
+    """The leading multipliers at the two printed h, and the Neimark-Sacker point h_c, have the printed values."""
     orbits = primary_orbits((5.4946134739e-7, 5.579260172307548e-7), spec)
     assert rounds_to(orbits.leading_modulus[0], "0.9991767")
     assert rounds_to(orbits.leading_modulus[1], "1.0016684")
@@ -253,6 +278,7 @@ def test_primary_orbits_and_crossing(spec):
 
 
 def test_leading_modulus_requires_convergence(spec):
+    """A failed orbit solve, and a bracket without a sign change, are reported."""
     ev = evaluate_leading_modulus(5.5e-7, spec, (5.0, 5.0, 5.0))
     assert not ev.converged
     with pytest.raises(RmspropError, match="OrbitNotConverged"):
@@ -262,6 +288,7 @@ def test_leading_modulus_requires_convergence(spec):
 
 
 def test_refine_unit_crossing_failure_paths(problem, spec):
+    """The refinement finds h_c from a bracket, and says why it failed without a sign change or a converged solve."""
     orbits = primary_orbits((5.4946134739e-7, 5.579260172307548e-7), spec)
     rho = [h / problem.h_star for h in orbits.h]
     found = refine_unit_crossing(problem, orbits.x[0], rho[0], orbits.x[1], rho[1])
@@ -274,6 +301,7 @@ def test_refine_unit_crossing_failure_paths(problem, spec):
 
 
 def test_stability_change_between_nonzero_counts_is_not_refined(problem):
+    """A change from two to one unstable multipliers is recorded but not refined."""
     seeds = corner_seeds(problem, corner_classes(problem.a)[3])
     path = continue_seed(problem, np.array(seeds.x[-1]), 1e-4, PalcOptions(max_steps=5))
     analysis = analyze_path(problem, path, refine_crossings=False)
@@ -286,9 +314,11 @@ def test_stability_change_between_nonzero_counts_is_not_refined(problem):
 
 
 def test_near_unit_fallback_is_recorded_and_narrow(problem, monkeypatch):
+    """Only a LinAlgError in the step control is caught and recorded; a TypeError is passed on."""
     seeds = corner_seeds(problem, corner_classes(problem.a)[3])
 
     def raising(*args, **kwargs):
+        """Raise LinAlgError in place of computing multipliers."""
         raise np.linalg.LinAlgError("forced")
 
     monkeypatch.setattr(continuation_module, "period_two_multipliers", raising)
@@ -296,6 +326,7 @@ def test_near_unit_fallback_is_recorded_and_narrow(problem, monkeypatch):
     assert len(path.near_unit_fallbacks) > 0
 
     def buggy(*args, **kwargs):
+        """Raise TypeError in place of computing multipliers."""
         raise TypeError("programming error")
 
     monkeypatch.setattr(continuation_module, "period_two_multipliers", buggy)
@@ -304,12 +335,14 @@ def test_near_unit_fallback_is_recorded_and_narrow(problem, monkeypatch):
 
 
 def test_seed_acceptance_rule():
+    """``accept_equal`` decides whether a cost equal to the bound is accepted."""
     assert SeedOptions(max_cost=1e-18).accepts(1e-18)
     assert not SeedOptions(max_cost=1e-18, accept_equal=False).accepts(1e-18)
     assert not PalcOptions().landing.accept_equal          # the default landing uses cost < 1e-18
 
 
 def test_options_validation():
+    """Each options class of the period-two library rejects an invalid value."""
     with pytest.raises(RmspropError, match="BadPalcOptions"):
         PalcOptions(ds0=0.1, ds_max=0.05)
     with pytest.raises(RmspropError, match="BadPalcOptions"):

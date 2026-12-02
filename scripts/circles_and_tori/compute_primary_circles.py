@@ -52,7 +52,7 @@ ATTRACTING = (("positive", 0), ("negative", 5))
 
 @dataclass(frozen=True)
 class QuickSettings:
-    """Reduced normal-rate settings of the quick run."""
+    """Normal-rate settings of a quick run: shorter horizons, shorter discarded window and a coarser grid."""
 
     rate_horizons: tuple = (8192, 16384)
     rate_pull: int = 1024
@@ -61,7 +61,7 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the primary-circle script; the defaults are the paper's settings."""
+    """Settings of the corrections, normal rates and the second construction (route B) of the primary circle."""
 
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
     records: tuple = RECORDS  # (record id, nodes M) pairs
@@ -96,6 +96,7 @@ class Options(BaseOptions):
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
+        """Check the choice of 1-beta, the record names and the ranges of the route-B continuation settings."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:compute_primary_circles:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -107,7 +108,11 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Correct the four records, check them and run the route-B cross-check."""
+    """Compute the primary circle C_NS at the learning rates of the saved records and cross-check one of them.
+
+    Each record is corrected under A by ``_route_a``; ``_route_b`` recomputes h0p5579 from the period-two
+    orbit. The circles and the JSON summary are saved. Returns the ``ScriptResult``.
+    """
     options = options or Options()
     if options.quick:
         q = options.quick_settings
@@ -142,6 +147,13 @@ def run(options=None):
 
 
 def _route_a(ctx, options, spec, rid, nodes, record, paper):
+    """Correct one saved record of C_NS under A, save the circle pair and return (JSON row, correction result).
+
+    ``record`` holds h, omega, the number N of modes and the centered Fourier coefficients of the pair,
+    which are evaluated on ``nodes`` points and Newton-corrected. The function also measures the
+    exchange defect of the record and of the corrected pair, the difference from a solution on
+    ``resolution_factor`` times as many nodes, and the normal rates per P return in every trial.
+    """
     h = record["h"]
     k1, k2 = fourier.centered_to_grid(record["gamma"], nodes)
     theta4 = 2 * np.pi * (np.arange(options.figure4_phases) + options.figure4_offset) / options.figure4_phases
@@ -194,6 +206,13 @@ def _route_a(ctx, options, spec, rid, nodes, record, paper):
 
 
 def _route_b(ctx, options, spec, route_a, record, paper):
+    """Compute h0p5579 again from the period-two orbit at h_c, compare it with route A and return a JSON record.
+
+    At h_c, where a complex pair of multipliers of DP crosses the unit circle, two small circles are
+    built from the eigenvector and corrected with h as an unknown. The branch is continued in the amplitude,
+    then in h up to h0p5579, and compared with the route-A pair after a phase alignment.
+    Returns None, recording only an ``info`` check, when h0p5579 is not among the records (``route_a`` is None).
+    """
     if route_a is None:
         ctx.check(info("route B", "skipped: h0p5579 not among the records"))
         return None

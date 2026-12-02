@@ -17,7 +17,11 @@ from . import fourier2
 
 
 def validate_torus(K, omega, h, spec):
-    """Check an (n1, n2, 6) torus, (2,) rotation, h > 0 and d = 3 epsilon-outside spec; return K, omega in float64."""
+    """Check the data of a torus problem and return K and omega as float64 arrays.
+
+    K must be (n1, n2, 6), omega (2,), h > 0 and ``spec`` an RMSPropMapSpec with d = 3 and the regularizer
+    outside the root.
+    """
     K = np.asarray(K, dtype=np.float64)
     require(K.ndim == 3 and K.shape[2] == 6, "rmsprop_dynamics:tori:WrongShape", f"K must be (n1,n2,6), got {K.shape}")
     omega = np.asarray(omega, dtype=np.float64)
@@ -29,16 +33,16 @@ def validate_torus(K, omega, h, spec):
 
 
 def torus_return(K, h, spec):
-    """P = G o G at every node of a field whose last axis has length 6."""
+    """Return P = G o G at every node of an array whose last axis holds a state, with the same shape."""
     K = np.asarray(K, dtype=np.float64)
     return rmsprop_return(K.reshape(-1, 6), h, spec).reshape(K.shape)
 
 
 def torus_return_jacobians(z, h, spec):
-    """Return-map Jacobians DP(z), (n, 6, 6), for (..., 6) states."""
+    """Return the Jacobians DP(z) of one return at (..., 6) states, flattened to shape (n, 6, 6)."""
     return rmsprop_return_jacobian(np.asarray(z, dtype=np.float64).reshape(-1, 6), h, spec)
 
 
 def invariance_defect(K, omega, h, spec):
-    """Invariance defect E = P(K) - K(theta + Omega), (n1, n2, 6), on the grid of K."""
+    """Return the invariance error E = P(K) - K(theta + Omega) on the grid of K, shape (n1, n2, 6)."""
     return torus_return(K, h, spec) - fourier2.spectral_shift(K, np.asarray(omega, dtype=np.float64))

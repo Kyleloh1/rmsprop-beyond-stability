@@ -28,13 +28,14 @@ from ..model.spec import RMSPropMapSpec
 
 @dataclass(frozen=True)
 class ShootingOptions:
-    """Newton iteration settings of refine_cycle."""
+    """Settings of the Newton iteration of ``refine_cycle``."""
 
     min_iterations: int = 1  # Newton corrections always applied
     max_iterations: int = 6
     tolerance: float = 2e-15  # stop once ||R_p||_inf <= tolerance after min_iterations
 
     def __post_init__(self):
+        """Check the iteration counts and the tolerance."""
         require(0 <= self.min_iterations <= self.max_iterations and self.max_iterations >= 1,
                 "rmsprop_dynamics:shooting:BadIterations", "need 0 <= min_iterations <= max_iterations, max >= 1")
         require(self.tolerance > 0, "rmsprop_dynamics:shooting:BadTolerance", f"tolerance={self.tolerance}")
@@ -42,6 +43,8 @@ class ShootingOptions:
 
 @dataclass(frozen=True)
 class CycleResult:
+    """A periodic orbit refined by ``refine_cycle``, with its residual and the test of its exact period."""
+
 
     states: np.ndarray  # (p, n) refined consecutive states
     period: int  # p, in G steps
@@ -53,6 +56,10 @@ class CycleResult:
 
 
 def _map_and_jacobian(states, h, parameter, spec):
+    """Return the images (p, n) and Jacobians (p, n, n) of one map step at p states.
+
+    The type of ``spec`` selects G or G_beta1; ``parameter`` is beta1 and is not used for RMSProp.
+    """
     if isinstance(spec, RMSPropMapSpec):
         return rmsprop_step(states, h, spec), rmsprop_jacobian(states, h, spec)
     image = adam_step(states, h, parameter, spec)
@@ -61,24 +68,28 @@ def _map_and_jacobian(states, h, parameter, spec):
 
 
 def proper_divisors(p):
-    """Divisors d of p with 1 <= d < p, in increasing order."""
+    """Return the divisors d of p with 1 <= d < p, in increasing order."""
     p = int(p)
     require(p >= 1, "rmsprop_dynamics:shooting:BadPeriod", f"p={p}")
     return tuple(d for d in range(1, p) if p % d == 0)
 
 
 def divisor_separations(states):
-    """Divisors and lag-d separations S_d = max_j ||z_{(j+d) mod p} - z_j||_inf of a (p, n) cycle."""
+    """Return the proper divisors d of p and S_d = max_j ||z_{(j+d) mod p} - z_j||_inf of a (p, n) cycle.
+
+    S_d = 0 would mean that the cycle has period d.
+    """
     states = np.asarray(states, dtype=np.float64)
     divisors = proper_divisors(states.shape[0])
     return divisors, tuple(float(np.max(np.abs(np.roll(states, -d, axis=0) - states))) for d in divisors)
 
 
 def forward_seed(a, h, parameter, period, burn, model="rmsprop", epsilon=1e-7, start=None, beta2=0.98):
-    """The (period, n) states after G steps burn+1 .. burn+period from the survey start state.
+    """Return ``period`` consecutive states of an orbit, after steps burn+1 .. burn+period, as a (period, n) array.
 
-    The default start is X = (0.3, 0.4, -0.3), W = (0.2, 0.2, 0.2), and M = 0 for Adam; parameter is
-    beta (RMSProp) or beta1 (Adam), and 1-beta2 is evaluated at run time.
+    The steps are of G for model 'rmsprop' (n = 6) and of G_beta1 for 'adam' (n = 9). The default start is
+    X = (0.3, 0.4, -0.3), W = (0.2, 0.2, 0.2), and M = 0 for Adam; parameter is beta (RMSProp) or beta1
+    (Adam), and 1-beta2 is evaluated at run time.
     """
     require(model in ("rmsprop", "adam"), "rmsprop_dynamics:shooting:BadModel", f"model={model!r}")
     require(int(period) >= 1 and int(burn) >= 0, "rmsprop_dynamics:shooting:BadWindow", "period >= 1, burn >= 0")
@@ -98,10 +109,11 @@ def forward_seed(a, h, parameter, period, burn, model="rmsprop", epsilon=1e-7, s
 
 
 def refine_cycle(seed, h, spec, parameter=None, options=ShootingOptions()):
-    """Refine a (p, n) seed cycle by Newton's method on the multiple-shooting equations.
+    """Refine a (p, n) array of approximate cycle states by Newton's method on the multiple-shooting equations.
 
-    parameter is beta1 for Adam and ignored for RMSProp. Raises SingularJacobian when the sparse solve
-    does not return a finite correction.
+    Returns a ``CycleResult``. parameter is beta1 for Adam and ignored for RMSProp. Each correction solves
+    the sparse linear system of the module docstring. Raises ``RmspropError`` with the id SingularJacobian
+    when the solve does not return a finite correction.
     """
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve

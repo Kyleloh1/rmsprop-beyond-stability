@@ -28,34 +28,45 @@ from .invariance import invariance_defect, torus_return_jacobians, validate_toru
 
 
 def _product(a, b, what):
-    """``a @ b`` with floating-point flags silenced, required to be finite."""
+    """Return ``a @ b`` with floating-point warnings off; a non-finite entry raises an error naming ``what``."""
     with fp_flags_silenced():
         out = a @ b
     return require_finite(out, "rmsprop_dynamics:tori:NonFinite", f"non-finite {what}")
 
 
 def torus_gauge(K_ref):
-    """Gauge rows g (2, n1 n2 6) of a reference field: the flattened D_k K_ref / |D_k K_ref|^2."""
+    """Return the two gauge rows g of a reference field, shape (2, n1 n2 6).
+
+    Row k is the flattened D_k K_ref/|D_k K_ref|^2, where D_k is the derivative in theta_k. The rows fix the
+    two phase translations, which the invariance equation leaves free.
+    """
     a = fourier2.spectral_derivative(K_ref, 0).ravel()
     b = fourier2.spectral_derivative(K_ref, 1).ravel()
     return np.stack([a / _product(a, a, "gauge norm"), b / _product(b, b, "gauge norm")])
 
 
 def torus_residual(K, omega, h, spec, K_ref, gauge):
-    """Residual [(P(K) - S_Omega K).ravel(), g (K - K_ref)] of length n1 n2 6 + 2."""
+    """Return the residual [P(K) - S_Omega K, g (K - K_ref)] as a vector of length n1 n2 6 + 2.
+
+    K and K_ref have shape (n1, n2, 6), omega is (2,) in radians per P return and ``gauge`` is g.
+    """
     return np.r_[invariance_defect(K, omega, h, spec).ravel(),
                  _product(gauge, (K - K_ref).ravel(), "gauge residual")]
 
 
 class TorusNewtonOperator:
-    """Jacobian action and block-Fourier preconditioner at one Newton iterate.
+    """Linear algebra of one Newton step at the iterate (K, Omega): the Jacobian product and its preconditioner.
 
-    ``modes`` is 'real' (n2//2 + 1 LU factors) or 'complex' (all n2); ``reuse`` supplies the factors of an
-    operator of the previous iteration. Attributes: jacobians (n1, n2, 6, 6), omega_columns (n1, n2, 6, 2), factors,
-    aib = A0^{-1} B (m, 2) and schur (2, 2).
+    ``modes`` is 'real' (n2//2 + 1 LU factors) or 'complex' (all n2); ``reuse`` is the operator of an earlier
+    iteration whose factors are used again. Attributes: jacobians (n1, n2, 6, 6), omega_columns (n1, n2, 6, 2),
+    factors, aib = A0^{-1} B (m, 2) with m = 6 n1 n2, and schur (2, 2), in the notation of this module.
     """
 
     def __init__(self, K, omega, h, spec, gauge, modes="real", reuse=None):
+        """Form DP at every node, the Omega columns, the LU factors and the Schur complement.
+
+        The LU factors are those of ``reuse`` when it is given.
+        """
         require(modes in ("real", "complex"), "rmsprop_dynamics:tori:BadModes", f"modes={modes!r}")
         self.K, self.omega, self.gauge, self.modes = K, omega, gauge, modes
         self.m = K.size
@@ -81,7 +92,7 @@ class TorusNewtonOperator:
         self.schur = _product(gauge, self.aib, "Schur complement")
 
     def apply_block_inverse(self, r):
-        """A0^{-1} r for real r of shape (n1, n2, 6[, nrhs])."""
+        """Return A0^{-1} r for a real array r of shape (n1, n2, 6) or (n1, n2, 6, nrhs), by FFT along theta2."""
         if self.modes == "real":
             require(not np.iscomplexobj(r), "rmsprop_dynamics:tori:ComplexInput",
                     "the real Fourier preconditioner requires real input")
@@ -97,7 +108,7 @@ class TorusNewtonOperator:
         return np.fft.ifft(x, axis=1).real
 
     def matvec(self, v):
-        """Jacobian action J [dK; dOmega]."""
+        """Return the Jacobian product J [dK; dOmega] for the flat vector v = [dK, dOmega] of length n1 n2 6 + 2."""
         dk = v[:self.m].reshape(self.K.shape)
         dw = v[self.m:]
         out = (np.einsum("abij,abj->abi", self.jacobians, dk) - fourier2.spectral_shift(dk, self.omega)
@@ -105,7 +116,7 @@ class TorusNewtonOperator:
         return np.r_[out.ravel(), _product(self.gauge, dk.ravel(), "gauge action")]
 
     def precondition(self, v):
-        """Approximate inverse: A0^{-1} with the 2x2 Schur elimination of (Omega, gauge)."""
+        """Return the approximate solution of J x = v, by A0^{-1} and the 2x2 Schur elimination of (Omega, gauge)."""
         x = self.apply_block_inverse(v[:self.m].reshape(self.K.shape)).ravel()
         dw = solve(self.schur, _product(self.gauge, x, "gauge action") - v[self.m:], check_finite=False)
         return np.r_[x - _product(self.aib, dw, "Schur correction"), dw]
@@ -113,6 +124,8 @@ class TorusNewtonOperator:
 
 @dataclass(frozen=True)
 class TorusCorrectionOptions:
+    """Settings of the Newton iteration, the linear solver and the line search in ``correct_torus``."""
+
 
     max_iterations: int = 15  # Newton iterations
     tolerance: float = 1e-11  # max-norm residual to stop at; the saved common-h solve used 1e-12
@@ -128,6 +141,7 @@ class TorusCorrectionOptions:
     reuse_factors: bool = True  # reuse the first iteration's LU factors
 
     def __post_init__(self):
+        """Check that all settings are in range and the mode set is known."""
         require(self.max_iterations >= 1, "rmsprop_dynamics:tori:BadIterations", f"max_iterations={self.max_iterations}")
         require(self.tolerance > 0, "rmsprop_dynamics:tori:BadTolerance", f"tolerance={self.tolerance}")
         require(0 <= self.min_steps < self.max_iterations, "rmsprop_dynamics:tori:BadMinSteps",
@@ -141,10 +155,11 @@ class TorusCorrectionOptions:
 
 @dataclass(frozen=True)
 class TorusCorrectionResult(ResultBase):
-    """Output of ``correct_torus``; ``residual`` is the final max-norm residual.
+    """A corrected torus and the record of its Newton iteration, from ``correct_torus``.
 
-    Each dict of ``iterations`` holds iteration, residual and Omega, and after a step linear_info, linear_iters,
-    linear_relative, seconds, correction and damping (or failure).
+    ``residual`` is the final max-norm residual. Each dict of ``iterations`` holds iteration, residual and
+    Omega, and after a step linear_info, linear_iters, linear_relative, seconds, correction and damping
+    (or failure).
     """
 
     k: np.ndarray = None  # (n1, n2, 6) corrected field (read-only)
@@ -158,11 +173,12 @@ class TorusCorrectionResult(ResultBase):
 
 
 def correct_torus(K, omega, h, spec, options=TorusCorrectionOptions()):
-    """Newton-Krylov correction of a torus component at fixed h (see the module docstring).
+    """Correct a starting guess to an invariant torus component (K, Omega) at fixed h by Newton-Krylov steps.
 
-    The initial field is only a starting guess and need not be invariant under ``spec``; ``spec`` is the map
-    solved (A for the paper). ``converged`` is True when the max-norm residual is below ``options.tolerance``
-    after at least ``options.min_steps`` steps. Non-convergence is recorded, never raised.
+    ``K`` is (n1, n2, 6) and ``omega`` (2,) in radians per P return; the equations and the step rule are at the
+    top of this module. The guess need not be invariant under ``spec``, the map that is solved (A for the
+    paper). ``converged`` is True when the max-norm residual is below ``options.tolerance`` after at least
+    ``options.min_steps`` steps. Non-convergence is recorded in the result, never raised.
     """
     K0, omega0 = validate_torus(K, omega, h, spec)
     K = K0.copy()

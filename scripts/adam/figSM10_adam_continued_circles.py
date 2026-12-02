@@ -32,7 +32,7 @@ PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_x
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM10 script."""
+    """Settings of Figure SM10: the number of plotted phases and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
     design_width_pt: float = 420.73  # printed width in points
 
@@ -40,13 +40,19 @@ class Options(BaseOptions):
     dpi: int = 300
 
     def __post_init__(self):
+        """Check the number of plotted phases and the resolution."""
         super().__post_init__()
         require(self.samples >= 16 and self.dpi > 0, "rmsprop_dynamics:figSM10:BadLayout",
                 "samples >= 16 and a positive dpi")
 
 
 def run(options=None):
-    """Draw Figure SM10 and check the plotted circles."""
+    """Draw Figure SM10 from the two saved Adam continuation paths and check the plotted circles.
+
+    The left column uses path 0 and the right column path 1. For each column h and the beta1 of the
+    last circle are compared with the caption, and ``paper_adam_branch`` bounds the defect of
+    P = G_beta1^2 of each circle.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

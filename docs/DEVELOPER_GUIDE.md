@@ -20,10 +20,10 @@ This guide explains how the code is organized, so that each piece can be read on
 
 ## Documentation
 
-`tests/test_docstrings.py` checks these rules for `src/`, `scripts/`, `explore/`, `maintainers/` and `reproduce.py`.
+`tests/test_docstrings.py` checks the length limits, that every module and public top-level function has a docstring, and that docstrings and comments contain no LaTeX labels or divider banners, for `src/`, `scripts/`, `explore/`, `maintainers/` and `reproduce.py`.
 
 - **Modules.** A docstring of one to a few lines saying what the module holds. The formulas a module implements are written once, in that module, in plain text; other modules refer to it. At most 30 lines.
-- **Functions and classes.** Every public top-level function has a docstring that starts with a one-sentence summary; a class has one only when its name and fields leave something to say. A docstring that only restates the name is left out. Add lines only for what the names and signature do not say: array shapes, units, the return value when it is not obvious, or an operation order that the published bits depend on. At most 15 lines.
+- **Functions, methods and classes.** Every definition has a docstring, also a private helper, a nested function, a `__post_init__` and a test. The first sentence says what the definition is for: what a function returns or does, what a class holds, what a test checks. Further lines give what the names and the signature do not say: the meaning and shapes of the arguments and of the result, units (per step of G or per return of P), how the result is computed, or an operation order that the published bits depend on. At most 15 lines, and one line where that is enough.
 - **Options and results.** Each dataclass field has a short comment on its line giving its meaning; the class docstring does not repeat them.
 - **Scripts.** The docstring names the paper item, says what is computed and from what, and gives the main settings. `INPUTS` and `OUTPUTS` are not repeated in it.
 - **Comments.** A comment says in plain words what the next few lines do, or why an operation order is fixed. No divider banners, no commented-out code.

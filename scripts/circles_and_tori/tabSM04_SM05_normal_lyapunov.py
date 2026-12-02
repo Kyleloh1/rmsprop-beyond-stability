@@ -27,7 +27,12 @@ PAPER_FIGURES = {}
 Options = BaseOptions
 
 def run(options=None):
-    """Aggregate two QR columns for C0 and one for each phase-zero torus."""
+    """Collect the normal exponents of C0 and the tori and compare their ranges with Tables SM4 and SM5.
+
+    The ranges are over all trials: of the two leading weighted and ordinary rates for C0, whose leading
+    pair is complex, and of the leading rate only for each torus, from the base trial at phase zero. Rates
+    are per P return and printed in units of 1e-6. Returns the ``ScriptResult``; a quick run skips the comparisons.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     circles = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())

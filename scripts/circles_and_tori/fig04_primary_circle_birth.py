@@ -43,7 +43,10 @@ PANELS = "Figure 4 panel titles"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 4 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Settings of the period-two solves, the h_c search, the defect check and the layout of Figure 4.
+
+    The defaults draw the paper's figure (style='paper', width 468 pt).
+    """
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -67,6 +70,7 @@ class Options(BaseOptions):
     label_size: float = 8.0
 
     def __post_init__(self):
+        """Check the numbers of panels, circles, margins, sizes and colors, and that h and phase counts are positive."""
         super().__post_init__()
         require(len(self.panel_h) == 3 and len(self.circles) == 2, "rmsprop_dynamics:fig04:BadPanels",
                 "three panel h values and two circles are required")
@@ -81,7 +85,11 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Solve the period-two orbits and h_c, load the two circles, draw Figure 4 and run the checks."""
+    """Solve the period-two orbits and h_c, load the two circles, draw Figure 4 and check it against the paper.
+
+    The checks cover the residuals and the leading Floquet modulus of the orbits, the printed h_c, and the
+    exchange defect and omega of the circles. Returns the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -161,17 +169,25 @@ def run(options=None):
 
 
 def crossing_bracket(options):
-    """Bracket (h_low, h_high) of the h_c root, in units of h."""
+    """Return the two learning rates (h_low, h_high) between which h_c is sought, in units of h."""
     return tuple(z * options.crossing.scale for z in options.crossing.bracket)
 
 
 def _exchange_defect(pair, spec, options):
-    """Caption defect at t_j = 2 pi (j + offset)/n."""
+    """Return the largest exchange defect of a circle pair at the caption's phases t_j = 2 pi (j + offset)/n.
+
+    The defect is the maximum norm of G(K1(t)) - K2(t + omega) and G(K2(t)) - K1(t + omega), evaluated
+    by direct interpolation.
+    """
     theta = 2 * np.pi * (np.arange(options.defect_phases) + options.defect_offset) / options.defect_phases
     return exchange_defect_at_phases(np.asarray(pair.k1), np.asarray(pair.k2), pair.omega, pair.h, spec, theta)
 
 
 def _plot(ctx, options, orbits, circles):
+    """Draw the three panels of Figure 4 in the X1-X3 plane and save the PDF.
+
+    Every panel shows the period-two nodes as crosses, and panels (b) and (c) also the two components of the circle.
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8", options.style, **{"axes.labelsize": options.label_size})
     curve_w, cross_w, grid_w = options.line_widths

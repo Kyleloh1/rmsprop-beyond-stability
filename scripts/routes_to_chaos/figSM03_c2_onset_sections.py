@@ -33,7 +33,10 @@ EXTRACTED_ROWS = (0, 64, 90, 200)
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM3 script; the defaults draw the paper's figure (style='paper', width 376.44 pt)."""
+    """Settings of Figure SM3: the four saved rows, the plotted (W1, W3) window and the layout.
+
+    The defaults draw the paper's figure.
+    """
     style: str = "paper"
     design_width_pt: float = 0.85 * SIAM_TEXT_WIDTH_PT
 
@@ -47,6 +50,7 @@ class Options(BaseOptions):
     marker_size: float = 2.2  # Matplotlib '.' marker, black, no edge
 
     def __post_init__(self):
+        """Check that the four rows are saved ones and that the windows and sizes are valid."""
         super().__post_init__()
         require(len(self.picks) == 4 and all(p in EXTRACTED_ROWS for p in self.picks),
                 "rmsprop_dynamics:script:BadPicks",
@@ -59,12 +63,17 @@ class Options(BaseOptions):
 
 
 def title_h(h):
-    """Panel title of a learning rate: 10^6 h with seven decimals, trailing zeros removed."""
+    """Return the panel title of a learning rate: 10^6 h with seven decimals and trailing zeros removed."""
     return f"{h * 1e6:.7f}".rstrip("0")
 
 
 def run(options=None):
-    """Check the saved section extract and draw Figure SM3."""
+    """Check the saved section points of the four learning rates and draw Figure SM3.
+
+    The checks compare the learning rates, the section value of X1, the hash of the points and the
+    number drawn per panel with the paper. Saves the plotted (W1, W3) points. The hash of the PDF is
+    compared only as a warning.
+    """
     import matplotlib.pyplot as plt
 
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)

@@ -23,7 +23,7 @@ from . import fourier2
 
 @dataclass(frozen=True)
 class TorusSectionOptions:
-    """Options of ``torus_section``; the defaults are those of the paper's figure."""
+    """Settings of ``torus_section``; the defaults are those of the paper's figure."""
 
     coordinate: int = 0  # section coordinate index c (0 = X1)
     phi_count: int = 257  # number of theta2 values phi_k
@@ -35,13 +35,14 @@ class TorusSectionOptions:
     require_single: bool = True  # raise unless exactly one root is kept per phi
 
     def __post_init__(self):
+        """Check the common settings and that there are at least three values of theta2."""
         _validate_common(self)
         require(self.phi_count >= 3, "rmsprop_dynamics:tori:BadSection", f"phi_count={self.phi_count}")
 
 
 @dataclass(frozen=True)
 class CircleSectionOptions:
-    """Options of ``circle_section``; the defaults are those of the paper's figure."""
+    """Settings of ``circle_section``; the defaults are those of the paper's figure."""
 
     coordinate: int = 0  # as in TorusSectionOptions
     bracket_nodes: int = 2049
@@ -51,10 +52,12 @@ class CircleSectionOptions:
     xtol: float = 1e-14
 
     def __post_init__(self):
+        """Check the settings that both kinds of section share."""
         _validate_common(self)
 
 
 def _validate_common(options):
+    """Check the coordinate indices, bracketing points, crossing direction and root tolerance of a section."""
     require(0 <= options.coordinate < 6 and 0 <= options.filter_coordinate < 6, "rmsprop_dynamics:tori:BadSection",
             "coordinate indices must lie in 0..5")
     require(options.bracket_nodes >= 3, "rmsprop_dynamics:tori:BadSection", f"bracket_nodes={options.bracket_nodes}")
@@ -64,6 +67,7 @@ def _validate_common(options):
 
 
 def _brackets(values, direction):
+    """Return the indices j for which ``values`` changes sign in the given direction between j and j + 1."""
     if direction == "increasing":
         return np.where((values[:-1] < 0) & (values[1:] > 0))[0]
     if direction == "decreasing":
@@ -73,7 +77,7 @@ def _brackets(values, direction):
 
 @dataclass(frozen=True)
 class TorusSectionResult(ResultBase):
-    """Output of ``torus_section``; row k of ``points`` lies on the curve theta2 = phi_k."""
+    """Section of a torus by a coordinate plane, from ``torus_section``; row k of ``points`` has theta2 = phi_k."""
 
     points: np.ndarray = None  # (n_phi, 6) states on the section
     phi: np.ndarray = None
@@ -85,10 +89,11 @@ class TorusSectionResult(ResultBase):
 
 
 def torus_section(K, cut, options=TorusSectionOptions()):
-    """Section of one (n1, n2, 6) torus component by the plane z_c = cut.
+    """Return the section of one (n1, n2, 6) torus component by the plane z_c = cut.
 
-    Raises rmsprop_dynamics:tori:SectionRootCount when ``require_single`` and some phi_k does not have exactly
-    one kept root.
+    There is one point per value phi_k of theta2, found as described at the top of this module. If some phi_k
+    does not have exactly one kept root, ``require_single`` raises rmsprop_dynamics:tori:SectionRootCount;
+    without it the first kept root is taken, or NaN when there is none.
     """
     K = np.asarray(K, dtype=np.float64)
     require(K.ndim == 3 and K.shape[2] == 6, "rmsprop_dynamics:tori:WrongShape", f"K must be (n1,n2,6), got {K.shape}")
@@ -111,11 +116,16 @@ def torus_section(K, cut, options=TorusSectionOptions()):
 
 
 def _torus_phi(co, m1, m2, phi, ts, cut, options, points, thetas, counts):
-    """Roots of one theta2 = phi curve, appended to points, thetas and counts."""
+    """Find the section roots on the curve theta2 = phi and append the results to points, thetas and counts.
+
+    ``co`` are the (n1, n2, 6) Fourier coefficients, ``m1`` and ``m2`` their modes and ``ts`` the bracketing
+    points in theta1.
+    """
     c_idx, f_idx = options.coordinate, options.filter_coordinate
     c = np.einsum("ijc,j->ic", co, np.exp(1j * m2[0] * phi))
 
     def val(theta, c=c):
+        """Return the state K(theta, phi), shape (6,), from the Fourier coefficients c in theta1."""
         return np.real(np.exp(1j * m1[:, 0] * theta) @ c)
 
     values = np.real(np.exp(1j * ts[:, None] * m1[:, 0]) @ c[:, c_idx]) - cut
@@ -136,7 +146,7 @@ def _torus_phi(co, m1, m2, phi, ts, cut, options, points, thetas, counts):
 
 @dataclass(frozen=True)
 class CircleSectionResult(ResultBase):
-    """Output of ``circle_section``; points are in increasing theta."""
+    """Crossings of a circle component with a coordinate plane, from ``circle_section``, in increasing theta."""
 
     points: np.ndarray = None  # (k, 6) kept section states
     theta: np.ndarray = None
@@ -147,12 +157,16 @@ class CircleSectionResult(ResultBase):
 
 
 def circle_section(K, cut, options=CircleSectionOptions()):
-    """Every kept crossing of one (M, 6) circle component with the plane z_c = cut."""
+    """Return every kept crossing of one (M, 6) circle component with the plane z_c = cut.
+
+    Sign changes on a grid in theta are refined by Brent's method and filtered as at the top of this module.
+    """
     K = np.asarray(K, dtype=np.float64)
     require(K.ndim == 2 and K.shape[1] == 6, "rmsprop_dynamics:tori:WrongShape", f"K must be (M,6), got {K.shape}")
     c_idx, f_idx = options.coordinate, options.filter_coordinate
 
     def val(theta):
+        """Return the state K(theta), shape (6,), by trigonometric interpolation."""
         return circle_fourier.evaluate_grid(K, theta)[0]
 
     grid = np.linspace(0, 2 * np.pi, options.bracket_nodes)

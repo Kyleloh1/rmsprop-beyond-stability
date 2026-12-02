@@ -42,7 +42,11 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Refit the doublings, find the onset and recompute the census from the saved rates."""
+    """Check the Table SM7 rows of the attractor followed from C2 against the saved runs, and save what is recomputed.
+
+    Uses the saved chains and census: the doublings are refitted, the onset is located, and the
+    census classes are recomputed.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()["long_window"]
@@ -52,7 +56,13 @@ def run(options=None):
 
 
 def _fit_events(chains, events):
-    """Refit the doublings from the saved chain rates (h in 1e-6, second exponent per G)."""
+    """Estimate the doublings of C2 from the saved chain rates; return one record per entry of ``events``.
+
+    Each entry is (chain, guess, width), with h in units of 1e-6. Near the guess, the four parent
+    rates just below it and the four daughter rates just above it, at which the second exponent (per
+    step of G) is negative, are fitted by lines; the estimate is the mean of their zeros. On chain S7
+    it is instead the h of the largest second exponent.
+    """
     out = []
     for segment, guess, width in events:
         h = chains[f"{segment}_h"] * 1e6
@@ -75,6 +85,13 @@ def _fit_events(chains, events):
 
 
 def _long_window_cascade(ctx, ref):
+    """Check the doublings, their spacing ratios and the onset of the attractor followed from C2 (Table SM7, SM4.2).
+
+    ``ref`` holds the printed values. The first doubling is the sign change of the leading normal rate
+    of C2, interpolated between the two saved learning rates; the later ones come from ``_fit_events``. The
+    onset is the first learning rate of chain S7 whose leading rate per P exceeds the cutoff. Writes
+    c2_doublings.json and c2_onset.json.
+    """
     runs = json.loads(ctx.saved("routes_to_chaos/c2_carried_runs.json").read_text())
     record = json.loads(ctx.saved("routes_to_chaos/c2_doublings_10m.json").read_text())
     first_crossing = json.loads(ctx.saved("routes_to_chaos/c2_first_crossing_10m.json").read_text())
@@ -168,7 +185,10 @@ def _long_window_cascade(ctx, ref):
 
 
 def _classify(rates, rule):
-    """Census class of one run from its full-window rates (per P)."""
+    """Return the census class of one run from its rates per P: 'chaotic', 'torus', 'circle' or 'other'.
+
+    ``rates`` holds the leading and second rates over the whole window and ``rule`` the cutoffs.
+    """
     if rates[0] > rule["chaotic_above"]:
         return "chaotic"
     if abs(rates[0]) < rule["zero_band"] and abs(rates[1]) < rule["zero_band"]:
@@ -179,6 +199,11 @@ def _classify(rates, rule):
 
 
 def _long_window_census(ctx, ref):
+    """Recompute and check the census of 40 starts per learning rate near C2 (Table SM7).
+
+    Each saved run is classified by ``_classify``; the classes and class counts must equal the saved ones,
+    and the first learning rates with chaotic runs the printed ones. Writes c2_census.json.
+    """
     census_record = json.loads(ctx.saved("routes_to_chaos/c2_census_10m.json").read_text())
     with np.load(ctx.saved("routes_to_chaos/c2_census_10m.npz")) as data:
         census = {key: data[key] for key in data.files}

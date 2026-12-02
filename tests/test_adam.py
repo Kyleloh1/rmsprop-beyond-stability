@@ -25,15 +25,18 @@ BETA2 = constants.BETA
 
 @pytest.fixture(scope="module")
 def model():
+    """The paper's exact model (A, beta, eps), read from the saved inputs."""
     return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
 @pytest.fixture(scope="module")
 def spec(model):
+    """The Adam map parameters for A, with the run-time value of 1 - beta2."""
     return adam_spec(model)
 
 
 def _states(n=5, seed=4):
+    """Return n random Adam states, shape (n, 9), with every W coordinate at least 0.05."""
     rng = np.random.default_rng(seed)
     z = rng.normal(size=(n, 9)) * 0.4
     z[:, 6:] = np.abs(z[:, 6:]) + 0.05
@@ -44,6 +47,7 @@ def _states(n=5, seed=4):
 # map
 # ---------------------------------------------------------------------------
 def test_step_matches_kernel_bitwise(model, spec):
+    """One step of the compiled kernel ``adam_step9`` equals ``model.adam.adam_step`` bit for bit."""
     for z0 in _states():
         for h, beta1 in ((1.92e-6, 0.0), (1.05e-6, 0.27), (3e-6, 0.9)):
             z, t = z0.copy(), np.zeros(9)
@@ -52,6 +56,7 @@ def test_step_matches_kernel_bitwise(model, spec):
 
 
 def test_beta1_zero_is_rmsprop(model, spec):
+    """At beta1 = 0 the (X, W) part of an Adam step equals an RMSProp step, and M' = A X, bit for bit."""
     rms = model_spec(model, "runtime")
     for z in _states():
         out = adam_step(z, 1.06e-6, 0.0, spec)
@@ -62,6 +67,7 @@ def test_beta1_zero_is_rmsprop(model, spec):
 
 
 def test_jacobian_and_beta1_column_match_finite_differences(spec):
+    """``adam_jacobian`` agrees with central differences of ``adam_step`` in the state and in beta1."""
     h, beta1 = 1.3e-6, 0.21
     for z in _states(3):
         jac, dbeta1 = adam_jacobian(z, h, beta1, spec)
@@ -74,6 +80,7 @@ def test_jacobian_and_beta1_column_match_finite_differences(spec):
 
 
 def test_kernel_tangent_is_the_jacobian_vector_product(model, spec):
+    """The tangent vector advanced by the kernel equals DG(z) t formed with ``adam_jacobian``."""
     h, beta1 = 1.92e-6, 0.3
     rng = np.random.default_rng(1)
     for z0 in _states(3):
@@ -85,6 +92,7 @@ def test_kernel_tangent_is_the_jacobian_vector_product(model, spec):
 
 
 def test_return_derivatives_match_chain_rule(spec):
+    """``adam_return_with_derivatives`` returns G(G(z)) exactly and dP/dbeta1 as central differences give it."""
     z = _states(4)
     image, jac, dbeta1 = adam_return_with_derivatives(z, 1.1e-6, 0.1, spec)
     step = 1e-7
@@ -95,6 +103,7 @@ def test_return_derivatives_match_chain_rule(spec):
 
 
 def test_origin_threshold(model):
+    """The two threshold formulas are inverse to each other and give the printed values of Figures SM17 and 17."""
     lam = float(np.linalg.eigvalsh(model.a).max())
     beta1_star = origin_threshold_beta1(1.05e-6, lam)
     assert f"{beta1_star:.5f}" == "0.72203"
@@ -105,6 +114,7 @@ def test_origin_threshold(model):
 
 
 def test_spec_validation(model):
+    """An asymmetric A and beta1 = 1 are rejected."""
     with pytest.raises(RmspropError, match="BadMatrix"):
         AdamMapSpec(a=np.array([[1.0, 2.0, 0], [0, 1, 0], [0, 0, 1]]))
     with pytest.raises(RmspropError, match="BadBeta1"):
@@ -115,6 +125,7 @@ def test_spec_validation(model):
 # kernels: twins, guards, grids, layouts, FMA
 # ---------------------------------------------------------------------------
 def test_gallery_orbit_and_ftle_match_twins(model):
+    """The gallery orbit and the FTLE kernel equal their pure-Python versions bit for bit on short runs."""
     out = np.zeros((40, 2))
     K.gallery_orbit(START, 0.02, 1.92e-6, model.a, BETA2, Q2, EPS, 1e-300, 150, 120, 40, out)
     assert np.array_equal(out, np.array(R.gallery_orbit(list(START), 0.02, 1.92e-6, model.a.tolist(), BETA2, Q2, EPS,
@@ -124,6 +135,11 @@ def test_gallery_orbit_and_ftle_match_twins(model):
 
 
 def test_atlas_and_gallery_norm_guards_differ():
+    """A zero or infinite tangent norm is treated as each computation states.
+
+    The atlas replaces a zero norm by the floor and flags a reset at an infinite norm; the gallery
+    resets the tangent to e_1 in both cases. Kernels and pure-Python versions agree.
+    """
     zero = np.zeros(9)
     assert K._guard_atlas(0.0, zero.copy(), 1e-300) == (1e-300, 0)      # atlas floors a zero norm
     assert R.renormalize_atlas(list(zero), 1e-300)[0] == 1e-300
@@ -138,6 +154,7 @@ def test_atlas_and_gallery_norm_guards_differ():
 
 
 def test_median_twin():
+    """The compiled median equals the pure-Python median for odd and even lengths."""
     from rmsprop_dynamics.kernels.orientation import median_of
     rng = np.random.default_rng(2)
     for n in (5, 6, 126):
@@ -146,6 +163,7 @@ def test_median_twin():
 
 
 def test_grids_follow_the_stated_operation_order():
+    """The h and beta1 grids of the atlas and the scan equal their formulas bit for bit; the gallery has 46 entries."""
     options = K.AdamAtlasOptions()
     hs = options.h_grid()
     expected = [(.10 + (3.20 - .10) * i / 192) * 1e-6 for i in range(193)] + [1.92e-6, 3.00e-6]
@@ -158,6 +176,7 @@ def test_grids_follow_the_stated_operation_order():
 
 
 def test_options_validation():
+    """Window lengths and grid sizes that do not fit together are rejected."""
     with pytest.raises(RmspropError, match="BadWindow"):
         K.AdamAtlasOptions(measure=100, tail=128)
     with pytest.raises(RmspropError, match="BadWindow"):
@@ -167,6 +186,10 @@ def test_options_validation():
 
 
 def test_small_gallery_and_scan(model):
+    """A short gallery and a short FTLE scan have the stated shapes and byte lengths.
+
+    Gallery panels are looked up by (h, beta1), and a pair without a panel is rejected.
+    """
     options = K.AdamGalleryOptions(burn=100, measure=300, kept=50, measure_overrides=((1.05e-6, 60),))
     gallery = K.adam_gallery(model.a, options)
     assert gallery.xy.shape == (46, 50, 2)
@@ -179,7 +202,7 @@ def test_small_gallery_and_scan(model):
 
 
 def test_no_fma_in_compiled_kernels(model):
-    """Every kernel, called once so that it has a compiled signature, is FMA-free."""
+    """No reference kernel contains an FMA instruction; each is called once first so that it is compiled."""
     a = model.a
     z, t = START.copy(), np.zeros(9)
     K.adam_step9(z, t, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, True)
@@ -209,13 +232,14 @@ def test_no_fma_in_compiled_kernels(model):
 # ---------------------------------------------------------------------------
 @pytest.fixture(scope="module")
 def seed_pair():
-    """Saved starting guess h0p7809 (a PALC record) on 64 nodes."""
+    """The saved starting guess h0p7809 (from pseudo-arclength continuation), sampled on 64 nodes."""
     data = np.load(setup_project_paths().saved / "primary_circles" / "palc_records.npz")
     k1, k2 = centered_to_grid(data["h0p7809_Gamma"], 64)
     return CirclePair(k1, k2, float(data["h0p7809_omega"]), float(data["h0p7809_h"]), "h0p7809 (saved starting guess)")
 
 
 def test_lift_satisfies_the_beta1_zero_identity(spec, seed_pair):
+    """A lifted RMSProp circle pair satisfies G_0(K1(t)) = K2(t + omega) up to the residual of the starting guess."""
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 49)
     assert seed.k.shape == (49, 9) and seed.delta == 2 * seed_pair.omega
     image = adam_step(seed.k, seed_pair.h, 0.0, spec)
@@ -225,6 +249,7 @@ def test_lift_satisfies_the_beta1_zero_identity(spec, seed_pair):
 
 
 def test_newton_system_jacobian_matches_finite_differences(spec, seed_pair):
+    """The Jacobian and the beta1 column of ``invariance_system`` agree with differences of the residual."""
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 9 * 2 + 1)
     k, delta, beta1, h = seed.k, seed.delta, 0.05, seed_pair.h
     residual, jac, beta1_column = AC.invariance_system(k, delta, beta1, h, spec, k)
@@ -243,6 +268,7 @@ def test_newton_system_jacobian_matches_finite_differences(spec, seed_pair):
 
 
 def test_short_continuation_and_small_momentum_correction(spec, seed_pair):
+    """A four-node continuation in beta1 converges, reaches a recorded value, and can be corrected at beta1 = 0.01."""
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 49)
     options = AC.AdamContinuationOptions(max_nodes=4, diagnostics=False)
     branch = AC.continue_adam_circle(seed, spec, options)
@@ -259,6 +285,7 @@ def test_short_continuation_and_small_momentum_correction(spec, seed_pair):
 
 
 def test_continuation_options_validation():
+    """An even number of nodes and reversed beta1 bounds are rejected."""
     with pytest.raises(RmspropError, match="BadGrid"):
         AC.AdamContinuationOptions(nodes=48)
     with pytest.raises(RmspropError, match="BadBounds"):
@@ -272,6 +299,7 @@ ARM64 = __import__("platform").machine() in ("arm64", "aarch64")
 
 
 def test_fused_step_matches_its_twin(model):
+    """The step with fused multiply-adds equals its pure-Python version bit for bit, with and without tangent."""
     rng = np.random.default_rng(8)
     for z0 in _states(4):
         t0 = rng.normal(size=9)
@@ -287,6 +315,7 @@ def test_fused_step_matches_its_twin(model):
 
 @pytest.mark.parametrize("h,beta1", [(1.05e-6, 0.272), (1.92e-6, 0.01)])
 def test_fused_kernels_match_their_twins(model, h, beta1):
+    """The gallery orbit and FTLE kernels with fused multiply-adds equal their pure-Python versions bit for bit."""
     xy = np.zeros((30, 2))
     K.gallery_orbit_fused(START, beta1, h, model.a, BETA2, Q2, EPS, 1e-300, 120, 90, 30, xy)
     assert np.array_equal(xy, np.array(R.gallery_orbit(list(START), beta1, h, model.a.tolist(), BETA2, Q2, EPS, 1e-300,
@@ -297,6 +326,10 @@ def test_fused_kernels_match_their_twins(model, h, beta1):
 
 
 def test_contract_modes_differ_and_are_validated(model):
+    """The fused and unfused galleries differ, say so in ``arithmetic`` and use separate file names.
+
+    Any other arithmetic mode is rejected.
+    """
     plain = K.adam_gallery(model.a, K.AdamGalleryOptions(burn=200, measure=100, kept=20,
                                                          measure_overrides=((1.05e-6, 20),)))
     fused = K.adam_gallery(model.a, K.AdamGalleryOptions(burn=200, measure=100, kept=20,
@@ -312,7 +345,7 @@ def test_contract_modes_differ_and_are_validated(model):
 
 @pytest.mark.skipif(not ARM64, reason="positive control needs a hardware fmadd (arm64)")
 def test_fused_kernels_do_contain_fma(model):
-    """Positive control for the FMA detector: the fma kernels are fused by design."""
+    """Every fused kernel contains FMA instructions, which shows that ``fma_instructions`` can find them."""
     a = model.a
     z, t = START.copy(), np.ones(9)
     K.adam_step9_fused(z, t, 0.1, 1e-6, a, BETA2, Q2, EPS, 1e-300, True)
@@ -346,6 +379,7 @@ def test_survey_cell_status_flags_a_diverged_orbit(model):
 
 
 def test_entry_points_validate_the_hessian_and_grids(model):
+    """A Hessian that is not 3x3, an empty grid and an unknown file stem are rejected."""
     for call in (lambda a: K.adam_gallery(a, K.AdamGalleryOptions(burn=1, measure=2, kept=1,
                                                                   measure_overrides=((1.05e-6, 1),))),
                  lambda a: K.adam_ftle_scan(a, K.AdamFtleScanOptions(burn=1, measure=1))):
@@ -358,7 +392,10 @@ def test_entry_points_validate_the_hessian_and_grids(model):
 
 
 def test_branch_converged_means_stop_rule_not_solver_failure(spec, seed_pair):
-    """A branch that ends because PALC fails is not 'converged'; its nodes are still converged solutions."""
+    """A branch that ends because the continuation step fails is not 'converged', although its nodes are solutions.
+
+    A branch that ends at its node limit is 'converged'.
+    """
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 49)
     blocked = AC.AdamContinuationOptions(diagnostics=False, newton=AC.AdamNewtonOptions(beta1_bounds=(-0.02, 0.006)))
     branch = AC.continue_adam_circle(seed, spec, blocked)
@@ -370,6 +407,10 @@ def test_branch_converged_means_stop_rule_not_solver_failure(spec, seed_pair):
 
 
 def test_newton_counts_steps_not_residual_evaluations(spec, seed_pair):
+    """``iterations`` counts Newton steps, one fewer than the recorded residuals.
+
+    With a limit of one iteration the solve is reported as not converged.
+    """
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 49)
     result = AC.newton_fixed_beta1(seed.k, seed.delta, 0.0, seed.h, spec, seed.k)
     assert result.converged and result.iterations == len(result.history.values("residual")) - 1
@@ -378,6 +419,10 @@ def test_newton_counts_steps_not_residual_evaluations(spec, seed_pair):
 
 
 def test_geometry_helpers_are_phase_invariant(spec, seed_pair):
+    """The amplitude and the summary of a circle do not change when its phase is shifted.
+
+    The invariance defect equals the largest entry of the residual without the phase equation.
+    """
     from rmsprop_dynamics.circles.fourier import spectral_shift
     seed = AC.lift_rmsprop_pair(seed_pair, spec, 49)
     rotated = spectral_shift(np.asarray(seed.k), 0.7)
@@ -391,6 +436,7 @@ def test_geometry_helpers_are_phase_invariant(spec, seed_pair):
 
 
 def test_gallery_figure_options_are_validated():
+    """An unknown arithmetic mode and an empty list of panels are rejected."""
     from rmsprop_dynamics.plotting.adam import GalleryFigureOptions
     with pytest.raises(RmspropError, match="BadContract"):
         GalleryFigureOptions(fp_contract="on")

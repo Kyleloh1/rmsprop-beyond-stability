@@ -43,7 +43,10 @@ PAPER_FIGURES = {"epsilon_inside_bifurcation_atlas.pdf": "Parameter-Survey/epsil
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM8 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Settings of the sweep with the regularizer inside the root, of its FTLE grid and of the layout of Figure SM8.
+
+    The defaults draw the paper's figure.
+    """
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -75,6 +78,10 @@ class Options(BaseOptions):
     math_text_ticks: bool = True  # typeset linear tick labels as math text
 
     def __post_init__(self):
+        """Check the drawn sweep, the panels and limits, and the quick length.
+
+        The reference sweep must not use fused arithmetic.
+        """
         super().__post_init__()
         require(self.figure_sweep in ("fma_free", "fma"), "rmsprop_dynamics:figSM08:BadFigureSweep",
                 f"figure_sweep={self.figure_sweep!r}")
@@ -88,7 +95,13 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Run both sweeps and the FTLE diagnostic, draw Figure SM8 and run the checks."""
+    """Sweep the learning rate with the regularizer inside the root, draw Figure SM8 and run the checks.
+
+    The sweep runs without and with fused multiply-adds. The first rho_I = h/h_{*,I} above 1.2 at
+    which the states of the former no longer repeat after two steps is recorded, and the leading FTLEs
+    per step of G are computed on the rho_I grid. A full run compares the fused sweep and
+    the FTLEs with their saved hashes.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -154,6 +167,7 @@ def run(options=None):
 
 
 def _plot(ctx, options, sweep):
+    """Draw Figure SM8: the cloud of X_1 of ``sweep`` against h (a) and against rho_I = h/h_{*,I} (b, c)."""
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8", options.style)
     h = np.repeat(sweep.h[:, None], sweep.x1.shape[1], axis=1)

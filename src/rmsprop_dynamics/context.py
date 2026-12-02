@@ -39,7 +39,7 @@ from .verification import check_equal, info
 
 @dataclass(frozen=True)
 class BaseOptions:
-    """Options shared by every script."""
+    """Options that every script has; a script's own ``Options`` class derives from this one."""
 
     quick: bool = False  # reduced-size smoke run; checks relaxed and marked, outputs in outputs/quick/<id>
     workers: int = 0  # threads of parallel numba kernels (0 = numba default)
@@ -47,6 +47,7 @@ class BaseOptions:
     design_width_pt: float = 0.0  # printed width in pt with style='paper'; 0 for no paper figure
 
     def __post_init__(self):
+        """Check the number of threads, the plotting style and the design width."""
         require(self.workers >= 0, "rmsprop_dynamics:script:BadWorkers", f"workers={self.workers}")
         require(self.style in ("preset", "stix_uniform", "paper"), "rmsprop_dynamics:script:BadStyle",
                 f"style={self.style!r}")
@@ -56,7 +57,11 @@ class BaseOptions:
 
 @dataclass(frozen=True)
 class ScriptResult:
-    """What a script's ``run`` returns; ``passed`` is True when no check failed."""
+    """What a script's ``run`` returns: where its files are and how its checks ended.
+
+    ``figures`` and ``data`` are tuples of the files written, ``checks`` the tuple of
+    ``verification.Check`` objects, and ``passed`` is True when no check failed.
+    """
 
     script_id: str
     output_dir: Path
@@ -68,12 +73,18 @@ class ScriptResult:
 
 
 def output_folder(paths, script_id, quick=False):
-    """Folder ``outputs/<script_id>`` (quick: ``outputs/quick/<script_id>``) of a script; not created here."""
+    """Return the output folder of a script, ``outputs/<script_id>`` or ``outputs/quick/<script_id>`` if ``quick``.
+
+    The folder is not created here.
+    """
     return (paths.outputs / "quick" if quick else paths.outputs) / script_id
 
 
 def upstream_ids(inputs):
-    """Scripts whose outputs appear among ``inputs``, in order of first appearance."""
+    """Return the names of the scripts whose outputs appear among ``inputs``, in order of first appearance.
+
+    ``inputs`` is a script's INPUTS; these scripts, called its upstream scripts, must run before it.
+    """
     ids = []
     for path in inputs:
         parts = PurePosixPath(path).parts
@@ -83,9 +94,9 @@ def upstream_ids(inputs):
 
 
 def resolve_declared(paths, declared, quick=False):
-    """File of a declared path ('inputs/saved/...' or 'outputs/<script>/...') in this run.
+    """Return the path of a declared file ('inputs/saved/...' or 'outputs/<script>/...') for this run.
 
-    In a quick run outputs of other scripts are read from their quick run. Any other form raises
+    In a quick run, files under outputs/ are taken from outputs/quick/ instead. Any other form raises
     rmsprop_dynamics:script:BadDeclaredPath.
     """
     parts = PurePosixPath(declared).parts
@@ -98,12 +109,14 @@ def resolve_declared(paths, declared, quick=False):
 
 
 class ScriptContext:
-    """Bookkeeping for one script run.
+    """Opens the inputs and saves the outputs of one script run, and collects its checks and its receipt.
 
     It is built from the script's ``__file__``, SCRIPT_ID, Options instance, INPUTS and OUTPUTS.
+    The methods and their order of use are described at the top of this module.
     """
 
     def __init__(self, script_path, script_id, options, inputs, outputs):
+        """Check the declared files and create an empty output folder, deleting the script's previous outputs."""
         require(isinstance(options, BaseOptions), "rmsprop_dynamics:script:BadOptions",
                 "options must derive from BaseOptions")
         self.script_path = Path(script_path).resolve()
@@ -138,12 +151,12 @@ class ScriptContext:
 
     # Reading declared inputs.
     def input(self, declared, expected_sha256=None):
-        """Open the declared input ``declared`` (exactly as in INPUTS) and return its path in this run.
+        """Return the path of the input ``declared``, written exactly as in INPUTS, and record the file.
 
-        The file and its SHA-256 go into the receipt; for another script's output so do that script's
-        manifest hash and whether the current sources produced it. Raises
-        ``rmsprop_dynamics:script:UndeclaredInput`` for a path not in INPUTS, ``MissingInput`` for a
-        missing file and ``FailedUpstream`` when the producing script has failed checks.
+        The file and its SHA-256 go into the receipt; for another script's output so do the hash of that
+        script's manifest and whether the current sources produced it. With ``expected_sha256`` the file
+        must have this hash. Raises ``rmsprop_dynamics:script:UndeclaredInput`` for a path not in INPUTS,
+        ``MissingInput`` for a missing file and ``FailedUpstream`` when the producing script has failed checks.
         """
         require(declared in self.declared_inputs, "rmsprop_dynamics:script:UndeclaredInput",
                 f"{self.script_id} reads {declared!r}, which is not in its INPUTS")
@@ -164,14 +177,22 @@ class ScriptContext:
         return path
 
     def saved(self, relative_path, expected_sha256=None):
-        """Open the declared input ``inputs/saved/<relative_path>`` (see ``input``)."""
+        """Return the path of the declared input ``inputs/saved/<relative_path>`` (see ``input``)."""
         return self.input(str(PurePosixPath("inputs/saved") / relative_path), expected_sha256)
 
     def exact_model_path(self):
-        """Path of the saved exact A specification (a declared input)."""
+        """Return the path of the file with the exact entries of A, after checking its SHA-256.
+
+        ``inputs/saved/model/exact_model.json`` must be among the script's INPUTS.
+        """
         return self.saved("model/exact_model.json", EXACT_MODEL_SHA256)
 
     def _record_upstream(self, script_id):
+        """Check that the script ``script_id``, whose output this one reads, has run, and record its run.
+
+        Its receipt must exist and have no failed check; a note is printed if it was made by other
+        package sources. A script that was recorded before is skipped.
+        """
         if any(u["script_id"] == script_id for u in self.upstreams):
             return
         folder = output_folder(self.paths, script_id, self.options.quick)
@@ -190,7 +211,10 @@ class ScriptContext:
                                    produced_by_current_sources=bool(current)))
 
     def reference(self):
-        """Contents of reference/printed_values/<id>.json ({} if absent); the file's hash goes in the receipt."""
+        """Return the contents of reference/printed_values/<id>.json as a dict, {} if there is no such file.
+
+        The path and SHA-256 of the file go into the receipt.
+        """
         path = printed_values_file(self.paths, self.script_id)
         if not path.is_file():
             return {}
@@ -201,6 +225,7 @@ class ScriptContext:
 
     # Writing declared outputs.
     def _output_path(self, folder, name):
+        """Return the path of the output ``name`` in ``folder`` after checking that it is among OUTPUTS."""
         path = folder / name
         declared = f"outputs/{self.script_id}/{path.relative_to(self.output_dir).as_posix()}"
         require(declared in self.declared_outputs, "rmsprop_dynamics:script:UndeclaredOutput",
@@ -208,7 +233,7 @@ class ScriptContext:
         return path
 
     def save_npz(self, name, **arrays):
-        """Save arrays to data/<name> (a declared output) and record their content hashes."""
+        """Save the named arrays to data/<name>, a declared output; record their content hashes and return the path."""
         path = self._output_path(self.data_dir, name)
         hashes = save_npz(path, **arrays)
         self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="npz",
@@ -216,14 +241,14 @@ class ScriptContext:
         return path
 
     def save_json(self, name, payload):
-        """Write data/<name> (a declared output) as JSON and record it."""
+        """Write ``payload`` as JSON to data/<name>, a declared output; record the file and return its path."""
         path = write_json(self._output_path(self.data_dir, name), payload)
         self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="json",
                                  sha256=sha256_file(path)))
         return path
 
     def save_bytes(self, name, payload):
-        """Write raw bytes, e.g. a .bin array layout, to data/<name> (a declared output) and record it."""
+        """Write raw bytes, e.g. of an array, to data/<name>, a declared output; record the file and return its path."""
         path = self._output_path(self.data_dir, name)
         path.write_bytes(payload)
         self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="bytes",
@@ -231,7 +256,7 @@ class ScriptContext:
         return path
 
     def save_text(self, name, text):
-        """Write text (csv, tex) to data/<name> (a declared output) and record it."""
+        """Write text (csv, tex) to data/<name>, a declared output; record the file and return its path."""
         path = self._output_path(self.data_dir, name)
         path.write_text(text)
         self.outputs.append(dict(path=str(path.relative_to(self.output_dir)), kind="text",
@@ -239,11 +264,12 @@ class ScriptContext:
         return path
 
     def save_figure(self, fig, name, paper_typography=None, **savefig_kwargs):
-        """Save a figure to figures/<name> (a declared output) with deterministic PDF metadata.
+        """Save ``fig`` to figures/<name>, a declared output, close it and return the path.
 
-        With ``style='paper'`` and a PDF name, ``plotting.paper.paper_pdf_bytes`` sets the text at
-        ``options.design_width_pt``, its typography record goes into the receipt and ``savefig_kwargs``
-        are ignored; ``paper_typography`` passes keyword arguments to ``paper_pdf_bytes``.
+        PDF files are written without dates, so that the same figure gives the same bytes. With
+        ``style='paper'`` and a PDF name, ``plotting.paper.paper_pdf_bytes`` sets the text size for the
+        printed width ``options.design_width_pt``, a record of the sizes goes into the receipt and
+        ``savefig_kwargs`` are ignored; ``paper_typography`` holds keyword arguments for ``paper_pdf_bytes``.
         """
         import matplotlib.pyplot as plt
         path = self._output_path(self.figure_dir, name)
@@ -268,15 +294,19 @@ class ScriptContext:
 
     # Checks and notes.
     def check(self, *checks):
-        """Record one or more ``verification.Check`` objects."""
+        """Add one or more ``verification.Check`` objects to the checks of this run."""
         self.checks.extend(checks)
 
     def note(self, **values):
-        """Record extra JSON-friendly values in the receipt under 'results'."""
+        """Add named values, which must be writable as JSON, to 'results' in the receipt."""
         self.extra.update(values)
 
     # Receipt and manifest.
     def _declaration_checks(self):
+        """Return two checks that every file in INPUTS was read and every file in OUTPUTS was written.
+
+        In a quick run they are recorded as 'info' and not judged.
+        """
         written = {f"outputs/{self.script_id}/{o['path']}" for o in self.outputs}
         unread = sorted(set(self.declared_inputs) - self.read)
         unwritten = sorted(set(self.declared_outputs) - written)
@@ -288,12 +318,13 @@ class ScriptContext:
                 check_equal("declared outputs that were not written", unwritten, [], source, mode="exact")]
 
     def finish(self, model_binding=None):
-        """Write receipt.json and MANIFEST.sha256 and return a ScriptResult.
+        """Write receipt.json and MANIFEST.sha256 and return the ``ScriptResult`` of the run.
 
-        Two checks first compare the files read and written with INPUTS and OUTPUTS (info in a quick
-        run). The receipt records the SHA-256 of every package source file (``package_source_sha256``),
-        one digest of that listing (``package_tree_sha256``) and the hash of the script, so a later run
-        can tell whether the outputs are stale.
+        ``model_binding`` is the record of the map parameters made by the function of that name. The
+        comparison of the files read and written with INPUTS and OUTPUTS is added to the checks. The
+        receipt records the SHA-256 of every package source file (``package_source_sha256``), one hash of
+        that list (``package_tree_sha256``) and the hash of the script, so that a later run can tell
+        whether the outputs still belong to the sources.
         """
         self.checks.extend(self._declaration_checks())
         package = package_source_hashes(self.paths)
@@ -328,23 +359,25 @@ class ScriptContext:
 
 
 def package_source_hashes(paths):
-    """Relative path -> SHA-256 of every ``.py`` file under src/rmsprop_dynamics (the editable checkout)."""
+    """Return {path from the repository root: SHA-256} for every ``.py`` file under src/rmsprop_dynamics."""
     files = sorted(paths.src.rglob("*.py"))
     return {str(f.relative_to(paths.root)): sha256_file(f) for f in files}
 
 
 def tree_digest(hashes):
-    """SHA-256 of the sorted ``path  sha256`` lines of a hash listing."""
+    """Return one SHA-256 for a dict {path: SHA-256}, the hash of its sorted lines ``path  sha256``."""
     import hashlib
     text = "\n".join(f"{path}  {digest}" for path, digest in sorted(hashes.items()))
     return hashlib.sha256(text.encode()).hexdigest()
 
 
 def receipt_is_current(paths, receipt, script_path, folder=None):
-    """(current, reason): whether a receipt passed its checks and its sources, inputs and outputs are unchanged.
+    """Return (current, reason): whether the outputs described by a receipt still belong to the present files.
 
-    Inputs include the printed-values file and the files of upstream scripts. With ``folder``, the files listed
-    in its MANIFEST.sha256 must also be present and unchanged.
+    ``receipt`` is the dict read from a receipt.json. It is current if no check failed and the package
+    sources, the script, its inputs (including the printed-values file) and the manifests of its
+    upstream scripts are unchanged. With ``folder``, the files listed in its MANIFEST.sha256 must also
+    be present and unchanged. ``reason`` is a short text, 'current' if all holds.
     """
     if receipt.get("check_summary", {}).get("fail", 0):
         return False, "receipt has failed checks"
@@ -374,6 +407,7 @@ def receipt_is_current(paths, receipt, script_path, folder=None):
 
 
 def _options_dict(options):
+    """Return the fields of an options object as a dict of JSON values; other objects become strings."""
     record = {}
     for f in fields(options):
         value = getattr(options, f.name)
@@ -382,9 +416,10 @@ def _options_dict(options):
 
 
 def model_binding(spec, exact_model=None):
-    """Receipt record of the map parameters used.
+    """Return a dict that records the map parameters of a run for its receipt.
 
-    It holds the hex bit patterns of each spec and, when given, the exact-model path and SHA-256.
+    ``spec`` is one map specification or a list of them, recorded by their ``describe`` methods;
+    ``exact_model`` adds the path and SHA-256 of the file with the exact entries of A.
     """
     specs = spec if isinstance(spec, (list, tuple)) else [spec]
     record = dict(maps=[s.describe() for s in specs])

@@ -29,7 +29,7 @@ SM3_SM4_TICKS = (
 
 @dataclass(frozen=True)
 class SixProjectionPaperLayout:
-    """Geometry of the six-projection Figures SM4 and SM5 as printed."""
+    """Sizes, margins, page box and ticks of the six-panel Figures SM4 and SM5 as printed."""
 
     figsize: tuple = SM3_SM4_FIGSIZE  # inches
     adjust: tuple = (.10, .985, .13, .80, .40, .52)  # subplots_adjust (left, right, bottom, top, wspace, hspace)
@@ -41,6 +41,7 @@ class SixProjectionPaperLayout:
     panel_letters: bool = False  # the printed figures have no "(a)"-"(f)"
 
     def __post_init__(self):
+        """Check the number of entries in each layout field."""
         require(len(self.figsize) == 2 and min(self.figsize) > 0, "rmsprop_dynamics:plotting:BadFigsize",
                 f"figsize={self.figsize!r}")
         require(len(self.adjust) == 6, "rmsprop_dynamics:plotting:BadAdjust", "adjust has six entries")
@@ -50,11 +51,11 @@ class SixProjectionPaperLayout:
 
 
 def fix_page_box(fig, extents_in=None):
-    """Make the tight bounding box of ``fig`` equal ``extents_in`` (figure inches; None for the whole figure).
+    """Add an invisible frame to ``fig`` that makes its tight bounding box equal ``extents_in``; return the frame.
 
-    Returns the invisible frame Rectangle. A save with ``bbox_inches='tight', pad_inches=0`` then
-    has exactly this page as long as every drawn artist lies inside it; pass
-    ``paper_typography=dict(pad_inches=0)`` to ``ScriptContext.save_figure``.
+    ``extents_in`` is (left, bottom, right, top) in figure inches, None for the whole figure. A save
+    with ``bbox_inches='tight', pad_inches=0`` then has exactly this page as long as every drawn
+    artist lies inside it; pass ``paper_typography=dict(pad_inches=0)`` to ``ScriptContext.save_figure``.
     """
     from matplotlib.patches import Rectangle
     width, height = fig.get_size_inches()
@@ -69,10 +70,11 @@ def fix_page_box(fig, extents_in=None):
 
 
 def page_text_pt(design_width_pt, page_width_in, text_pt=9.0):
-    """Source text size that prints at ``text_pt`` when a page ``page_width_in`` wide is scaled to ``design_width_pt``.
+    """Return the text size that prints at ``text_pt`` when a page is scaled to the width ``design_width_pt``.
 
-    Set it before creating artists whose spacing scales with the font, such as legends; with a
-    fixed page box ``plotting.paper.paper_pdf_bytes`` converges to it in one step.
+    ``page_width_in`` is the unscaled page width in inches. Set the size before creating artists whose
+    spacing scales with the font, such as legends; with a fixed page box
+    ``plotting.paper.paper_pdf_bytes`` converges to it in one step.
     """
     require(design_width_pt > 0 and page_width_in > 0, "rmsprop_dynamics:plotting:BadDesignWidth",
             f"design_width_pt={design_width_pt!r}, page_width_in={page_width_in!r}")
@@ -80,7 +82,7 @@ def page_text_pt(design_width_pt, page_width_in, text_pt=9.0):
 
 
 def apply_six_projection_ticks(axes, layout):
-    """Put a FixedLocator at ``layout.ticks`` and a ScalarFormatter on each of the six panel axes."""
+    """Set the tick positions ``layout.ticks`` and the tick-label format on the six panels ``axes``."""
     from matplotlib.ticker import FixedLocator, ScalarFormatter
     flat = list(axes)
     require(len(flat) == 6, "rmsprop_dynamics:plotting:TooFewAxes", f"{len(flat)} axes, six expected")

@@ -31,11 +31,16 @@ BETA2 = 0.98
 
 
 def _q(q):
+    """Return the value of 1 - beta2 to use: ``q``, or 1.0 - 0.98 at run time when q is None."""
     return 1.0 - BETA2 if q is None else q
 
 
 def _twin(z0, a, beta1, q, c, floor, start, stop, nblocks):
-    """Pure-Python twin of ``adam_spectrum_core`` (same operation order)."""
+    """Pure-Python version of ``adam_spectrum_core``, with the same operations in the same order.
+
+    Returns the sums of log growth per block (nblocks, 3n), the orbit from ``start`` to ``stop``
+    and the final state.
+    """
     n = a.shape[0]
     m = 3 * n
     p = 1.0 - beta1
@@ -106,6 +111,7 @@ def _twin(z0, a, beta1, q, c, floor, start, stop, nblocks):
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_kernel_matches_twin_and_is_fma_free(d):
+    """For each d the kernel equals ``_twin`` bit for bit and contains no FMA instruction."""
     a, h, z0, q, _ = E.adam_paper_setting(d)
     q, c, beta1 = _q(q), 1e-7 / h, 0.01
     start, stop, nblocks = 40, 140, 4
@@ -125,7 +131,10 @@ def test_kernel_matches_twin_and_is_fma_free(d):
 
 
 def _leading_exponent(z0, beta1, h, a, q, steps):
-    """Mean log growth of one tangent under ``adam_step9``, renormalized after every step."""
+    """Return the leading exponent per step of G_beta1 from one tangent under ``adam_step9``.
+
+    The tangent is renormalized after every step, and the result is the mean log growth.
+    """
     z, t = z0.copy(), np.zeros(9)
     t[0] = 1.0
     total = 0.0
@@ -140,6 +149,7 @@ def _leading_exponent(z0, beta1, h, a, q, steps):
 
 @pytest.mark.parametrize("beta1", [0.01, 0.3])
 def test_d3_orbit_is_the_papers_and_leading_exponent_agrees(beta1):
+    """For d = 3 the orbit equals that of ``adam_step9`` bit for bit, and the leading exponents agree to 1e-10."""
     a, h, z0, _, _ = E.adam_paper_setting(3)
     q = 1.0 - BETA2
     z, t = np.array(z0, dtype=np.float64), np.zeros(9)
@@ -155,6 +165,7 @@ def test_d3_orbit_is_the_papers_and_leading_exponent_agrees(beta1):
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_beta1_zero_step_is_rmsprop(d):
+    """At beta1 = 0 the (X, W) part of an Adam step equals an RMSProp step bit for bit, for each d."""
     a, h, z0, q, _ = E.adam_paper_setting(d)
     q, c = _q(q), 1e-7 / h
     z = np.array(z0, dtype=np.float64)
@@ -169,6 +180,7 @@ def test_beta1_zero_step_is_rmsprop(d):
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_sum_of_exponents_equals_mean_log_det(d):
+    """The sum of the Lyapunov exponents equals the mean of log|det DG_beta1| along the orbit."""
     a, h, z0, q, _ = E.adam_paper_setting(d)
     r = S.adam_lyapunov_spectrum(z0, a, h, 0.05, 1000, 6000, one_minus_beta2=q, blocks=5)
     total, logdet = r["sum_check"]
@@ -177,6 +189,7 @@ def test_sum_of_exponents_equals_mean_log_det(d):
 
 
 def test_rejects_bad_input():
+    """beta1 = 0, d = 6 and a state of the wrong length are rejected."""
     a, h, z0, _, _ = E.adam_paper_setting(3)
     with pytest.raises(ValueError):
         S.adam_lyapunov_spectrum(z0, a, h, 0.0, 0, 10, blocks=1)
@@ -190,6 +203,7 @@ def test_rejects_bad_input():
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_command_line(d):
+    """The command line runs for each d and writes its PNG, PDF and NPZ files."""
     name = f"pytest_adam_d{d}"
     assert E.main(["--d", str(d), "--start", "100", "--end", "2100", "--no-show", "--name", name]) == 0
     out = ROOT / "outputs" / "explore"

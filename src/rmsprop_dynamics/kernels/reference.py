@@ -9,7 +9,7 @@ import math
 
 
 def step3(z, h, a, beta, q, eps, want_jacobian):
-    """Twin of ``kernels.trajectories.step3``; returns (new z, jac or None)."""
+    """Twin of ``kernels.trajectories.step3``: returns (new state, 6x6 Jacobian or None) as lists."""
     g = [a[i][0] * z[0] + a[i][1] * z[1] + a[i][2] * z[2] for i in range(3)]
     jac = [[0.0] * 6 for _ in range(6)] if want_jacobian else None
     x_new, w_new = [0.0] * 3, [0.0] * 3
@@ -32,7 +32,10 @@ def step3(z, h, a, beta, q, eps, want_jacobian):
 
 
 def mgs_qr(v):
-    """Twin of ``kernels.trajectories.mgs_qr``; ``v`` is a list of rows, changed in place."""
+    """Twin of ``kernels.trajectories.mgs_qr``: returns the list of logs.
+
+    ``v`` is a list of rows, orthonormalized in place.
+    """
     d, rank = len(v), len(v[0])
     logs = [0.0] * rank
     for j in range(rank):
@@ -54,7 +57,7 @@ def mgs_qr(v):
 
 
 def left_multiply(jac, frame):
-    """Twin of ``kernels.trajectories._left_multiply``."""
+    """Twin of ``kernels.trajectories._left_multiply``: returns the product jac frame as a list of rows."""
     d, rank = len(frame), len(frame[0])
     out = [[0.0] * rank for _ in range(d)]
     for i in range(d):
@@ -67,7 +70,7 @@ def left_multiply(jac, frame):
 
 
 def trajectory_job(z, h, a, beta, q, eps, checkpoints, window, stride, qr_warm, qr_measure, qr_blocks):
-    """Twin of ``kernels.trajectories._one_job``; returns (samples, ends, exps)."""
+    """Twin of ``kernels.trajectories._one_job``: returns (samples, ends, exps) as nested lists."""
     z = list(z)
     nc = len(checkpoints)
     samples = [[] for _ in range(nc)]
@@ -103,7 +106,7 @@ def trajectory_job(z, h, a, beta, q, eps, checkpoints, window, stride, qr_warm, 
 
 
 def qr_chain(matrices, frame):
-    """Twin of ``kernels.trajectories.qr_chain``; returns (frame, logs)."""
+    """Twin of ``kernels.trajectories.qr_chain``: returns (last frame, list of logs per matrix)."""
     frame = [list(row) for row in frame]
     logs = []
     for matrix in matrices:

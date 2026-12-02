@@ -27,7 +27,11 @@ from rmsprop_dynamics.kernels._jit import fma_instructions  # noqa: E402
 
 
 def _twin(z0, a, beta, q, c, floor, start, stop, nblocks):
-    """Pure-Python twin of ``spectrum_core`` (same operation order)."""
+    """Pure-Python version of ``spectrum_core``, with the same operations in the same order.
+
+    Returns the sums of log growth per block (nblocks, 2n), the orbit from ``start`` to ``stop``
+    and the final state.
+    """
     n = a.shape[0]
     m = 2 * n
     z = [float(v) for v in z0]
@@ -93,6 +97,7 @@ def _twin(z0, a, beta, q, c, floor, start, stop, nblocks):
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_kernel_matches_twin_and_is_fma_free(d):
+    """For each d the kernel equals ``_twin`` bit for bit and contains no FMA instruction."""
     a, h, z0, q, _ = E.paper_setting(d)
     q = 1.0 - 0.98 if q is None else q
     c = 1e-7 / h
@@ -115,6 +120,7 @@ def test_kernel_matches_twin_and_is_fma_free(d):
 
 
 def test_d3_orbit_is_the_papers_and_leading_exponent_agrees():
+    """For d = 3 the orbit equals that of ``g_step`` bit for bit, and the leading exponent that of ``qr_exponents``."""
     a, h, z0, _, _ = E.paper_setting(3)
     q = 1.0 - 0.98
     z = np.array(z0, dtype=np.float64)
@@ -130,6 +136,7 @@ def test_d3_orbit_is_the_papers_and_leading_exponent_agrees():
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_sum_of_exponents_equals_mean_log_det(d):
+    """The sum of the Lyapunov exponents equals the mean of log|det DG| along the orbit."""
     a, h, z0, q, _ = E.paper_setting(d)
     r = S.lyapunov_spectrum(z0, a, h, 1000, 6000, one_minus_beta=q, blocks=5)
     total, logdet = r["sum_check"]
@@ -138,6 +145,7 @@ def test_sum_of_exponents_equals_mean_log_det(d):
 
 
 def test_kaplan_yorke():
+    """The Kaplan-Yorke dimension of four short spectra equals the value computed by hand."""
     assert S.kaplan_yorke([0.1, 0.0, -0.2]) == pytest.approx(2.5)
     assert S.kaplan_yorke([-0.1, -0.2]) == 0.0
     assert S.kaplan_yorke([0.2, -0.1]) == 2.0
@@ -145,6 +153,7 @@ def test_kaplan_yorke():
 
 
 def test_dispatch_rejects_bad_dimensions():
+    """d = 6, and a state whose length does not fit the matrix, are rejected."""
     with pytest.raises(ValueError):
         S.spectrum_kernel(6)
     with pytest.raises(ValueError):
@@ -153,6 +162,7 @@ def test_dispatch_rejects_bad_dimensions():
 
 @pytest.mark.parametrize("d", [1, 2, 3, 4, 5])
 def test_command_line(d, tmp_path):
+    """The command line runs for each d and writes its PNG, PDF and NPZ files."""
     name = f"pytest_d{d}"
     assert E.main(["--d", str(d), "--start", "100", "--end", "2100", "--no-show", "--name", name]) == 0
     out = ROOT / "outputs" / "explore"
@@ -163,6 +173,7 @@ def test_command_line(d, tmp_path):
 
 
 def test_early_stop_means_use_the_measured_steps():
+    """If an orbit becomes non-finite, the exponents are means over the steps before that, whatever the planned end."""
     from spectrum_kernels import spectrum_result
     sums = np.array([[3.0, -6.0], [0.0, 0.0]])
     for end in (100, 1000):
@@ -174,6 +185,7 @@ def test_early_stop_means_use_the_measured_steps():
 
 
 def test_beta_without_matching_weight_and_mixed_starts_are_refused():
+    """Changing beta without 1 - beta, and starts that mix original and normalized coordinates, are refused."""
     import types
     from explore_orbit import memory_weight, no_mixed_start
     assert memory_weight(0.98, None, 0.02) == 0.02

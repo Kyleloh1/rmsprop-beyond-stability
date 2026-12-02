@@ -6,14 +6,19 @@ identifiers have the form ``rmsprop_dynamics:<area>:<Id>``.
 
 
 class RmspropError(RuntimeError):
-    """Error of a failed precondition or acceptance gate; ``identifier`` holds its namespaced id."""
+    """Exception raised when a precondition or an acceptance test of a solver fails.
+
+    The attribute ``identifier`` holds the string 'rmsprop_dynamics:<area>:<Id>', so that callers
+    and tests can tell errors apart without reading the message.
+    """
 
     def __init__(self, identifier, message):
+        """Store ``identifier`` and form the text '<identifier>: <message>'."""
         super().__init__(f"{identifier}: {message}")
         self.identifier = identifier
 
 
 def require(condition, identifier, message):
-    """Raise ``RmspropError(identifier, message)`` unless ``condition`` holds."""
+    """Raise ``RmspropError(identifier, message)`` if ``condition`` is false; otherwise do nothing."""
     if not bool(condition):
         raise RmspropError(identifier, message)

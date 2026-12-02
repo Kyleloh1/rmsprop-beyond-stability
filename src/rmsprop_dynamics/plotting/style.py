@@ -26,12 +26,12 @@ PRESETS = MappingProxyType({
 
 
 def apply_style(preset, style="preset", **overrides):
-    """Reset rcParams, apply ``preset`` and ``overrides``, and return the rcParams applied.
+    """Reset matplotlib's rcParams, apply the font preset and ``overrides``, and return the rcParams applied.
 
-    ``style`` is 'preset', 'stix_uniform' (STIX at the preset's font size) or 'paper' (as
-    'stix_uniform'; the final text size is set when the figure is saved, see plotting.paper).
-    The Agg backend is selected here rather than at import, so importing the module has no side
-    effects.
+    ``preset`` is a key of PRESETS. ``style`` is 'preset', 'stix_uniform' (STIX at the preset's font
+    size) or 'paper' (as 'stix_uniform'; the final text size is set when the figure is saved, see
+    plotting.paper). The Agg backend is selected here rather than at import, so importing the module
+    has no side effects.
     """
     import matplotlib
     matplotlib.use("Agg")

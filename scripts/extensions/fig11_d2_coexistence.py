@@ -48,7 +48,7 @@ PAPER_SWEEP = RhoSweepOptions(steps=paper_discard(_SWEEP.steps - _SWEEP.measure)
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 11; the defaults give the figure in the paper."""
+    """Page size, axes positions, marker sizes and colours of Figure 11; the defaults give the figure in the paper."""
 
     page_points: tuple = (470.113, 222.726)  # page size in points (figure size = page/72 inches)
     font_size: float = 9  # STIX
@@ -76,7 +76,7 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 11 script; the defaults are the paper's settings (style='paper', width 468 pt)."""
+    """Settings of the d = 2 sweep, the two orbits of panel (b) and the d = 1 sweep; the defaults are the paper's."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -104,6 +104,7 @@ class Options(BaseOptions):
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
+        """Check the lengths of the recorded orbits, the shape of the orange start and the table window."""
         super().__post_init__()
         require(2 <= self.display <= self.portrait_record, "rmsprop_dynamics:fig11:BadDisplay",
                 "need 2 <= display <= portrait_record")
@@ -115,7 +116,13 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the sweep and panel (b), draw Figure 11 and run the checks."""
+    """Compute the d = 2 sweep and the orbits of panel (b), draw Figure 11 and run the checks.
+
+    The purple orbit gives the FTLE over the displayed window and the orange one a period-two orbit,
+    whose recurrence error and Floquet radius (the largest modulus of its multipliers) are checked.
+    A full run also computes the d = 2 estimate of Table SM3 and the d = 1 sweep. Exponents are per
+    step of G.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
@@ -206,7 +213,10 @@ def run(options=None):
 
 
 def _full_checks(ctx, options, reference, sweep_options, sweep, portrait):
-    """Bitwise checks of the sweeps and panel (b) and the d = 1 statement."""
+    """Run the checks of a full run: the arrays of the sweep and of panel (b) against their saved hashes, and d = 1.
+
+    If ``options.d1_sweep``, also runs the d = 1 sweep, saves it and checks that its largest FTLE is negative.
+    """
     printed = reference["printed"]
     d2 = reference["d2_sweep"]
     ctx.check(check_equal("d2 sweep table shape (rows, rho + h + FTLE + cloud)",
@@ -235,7 +245,12 @@ def _full_checks(ctx, options, reference, sweep_options, sweep, portrait):
 
 
 def _table_estimate(ctx, options, reference, a, start):
-    """Table SM3 d = 2: mean tangent log growth over table_measure G steps after portrait_burn (purple start)."""
+    """Compute and check the d = 2 entry of Table SM3, the leading FTLE per step of G at h = 3.75e-6.
+
+    It is the mean logarithmic growth of the tangent vector over ``table_measure`` steps after
+    ``portrait_burn`` discarded ones, along the orbit from ``start``, the start of the purple orbit. Saves the estimate
+    with its ten block means.
+    """
     total = options.portrait_burn + options.table_measure
     orbit = record_orbit(a, start, options.beta, options.portrait_c, total, options.portrait_burn,
                          options.tangent_value)
@@ -254,7 +269,11 @@ def _table_estimate(ctx, options, reference, a, start):
 
 
 def _plot(ctx, options, sweep, shown, nodes):
-    """Draw the paper's layout with STIX fonts."""
+    """Draw Figure 11: the bifurcation cloud and FTLE strip of panel (a), and the orbits of panel (b).
+
+    ``shown`` holds the displayed states of the purple orbit and ``nodes`` the two states of the
+    period-two orbit.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MaxNLocator
     layout = options.layout

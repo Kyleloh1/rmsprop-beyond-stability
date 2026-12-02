@@ -39,7 +39,11 @@ EXPECTED = {
 
 
 def survey_protocol(quick):
-    """(burn, measure, ends) of the full or quick protocol; ends are the counts where the log sum is recorded."""
+    """Return (burn, measure, ends): iterates discarded, iterates measured and where the log sum is recorded.
+
+    ``ends`` is an increasing int64 array of counts of measured iterates, the last equal to ``measure``.
+    Iterates are steps of G or G_beta1; ``quick`` selects the short protocol.
+    """
     burn, measure, block = ((QUICK_DISCARD, QUICK_MEASURE, QUICK_BLOCK) if quick
                             else (PAPER_DISCARD, PAPER_MEASURE, PAPER_BLOCK))
     return burn, measure, np.arange(block, measure + 1, block, dtype=np.int64)
@@ -48,9 +52,12 @@ def survey_protocol(quick):
 def run_survey(family, a, coords, burn, ends, threads):
     """Run survey family 'R' (RMSProp), 'A' (Adam) or 'E' (Euler orientations) with recorded block sums.
 
-    coords holds {"h", "beta"}, {"h", "beta1"} or {"angles"}; a is the fixed Hessian (ignored for E),
-    and the last entry of ends is the window. Returns a dict of ftle, e1, e2, ftle_status,
-    state_status and cumulative_log_sums.
+    ``coords`` holds n points as {"h", "beta"}, {"h", "beta1"} or {"angles"}; ``a`` is the fixed Hessian
+    (ignored for E). ``burn`` steps are discarded, and ``ends``, as in survey_protocol, ends with the number
+    of measured steps. Returns a dict of ftle (per step), e1 and e2 (recurrence errors), ftle_status and
+    state_status (0 where the exponent and the states are usable), all (n,), and cumulative_log_sums
+    (n, len(ends)). RMSProp points whose tangent computation stopped get ftle = NaN and recurrence
+    errors from a rerun of the orbit without the tangent. ``threads`` is not used.
     """
     measure = int(ends[-1])
     count = len(next(iter(coords.values())))
@@ -98,11 +105,12 @@ def run_survey(family, a, coords, burn, ends, threads):
 
 
 def block_diagnostics(sums, ends, kind, ftle):
-    """Block FTLEs and the block-based counts of Section SM3.4.
+    """Return the FTLE of each block of the measured window and the block-based flags of Section SM3.4, as a dict.
 
-    quiet_tail marks chaotic cells whose last five block FTLEs are within 2e-5 of zero; torus_above and
-    torus_below mark torus cells whose every block FTLE is above 2e-5 or below -2e-5. first_half_ftle
-    is the FTLE over the first half of the window.
+    ``sums`` (n, B) holds the log sums at the counts ``ends`` (B,) and ``kind`` (n,) the class codes; ``ftle``
+    is not used. block_ftle (n, B) is per step. quiet_tail marks chaotic samples whose last five block FTLEs
+    are within 2e-5 of zero; torus_above and torus_below mark torus samples whose every block FTLE is above
+    2e-5 or below -2e-5. first_half_ftle is the FTLE over the first half of the window.
     """
     previous = np.column_stack((np.zeros(len(sums)), sums[:, :-1]))
     blocks = (sums - previous) / np.diff(ends, prepend=0)
@@ -118,7 +126,12 @@ def block_diagnostics(sums, ends, kind, ftle):
 
 
 def paper_survey(ctx, family, a):
-    """Compute, save and check one survey family; returns the class codes and the saved arrays."""
+    """Compute one survey family with run_survey, classify its points, save and check them.
+
+    ``ctx`` is the ``ScriptContext``, ``family`` one of 'R', 'A', 'E' and ``a`` the fixed Hessian. The grid
+    is read from inputs/saved/surveys and paper_survey.npz is written. Returns the class codes (n,) and the
+    dict of saved arrays.
+    """
     quick = ctx.options.quick
     burn, measure, ends = survey_protocol(quick)
     with np.load(ctx.saved(f"surveys/{family}_grid.npz")) as grid:
@@ -151,7 +164,7 @@ def paper_survey(ctx, family, a):
 
 
 def _check_against_long_window_runs(ctx, family, arrays):
-    """Compare the recomputed arrays with the saved 10^7-iteration arrays bit for bit."""
+    """Record bitwise checks of the recomputed arrays of a family against the saved 10^7-iterate arrays."""
     reference = json.loads(ctx.saved("checksums/survey_array_hashes.json").read_text())["hashes"][family]
     for key, array in arrays.items():
         array = np.ascontiguousarray(array, dtype=reference["dtypes"][key])
@@ -159,7 +172,7 @@ def _check_against_long_window_runs(ctx, family, arrays):
 
 
 def _check_counts(ctx, family, kinds, ftle_status, blocks, counts):
-    """Check the class counts and the block-based counts quoted in Section SM3.4."""
+    """Record checks of the class counts and of the block-based counts quoted in Section SM3.4."""
     expected = EXPECTED[family]
     ctx.check(check_equal("Class counts", counts, expected["counts"], "Sections 8 and 9"))
     with np.load(ctx.saved("surveys/survey_short_discard_kinds.npz")) as short:
@@ -179,7 +192,10 @@ def _check_counts(ctx, family, kinds, ftle_status, blocks, counts):
 
 
 def mark_atlas_samples(ax, portraits, offsets):
-    """Mark each (letter, h, parameter) sample on an atlas axes (h in units of 1e-6) with a dot and a letter."""
+    """Draw a dot and a letter at each sample (letter, h, parameter) of ``portraits`` on the axes of an atlas.
+
+    The horizontal axis is h in units of 1e-6, and ``offsets`` gives each letter's shift from its dot in points.
+    """
     for (letter, h, parameter), offset in zip(portraits, offsets, strict=True):
         point = (h * 1e6, parameter)
         ax.scatter(*point, c="black", edgecolors="white", s=11, linewidths=0.4, zorder=5)

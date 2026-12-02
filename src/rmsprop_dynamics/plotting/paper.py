@@ -28,7 +28,8 @@ PAPER_RCPARAMS = {
 def set_uniform_text(fig, size):
     """Set every text object of ``fig`` to STIX at ``size`` points.
 
-    The rcParams defaults are updated too, because tick labels can be created lazily at draw time.
+    The rcParams defaults are updated too, because matplotlib creates some tick labels only when
+    the figure is drawn.
     """
     import matplotlib.pyplot as plt
     from matplotlib.text import Text
@@ -47,6 +48,7 @@ def set_uniform_text(fig, size):
 
 
 def _pdf(fig, pad_inches, dpi):
+    """Save ``fig`` as a tightly cropped PDF in memory; return (bytes, page width, page height), sizes in points."""
     buffer = BytesIO()
     fig.savefig(buffer, format="pdf", dpi=dpi, bbox_inches="tight", pad_inches=pad_inches,
                 metadata={"CreationDate": None, "ModDate": None})
@@ -58,12 +60,13 @@ def _pdf(fig, pad_inches, dpi):
 
 def paper_pdf_bytes(fig, design_width_pt, text_pt=PAPER_TEXT_PT, pad_inches=0.10, dpi=320,
                     uniform_text=True, max_iterations=12):
-    """PDF bytes of ``fig`` whose text prints at ``text_pt`` when scaled to ``design_width_pt``.
+    """Return the PDF of ``fig`` with its text at ``text_pt`` points when the page is scaled to ``design_width_pt``.
 
-    Returns (content, record), record holding the source and printed sizes, the PDF width and
-    height and the iteration count. With source size s and tight PDF width w(s), the printed size
-    is s * design_width/w(s); the iteration s <- text_pt * w(s)/design_width stops within 1e-3 pt.
-    ``uniform_text=False`` keeps the script's sizes and scales only the rcParams default.
+    The result is (content, record), where record holds the text size in the file and in print, the
+    PDF width and height and the iteration count. If the file has text size s and cropped page width
+    w(s), the printed size is s * design_width/w(s); the iteration s <- text_pt * w(s)/design_width
+    stops within 1e-3 pt. ``uniform_text=False`` keeps the script's text sizes and sets only the
+    default font size of matplotlib.
     """
     require(design_width_pt > 0, "rmsprop_dynamics:plotting:BadDesignWidth",
             f"design_width_pt={design_width_pt!r}")

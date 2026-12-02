@@ -41,7 +41,10 @@ PAPER_FIGURES = {"d4_d5_bifurcations.pdf": "Parameter-Survey/d4_d5_bifurcations.
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 12; the defaults are a generic geometry, PAPER_LAYOUT the one in the paper."""
+    """Sizes, colours and spacing of Figure 12.
+
+    The defaults are a generic geometry; PAPER_LAYOUT is the one in the paper.
+    """
 
     figsize: tuple = (6.8, 4.1)  # inches (DejaVu Serif 8 pt)
     height_ratios: tuple = (3, 1)  # cloud row, FTLE row
@@ -70,7 +73,7 @@ PAPER_SWEEP = BlockSweepOptions(burn=paper_discard(BlockSweepOptions().burn), me
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 12 script; the defaults are the paper's settings (style='paper', width 468 pt)."""
+    """Settings of the d = 4 and d = 5 sweeps and of the ensemble of starts; the defaults are the paper's."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -87,6 +90,7 @@ class Options(BaseOptions):
     layout: PlotLayout = PAPER_LAYOUT  # geometry of the figure in the paper; PlotLayout() is the generic one
 
     def __post_init__(self):
+        """Check the two dimensions, the ensemble size and that ``h_ftle`` is on the learning-rate grid."""
         super().__post_init__()
         require(set(self.dimensions) <= {4, 5} and len(self.dimensions) == 2, "rmsprop_dynamics:fig12:BadDimensions",
                 "the layout has two panels, d in (4, 5)")
@@ -96,7 +100,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute both sweeps, draw Figure 12 and run the checks."""
+    """Compute the d = 4 and d = 5 sweeps of A_d(eta), draw Figure 12 and run the checks.
+
+    For each d the matrix A_d is formed and checked, the sweep gives the cloud of X_1 and the leading
+    FTLE per step of G at every h, and the FTLE at h = 1.06e-6 is compared with Table SM3. A full run
+    also computes the ensemble of perturbed starts.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
@@ -155,7 +164,10 @@ def run(options=None):
 
 
 def _ensemble_starts(options, sweep_options, d):
-    """Starts of the ensemble at h_ftle: X_4 multiplied by 1 + ensemble_step j, j = 1..ensemble_size."""
+    """Return the starting points X of the ensemble at ``h_ftle``, an array of shape (ensemble_size, d).
+
+    They are the start of the sweep with X_4 multiplied by 1 + ensemble_step j, j = 1..ensemble_size.
+    """
     n = options.ensemble_size
     x0 = np.zeros((n, d))
     x0[:, :3] = sweep_options.x_head
@@ -166,7 +178,11 @@ def _ensemble_starts(options, sweep_options, d):
 
 
 def _paper_ensemble(ctx, options, d, a, sweep_options, summary):
-    """Ensemble at h_ftle with the paper's window, checked bit for bit against the saved 10^7-iteration arrays."""
+    """Compute the leading FTLEs of the ensemble of starts at ``h_ftle`` and check that all are positive.
+
+    The sweep kernel runs the same learning rate from each start. The exponents are saved, compared
+    with their saved hashes, and their mean, deviation and range are added to ``summary``.
+    """
     x0 = _ensemble_starts(options, sweep_options, d)
     ens = block_extension_sweep(a, sweep_options, h=np.full(len(x0), options.h_ftle), x0=x0)
     ctx.save_npz(f"ftle_ensemble_h106_d{d}.npz", x0=x0, ftle=ens.ftle)
@@ -181,7 +197,10 @@ def _paper_ensemble(ctx, options, d, a, sweep_options, summary):
 
 
 def _plot(ctx, options, results):
-    """Draw the paper's layout."""
+    """Draw Figure 12: for each d the cloud of X_1 above the leading FTLE, with the dashed line at h_*.
+
+    ``results`` maps d to (sweep result, h_*).
+    """
     import matplotlib.pyplot as plt
     layout = options.layout
     apply_style("serif_dejavu_8", options.style)

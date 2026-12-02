@@ -13,6 +13,7 @@ from rmsprop_dynamics.paths import setup_project_paths
 
 @pytest.fixture(scope="module")
 def model():
+    """The paper's exact model (A, beta, eps), read from the saved inputs."""
     return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
@@ -62,6 +63,7 @@ def test_classification_of_regular_regimes(model):
 
 
 def test_summation_orders_agree_on_contracting_lanes(model):
+    """Both summation orders give the same exponents (to 1e-10) and classes for orbits that converge."""
     h = np.array([0.1e-6, 0.4e-6])
     start = np.tile(np.array(constants.START_Z0), (2, 1))
     base = dict(burn=5000, measure=2000, tail_length=64, blocks=4)
@@ -72,6 +74,7 @@ def test_summation_orders_agree_on_contracting_lanes(model):
 
 
 def test_result_is_read_only(model):
+    """The arrays of a result cannot be overwritten."""
     result = batch_ftle(np.array([1e-6]), np.array([False]), np.array([constants.START_Z0]), model.a,
                         BatchFTLEOptions(burn=10, measure=8, tail_length=4, blocks=2))
     with pytest.raises(ValueError):
@@ -81,6 +84,7 @@ def test_result_is_read_only(model):
 
 
 def test_options_validation():
+    """Block, tail and summation options that are inconsistent or unknown are rejected."""
     with pytest.raises(RmspropError, match="BadBlocks"):
         BatchFTLEOptions(measure=10, blocks=3)
     with pytest.raises(RmspropError, match="BadTail"):

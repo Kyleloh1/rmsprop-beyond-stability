@@ -31,7 +31,7 @@ MEMORY_FLOOR = 1e-300
 
 @jit
 def g_step(z, a, beta, q, c, znew):
-    """One G step of the (2d,) state z with Hessian a, written to znew; q is the value used for 1 - beta, c = eps/h."""
+    """Write G(z) to znew for a state z (2d,), with Hessian a, c = eps/h and q the value used for 1 - beta."""
     n = a.shape[0]
     for i in range(n):
         g = 0.0
@@ -45,7 +45,10 @@ def g_step(z, a, beta, q, c, znew):
 
 @jit
 def g_jacobian(z, a, beta, q, c, floor, jac, znew):
-    """DG(z) into jac (2d, 2d) and G(z) into znew, equal to g_step's; floor bounds W' below in the divisions."""
+    """Write the Jacobian DG(z) to jac (2d, 2d) and G(z) to znew, the latter equal to that of g_step.
+
+    floor bounds W' from below in the divisions that form jac.
+    """
     n = a.shape[0]
     for i in range(2 * n):
         for j in range(2 * n):
@@ -74,9 +77,9 @@ def g_jacobian(z, a, beta, q, c, floor, jac, znew):
 
 @jit
 def log_abs_det(jac, lu):
-    """log|det jac| (sum of log|pivot|, -inf at a zero pivot) by Gaussian elimination with partial pivoting.
+    """Return log|det jac| of an (m, m) matrix by Gaussian elimination with partial pivoting.
 
-    jac is not modified; lu is an (m, m) work array.
+    It is the sum of log|pivot|, -inf at a zero pivot. jac is not modified; lu is an (m, m) work array.
     """
     m = jac.shape[0]
     for i in range(m):
@@ -107,10 +110,11 @@ def log_abs_det(jac, lu):
 
 @jit
 def measure_step(jac, lu, work, v, logs, b, block_sums, logdet_sums):
-    """One QR step v <- QR(jac v) of the (m, m) frame, adding log r_jj and log|det jac| to block b.
+    """Multiply the (m, m) frame v by jac, orthonormalize it, and add the logs of its growth to the sums of block b.
 
-    logs receives the log r_jj of this step; b past the last block goes to the last block. Returns True if
-    log|det jac| or some log r_jj is not finite.
+    With jac v = Q R, v becomes Q, log r_jj is added to block_sums[b, j] and log|det jac| to logdet_sums[b];
+    logs receives the log r_jj of this step and work is an (m, m) work array. A number b past the last block
+    means the last block. Returns True if log|det jac| or some log r_jj is not finite.
     """
     m = jac.shape[0]
     nblocks = block_sums.shape[0]
@@ -138,13 +142,13 @@ def measure_step(jac, lu, work, v, logs, b, block_sums, logdet_sums):
 
 @jit
 def spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """Advance z to iterate stop, measuring the spectrum over iterates start..stop-1.
+    """Iterate G from z to iterate stop and sum the logs of the Lyapunov spectrum over iterates start..stop-1.
 
     z (2d,) is overwritten with iterate stop and v, the (2d, 2d) identity frame, is propagated in place. The logs
     of iterate t go to block (t - start) // ((stop - start) // nblocks) of block_sums (nblocks, 2d) and
     logdet_sums (nblocks,), the last block absorbing the remainder; iterates start, start + keep_every, ... are
     stored in orbit. Returns (kept, first_bad): the number of stored iterates and the first iterate whose step
-    gave a non-finite value (-1 if none).
+    gave a non-finite value (-1 if none), at which the iteration stops.
     """
     m = z.shape[0]
     block = (stop - start) // block_sums.shape[0]
@@ -177,7 +181,7 @@ def spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_su
 
 @jit
 def spectrum_d1(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 1: state (X_1, W_1), a 2 x 2 Jacobian, two exponents. Arguments as ``spectrum_core``."""
+    """Run ``spectrum_core`` for d = 1: state (X_1, W_1), a 2 x 2 Jacobian, two exponents."""
     if z.shape[0] != 2 or a.shape[0] != 1:
         raise ValueError("spectrum_d1 needs a 1x1 matrix and a state of length 2")
     return spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every)
@@ -185,7 +189,7 @@ def spectrum_d1(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums
 
 @jit
 def spectrum_d2(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 2: state (X_1, X_2, W_1, W_2), a 4 x 4 Jacobian, four exponents. Arguments as ``spectrum_core``."""
+    """Run ``spectrum_core`` for d = 2: state (X_1, X_2, W_1, W_2), a 4 x 4 Jacobian, four exponents."""
     if z.shape[0] != 4 or a.shape[0] != 2:
         raise ValueError("spectrum_d2 needs a 2x2 matrix and a state of length 4")
     return spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every)
@@ -193,7 +197,7 @@ def spectrum_d2(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums
 
 @jit
 def spectrum_d3(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 3: state (X_1..X_3, W_1..W_3), a 6 x 6 Jacobian, six exponents. Arguments as ``spectrum_core``."""
+    """Run ``spectrum_core`` for d = 3: state (X_1..X_3, W_1..W_3), a 6 x 6 Jacobian, six exponents."""
     if z.shape[0] != 6 or a.shape[0] != 3:
         raise ValueError("spectrum_d3 needs a 3x3 matrix and a state of length 6")
     return spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every)
@@ -201,7 +205,7 @@ def spectrum_d3(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums
 
 @jit
 def spectrum_d4(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 4: state (X_1..X_4, W_1..W_4), an 8 x 8 Jacobian, eight exponents. Arguments as ``spectrum_core``."""
+    """Run ``spectrum_core`` for d = 4: state (X_1..X_4, W_1..W_4), an 8 x 8 Jacobian, eight exponents."""
     if z.shape[0] != 8 or a.shape[0] != 4:
         raise ValueError("spectrum_d4 needs a 4x4 matrix and a state of length 8")
     return spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every)
@@ -209,14 +213,14 @@ def spectrum_d4(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums
 
 @jit
 def spectrum_d5(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every):
-    """d = 5: state (X_1..X_5, W_1..W_5), a 10 x 10 Jacobian, ten exponents. Arguments as ``spectrum_core``."""
+    """Run ``spectrum_core`` for d = 5: state (X_1..X_5, W_1..W_5), a 10 x 10 Jacobian, ten exponents."""
     if z.shape[0] != 10 or a.shape[0] != 5:
         raise ValueError("spectrum_d5 needs a 5x5 matrix and a state of length 10")
     return spectrum_core(z, a, beta, q, c, floor, start, stop, v, block_sums, logdet_sums, orbit, keep_every)
 
 
 def spectrum_kernel(d):
-    """The QR kernel spectrum_d1 ... spectrum_d5 for dimension d."""
+    """Return the compiled function spectrum_d1 ... spectrum_d5 for dimension d."""
     if d == 1:
         return spectrum_d1
     elif d == 2:
@@ -231,7 +235,10 @@ def spectrum_kernel(d):
 
 
 def kaplan_yorke(exponents):
-    """Kaplan-Yorke dimension of a Lyapunov spectrum given in any order, between 0 and its length."""
+    """Return the Kaplan-Yorke dimension of a Lyapunov spectrum given in any order, between 0 and its length.
+
+    The formula is at the top of this module.
+    """
     lam = np.sort(np.asarray(exponents, dtype=np.float64))[::-1]
     partial = np.cumsum(lam)
     if lam[0] < 0:
@@ -244,14 +251,15 @@ def kaplan_yorke(exponents):
 
 def lyapunov_spectrum(z0, a, h, start, end, beta=0.98, one_minus_beta=None, epsilon=1e-7,
                       blocks=10, keep=100_000, floor=MEMORY_FLOOR):
-    """Orbit of G from z0 with its full Lyapunov spectrum over the window start..end-1.
+    """Compute an orbit of G from z0 and its full Lyapunov spectrum over the window of iterates start..end-1.
 
     z0 is the (2d,) normalized state and a the (d, d) symmetric positive definite Hessian; one_minus_beta None
-    means 1.0 - beta at run time; blocks (at most end - start) sets the spread of the estimates, keep the largest
-    number of stored iterates and floor the lower bound of W' in the Jacobian divisions. Returns a dict with
-    exponents (2d,) per G step, block_exponents (blocks, 2d), sum_check (sum of the exponents, mean log|det DG|),
-    kaplan_yorke, orbit (k, 2d) of iterates start, start + stride, ..., stride, final_state (iterate end or the
-    last finite one) and first_bad (-1 if none).
+    means 1.0 - beta at run time; blocks (at most end - start) is the number of parts of the window whose separate
+    means give the spread, keep the largest number of stored iterates and floor the lower bound of W' in the
+    Jacobian divisions. Returns a dict with exponents (2d,) per G step, block_exponents (blocks, 2d), sum_check
+    (sum of the exponents, mean log|det DG|), kaplan_yorke, orbit (k, 2d) of iterates start, start + stride, ...,
+    stride, measured_steps, first_bad (the first iterate whose step gave a non-finite value, -1 if none) and
+    final_state, the state after the last step, which is iterate end or, after an early stop, first_bad + 1.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]
@@ -274,9 +282,10 @@ def check_window(h, start, end, blocks, keep):
 
 
 def window_arrays(m, start, end, blocks, keep):
-    """Identity frame, zero block sums and an orbit buffer of at most keep rows, for m exponents.
+    """Return the arrays a spectrum kernel works on, for m exponents, as (v, block_sums, logdet_sums, orbit, stride).
 
-    Returns (v, block_sums, logdet_sums, orbit, stride).
+    v is the (m, m) identity frame, block_sums (blocks, m) and logdet_sums (blocks,) are zero, and orbit has at
+    most keep rows, for every stride-th iterate of the window.
     """
     stride = max(1, -(-(end - start) // keep))
     orbit = np.empty((min(keep, -(-(end - start) // stride)), m))
@@ -284,7 +293,7 @@ def window_arrays(m, start, end, blocks, keep):
 
 
 def spectrum_result(d, h, start, end, block_sums, logdet_sums, orbit, stride, final_state, first_bad):
-    """Exponents, block exponents, sum check and D_KY from the sums of a kernel, as lyapunov_spectrum returns them.
+    """Turn the sums of a kernel into exponents, block exponents, sum check and D_KY, as lyapunov_spectrum returns them.
 
     After an early stop at iterate first_bad the sums hold the steps start..first_bad, and every mean divides by
     the steps actually summed (``measured_steps``); a block with no summed step is NaN.

@@ -7,6 +7,7 @@ from rmsprop_dynamics.plotting.paper_rmsprop import _keep_pixel_grid, pin_page, 
 
 
 def _figure(height_in):
+    """Return a scatter plot with a rasterized layer, 5.84345 in wide and ``height_in`` in high."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
@@ -19,6 +20,7 @@ def _figure(height_in):
 
 
 def _image_placement(content):
+    """Return the placement matrices of the raster image in the PDF page stream of ``content``."""
     import re
     import zlib
     cid = int(re.search(rb"/Contents (\d+) 0 R", content)[1])
@@ -28,6 +30,7 @@ def _image_placement(content):
 
 
 def test_pin_page_keeps_canvas_and_raster_grid():
+    """A pinned page has the size of the canvas and places its raster image as plain ``savefig`` does."""
     import matplotlib.pyplot as plt
     from io import BytesIO
     for height in (3.27, 3.55):
@@ -46,6 +49,7 @@ def test_pin_page_keeps_canvas_and_raster_grid():
 
 
 def test_keep_pixel_grid_moves_by_ulps_only():
+    """The height is raised by less than 1e-14 in, until its pixel count survives rounding, or not at all."""
     value = _keep_pixel_grid(3.27, 600)
     assert value >= 3.27 and value - 3.27 < 1e-14
     assert int(((value * 72.0) * (1.0 / 72.0)) * 600) == int(3.27 * 600)
@@ -53,6 +57,7 @@ def test_keep_pixel_grid_moves_by_ulps_only():
 
 
 def test_use_math_text_counts_linear_axes():
+    """``use_math_text`` changes the linear axes only and returns their number."""
     import matplotlib.pyplot as plt
     fig, axes = plt.subplots(1, 2)
     axes[1].set_xscale("log")

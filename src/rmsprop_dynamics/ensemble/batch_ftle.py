@@ -64,6 +64,7 @@ class BatchFTLEOptions:
     matvec_order: str = "left_to_right"  # summation order of A X and A t_X
 
     def __post_init__(self):
+        """Check the numbers of steps, the blocks, the tail length and the summation order."""
         require(self.measure % self.blocks == 0, "rmsprop_dynamics:batch_ftle:BadBlocks",
                 "measure must be divisible by blocks")
         require(self.burn >= 0 and self.measure >= self.blocks >= 1, "rmsprop_dynamics:batch_ftle:BadSteps",
@@ -76,7 +77,7 @@ class BatchFTLEOptions:
 
 @dataclass(frozen=True)
 class BatchFTLEResult(ResultBase):
-    """Output of ``batch_ftle``; every array has one row per lane and exponents are per G step."""
+    """Exponents, recurrence measures and labels of n orbits; one row per orbit, exponents per G step."""
 
     h: np.ndarray = None
     inside: np.ndarray = None  # True for epsilon-inside lanes
@@ -96,9 +97,11 @@ class BatchFTLEResult(ResultBase):
 
 
 def batch_ftle(h, inside, initial_states, a, options=BatchFTLEOptions()):
-    """Iterate n lanes with one tangent vector each and label their tails (module docstring).
+    """Iterate n orbits ("lanes") with one tangent vector each; returns their exponents and labels.
 
-    h and inside have shape (n,), initial_states (n, 6) in the order (X1, X2, X3, W1, W2, W3).
+    h (learning rates) and inside (True for the regularizer inside the root) have shape (n,),
+    initial_states (n, 6) in the order (X1, X2, X3, W1, W2, W3), and a is the (3, 3) Hessian. The formulas
+    and the labels of the returned ``BatchFTLEResult`` are in the module docstring.
     """
     h = np.asarray(h, dtype=np.float64)
     inside = np.asarray(inside, dtype=bool)

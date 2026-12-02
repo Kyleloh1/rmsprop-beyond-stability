@@ -29,7 +29,7 @@ PAPER_FIGURES = {'cns_higher_strands.pdf': 'Second-crossing/cns_additional_doubl
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM2 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Printed style and width of Figure SM2; the circles and the magnified box are fixed in the script."""
 
     style: str = "paper"
     design_width_pt: float = 468.0
@@ -38,7 +38,11 @@ class Options(BaseOptions):
 SAVED = "routes_to_chaos/"
 
 def run(options=None):
-    """Check the four Fourier centers and draw the common section of the projection."""
+    """Check the saved circles q = 4, 8, 16, 32 and draw Figure SM2: each component K1 and a common close-up of it.
+
+    The check evaluates G(K1(t)) - K2(t + omega) and its partner on a grid shifted by 0.27 of a node
+    spacing, and bounds the maximum.
+    """
     from matplotlib import pyplot as plt
     from matplotlib.patches import Rectangle
     from rmsprop_dynamics.circles.fourier import resample, spectral_shift

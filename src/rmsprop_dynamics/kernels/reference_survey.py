@@ -12,13 +12,14 @@ from .orientation import MEMORY_FLOOR
 
 
 def _median(values):
+    """Return the median of a list of floats, rounded as by ``orientation.median_of``."""
     a = sorted(values)
     n = len(a)
     return a[n // 2] if n % 2 else (a[n // 2 - 1] + a[n // 2]) / 2.0
 
 
 def tangent_step(z, t, a, beta, q, c, floor=MEMORY_FLOOR):
-    """Twin of ``orientation.tangent_step``; returns (z_new, t_new, log growth)."""
+    """Twin of ``orientation.tangent_step``: returns (new z, normalized new t, log growth)."""
     n = len(a)
     zn = [0.0] * (2 * n)
     tn = [0.0] * (2 * n)
@@ -45,7 +46,7 @@ def tangent_step(z, t, a, beta, q, c, floor=MEMORY_FLOOR):
 
 def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=True, floor=MEMORY_FLOOR, tau=2e-4,
                  delta=1e-7, spread_min=1e-5):
-    """Twin of ``orientation.euler_sample`` for finite orbits; returns the 10 entries of ``out``."""
+    """Twin of ``orientation.euler_sample`` for finite orbits: returns the 10 entries of ``out`` as a tuple."""
     dim = len(z0)
     z, t = list(z0), list(t0)
     total = burn + measure
@@ -103,7 +104,7 @@ def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=T
 
 
 def atlas_cell(a, h, beta, eps, z0, t0, burn, measure, m, first_index=2, tau=1e-3, delta=1e-6, floor=MEMORY_FLOOR):
-    """Twin of ``atlases.atlas_cell``; returns (ftle, e1, e2, kind, status)."""
+    """Twin of ``atlases.atlas_cell``: returns (ftle, e1, e2, kind, status)."""
     x = list(z0[:3])
     w = list(z0[3:])
     t = list(t0)
@@ -174,7 +175,7 @@ def atlas_cell(a, h, beta, eps, z0, t0, burn, measure, m, first_index=2, tau=1e-
 
 
 def lowdim_sample(a, z0, t0, beta, q, c, steps, measure, cloud_length, floor=MEMORY_FLOOR):
-    """Twin of ``lowdim.lowdim_sample``; returns (ftle, cloud)."""
+    """Twin of ``lowdim.lowdim_sample``: returns (exponent per G step, list of final X_1 values)."""
     z, t = list(z0), list(t0)
     s = 0.0
     cloud = []
@@ -188,7 +189,7 @@ def lowdim_sample(a, z0, t0, beta, q, c, steps, measure, cloud_length, floor=MEM
 
 
 def lowdim_orbit(a, z0, t0, beta, q, c, steps, record_from, floor=MEMORY_FLOOR):
-    """Twin of ``lowdim.lowdim_orbit``; returns (states, growth)."""
+    """Twin of ``lowdim.lowdim_orbit``: returns (states, log growths) of the recorded steps as lists."""
     z, t = list(z0), list(t0)
     states, growth = [], []
     for k in range(steps):
@@ -200,7 +201,10 @@ def lowdim_orbit(a, z0, t0, beta, q, c, steps, record_from, floor=MEMORY_FLOOR):
 
 
 def block_step(x, w, tx, tw, a, beta, q, c, floor=MEMORY_FLOOR):
-    """Twin of one step of ``ensemble.block_extension_sweep`` for one row; returns (x, w, tx, tw, norm)."""
+    """Twin of one step of ``ensemble.block_extension_sweep`` for one row: returns (x, w, tx, tw, norm).
+
+    (tx, tw) is the tangent, normalized after the step, and norm its length before that.
+    """
     d = len(a)
     g = [0.0] * d
     dg = [0.0] * d
@@ -231,7 +235,7 @@ def fma_exact(a, b, c):
 
 
 def einsum_lane_matvec(a, x):
-    """Twin of ``ensemble.block_extension.einsum_lane_matvec``; returns the (n, d) rows."""
+    """Twin of ``ensemble.block_extension.einsum_lane_matvec``: returns A x for each row of ``x``, as (n, d) lists."""
     d = len(a)
     out = []
     for row in x:

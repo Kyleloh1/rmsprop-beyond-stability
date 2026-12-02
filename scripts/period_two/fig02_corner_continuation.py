@@ -4,9 +4,10 @@ We continue the symmetric period-two orbits z_even = (X, |AX|), z_odd = (-X, |AX
 beta = 0.98 (1-beta evaluated at run time) and eps = 1e-7 in rho = h/h_*, h_* = 2 eps/lambda_max(A). For each
 corner class s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) the seed s/2 - c s/|A s| (c = eps/h) is corrected
 at 1/rho = 4e-4, 2e-4, 1e-4 and continued toward smaller h by pseudo-arclength continuation. The step ds shrinks
-by 0.65 whenever |dt|/ds > 10, but not below curvature_ds_floor = 1e-3; without this floor ds falls to
-ds_min = 2e-6 after the s1 fold and the traversal stalls. The floor changes no node of s2, s3 or s4 and no
-node of s1 up to the first node past its fold; a full run checks the latter.
+by 0.65 whenever the unit tangent t turns by more than 10 ds, |t_new - t|/ds > 10, but not below
+curvature_ds_floor = 1e-3; without this floor ds falls to ds_min = 2e-6 after the s1 fold and the traversal
+stalls. The floor changes no node of s2, s3 or s4 and no node of s1 up to the first node past its fold; a full
+run checks the latter.
 """
 
 import csv
@@ -47,7 +48,7 @@ MARKER_STYLE = MappingProxyType({"full_corner": "d", "fold": "o", "threshold": "
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 2 script; the defaults give the branches and the figure of the paper.
+    """Settings of the continuation and of the layout of Figure 2; the defaults give the paper's branches and figure.
 
     Fields ending in _pt are in PDF points.
     """
@@ -107,6 +108,7 @@ class Options(BaseOptions):
     figure_legend_style: tuple = (1.7, 2.0, 0.8, 1.6, 25.0)
 
     def __post_init__(self):
+        """Check 1-beta, the types of the continuation options, and the lengths and signs of the layout fields."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig02:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -129,7 +131,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Continue the four corner branches, draw Figure 2 and check the printed values."""
+    """Continue the four corner branches, save them, draw Figure 2 and check the printed values.
+
+    The checks cover h_*, the corner classes and seed errors, the folds, the endpoints, the residuals
+    of the reduced and full equations, the stability along each branch and the unit-circle crossing of s4.
+    Returns the ``ScriptResult``; a quick run skips the rerun without the floor and the crossing refinement.
+    """
     options = options or Options()
     if options.quick:
         # Quick mode runs the same continuation but skips the rerun without the floor and the crossing refinement.
@@ -229,7 +236,11 @@ def run(options=None):
 
 
 def _curvature_floor_check(problem, result, options):
-    """Rerun s1 without the curvature floor and check that the floor leaves s1 unchanged through its fold."""
+    """Return a ``Check`` that the curvature floor leaves the s1 branch unchanged through its fold.
+
+    s1 is continued again with curvature_ds_floor = 0, and the first node at which the two branches differ
+    must lie past the bracket of the accepted fold.
+    """
     no_floor = replace(options.continuation.palc, curvature_ds_floor=0.0)
     s1 = result.paths["s1"]
     rerun = continue_seed(problem, np.array(s1.seeds.x[-1]), float(options.continuation.seed_kappas[-1]), no_floor)
@@ -243,6 +254,12 @@ def _curvature_floor_check(problem, result, options):
 
 
 def _summarize(problem, result):
+    """Return a dict for JSON with the numbers describing each corner branch, keyed by its label.
+
+    Each entry holds the seeds and their asymptotic errors, node counts, stop reasons and endpoint, the
+    accepted and rejected folds, the refined unit-circle crossing, every stability change, counts of the
+    unstable types and statuses, the residual gates and the maximum of W. The key 'problem' describes the model.
+    """
     summary = dict(problem=problem.describe())
     for label, path in result.paths.items():
         an = path.analysis
@@ -278,6 +295,11 @@ def _summarize(problem, result):
 
 
 def _save(ctx, problem, result, summary):
+    """Write the branch nodes as corner_paths.npz and corner_path_points.csv, and ``summary`` as corner_summary.json.
+
+    The NPZ holds arrays per branch (status code 0 attracting, 1 unstable, 2 undefined); the CSV has one row
+    per node with its coordinates, residuals, unstable dimensions and endpoint marker.
+    """
     arrays, rows = {}, []
     for label, path in result.paths.items():
         an, order = path.analysis, path.order
@@ -323,6 +345,12 @@ def _save(ctx, problem, result, summary):
 
 
 def _plot(ctx, options, problem, result):
+    """Draw Figure 2 and save the PDF.
+
+    The six panels show X_1..X_3 and W_1..W_3 against rho on a log axis for the four branches: solid when
+    attracting, dashed when unstable, dotted when undefined, with markers at the corner, fold and endpoint
+    of each branch. X is shown up to sign, and all labels and the legend are placed in PDF points.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from matplotlib.patches import Rectangle
@@ -336,6 +364,7 @@ def _plot(ctx, options, problem, result):
     fig = plt.figure(figsize=(page_w / 72.0, page_h / 72.0))
 
     def frac(x_pt, y_pt_from_top):
+        """Convert a point given in PDF points from the top left of the page to figure fractions."""
         return x_pt / page_w, 1.0 - y_pt_from_top / page_h
 
     paths = [result.paths[label] for label in ("s1", "s2", "s3", "s4")]
@@ -404,6 +433,11 @@ def _plot(ctx, options, problem, result):
 
 
 def _format_axes(ax, options, row, col, w_max, FixedLocator, FuncFormatter, LogLocator, NullFormatter):
+    """Set the scales, limits, ticks, labels and grid of one panel of Figure 2.
+
+    Row 0 holds the X panels and row 1 the W panels, whose upper limit follows ``w_max``, the largest W of
+    the branches. Matplotlib's locator and formatter classes are passed in as arguments.
+    """
     ax.set_xscale("log")
     ax.set_xlim(*options.rho_limits)
     ax.xaxis.set_major_locator(FixedLocator([1.0, 1.0e2, 1.0e4]))
@@ -435,7 +469,11 @@ def _format_axes(ax, options, row, col, w_max, FixedLocator, FuncFormatter, LogL
 
 
 def _inset(fig, host, options, problem, s1, page_w, page_h, Rectangle, Line2D):
-    """Inset of s1 X2 near its fold, framed, labelled, with an arrow to the refined fold."""
+    """Draw the inset of the X2 branch of s1 near its fold, with its frame, label and arrow to the refined fold.
+
+    The inset shows the nodes with rho < inset_rho_max, and ``host`` is the X2 panel the arrow points into.
+    The rectangle and line classes of Matplotlib are passed in; the arrow is omitted when s1 has no fold.
+    """
     fx, fy, fw, fh = options.inset_frame_pt
     line_w, dot_size, frame_w, arrow_w = options.inset_style
     fig.add_artist(Rectangle((fx / page_w, fy / page_h), fw / page_w, fh / page_h, transform=fig.transFigure,

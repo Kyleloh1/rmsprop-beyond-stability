@@ -28,10 +28,11 @@ SURVEY_DELTA = 1e-6
 
 
 def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, delta=SURVEY_DELTA):
-    """Class codes 0..4 (indices into SURVEY_LABELS) of the survey rule, as an int64 array.
+    """Return the class codes 0..4 (indices into SURVEY_LABELS) of the survey rule, as an int64 array.
 
-    state_ok marks cells whose orbit (or its rerun without the tangent) finished with finite states, and ftle_ok
-    cells whose tangent computation finished, so that ftle is an exponent; both default to all True.
+    ftle (per step) and the recurrence errors e1, e2 have one common shape. state_ok marks samples whose
+    orbit (or its rerun without the tangent) finished with finite states, and ftle_ok samples whose tangent
+    computation finished, so that ftle is an exponent; both default to all True.
     """
     ftle, e1, e2 = (np.asarray(v, dtype=float) for v in (ftle, e1, e2))
     require(ftle.shape == e1.shape == e2.shape, "rmsprop_dynamics:survey:WrongShape",
@@ -52,7 +53,7 @@ def classify_survey(ftle, e1, e2, state_ok=None, ftle_ok=None, tau=SURVEY_TAU, d
 
 
 def recurrence_errors(tail, lags=(1, 2), first_index=None):
-    """Recurrence errors {p: e_p} of a saved (m, dim) tail of G-step states, evaluated with NumPy.
+    """Return the recurrence errors {p: e_p} of a saved (m, dim) array of consecutive states, one per G step.
 
     This cross-checks the compiled kernels, which may sum in another order. The differences run over
     k = p..m-1, or over k = first_index..m-1 for every lag when first_index is given (the Figure 10

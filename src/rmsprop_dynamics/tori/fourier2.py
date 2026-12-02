@@ -16,26 +16,30 @@ from ..numerics import fp_flags_silenced, require_finite
 
 
 def _check_field(K):
+    """Return K as an array after checking that it has at least two axes."""
     K = np.asarray(K)
     require(K.ndim >= 2, "rmsprop_dynamics:tori:WrongShape", f"torus field must be (n1,n2,...), got {K.shape}")
     return K
 
 
 def modes(n1, n2):
-    """Integer modes m1 (n1, 1) and m2 (1, n2) of an (n1, n2) grid in FFT order, shaped for broadcasting."""
+    """Return the integer modes m1 (n1, 1) and m2 (1, n2) of an (n1, n2) grid, in FFT order.
+
+    The shapes broadcast against an (n1, n2) array of coefficients.
+    """
     require(int(n1) >= 1 and int(n2) >= 1, "rmsprop_dynamics:tori:BadGrid", f"n1={n1}, n2={n2}")
     return (np.fft.fftfreq(int(n1), 1 / int(n1))[:, None],
             np.fft.fftfreq(int(n2), 1 / int(n2))[None, :])
 
 
 def coefficients(K):
-    """Fourier coefficients fft2(K) / (n1 n2) of (n1, n2, c) grid values."""
+    """Return the Fourier coefficients fft2(K)/(n1 n2) of (n1, n2, c) grid values."""
     K = _check_field(K)
     return np.fft.fft2(K, axes=(0, 1)) / np.prod(K.shape[:2])
 
 
 def spectral_shift(K, omega):
-    """Spectral shift (S_omega K)(theta) = K(theta1 + omega_1, theta2 + omega_2) on the same grid."""
+    """Return K(theta1 + omega_1, theta2 + omega_2) on the same grid, for (n1, n2, c) values K; omega in radians."""
     K = _check_field(K)
     a, b = modes(*K.shape[:2])
     phase = np.exp(1j * (a * omega[0] + b * omega[1]))
@@ -43,7 +47,7 @@ def spectral_shift(K, omega):
 
 
 def spectral_derivative(K, axis):
-    """Spectral partial derivative dK/dtheta1 (axis 0) or dK/dtheta2 (axis 1) on the same grid."""
+    """Return the partial derivative dK/dtheta1 (axis 0) or dK/dtheta2 (axis 1) on the same grid, spectrally."""
     K = _check_field(K)
     require(axis in (0, 1), "rmsprop_dynamics:tori:BadAxis", f"axis={axis}")
     a, b = modes(*K.shape[:2])
@@ -52,16 +56,20 @@ def spectral_derivative(K, axis):
 
 
 def resize(K, n1, n2):
-    """Fourier-resample grid values to an (n1, n2) grid, axis 0 first; scipy splits an even Nyquist mode."""
+    """Return grid values resampled to an (n1, n2) grid by Fourier interpolation, axis 0 first.
+
+    scipy splits the Nyquist mode of an even grid.
+    """
     K = _check_field(K)
     require(int(n1) >= 3 and int(n2) >= 3, "rmsprop_dynamics:tori:BadGrid", f"n1={n1}, n2={n2}")
     return resample(resample(K, int(n1), axis=0), int(n2), axis=1)
 
 
 def evaluate(K, theta1, theta2, derivative=None):
-    """Trigonometric interpolant of K, or with ``derivative`` 0 or 1 its partial derivative, at scattered phases.
+    """Return the trigonometric interpolant of K at the t phase pairs (theta1, theta2), shape (t, c).
 
-    Returns (t, c). The sum is ``einsum('ti,ijc,tj->tc', ..., optimize=True)``.
+    With ``derivative`` 0 or 1 the result is its partial derivative in theta1 or theta2. The sum is
+    ``einsum('ti,ijc,tj->tc', ..., optimize=True)``.
     """
     K = _check_field(K)
     m1, m2 = modes(*K.shape[:2])
@@ -78,10 +86,10 @@ def evaluate(K, theta1, theta2, derivative=None):
 
 
 def tail_amplitudes(K, margin1=2, margin2=1):
-    """Largest coefficient moduli (tail1, tail2) near the Nyquist edge of each axis, over all coordinates.
+    """Return the largest coefficient moduli (tail1, tail2) near the Nyquist edge of each axis, over all coordinates.
 
-    tail1 is taken over |m1| >= n1 // 2 - margin1 and tail2 over |m2| >= n2 // 2 - margin2; the defaults are the
-    rule of ``torus_quality``.
+    tail1 is taken over |m1| >= n1 // 2 - margin1 and tail2 over |m2| >= n2 // 2 - margin2; the defaults are
+    those of ``torus_quality``.
     """
     K = _check_field(K)
     n1, n2 = K.shape[:2]
@@ -93,7 +101,7 @@ def tail_amplitudes(K, margin1=2, margin2=1):
 
 
 def shift_circulant(n, omega):
-    """Real (n, n) circulant S with (S v)_j = v(theta_j + omega), the one-dimensional spectral shift."""
+    """Return the real (n, n) circulant S with (S v)_j = v(theta_j + omega), the one-dimensional spectral shift."""
     require(int(n) >= 1, "rmsprop_dynamics:tori:BadGrid", f"n={n}")
     k = np.fft.fftfreq(int(n), 1 / int(n))
     return circulant(np.fft.ifft(np.exp(1j * k * omega)).real)

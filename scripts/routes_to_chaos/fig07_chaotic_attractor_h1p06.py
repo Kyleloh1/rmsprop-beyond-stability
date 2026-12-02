@@ -36,7 +36,7 @@ PAPER_FIGURES = {"chaotic_attractor_x_w_h106.pdf": "Bif-Analysis-Images/chaotic_
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 7 script; the defaults draw the paper's figure (style='paper', width 444.6 pt)."""
+    """Settings of the orbit, the exponent estimate and the layout of Figure 7; the defaults draw the paper's figure."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
@@ -71,6 +71,7 @@ class Options(BaseOptions):
     dpi: int = 320  # raster resolution of the scatter layers
 
     def __post_init__(self):
+        """Check the start state, the choice of 1 - beta and that the plotted window fits before the last return."""
         super().__post_init__()
         require(len(self.start) == 6, "rmsprop_dynamics:fig07:BadStart", "start must have 6 entries")
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig07:BadOneMinusBeta",
@@ -82,12 +83,20 @@ class Options(BaseOptions):
 
 
 def sample_returns(last_return, window, stride):
-    """P-return indices last_return - window + (s + 1) stride, s < window // stride, of the kernel samples."""
+    """Return the numbers of the P returns at which the kernel samples the orbit, as an int64 array.
+
+    They are last_return - window + (s + 1) stride for s = 0..window//stride - 1, so the last is ``last_return``.
+    """
     return last_return - window + stride * np.arange(1, window // stride + 1, dtype=np.int64)
 
 
 def run(options=None):
-    """Compute the orbit, draw Figure 7 and run the checks."""
+    """Compute the orbit at h = 1.06e-6, draw Figure 7 and check that the plotted states are finite.
+
+    Saves the sampled states of the P-orbit, the leading rate per P return in each QR block and a
+    JSON summary with the rate per step of G (half the block mean). A full run compares the arrays
+    with their saved hashes.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -122,6 +131,11 @@ def run(options=None):
 
 
 def _limits(ax, points, pad_fraction, span_floor):
+    """Set the limits and the box aspect of a 3-D axes to the data ``points`` (n, 3).
+
+    Each axis gets padding of ``pad_fraction`` times its data span, and spans below ``span_floor`` are
+    replaced by it.
+    """
     lo, hi = points.min(axis=0), points.max(axis=0)
     span = np.maximum(hi - lo, span_floor)
     pad = pad_fraction * span
@@ -132,6 +146,7 @@ def _limits(ax, points, pad_fraction, span_floor):
 
 
 def _plot(ctx, options, states):
+    """Draw Figure 7: the sampled states in the X1-X2-X3 (a) and W1-W2-W3 (b) projections."""
     import matplotlib.pyplot as plt
     from matplotlib.ticker import MaxNLocator
     apply_style("sans_10p5", options.style, **dict(options.rc_overrides))

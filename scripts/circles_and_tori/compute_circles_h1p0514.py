@@ -62,7 +62,7 @@ SEEDS = (("C_NS", "circles_h1p0514/C_NS_1.05140000.npz", None),
 
 @dataclass(frozen=True)
 class QuickSettings:
-    """Reduced settings of the quick run (seconds instead of minutes)."""
+    """Reduced settings of a quick run, which takes seconds instead of minutes; each replaces a field of ``Options``."""
 
     seed_nodes: object = None  # nodes of C1, C2 (None: the native 1024, aliased, off-grid defect about 1.8e-9)
     max_offgrid: float = 1e-8  # relaxed off-grid gate bound for those grids
@@ -77,7 +77,7 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the circle script; the defaults are the paper's settings."""
+    """Settings of the circle solves, the normal-rate trials and the basin screen; the defaults are the paper's."""
 
     h_hex: str = H_COMMON.hex()  # learning rate as a hex float
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
@@ -106,6 +106,11 @@ class Options(BaseOptions):
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
+        """Check the starting guesses, the choice of 1-beta, the Table 1 trial and the basin bounds.
+
+        The Table 1 trial must be among the computed (horizon, phase) trials, and each screened circle
+        needs one distance bound per checkpoint.
+        """
         super().__post_init__()
         require(tuple(s[0] for s in self.seeds) == CIRCLES, "rmsprop_dynamics:compute_circles_h1p0514:BadSeeds",
                 f"seeds must be given for {CIRCLES}")
@@ -121,7 +126,7 @@ class Options(BaseOptions):
 
 
 def _quick(options):
-    """Apply options.quick_settings when quick = True."""
+    """Return the options with ``quick_settings`` applied if this is a quick run, and unchanged otherwise."""
     if not options.quick:
         return options
     q = options.quick_settings
@@ -133,7 +138,12 @@ def _quick(options):
 
 
 def run(options=None):
-    """Correct, verify and classify the four circles; run the basin screen."""
+    """Compute the circle pairs C_NS, C0, C1, C2 at h = H_COMMON with their normal rates and the basin screen.
+
+    Each saved guess is corrected by Newton's method under A, its invariance errors are measured, and
+    the pair is saved. The normal rates and the basin screen are then computed from the corrected pairs.
+    Returns the ``ScriptResult``.
+    """
     options = _quick(options or Options())
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -175,6 +185,12 @@ def run(options=None):
 
 
 def _check_circle(ctx, options, name, row, verified, paper):
+    """Record the Newton data of one circle and check that it passes the invariance gate.
+
+    ``row`` is the circle's entry of invariance.json and ``verified`` the result of ``solve_and_verify``.
+    A full run also checks the off-grid exchange defect of the independent FFT evaluation and the node
+    count against the bound and the count of the paper.
+    """
     result = verified.correction
     # correct_circle_pair raises on failure (raise_on_failure=True), so convergence is recorded, not judged.
     ctx.check(info(f"{name}: Newton converged", result.converged, "the corrector raises on failure"),
@@ -194,6 +210,13 @@ def _check_circle(ctx, options, name, row, verified, paper):
 
 
 def _normal_rates(ctx, options, spec, h, pairs, reference):
+    """Measure the five normal Lyapunov exponents of each circle per P return; write and check normal_rates.json.
+
+    One trial is made for each start phase and horizon of the options. A circle is called attracting
+    when all five rates are negative in every trial, and a saddle when exactly one is positive in every
+    trial, a rate counting as signed when its modulus exceeds the sign threshold. The sign counts and, in
+    a full run, the leading rate of the Table 1 trial are compared with the paper.
+    """
     paper = reference["paper"]
     expected_counts = paper["expected_sign_counts"]
     rows, values = [], {}
@@ -238,6 +261,13 @@ def _normal_rates(ctx, options, spec, h, pairs, reference):
 
 
 def _basin_screen(ctx, options, spec, h, pairs, reference):
+    """Iterate starts near C0, C1 and C2 and check that each orbit stays nearest the circle it started at.
+
+    Each start is a K1 node plus a random displacement of norm ``basin_amplitude``. At every checkpoint
+    (a number of P returns) the samples of the window ending there are projected onto all screened
+    circles; the nearest circle is the one with the smallest maximum distance, and the maximum distance
+    to the own circle must stay below the bound of the options. Writes basin_screen.json and the orbits.
+    """
     paper = reference["paper"]
     rng = np.random.default_rng(options.basin_seed)
     starts, labels, nodes = [], [], []

@@ -33,10 +33,15 @@ from .orientation import MEMORY_FLOOR, STATUS_FINITE, STATUS_NONFINITE, tangent_
 
 
 def _state_order(d):
+    """Return the coordinate names ('X1', ..., 'Xd', 'W1', ..., 'Wd') for dimension d."""
     return tuple(f"X{i + 1}" for i in range(d)) + tuple(f"W{i + 1}" for i in range(d))
 
 
 def _one_minus_beta(beta, one_minus_beta):
+    """Return the double-precision value used for 1-beta: ``one_minus_beta``, or 1.0 - beta if that is None.
+
+    A value further than 1e-12 from 1 - beta raises ``RmspropError``.
+    """
     q = 1.0 - float(beta) if one_minus_beta is None else float(one_minus_beta)
     require(abs(q - (1.0 - float(beta))) <= 1e-12, "rmsprop_dynamics:lowdim:BadOneMinusBeta",
             f"one_minus_beta={q!r} is not a binary64 value of 1-beta")
@@ -44,7 +49,11 @@ def _one_minus_beta(beta, one_minus_beta):
 
 
 def lowdim_initial(a, h, epsilon=EPSILON, x_rhs=(0.3, 0.4), w_start=0.2):
-    """Start state (2d,) = (c A^{-1} b, c w_0), c = epsilon/h, in the operation order of the module docstring."""
+    """Return the start state (2d,) = (c A^{-1} b, c w_0) of Figure 11.
+
+    ``a`` is the 1x1 or 2x2 Hessian, c = epsilon/h, b = x_rhs and w_0 = w_start. The operation order is
+    that of the module docstring.
+    """
     a = np.asarray(a, dtype=np.float64)
     n = a.shape[0]
     require(n in (1, 2) and a.shape == (n, n), "rmsprop_dynamics:lowdim:WrongShape", "a must be 1x1 or 2x2")
@@ -64,9 +73,11 @@ def lowdim_initial(a, h, epsilon=EPSILON, x_rhs=(0.3, 0.4), w_start=0.2):
 
 @jit
 def lowdim_sample(a, z0, t0, beta, q, c, floor, steps, measure, cloud_length, cloud):
-    """One sweep sample: returns the FTLE per G step over the final ``measure`` of ``steps`` steps.
+    """Run one sample of the sweep and return its leading exponent per G step.
 
-    ``z0`` and ``t0`` are (2d,); ``cloud`` (cloud_length,) receives X_1 after the final steps.
+    The state and the tangent start at ``z0`` and ``t0`` (2d,), and c = eps/h. The exponent is the mean log
+    growth over the final ``measure`` of ``steps`` steps; ``cloud`` (cloud_length,) receives X_1 after
+    each of the final steps.
     """
     dim = z0.shape[0]
     z = z0.copy()
@@ -87,16 +98,20 @@ def lowdim_sample(a, z0, t0, beta, q, c, floor, steps, measure, cloud_length, cl
 
 @jit_parallel
 def _sweep_all(a, starts, t0, beta, q, cs, floor, steps, measure, cloud_length, lle, clouds):
+    """Run ``lowdim_sample`` for n values of c = eps/h in parallel; lle[k] and clouds[k] hold sample k.
+
+    ``starts`` is (n, 2d), ``cs`` and ``lle`` are (n,), and ``clouds`` is (n, cloud_length).
+    """
     for k in prange(starts.shape[0]):
         lle[k] = lowdim_sample(a, starts[k], t0, beta, q, cs[k], floor, steps, measure, cloud_length, clouds[k])
 
 
 @jit
 def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growth):
-    """Iterate G with the tangent and record the states and log growths.
+    """Run ``steps`` G steps with a normalized tangent and record the states and the logs of the tangent growth.
 
-    Row r of ``states`` (steps - record_from, 2d) and ``growth`` (steps - record_from,) is the state and
-    log growth after step record_from + r + 1.
+    Row r of ``states`` (steps - record_from, 2d) and entry r of ``growth`` (steps - record_from,) are the
+    state and the log growth factor of step record_from + r + 1.
     """
     dim = z0.shape[0]
     z = z0.copy()
@@ -113,7 +128,7 @@ def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growt
 
 @dataclass(frozen=True)
 class RhoSweepOptions:
-    """Options of ``rho_sweep``; the defaults are those of Figure 11."""
+    """Grid, run lengths and start data of ``rho_sweep``; the defaults are those of Figure 11."""
 
     count: int = 2259  # number of rho values n
     rho_start: float = 0.2
@@ -129,6 +144,7 @@ class RhoSweepOptions:
     memory_floor: float = MEMORY_FLOOR  # lower bound of W' in the tangent division
 
     def __post_init__(self):
+        """Check that the sample count, the run lengths and the constants are valid."""
         require(self.count >= 2, "rmsprop_dynamics:lowdim:BadCount", f"count={self.count}")
         require(1 <= self.measure <= self.steps and 1 <= self.cloud <= self.steps, "rmsprop_dynamics:lowdim:BadLengths",
                 "measure and cloud must lie in [1, steps]")
@@ -136,13 +152,13 @@ class RhoSweepOptions:
                 "h_star, epsilon and memory_floor must be positive")
 
     def rho(self):
-        """(count,) rho values rho_start + (rho_span k)/(count-1), in this operation order."""
+        """Return the (count,) values rho_start + (rho_span k)/(count-1), in this operation order."""
         return np.array([self.rho_start + self.rho_span * k / (self.count - 1) for k in range(self.count)])
 
 
 @dataclass(frozen=True)
 class RhoSweepResult(ResultBase):
-    """Output of ``rho_sweep``."""
+    """The result of ``rho_sweep``: the leading exponent and the final X_1 values at each rho = h/h_*."""
 
     rho: np.ndarray = None
     h: np.ndarray = None  # (n,) learning rates; rho holds h/h_star
@@ -153,10 +169,12 @@ class RhoSweepResult(ResultBase):
 
 
 def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
-    """Bifurcation sweep in rho = h/h_* for d = 1 or 2 (Figure 11(a) for d = 2).
+    """Compute the leading exponent and the final X_1 values of G for a range of rho = h/h_*, d = 1 or 2.
 
-    ``a`` is A_2 of ``model.matrices.a2_matrix`` or [[0.8]]; beta is 0.5 for d = 2 and 0.98 for d = 1.
-    With the default lengths every sample is finite and the arrays equal those behind Figure 11 bit for bit.
+    Figure 11(a) uses d = 2. ``a`` is A_2 of ``model.matrices.a2_matrix`` or [[0.8]]; beta is 0.5 for
+    d = 2 and 0.98 for d = 1. Each rho gets an independent run from ``lowdim_initial``; returns a
+    ``RhoSweepResult``. With the default lengths every sample is finite and the arrays equal those
+    behind Figure 11 bit for bit.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     n = a.shape[0]
@@ -180,7 +198,7 @@ def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
 
 @dataclass(frozen=True)
 class OrbitRecord(ResultBase):
-    """Orbit segment recorded by ``record_orbit``."""
+    """A segment of an orbit of G with its tangent growth, as recorded by ``record_orbit``."""
 
     step: np.ndarray = None  # (r,) one-based G-step numbers of the recorded states
     states: np.ndarray = None  # (r, 2d) states after those steps
@@ -190,11 +208,11 @@ class OrbitRecord(ResultBase):
 
 def record_orbit(a, z0, beta, c, steps, record_from, tangent_value=0.5, one_minus_beta=None,
                  floor=MEMORY_FLOOR):
-    """Iterate G with the tangent and record the states after steps record_from+1..steps.
+    """Run an orbit of G with a tangent and return its steps record_from+1..steps as an ``OrbitRecord``.
 
-    ``c`` is the eps/h of the denominator (C_D2_PORTRAIT or C_PERIOD2 in Figure 11) and every tangent
-    entry starts at ``tangent_value``. Raises rmsprop_dynamics:lowdim:NonFinite on a non-finite state
-    or growth.
+    The orbit starts at ``z0`` (2d,). ``c`` is the eps/h of the denominator (C_D2_PORTRAIT or C_PERIOD2 in
+    Figure 11) and every tangent entry starts at ``tangent_value``. Raises
+    rmsprop_dynamics:lowdim:NonFinite on a non-finite state or growth.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.ndim == 2 and a.shape[0] == a.shape[1], "rmsprop_dynamics:lowdim:WrongShape", "a must be square")
@@ -215,11 +233,12 @@ def record_orbit(a, z0, beta, c, steps, record_from, tangent_value=0.5, one_minu
 
 
 def period_two_multipliers(p1, a, beta, c, one_minus_beta=None):
-    """Floquet multipliers of a period-two orbit, the eigenvalues of DG(G(P_1)) DG(P_1), by decreasing modulus.
+    """Return the Floquet multipliers of a period-two orbit of G through ``p1``, sorted by decreasing modulus.
 
-    DP comes from ``model.maps.rmsprop_return_jacobian`` with epsilon = c and h = 1, so that eps/h is c
-    exactly. The saved radius was computed with A = Q diag Q^T formed by NumPy and agrees with this one
-    only to rounding.
+    They are the 2d eigenvalues of DP(p1) = DG(G(p1)) DG(p1). DP comes from
+    ``model.maps.rmsprop_return_jacobian`` with epsilon = c and h = 1, so that eps/h is c exactly. The
+    saved spectral radius was computed with A = Q diag Q^T formed by NumPy and agrees with this one only
+    to rounding.
     """
     q = _one_minus_beta(beta, one_minus_beta)
     spec = RMSPropMapSpec(a=a, beta=float(beta), one_minus_beta=q, epsilon=float(c), label="A_2 period two")

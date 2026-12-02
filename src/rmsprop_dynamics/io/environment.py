@@ -6,10 +6,10 @@ import sys
 
 
 def environment_record():
-    """JSON-friendly record of the interpreter, library versions, BLAS vendor and numba threads.
+    """Return a dict with the versions of Python and the libraries, the machine, the BLAS and the numba threads.
 
-    Versions are None for libraries that cannot be imported; numba_threads_env is NUMBA_NUM_THREADS
-    when set.
+    Versions are None for libraries that cannot be imported; numba_threads_env is the environment
+    variable NUMBA_NUM_THREADS, None if it is not set.
     """
     record = dict(python=sys.version.split()[0], platform=platform.platform(),
                   machine=platform.machine())

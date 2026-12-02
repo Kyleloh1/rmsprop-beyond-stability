@@ -29,7 +29,12 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Recompute the survey, save it and verify it (see module docstring)."""
+    """Recompute the Adam survey of Section 9 on its saved (h, beta1) grid, save it, check it and return the result.
+
+    ``paper_survey`` runs every grid point, classifies it, writes paper_survey.npz (coordinates,
+    FTLEs per step of G_beta1, return errors, classes, block sums) and, in a full run, compares the
+    arrays and the class counts with the saved hashes and the numbers in the paper.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

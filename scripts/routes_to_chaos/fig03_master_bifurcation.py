@@ -46,7 +46,7 @@ FTLE_EVENTS = (2e-7 / 1.18, 5.5222245969e-7, 9.57756775e-7, 9.9246010318e-7, 1.0
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 3 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Settings of the carried sweep, the grid of panel (b) and the layout; the defaults draw the paper's Figure 3."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -76,18 +76,25 @@ class Options(BaseOptions):
     dpi: int = 350
 
     def __post_init__(self):
+        """Check that a quick run has at least one row and that there are two magnified panels."""
         super().__post_init__()
         require(self.quick_rows >= 1 and len(self.zooms) == 2,
                 "rmsprop_dynamics:fig03:BadOptions", "quick_rows >= 1 and two zoom panels")
 
     def ftle_grid(self):
-        """The 336 learning rates of panel (b): np.unique of the linspace and the event values."""
+        """Return the 336 learning rates of panel (b): the uniform grid together with ``ftle_events``, sorted."""
         start, stop, count = self.ftle_linspace
         return np.unique(np.r_[np.linspace(start, stop, int(count)), np.asarray(self.ftle_events, dtype=float)])
 
 
 def run(options=None):
-    """Run the carried sweep, draw Figure 3 with the upstream exponent curve and run the checks."""
+    """Run the carried sweep of panels (a, c, d), read the exponents of panel (b), draw Figure 3 and run the checks.
+
+    The sweep follows one state through the saved learning rates and keeps X_1 over 150 steps of G
+    at each; a quick run uses the first ``quick_rows`` rates. Panel (b) takes the exponents per step of
+    G from figSM01_lyapunov_protocols. In a full run the sweep and the exponents are compared with
+    their saved hashes.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -130,6 +137,10 @@ def run(options=None):
 
 
 def _plot(ctx, options, sweep, ftle_h, ftle):
+    """Draw Figure 3: the cloud of X_1 (a), the leading exponent (b) and the two magnified clouds (c, d).
+
+    ``ftle`` carries the rates per step of G in its attribute ``largest_le``, at the learning rates ``ftle_h``.
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8", options.style, **dict(options.rc_overrides))
     hp = np.repeat(sweep.h * 1e6, sweep.x1.shape[1])

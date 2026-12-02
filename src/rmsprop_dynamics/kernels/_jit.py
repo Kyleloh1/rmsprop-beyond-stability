@@ -20,14 +20,15 @@ JIT_OPTIONS = dict(fastmath=False, error_model="numpy", cache=True, nogil=True)
 
 @intrinsic
 def llvm_fma(typingctx, a, b, c):
-    """Fused multiply-add a*b + c with one rounding (LLVM ``llvm.fma.f64``), for compiled code only.
+    """Fused multiply-add: returns a*b + c rounded once (LLVM ``llvm.fma.f64``); callable only in compiled code.
 
-    Only the kernels with fused multiply-adds call it, to reproduce arrays made by
-    FMA-contracting compilers; the reference kernels never do.
+    Only the kernels with fused multiply-adds call it, to reproduce arrays that were computed
+    with fused arithmetic; the reference kernels never do.
     """
     signature = types.float64(types.float64, types.float64, types.float64)
 
     def codegen(context, builder, sig, args):
+        """Emit the LLVM call ``llvm.fma(a, b, c)``; numba calls this while it compiles a kernel."""
         function = builder.module.declare_intrinsic("llvm.fma", [ir.DoubleType()] * 3)
         return builder.call(function, list(args))
 
@@ -36,7 +37,10 @@ def llvm_fma(typingctx, a, b, c):
 
 @contextlib.contextmanager
 def numba_threads(count):
-    """Context manager that sets the numba thread count; 0 or None keeps the current setting."""
+    """Context manager that runs its block with ``count`` numba threads and then restores the previous number.
+
+    A count of 0 or None leaves the number unchanged.
+    """
     if not count:
         yield
         return
@@ -50,7 +54,10 @@ def numba_threads(count):
 
 
 def jit(function=None, **overrides):
-    """``numba.njit`` with the package's IEEE settings; ``overrides`` replace the defaults."""
+    """Compile a function with ``numba.njit`` and the settings ``JIT_OPTIONS`` of this module.
+
+    Used as ``@jit`` or as ``@jit(option=value)``, where ``overrides`` replace single settings.
+    """
     options = dict(JIT_OPTIONS, **overrides)
     if function is None:
         return lambda f: njit(**options)(f)
@@ -58,7 +65,10 @@ def jit(function=None, **overrides):
 
 
 def jit_parallel(function=None, **overrides):
-    """Like ``jit`` with ``parallel=True``, for ``prange`` loops over lanes whose writes do not overlap."""
+    """Compile like ``jit`` with ``parallel=True``, so that ``prange`` loops run on several threads.
+
+    Different iterations of such a loop must write to different array entries.
+    """
     return jit(function, parallel=True, **overrides)
 
 
@@ -66,7 +76,12 @@ _FMA = re.compile(r"\b(v?fn?m(add|sub)[a-z0-9.]*|fmla|fmls|vfmadd\w*|vfmsub\w*|v
 
 
 def fma_instructions(dispatcher):
-    """Assembly lines with FMA-type instructions in a kernel that has been called once (empty means none)."""
+    """Return the assembly lines of a compiled kernel that contain a fused multiply-add instruction.
+
+    ``dispatcher`` is a kernel that has been called at least once, so that its argument types are
+    known. The kernel is compiled again for each of these types and its assembly is searched;
+    an empty list means that it has no such instruction.
+    """
     # numba refuses to inspect code loaded from its on-disk cache, so compile an
     # uncached copy with the same options and signatures and inspect that.
     options = {key: value for key, value in dispatcher.targetoptions.items() if key not in ("cache", "nopython")}

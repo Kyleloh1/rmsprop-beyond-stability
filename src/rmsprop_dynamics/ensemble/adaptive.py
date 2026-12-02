@@ -37,6 +37,7 @@ class FixedRateOptions:
     loss_rounding: str = "explicit"  # 'explicit' or 'numpy_matmul' (module docstring)
 
     def __post_init__(self):
+        """Check the learning rate, the number of steps and the way the loss is rounded."""
         require(self.h > 0, "rmsprop_dynamics:adaptive:BadRate", f"h={self.h}")
         require(self.loss_rounding in LOSS_ROUNDINGS, "rmsprop_dynamics:adaptive:BadRounding",
                 f"loss_rounding={self.loss_rounding!r}")
@@ -45,6 +46,8 @@ class FixedRateOptions:
 
 @dataclass(frozen=True)
 class OriginalTrajectoryResult(ResultBase):
+    """An RMSProp trajectory in the original coordinates x, with the loss and the learning rate at each iterate."""
+
 
     x: np.ndarray = None  # (n+1, d) iterates x_0..x_n
     loss: np.ndarray = None  # (n+1,) L(x_k)
@@ -56,7 +59,7 @@ LOSS_ROUNDINGS = ("explicit", "numpy_matmul")
 
 
 def loss_value(a, x, rounding="explicit"):
-    """Loss L(x) = x^T A x / 2.
+    """Return the loss L(x) = x^T A x / 2 as a float, for x of shape (d,).
 
     'explicit' computes sum_j ((0.5 x) A)_j x_j with left-to-right sums; 'numpy_matmul'
     evaluates ``0.5 * x @ a @ x`` through NumPy and BLAS.
@@ -76,7 +79,10 @@ def loss_value(a, x, rounding="explicit"):
 
 
 def fixed_rate_trajectory(a, x0, v0, options=FixedRateOptions()):
-    """Iterate RMSProp at the fixed rate ``options.h`` from (x0, v0)."""
+    """Iterate RMSProp for options.steps steps at the fixed rate options.h from (x0, v0), each of shape (d,).
+
+    Returns an ``OriginalTrajectoryResult``; a non-finite iterate raises ``RmspropError``.
+    """
     a = np.asarray(a, dtype=float)
     x = np.array(x0, dtype=float)
     v = np.array(v0, dtype=float)
@@ -116,6 +122,7 @@ class ScheduleOptions:
     loss_rounding: str = "explicit"
 
     def __post_init__(self):
+        """Check the parameters of the schedule."""
         require(self.loss_rounding in LOSS_ROUNDINGS, "rmsprop_dynamics:adaptive:BadRounding",
                 f"loss_rounding={self.loss_rounding!r}")
         require(self.window >= 1 and self.consecutive >= 1 and self.cuts >= 1 and self.max_steps >= 2
@@ -127,10 +134,11 @@ class ScheduleOptions:
 
 
 def loss_triggered_schedule(a, x0, v0, options=ScheduleOptions()):
-    """Run RMSProp from (x0, v0) and divide h by ``factor`` at loss plateaus.
+    """Run RMSProp from (x0, v0), each of shape (d,), and divide h by options.factor at loss plateaus.
 
-    ``cuts`` of the result lists the iterates at which h was reduced; ``converged`` is True when
-    exactly ``options.cuts`` reductions occurred.
+    The rule is that of the module docstring. Returns an ``OriginalTrajectoryResult``: its ``cuts`` lists
+    the iterates at which h was reduced, and ``converged`` is True when exactly options.cuts reductions
+    occurred.
     """
     a = np.asarray(a, dtype=float)
     x = np.array(x0, dtype=float)
@@ -171,6 +179,6 @@ def loss_triggered_schedule(a, x0, v0, options=ScheduleOptions()):
 
 
 def trailing_mean(values, window):
-    """Means of ``window`` consecutive values; entry k is the trailing mean at iterate k + window - 1."""
+    """Return the means of ``window`` consecutive values; entry k is the trailing mean at iterate k + window - 1."""
     return np.convolve(np.asarray(values, dtype=float), np.ones(window) / window, mode="valid")
 

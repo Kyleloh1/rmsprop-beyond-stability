@@ -31,7 +31,7 @@ PAPER_FIGURES = {"fixed_learning_rate_trajectory.pdf": "Adaptive-Learning-Rates/
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 13 script; the defaults are the paper's settings (Figure 13 caption, Section 8.4)."""
+    """Settings of the fixed-learning-rate run and of the panels; the defaults are the paper's."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
@@ -51,6 +51,7 @@ class Options(BaseOptions):
     dpi: int = 320  # PDF rasterization resolution of the scatter
 
     def __post_init__(self):
+        """Check that the run is longer than the plotted windows and the arithmetic choices are valid."""
         super().__post_init__()
         require(self.steps >= self.last_states and self.quick_steps >= self.quick_last_states,
                 "rmsprop_dynamics:fig13:BadSteps", "steps must be at least the number of plotted final states")
@@ -63,7 +64,10 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the trajectory, draw Figure 13 and run the checks."""
+    """Run RMSProp at the fixed learning rate, draw Figure 13 and compare the settings with the caption.
+
+    Saves the parameters x (steps + 1, 3) and the losses of all states.
+    """
     options = options or Options()
     if options.quick:
         options = replace(options, steps=options.quick_steps, last_states=options.quick_last_states)
@@ -91,6 +95,7 @@ def run(options=None):
 
 
 def _plot(ctx, options, result):
+    """Draw Figure 13: the first states, the last states (both in x1-x2-x3) and the initial loss."""
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8p5", options.style)
     xs, loss = result.x, result.loss

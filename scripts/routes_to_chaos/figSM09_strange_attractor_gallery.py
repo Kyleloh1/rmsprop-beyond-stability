@@ -44,7 +44,7 @@ PAPER_FIGURES = {"strange_attractor_gallery.pdf": "Bif-Analysis-Images/strange_a
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM9 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Settings of the six orbits, the exponent runs and the layout of Figure SM9; the defaults draw it as printed."""
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -83,6 +83,7 @@ class Options(BaseOptions):
     math_text_ticks: bool = True  # typeset linear tick labels as math text
 
     def __post_init__(self):
+        """Check the number of panels, the window, and the choices of colouring, title, arithmetic and exponent run."""
         super().__post_init__()
         require(self.coloring in ("uniform", "parity"), "rmsprop_dynamics:figSM09:BadColoring",
                 f"coloring={self.coloring!r}")
@@ -98,12 +99,18 @@ class Options(BaseOptions):
                 f"panel_rates={self.panel_rates!r}")
 
     def learning_rates(self):
-        """The learning rates np.array(h_micro) * 1e-6, formed as products as for the paper's figure."""
+        """Return the six learning rates ``h_micro`` * 1e-6 as an array, formed as products as for the figure."""
         return np.array(self.h_micro, dtype=float) * 1e-6
 
 
 def run(options=None):
-    """Compute the six orbits and rates, draw Figure SM9 and run the checks."""
+    """Compute the six orbits and their leading exponents, draw Figure SM9 and run the checks.
+
+    Each orbit is sampled once per P return and stepped once more by G for the other parity. The panel
+    rates are per step of G, from a separate long run or from the QR blocks of the plotted run.
+    Saves the orbits and rates; a full run compares them with their saved hashes and requires
+    every rate to be positive.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -146,6 +153,10 @@ def run(options=None):
 
 
 def _plot(ctx, options, h, states, odd, per_g):
+    """Draw Figure SM9: six X1-X2 clouds of both parities, with h and the rate per step of G ``per_g`` in the titles.
+
+    ``states`` and ``odd`` have shape (6, window, 6).
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8", options.style)
     fig, axes = plt.subplots(2, 3, figsize=options.figsize)

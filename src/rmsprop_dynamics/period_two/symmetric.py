@@ -46,15 +46,16 @@ CORNER_SIGNS = ((1.0, 1.0, 1.0), (1.0, 1.0, -1.0), (1.0, -1.0, 1.0), (1.0, -1.0,
 
 
 def _positive(value):
+    """Return True when ``value`` is a finite real number greater than zero."""
     return isinstance(value, (int, float, np.floating, np.integer)) and np.isfinite(value) and value > 0
 
 
 @dataclass(frozen=True)
 class PeriodTwoProblem:
-    """The symmetric period-two problem for one map specification (epsilon outside the root).
+    """The equation of symmetric period-two orbits for one map (regularizer outside the root), with L and h_*.
 
     lambda_max = None evaluates numpy.linalg.eigvalsh(A)[-1], as the saved runs did (1.18 up to about
-    1e-16 for A). The parameter maps follow the operation order of the saved runs:
+    1e-16 for A). The conversions between parameters follow the operation order of the saved runs:
     c(kappa) = (0.5 kappa) L, h(kappa) = eps/c(kappa), rho = 1/kappa.
     """
 
@@ -63,6 +64,7 @@ class PeriodTwoProblem:
     h_star: float = field(init=False)  # 2 eps / L
 
     def __post_init__(self):
+        """Check the map specification and set ``lambda_max`` (if None) and ``h_star`` = 2 eps/L."""
         require(isinstance(self.spec, RMSPropMapSpec), "rmsprop_dynamics:period_two:BadSpec",
                 "spec must be an RMSPropMapSpec")
         require(self.spec.placement == "outside", "rmsprop_dynamics:period_two:Placement",
@@ -76,35 +78,38 @@ class PeriodTwoProblem:
 
     @property
     def a(self):
-        """The matrix A (read-only)."""
+        """The (d, d) Hessian A of the map (read-only)."""
         return self.spec.a
 
     @property
     def dimension(self):
-        """Number of parameters d."""
+        """Number d of parameters X_1..X_d."""
         return self.spec.dimension
 
     def c_from_kappa(self, kappa):
-        """c = 0.5 kappa L (operation order of the saved runs)."""
+        """Return c = eps/h at the parameter kappa = h_*/h, evaluated as (0.5 kappa) L."""
         return 0.5 * kappa * self.lambda_max
 
     def h_from_kappa(self, kappa):
-        """h = eps / c(kappa)."""
+        """Return the learning rate h = eps/c(kappa) at the parameter kappa = h_*/h."""
         return self.spec.epsilon / self.c_from_kappa(kappa)
 
     def rho_from_h(self, h):
-        """rho = h / h_*."""
+        """Return the normalized learning rate rho = h/h_*."""
         return h / self.h_star
 
     def describe(self):
-        """JSON-friendly record of the map spec, L and h_*, with hex bit patterns."""
+        """Return a dict of the map parameters, L and h_* for JSON receipts, with each float as a hex string."""
         return dict(spec=self.spec.describe(), lambda_max=self.lambda_max,
                     lambda_max_hex=float(self.lambda_max).hex(), h_star=self.h_star,
                     h_star_hex=float(self.h_star).hex())
 
 
 def canonicalize(x, tol=1.0e-12):
-    """Return X or -X, whichever has its first coordinate with |X_i| > tol positive."""
+    """Return a copy of X or of -X, whichever has its first coordinate with |X_i| > tol positive.
+
+    X and -X give the two nodes of the same orbit; this choice is called the canonical one.
+    """
     x = np.asarray(x, dtype=float).copy()
     nz = np.flatnonzero(np.abs(x) > tol)
     if nz.size and x[nz[0]] < 0:
@@ -113,12 +118,12 @@ def canonicalize(x, tol=1.0e-12):
 
 
 def sign_pattern(x, tol=SUPPORT_TOL):
-    """Sign pattern of X as a string such as '+-0', with '0' where |X_i| <= tol."""
+    """Return the signs of X as a string such as '+-0', with '0' where |X_i| <= tol."""
     return "".join("+" if v > tol else "-" if v < -tol else "0" for v in np.asarray(x, dtype=float))
 
 
 def support_class(x, tol=SUPPORT_TOL):
-    """Support class of X: 'full', 'partial' or 'origin', by how many |X_i| exceed tol."""
+    """Return 'full', 'partial' or 'origin' when all, some or none of the |X_i| exceed tol."""
     support = np.abs(np.asarray(x, dtype=float)) > tol
     if support.all():
         return "full"
@@ -126,10 +131,11 @@ def support_class(x, tol=SUPPORT_TOL):
 
 
 def reduced_residual(x, c, a, jacobian=False, dc=None):
-    """Reduced residual r(X) = 2X - u/(|u| + c), u = A X, and optionally its derivatives.
+    """Return the reduced residual r(X) = 2X - u/(|u| + c), u = A X, for X of shape (d,).
 
-    With jacobian=True returns (r, D_X r, dr/dp), where dr/dp = dc u/(|u| + c)^2 for dc = dc/dp
-    (dc = L/2 for p = kappa), or None when dc is None.
+    With jacobian=True it returns (r, D_X r, dr/dp) instead, with D_X r of shape (d, d). Here p is a
+    parameter on which c depends, dc = dc/dp, and dr/dp = dc u/(|u| + c)^2 (dc = L/2 for p = kappa);
+    dr/dp is None when dc is None.
     """
     x = np.asarray(x, dtype=float)
     u = matvec(a, x)
@@ -143,9 +149,10 @@ def reduced_residual(x, c, a, jacobian=False, dc=None):
 
 
 def gradient_residual(x, c, a, jacobian=False):
-    """Gradient-form residual s(X) = A X - 2cX/(1 - 2|X|), and D_X s when jacobian=True.
+    """Return the gradient-form residual s(X) = A X - 2cX/(1 - 2|X|), or (s, D_X s) when jacobian=True.
 
-    The division is evaluated as ((2c) X)/(1 - 2|X|), the order of the saved Figure 4 computation.
+    X has shape (d,) and D_X s shape (d, d). The division is evaluated as ((2c) X)/(1 - 2|X|), the
+    order of the saved Figure 4 computation.
     """
     x = np.asarray(x, dtype=float)
     den = 1.0 - 2.0 * np.abs(x)
@@ -157,7 +164,7 @@ def gradient_residual(x, c, a, jacobian=False):
 
 @dataclass(frozen=True)
 class CornerClass:
-    """One geometric corner class s (first sign +1) with margins s_i (A s)_i."""
+    """A sign vector s with first sign +1, its margins s_i (A s)_i and whether it is an admissible corner."""
 
     label: str  # 's1'..'s4'
     sign: np.ndarray
@@ -165,17 +172,18 @@ class CornerClass:
     status: str  # 'admissible', 'nonadmissible' or 'numerically_degenerate'
 
     def __post_init__(self):
+        """Replace the sign vector and the margins by read-only copies."""
         object.__setattr__(self, "sign", freeze(self.sign))
         object.__setattr__(self, "margins", freeze(self.margins))
 
     @property
     def sign_text(self):
-        """The signs as a '+++' style string."""
+        """The signs as a string such as '++-'."""
         return "".join("+" if v > 0 else "-" for v in self.sign)
 
 
 def corner_classes(a, tol=1.0e-12):
-    """The four corner classes s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) of a 3 x 3 matrix.
+    """Return the four ``CornerClass`` objects s1 = (+++), s2 = (++-), s3 = (+-+), s4 = (+--) of a 3x3 matrix.
 
     A class is admissible when every margin s_i (A s)_i exceeds tol, nonadmissible when some margin is
     below -tol, and numerically degenerate otherwise.
@@ -197,14 +205,16 @@ def corner_classes(a, tol=1.0e-12):
 
 
 def corner_asymptotic(sign, c, a):
-    """Asymptotic corner approximation X_s(c) = s/2 - c s/|A s|."""
+    """Return the first-order approximation X_s(c) = s/2 - c s/|A s| of the orbit near the corner s, shape (d,)."""
     s = np.asarray(sign, dtype=float)
     return s / 2.0 - c * s / np.abs(matvec(a, s))
 
 
 @dataclass(frozen=True)
 class SeedOptions:
-    """Bounded least-squares corrector settings; the defaults are those of the corner seeds of the saved runs."""
+    """Settings of the bounded least-squares solves of r(X) = 0; the defaults are those of the corner
+    seeds of the saved runs.
+    """
 
     bound: float = 0.499999999  # box |X_i| <= bound
     xtol: float = 1.0e-14
@@ -216,6 +226,7 @@ class SeedOptions:
     accept_equal: bool = True
 
     def __post_init__(self):
+        """Check that the bound lies in (0, 1/2), the tolerances are positive and the flags have the right types."""
         require(_positive(self.bound) and self.bound < 0.5, "rmsprop_dynamics:period_two:BadBound",
                 f"bound={self.bound}")
         require(all(_positive(v) for v in (self.xtol, self.ftol, self.gtol, self.max_cost)),
@@ -226,13 +237,13 @@ class SeedOptions:
                 "accept_equal must be a bool")
 
     def accepts(self, cost):
-        """True when a least-squares cost passes the acceptance rule set by accept_equal."""
+        """Return True when the least-squares cost 0.5 ||r||_2^2 is small enough, by the rule ``accept_equal`` sets."""
         return bool(cost <= self.max_cost) if self.accept_equal else bool(cost < self.max_cost)
 
 
 @dataclass(frozen=True)
 class FixedParameterSolution(ResultBase):
-    """Solution of the period-two equation at one fixed parameter.
+    """Solution X of the period-two equation at one value of c, with its residuals and how it was found.
 
     residual is the sup norm of the equation solved (gradient form for hybr, reduced form otherwise).
     """
@@ -249,6 +260,10 @@ class FixedParameterSolution(ResultBase):
 
 
 def _solution(x, x0, c, h, a, method, converged, residual_form, history, cost=float("nan"), evaluations=0):
+    """Build the ``FixedParameterSolution`` of a solver, evaluating both residual norms at its solution x.
+
+    residual_form, 'reduced' or 'gradient', says which of the two is the solver's own residual.
+    """
     red = float(np.max(np.abs(reduced_residual(x, c, a))))
     grad = float(np.max(np.abs(gradient_residual(x, c, a))))
     return FixedParameterSolution(schema="rmsprop-period-two-fixed-solution-v1", converged=bool(converged),
@@ -259,7 +274,12 @@ def _solution(x, x0, c, h, a, method, converged, residual_form, history, cost=fl
 
 
 def solve_reduced_least_squares(x0, c, a, options=SeedOptions(), canonical=True, h=float("nan")):
-    """Solve r(X) = 0 at fixed c by bounded least squares (scipy trust-region reflective, 2-point Jacobian)."""
+    """Solve r(X) = 0 at fixed c from the guess x0 by bounded least squares; returns a ``FixedParameterSolution``.
+
+    The solver is scipy's trust-region reflective method with a 2-point Jacobian, in the box
+    |X_i| <= options.bound. converged means that the cost passes options.accepts. The solution is made
+    canonical (see ``canonicalize``) when ``canonical`` is set; h is only recorded.
+    """
     x0 = np.asarray(x0, dtype=float)
     sol = least_squares(lambda x: reduced_residual(x, c, a), x0, bounds=(-options.bound, options.bound),
                         xtol=options.xtol, ftol=options.ftol, gtol=options.gtol, max_nfev=options.max_nfev)
@@ -270,9 +290,10 @@ def solve_reduced_least_squares(x0, c, a, options=SeedOptions(), canonical=True,
 
 
 def solve_gradient_hybr(x0, c, a, tol=1.0e-12, h=float("nan")):
-    """Solve s(X) = 0 with scipy.optimize.root (MINPACK hybr, finite-difference Jacobian), as in Figure 4.
+    """Solve s(X) = 0 at fixed c from the guess x0 with scipy.optimize.root; returns a ``FixedParameterSolution``.
 
-    X is not canonicalized, and converged is scipy's success flag.
+    The method is MINPACK hybr with a finite-difference Jacobian, as in Figure 4. X keeps the sign it
+    converged to, converged is scipy's success flag, and h is only recorded.
     """
     x0 = np.asarray(x0, dtype=float)
     sol = root(lambda v: gradient_residual(v, c, a), x0, tol=tol)
@@ -282,7 +303,10 @@ def solve_gradient_hybr(x0, c, a, tol=1.0e-12, h=float("nan")):
 
 
 def solve_reduced_newton(x0, c, a, tol=1.0e-14, max_iter=30):
-    """Newton iteration on r(X) = 0 with the analytic Jacobian, stopped when ||r||_inf <= tol."""
+    """Solve r(X) = 0 at fixed c from the guess x0 by Newton's method; returns a ``FixedParameterSolution``.
+
+    The analytic Jacobian is used and the iteration stops when ||r||_inf <= tol. X keeps its sign.
+    """
     require(_positive(tol) and int(max_iter) > 0, "rmsprop_dynamics:period_two:BadNewton",
             f"tol={tol}, max_iter={max_iter}")
     x0 = np.asarray(x0, dtype=float)
@@ -306,7 +330,10 @@ def solve_reduced_newton(x0, c, a, tol=1.0e-14, max_iter=30):
 
 @dataclass(frozen=True)
 class CornerSeed(ResultBase):
-    """Corrected corner seeds of one corner class; converged means every seed was accepted."""
+    """Orbits near one corner at several large learning rates, found from the corner approximation.
+
+    converged means that every correction was accepted.
+    """
 
     corner: CornerClass = None
     kappas: np.ndarray = None  # (m,) seed parameters
@@ -317,10 +344,11 @@ class CornerSeed(ResultBase):
 
 
 def corner_seeds(problem, corner, kappas=(4.0e-4, 2.0e-4, 1.0e-4), options=SeedOptions()):
-    """Correct the asymptotic corner approximation by least squares at several large-h parameters kappa.
+    """Find the orbits near an admissible corner at the given kappa; returns a ``CornerSeed``.
 
-    The seed is s/2 - c s/|A s| with c = (0.5 kappa) L, and the correction should be O(c^2). The last
-    default kappa = 1e-4 (rho = 1e4) seeds the continuation.
+    At each kappa the approximation s/2 - c s/|A s|, c = (0.5 kappa) L, is corrected by least squares
+    on r(X) = 0; the correction should be O(c^2). The last default kappa = 1e-4 (rho = 1e4) is the
+    starting point of the continuation.
     """
     require(corner.status == "admissible", "rmsprop_dynamics:period_two:NotAdmissible",
             f"corner {corner.label} is {corner.status}")
@@ -346,7 +374,7 @@ def corner_seeds(problem, corner, kappas=(4.0e-4, 2.0e-4, 1.0e-4), options=SeedO
 
 @dataclass(frozen=True)
 class StabilityOptions:
-    """Thresholds of the stability classification (defaults are the module constants)."""
+    """Thresholds used to count and classify unstable multipliers (defaults are the module constants)."""
 
     strict_tol: float = STRICT_TOL  # |mu| > 1 + strict_tol is unstable in the strict count
     loose_tol: float = LOOSE_TOL  # |mu| > 1 + loose_tol is unstable in the loose count
@@ -354,6 +382,7 @@ class StabilityOptions:
     zero_memory_tol: float = ZERO_MEMORY_TOL  # min |W'_i| <= this makes the Jacobian undefined
 
     def __post_init__(self):
+        """Check that 0 < strict_tol <= loose_tol and that the other thresholds are valid."""
         require(_positive(self.strict_tol) and _positive(self.loose_tol) and self.strict_tol <= self.loose_tol,
                 "rmsprop_dynamics:period_two:BadTolerances", "need 0 < strict_tol <= loose_tol")
         require(_positive(self.real_imag_tol), "rmsprop_dynamics:period_two:BadTolerances",
@@ -363,7 +392,7 @@ class StabilityOptions:
 
 
 def period_two_nodes(x, a, w=None):
-    """The two nodes (X, W) and (-X, W) of the symmetric orbit through X, each of shape (2d,).
+    """Return the two nodes (X, W) and (-X, W) of the symmetric orbit through X, each of shape (2d,).
 
     W defaults to |A X| formed with model.maps.matvec; passing w replicates saved tables whose W was
     formed with another matrix product.
@@ -375,9 +404,11 @@ def period_two_nodes(x, a, w=None):
 
 
 def period_two_multipliers(x, h, spec, options=StabilityOptions(), w=None):
-    """Floquet multipliers eig(DG(z_odd) DG(z_even)), unordered, per P return, and the matrix product.
+    """Return the Floquet multipliers of the orbit through X, per return of P, and the matrix they come from.
 
-    Both are NaN when some new memory coordinate |W'_i| at either node is <= zero_memory_tol.
+    The matrix DG(z_odd) DG(z_even) has shape (2d, 2d) and the multipliers, its eigenvalues in no fixed
+    order, shape (2d,) complex. Both are NaN when some new memory coordinate |W'_i| at either node is
+    <= zero_memory_tol.
     """
     z_even, z_odd = period_two_nodes(x, spec.a, w)
     n = 2 * spec.dimension
@@ -390,12 +421,13 @@ def period_two_multipliers(x, h, spec, options=StabilityOptions(), w=None):
 
 
 def classify_multipliers(values, options=StabilityOptions()):
-    """Stability counts and type of a multiplier set, as a dict.
+    """Count the unstable multipliers of an orbit and name their type; returns a dict.
 
     unstable_strict and unstable_loose count |mu| > 1 + tol for the two tolerances; when they differ the
     type is 'undefined'. Otherwise unstable_type is 'none', 'real', 'complex_pair' or 'mixed' from the
     strictly unstable multipliers (real when |Im mu| <= real_imag_tol). status ('undefined',
-    'attracting' or 'unstable') is the line style of Figure 2.
+    'attracting' or 'unstable') is the line style of Figure 2. tolerance_sensitive says that the two
+    counts differ, available that the multipliers are finite, and spectral_radius is max |mu|.
     """
     values = np.asarray(values, dtype=complex)
     available = bool(np.all(np.isfinite(values)))
@@ -422,7 +454,10 @@ def classify_multipliers(values, options=StabilityOptions()):
 
 @dataclass(frozen=True)
 class PeriodTwoOrbit(ResultBase):
-    """Full-map evaluation of one symmetric period-two orbit; residual is the two-step residual."""
+    """One symmetric period-two orbit checked against the full map G: nodes, residuals, multipliers, stability.
+
+    residual is the two-step residual.
+    """
 
     x: np.ndarray = None  # (d,) canonical representative unless canonical=False
     z_even: np.ndarray = None
@@ -441,9 +476,10 @@ class PeriodTwoOrbit(ResultBase):
 
 
 def evaluate_orbit(x, h, spec, c=None, options=StabilityOptions(), canonical=True):
-    """Residuals, Floquet multipliers and classification of the orbit through X.
+    """Evaluate the residuals, Floquet multipliers and stability of the orbit through X; returns a ``PeriodTwoOrbit``.
 
-    c is used in the reduced residual; None takes spec.epsilon/h, and the continuation passes
+    X has shape (d,) and is replaced by its canonical choice of sign when ``canonical`` is set. c is used
+    in the reduced and gradient residuals; None takes spec.epsilon/h, and the continuation passes
     c = 0.5 kappa L.
     """
     require(_positive(h), "rmsprop_dynamics:period_two:BadH", f"h={h}")

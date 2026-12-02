@@ -15,13 +15,19 @@ from .errors import require
 
 @contextlib.contextmanager
 def fp_flags_silenced():
-    """Context in which NumPy floating-point warnings are off; check results with ``require_finite`` afterwards."""
+    """Context manager that turns off NumPy's floating-point warnings inside its block.
+
+    Check the result with ``require_finite`` afterwards.
+    """
     with np.errstate(all="ignore"):
         yield
 
 
 def require_finite(array, identifier, message):
-    """Raise ``RmspropError(identifier, message)`` unless every entry is finite; returns ``np.asarray(array)``."""
+    """Return ``array`` as a NumPy array after checking that every entry is finite.
+
+    A NaN or infinite entry raises ``RmspropError(identifier, message)``.
+    """
     values = np.asarray(array)
     require(np.all(np.isfinite(values)), identifier, message)
     return values

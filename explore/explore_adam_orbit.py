@@ -35,10 +35,10 @@ TABLE_SM3_H = 1.92e-6
 
 
 def adam_paper_setting(d):
-    """Matrix, learning rate, initial state (X, M, W) and 1-beta2 of the default run for dimension d.
+    """Return the matrix, learning rate, initial state (X, M, W) and 1-beta2 of the default run for dimension d.
 
-    Returns (a, h, z0, one_minus_beta2, label); d = 3 is the Table SM3 setting, other d the RMSProp explorer's
-    setting with M = 0.
+    The result is (a, h, z0, one_minus_beta2, label); d = 3 is the setting of Table SM3, other d have the setting of
+    explore_orbit.py with M = 0.
     """
     a, h, z, q, label = paper_setting(d)
     if d == 3:
@@ -47,12 +47,12 @@ def adam_paper_setting(d):
 
 
 def coordinate_labels(d):
-    """Labels X1..Xd, M1..Md, W1..Wd of the state coordinates."""
+    """Return the labels X1..Xd, M1..Md, W1..Wd of the state coordinates."""
     return [f"{v}{i + 1}" for v in "XMW" for i in range(d)]
 
 
 def main(argv=None):
-    """Parse the command line, compute the Adam orbit and its spectrum, report them and save the plot."""
+    """Parse the command line, compute the Adam orbit and its spectrum, print them and save the data and the plot."""
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     p.add_argument("--d", type=int, default=3, choices=[1, 2, 3, 4, 5], help="dimension (3)")
     p.add_argument("--matrix", help="Hessian as JSON, e.g. \"[[1.0, 0.2], [0.2, 0.5]]\" (default: as above)")

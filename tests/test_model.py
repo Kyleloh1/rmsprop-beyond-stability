@@ -15,11 +15,13 @@ from rmsprop_dynamics.paths import setup_project_paths
 
 @pytest.fixture(scope="module")
 def model():
+    """The paper's exact model (A, beta, eps), read from the saved inputs."""
     paths = setup_project_paths()
     return load_exact_model(paths.saved / "model" / "exact_model.json")
 
 
 def test_spec_loads_and_is_symmetric(model):
+    """The model file gives a symmetric 3x3 A with eigenvalues 0.5, 0.8, 1.18, and beta and eps."""
     assert model.a.shape == (3, 3)
     assert np.array_equal(model.a, model.a.T)
     assert model.beta == 0.98 and model.epsilon == 1e-7
@@ -28,6 +30,7 @@ def test_spec_loads_and_is_symmetric(model):
 
 
 def test_spec_hash_is_enforced(tmp_path, model):
+    """A model file whose bytes were changed is rejected."""
     bad = tmp_path / "exact_model.json"
     bad.write_text(open(model.source_path).read().replace("schema", "schema "))
     with pytest.raises(RmspropError, match="SpecHashMismatch"):
@@ -35,6 +38,7 @@ def test_spec_hash_is_enforced(tmp_path, model):
 
 
 def test_matvec_matches_explicit_row_order(model):
+    """``matvec`` equals the left-to-right sums written out by hand, bit for bit."""
     x = np.array([0.3, 0.4, -0.3])
     a = model.a
     expected = np.array([a[i, 0] * x[0] + a[i, 1] * x[1] + a[i, 2] * x[2] for i in range(3)])
@@ -80,6 +84,7 @@ def test_map_matches_exact_rational_evaluation(model):
 
 
 def test_batch_equals_single(model):
+    """A step of five states at once equals five separate steps bit for bit."""
     spec = model_spec(model)
     rng = np.random.default_rng(0)
     batch = np.abs(rng.normal(size=(5, 6))) * 0.3
@@ -88,6 +93,7 @@ def test_batch_equals_single(model):
 
 
 def test_jacobian_matches_finite_differences(model):
+    """``rmsprop_jacobian`` agrees with central differences of the map."""
     spec = model_spec(model)
     z = rmsprop_return(np.array(constants.START_Z0), 1.06e-6, spec)
     h = 1.06e-6
@@ -103,6 +109,7 @@ def test_jacobian_matches_finite_differences(model):
 
 
 def test_parameter_derivative_matches_finite_difference(model):
+    """The derivative of G in h agrees with a central difference."""
     spec = model_spec(model)
     z = np.array(constants.START_Z0)
     h = 1.06e-6
@@ -112,6 +119,7 @@ def test_parameter_derivative_matches_finite_difference(model):
 
 
 def test_one_minus_beta_variants_differ_by_five_ulp(model):
+    """The run-time value 1.0 - 0.98 is five units in the last place above the literal 0.02."""
     runtime = model_spec(model, "runtime")
     literal = model_spec(model, "literal")
     assert runtime.q == 1.0 - 0.98 and literal.q == 0.02
@@ -123,6 +131,7 @@ def test_one_minus_beta_variants_differ_by_five_ulp(model):
 
 
 def test_inside_placement_zero_h_gives_infinite_denominator(model):
+    """With the regularizer inside the root, a step at h = 0 leaves X unchanged."""
     spec = model_spec(model, placement="inside")
     z = np.array(constants.START_Z0)
     out = rmsprop_step(z, 0.0, spec)
@@ -130,6 +139,7 @@ def test_inside_placement_zero_h_gives_infinite_denominator(model):
 
 
 def test_spec_validation():
+    """An unknown placement and a matrix that is not square are rejected."""
     with pytest.raises(RmspropError, match="BadPlacement"):
         RMSPropMapSpec(a=np.eye(3), placement="middle")
     with pytest.raises(RmspropError, match="WrongShape"):

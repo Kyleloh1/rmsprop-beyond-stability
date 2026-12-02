@@ -18,6 +18,10 @@ FORBIDDEN = re.compile(r"REPRODUCIBLE_FLOATING_POINT|NUMERICAL_DIAGNOSTIC|INTERV
 
 
 def _docstrings(tree):
+    """Yield (node, text) for every module, function and class, and for every bare string in the tree.
+
+    The text is None where there is no docstring.
+    """
     for node in ast.walk(tree):
         if isinstance(node, (ast.Module, ast.FunctionDef, ast.ClassDef)):
             yield node, ast.get_docstring(node, clean=False)
@@ -27,9 +31,10 @@ def _docstrings(tree):
 
 @pytest.mark.parametrize("path", FILES, ids=lambda p: str(p.relative_to(ROOT)))
 def test_docstrings_are_short(path):
-    """Every module and top-level public function has a docstring, and none is long.
+    """No docstring is longer than its limit, and every module and public top-level function has one.
 
-    Classes need none: an options or result class documents its fields by line comments.
+    Classes, methods and private functions have docstrings too (docs/DEVELOPER_GUIDE.md), but only
+    their length is checked here.
     """
     tree = ast.parse(path.read_text())
     problems = []

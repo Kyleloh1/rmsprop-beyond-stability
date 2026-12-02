@@ -32,7 +32,11 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Summarize the saved per-start distances and leading normal estimates for each h."""
+    """Summarize the saved distances of perturbed starts from the 32-fold circle and check them against Table SM8.
+
+    For each of the two learning rates, the starts with amplitude 1e-7 give the minimum, median and
+    maximum distance after each number of P returns. Writes selected_perturbations.json.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
@@ -73,6 +77,11 @@ def run(options=None):
 
 
 def _long_window_leading(ctx, ref, table_h):
+    """Return the saved leading normal rates (per P, 10^7 returns) of the q = 32 circle at the two learning rates.
+
+    The result is a list of two lists, one rate per trial; the number of trials, the learning rates ``table_h``
+    and the window lengths are checked first.
+    """
     record = json.loads(ctx.saved("routes_to_chaos/cns_brackets_10m.json").read_text())
     leading = []
     for side, h in zip(("low", "high"), table_h, strict=True):

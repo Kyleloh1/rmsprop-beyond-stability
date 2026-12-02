@@ -21,12 +21,15 @@ from .invariance import invariance_defect, torus_return, validate_torus
 
 @dataclass(frozen=True)
 class TorusQualityOptions:
+    """Settings of ``torus_quality``: the test grids, phase offsets and Fourier tail ranges."""
+
 
     grid_rules: tuple = (((2, 1), (2, 1)), ((3, 0), (3, 0)))  # test grid (a1 n1 + b1, a2 n2 + b2) per rule
     offsets: tuple = ((0.371, 0.237), (0.1414, 0.618))  # phase offsets (radians) applied to each resampled field
     tail_margins: tuple = (2, 1)  # (margin1, margin2) of ``fourier2.tail_amplitudes``
 
     def __post_init__(self):
+        """Check that grid rules, offsets and tail margins have the right form."""
         require(len(self.grid_rules) >= 1 and all(len(r) == 2 and all(len(p) == 2 for p in r)
                                                   for r in self.grid_rules),
                 "rmsprop_dynamics:tori:BadGridRules", f"grid_rules={self.grid_rules}")
@@ -38,6 +41,8 @@ class TorusQualityOptions:
 
 @dataclass(frozen=True)
 class TorusQualityResult(ResultBase):
+    """Invariance errors and geometric diagnostics of a torus component, from ``torus_quality``."""
+
 
     shape: tuple = ()  # (n1, n2) of the computational grid
     h: float = 0.0
@@ -52,7 +57,7 @@ class TorusQualityResult(ResultBase):
     tail2: float = 0.0
 
     def as_dict(self):
-        """JSON-friendly dict with the key names of the saved files plus the nodal residual."""
+        """Return the results as a dict for JSON, with the key names of the saved files plus the nodal residual."""
         return dict(shape=list(self.shape), h_hex=float(self.h).hex(), nodal_residual=self.nodal_residual,
                     offgrid=self.offgrid, offgrid_each=list(self.offgrid_each),
                     test_grids=[list(g) for g in self.test_grids], offsets=[list(o) for o in self.offsets],
@@ -61,9 +66,10 @@ class TorusQualityResult(ResultBase):
 
 
 def torus_quality(K, omega, h, spec, options=TorusQualityOptions()):
-    """Nodal and off-grid invariance defects, immersion, memory and tails of a torus.
+    """Measure the invariance error of a torus on and between its nodes, its immersion, memory and tails.
 
-    ``offgrid`` is the acceptance quantity; the paper reports values below 3e-12 for the tori it shows.
+    ``K`` is (n1, n2, 6) and ``omega`` (2,) in radians per P return; the quantities are defined at the top of
+    this module. ``offgrid`` decides acceptance; the paper reports values below 3e-12 for the tori it shows.
     """
     K, omega = validate_torus(K, omega, h, spec)
     n1, n2 = K.shape[:2]

@@ -38,7 +38,7 @@ MATVEC_MODES = ("explicit", "einsum_fma")
 
 @jit
 def einsum_lane_matvec(a, x, out):
-    """Row-wise A x into ``out`` with the two-lane fused accumulation of NumPy 2.1 einsum on arm64.
+    """Write A x for each row of x (n, d) into ``out`` (n, d), with the fused sums of NumPy 2.1 einsum on arm64.
 
     out[r, i] = lane_0 + lane_1, where lane_p is an fma chain over j = p, p+2, p+4, ...; the
     pattern was identified for d = 3, 4, 5 and holds for d < 8.
@@ -77,6 +77,7 @@ class BlockSweepOptions:
     matvec: str = "explicit"  # 'explicit' or 'einsum_fma' (module docstring)
 
     def __post_init__(self):
+        """Check the grid, the numbers of steps, the summation mode and the constants."""
         require(len(self.h_linspace) == 3 and int(self.h_linspace[2]) >= 1, "rmsprop_dynamics:block:BadGrid",
                 f"h_linspace={self.h_linspace}")
         require(self.burn >= 0 and self.measure >= 1 and 1 <= self.cloud <= self.burn + self.measure,
@@ -87,7 +88,7 @@ class BlockSweepOptions:
         require(self.floor > 0, "rmsprop_dynamics:block:BadFloor", "floor must be positive")
 
     def learning_rates(self):
-        """Sorted, duplicate-free h = unique([linspace(*h_linspace), *h_extra])."""
+        """Return the sorted learning rates without duplicates, unique([linspace(*h_linspace), *h_extra])."""
         start, stop, count = self.h_linspace
         return np.unique(np.r_[np.linspace(start, stop, int(count)), list(self.h_extra)])
 
@@ -105,7 +106,7 @@ class BlockSweepResult(ResultBase):
 
 
 def _row_sum(values):
-    """Sum over the last axis, left to right (equal to np.sum(axis=1) for these small widths)."""
+    """Return the sum of each row of ``values`` (n, k), left to right (equal to np.sum(axis=1) for small k)."""
     total = values[:, 0].copy()
     for j in range(1, values.shape[1]):
         total = total + values[:, j]
@@ -113,11 +114,12 @@ def _row_sum(values):
 
 
 def block_extension_sweep(a, options=BlockSweepOptions(), h=None, x0=None):
-    """Run all learning rates of one extension A_d(eta), one panel of Figure 12.
+    """Compute the final X_1 values and the FTLE at every learning rate for one extension A_d(eta), d = 4 or 5.
 
-    ``h`` replaces ``options.learning_rates()``, for example to run a start ensemble at one rate,
-    and ``x0`` (n, d) replaces the initial X; W and the tangent always start at the Figure 12
-    values. Raises rmsprop_dynamics:block:NonFinite if a cloud value or FTLE is not finite.
+    One call gives one panel of Figure 12 as a ``BlockSweepResult``. ``h`` (n,) replaces
+    ``options.learning_rates()``, for example to run several starts at one rate, and ``x0`` (n, d) replaces
+    the initial X; W and the tangent always start at the Figure 12 values. A non-finite cloud value or
+    FTLE raises ``RmspropError`` with the id rmsprop_dynamics:block:NonFinite.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     d = a.shape[0]

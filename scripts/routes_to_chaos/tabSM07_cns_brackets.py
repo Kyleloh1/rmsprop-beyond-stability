@@ -41,7 +41,11 @@ Options = BaseOptions
 
 
 def run(options=None):
-    """Check the saved sign brackets and, in a full run, the zero-start trajectory."""
+    """Check the Table SM7 rows of the circle C_NS from saved runs and, in a full run, a fresh zero-memory orbit.
+
+    For that orbit, sampled on 4096 P returns after the first 10^7 at h = 1.001845e-6, the median
+    distance to the saved circle C0 must round to the printed value.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
@@ -62,6 +66,11 @@ def run(options=None):
 
 
 def _long_window_brackets(ctx, ref):
+    """Check the learning-rate brackets of the second to sixth doubling candidates of C_NS (Table SM7).
+
+    At the two ends of a bracket the saved leading normal rates (per P, 10^7 returns) of all trials
+    must have opposite signs. Writes normal_sign_brackets.json.
+    """
     record = json.loads(ctx.saved("routes_to_chaos/cns_brackets_10m.json").read_text())
     horizon, pull = ref["horizon_P"], ref["pull_P"]
     source = SAVED + "cns_brackets_10m.json, leading weighted normal estimate per P"
@@ -108,6 +117,11 @@ def _long_window_brackets(ctx, ref):
 
 
 def _long_window_first_sign_change(ctx, ref):
+    """Recompute and check the first sign change of the leading normal rate of C_NS (Table SM7).
+
+    Uses the saved rates per P at sampled circles and at the secant steps; the zero is the secant of the
+    refined bracket. Writes first_sign_change.json.
+    """
     first = ref["first_sign_change"]
     crossing = json.loads(ctx.saved("routes_to_chaos/cns_first_crossing_10m.json").read_text())
     sampled = json.loads(ctx.saved("routes_to_chaos/cns_first_sampled_10m.json").read_text())

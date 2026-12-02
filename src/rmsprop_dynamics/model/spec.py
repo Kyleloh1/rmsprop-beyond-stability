@@ -22,7 +22,7 @@ COMMON_DENOMINATOR = 144115188075855872  # 2**57
 
 @dataclass(frozen=True)
 class ExactModelSpec:
-    """Exact rational A with its binary64 rounding, as read from the model file."""
+    """The paper's model as read from the model file: A, beta and eps, exactly and rounded to double precision."""
 
     schema: str
     a_fraction: tuple  # 3x3 tuple of Fraction, the exact entries
@@ -37,11 +37,12 @@ class ExactModelSpec:
 
 
 def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
-    """Load ``exact_model.json`` and check it bitwise; ``expected_sha256=None`` skips the hash check.
+    """Read the matrix A, beta and eps from ``exact_model.json``, check them and return an ``ExactModelSpec``.
 
-    Each entry must equal integer_numerator/2**57, the matrix must be symmetric before and
-    after rounding, the rounded matrix must equal ``num.0/144115188075855872.0`` evaluated in binary64,
-    and beta and epsilon must be binary64 0.98 and 1e-7.
+    The SHA-256 of the file must equal ``expected_sha256`` (None skips this check). Each entry must
+    equal integer_numerator/2**57, the matrix must be symmetric before and after rounding, the
+    rounded matrix must equal ``num.0/144115188075855872.0`` evaluated in binary64, and beta and
+    epsilon must be binary64 0.98 and 1e-7.
     """
     path = Path(path)
     raw = path.read_bytes()
@@ -84,7 +85,7 @@ def load_exact_model(path, expected_sha256=EXACT_MODEL_SHA256):
 
 @dataclass(frozen=True)
 class RMSPropMapSpec:
-    """Parameters of the normalized RMSProp map of ``model.maps``."""
+    """All parameters of the normalized RMSProp map of ``model.maps`` except the learning rate h."""
 
     a: np.ndarray  # (d,d) symmetric positive-definite Hessian
     beta: float = BETA  # memory decay
@@ -96,6 +97,7 @@ class RMSPropMapSpec:
     q: float = field(init=False)  # the value used for 1-beta, set in __post_init__
 
     def __post_init__(self):
+        """Check the parameters, replace ``a`` by a read-only float64 copy and set ``q``, the value of 1 - beta."""
         a = np.array(self.a, dtype=np.float64, copy=True)
         require(a.ndim == 2 and a.shape[0] == a.shape[1], "rmsprop_dynamics:model:WrongShape",
                 f"A must be square, got {a.shape}")
@@ -113,11 +115,11 @@ class RMSPropMapSpec:
 
     @property
     def dimension(self):
-        """Number of parameters d (the state has 2d coordinates)."""
+        """Number d of parameters X_1..X_d; the state has 2d coordinates."""
         return self.a.shape[0]
 
     def describe(self):
-        """JSON-friendly record of every parameter, with hex bit patterns."""
+        """Return a dict of all parameters for JSON receipts, with each float as a hex string."""
         return dict(label=self.label, placement=self.placement,
                     a_hex=[[float(v).hex() for v in row] for row in self.a],
                     beta_hex=float(self.beta).hex(), one_minus_beta_hex=float(self.q).hex(),
@@ -125,10 +127,12 @@ class RMSPropMapSpec:
 
 
 def model_spec(model, one_minus_beta="runtime", placement="outside"):
-    """The ``RMSPropMapSpec`` of A.
+    """Return the ``RMSPropMapSpec`` of the paper's matrix A.
 
-    ``one_minus_beta`` is 'runtime' (1.0-0.98, used by the trajectory kernels) or 'literal'
-    (0.02, used by the master sweep and the d4-d5 and adaptive figures).
+    ``model`` is the ``ExactModelSpec`` of ``load_exact_model``. ``one_minus_beta`` chooses the
+    double-precision value of 1 - beta: 'runtime' is 1.0-0.98, used by the trajectory kernels, and
+    'literal' is 0.02, used by the master sweep and the d4-d5 and adaptive figures.
+    ``placement`` is 'outside' or 'inside', where the regularizer stands relative to the root.
     """
     require(one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:model:BadOneMinusBeta",
             f"one_minus_beta={one_minus_beta!r}")

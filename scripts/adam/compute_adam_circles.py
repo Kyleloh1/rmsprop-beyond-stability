@@ -39,7 +39,7 @@ PAPER_FIGURES = {}
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Adam circle script."""
+    """Settings of the Adam circle continuation: which circles to continue, how, and the bounds of the checks."""
 
     branches: tuple = ("h0p7809", "h0p6303")  # circle pairs of compute_primary_circles to lift and continue
     continuation: AdamContinuationOptions = AdamContinuationOptions()
@@ -53,6 +53,7 @@ class Options(BaseOptions):
     quick_cocycle_steps: int = 0  # cocycle steps in quick mode (0 skips the cocycle diagnostic)
 
     def __post_init__(self):
+        """Check the branch names, the choice of 1 - beta2, the momenta of Figure 15 and the signs of the bounds."""
         super().__post_init__()
         require(len(self.branches) >= 1 and self.small_branch in self.branches, "rmsprop_dynamics:compute_adam_circles:BadBranch",
                 f"small_branch {self.small_branch!r} must be one of {self.branches}")
@@ -65,6 +66,11 @@ class Options(BaseOptions):
 
 
 def _quick(options):
+    """Return the options with the cocycle (normal exponent) computation shortened or left out in a quick run.
+
+    With ``quick_cocycle_steps`` = 0 the exponents are not computed. Options of a full run, or with
+    a continuation setting other than the default, are returned unchanged.
+    """
     if options.quick and options.continuation == AdamContinuationOptions():
         steps = options.quick_cocycle_steps
         options = replace(options, continuation=replace(options.continuation, diagnostics=steps > 0,
@@ -73,7 +79,13 @@ def _quick(options):
 
 
 def run(options=None):
-    """Lift, continue and check the Adam circles."""
+    """Lift the RMSProp circle pairs to Adam, continue them in beta1, solve the circles of Figure 15 and check them.
+
+    For each learning rate the lifted circle is checked against the Adam map at beta1 = 0 and
+    continued until its X amplitude is small. Every node is checked by its invariance residual and
+    by the defect of P = G_beta1^2 between the grid points. Writes the branches, the circles at
+    beta1 = 0.01 and 0.02, and a JSON record of the nodes.
+    """
     options = _quick(options or Options())
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -141,5 +153,5 @@ def run(options=None):
 
 
 def _shifted(k, omega):
-    """Grid values K(theta_j + omega) of grid data K (spectral interpolation)."""
+    """Return K(theta_j + omega) on the grid from the grid values ``k`` (M, 9) of K, by trigonometric interpolation."""
     return interpolate(k, grid(k.shape[0]) + omega)

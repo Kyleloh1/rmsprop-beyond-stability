@@ -11,18 +11,22 @@ from .reference_sweeps import fma_exact
 
 
 def _madd(a, b, c, fused):
-    """a*b + c, rounded once when ``fused`` and twice otherwise."""
+    """Return a*b + c, rounded once when ``fused`` and after each operation otherwise."""
     return fma_exact(a, b, c) if fused else a * b + c
 
 
 def _gradient(a, x, fused):
-    """(A_i0 x_0 + A_i1 x_1) + A_i2 x_2, or fma(A_i2, x_2, fma(A_i0, x_0, A_i1 x_1)) when fused."""
+    """Return the list of the three components of A x, with the rounding of the kernels.
+
+    It is (A_i0 x_0 + A_i1 x_1) + A_i2 x_2, or fma(A_i2, x_2, fma(A_i0, x_0, A_i1 x_1)) when ``fused``.
+    """
     if fused:
         return [fma_exact(a[i][2], x[2], fma_exact(a[i][0], x[0], a[i][1] * x[1])) for i in range(3)]
     return [a[i][0] * x[0] + a[i][1] * x[1] + a[i][2] * x[2] for i in range(3)]
 
 
 def _sum_squares(values, fused):
+    """Twin of ``kernels.adam._sum_squares`` (``_sum_squares_fused`` when fused): the sum of squares of ``values``."""
     total = 0.0
     for v in values:
         total = _madd(v, v, total, fused)
@@ -30,7 +34,7 @@ def _sum_squares(values, fused):
 
 
 def adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent, fused=False):
-    """Twin of ``kernels.adam.adam_step9`` (``adam_step9_fused`` when fused); returns (new z, new t)."""
+    """Twin of ``kernels.adam.adam_step9`` (``adam_step9_fused`` when fused): returns (new z, new t) as lists."""
     g = _gradient(a, z, fused)
     dg = _gradient(a, t, fused) if tangent else [0.0] * 3
     zn = list(z)
@@ -52,11 +56,12 @@ def adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent, fused=False)
 
 
 def _e1():
+    """Return the first unit vector of length 9 as a list, the tangent after a reset."""
     return [1.0] + [0.0] * 8
 
 
 def renormalize_atlas(t, norm_floor, fused=False):
-    """Twin of ``kernels.adam._guard_atlas``; returns (norm, new t, reset)."""
+    """Twin of ``kernels.adam._guard_atlas``, which also computes the norm of ``t``: returns (norm, new t, reset)."""
     norm = math.sqrt(_sum_squares(t, fused))
     reset = 0
     if not (norm > 0) and math.isfinite(norm):
@@ -69,7 +74,7 @@ def renormalize_atlas(t, norm_floor, fused=False):
 
 
 def renormalize_gallery(t, fused=False):
-    """Twin of ``kernels.adam._guard_gallery``; returns (norm, new t)."""
+    """Twin of ``kernels.adam._guard_gallery``, which also computes the norm of ``t``: returns (norm, new t)."""
     norm = math.sqrt(_sum_squares(t, fused))
     if not (norm > 0) or not math.isfinite(norm):
         norm = 1.0
@@ -78,7 +83,7 @@ def renormalize_gallery(t, fused=False):
 
 
 def median(values):
-    """Twin of ``kernels.orientation.median_of``."""
+    """Twin of ``kernels.orientation.median_of``: the median of a list of floats."""
     s = sorted(values)
     n = len(s)
     hi = s[n // 2]
@@ -86,7 +91,7 @@ def median(values):
 
 
 def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, fused=False):
-    """Twin of ``kernels.adam.gallery_orbit`` (``gallery_orbit_fused`` when fused)."""
+    """Twin of ``kernels.adam.gallery_orbit`` (``gallery_orbit_fused`` when fused): returns the list of [X1, X2]."""
     z = list(start)
     t = [0.0] * 9
     for _ in range(burn):
@@ -100,7 +105,10 @@ def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, ke
 
 
 def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, fused=False):
-    """Twin of ``kernels.adam.ftle_gallery_guard`` (``ftle_gallery_guard_fused`` when fused)."""
+    """Twin of ``kernels.adam.ftle_gallery_guard`` (``ftle_gallery_guard_fused`` when fused).
+
+    Returns the leading exponent per G step.
+    """
     z = list(start)
     t = _e1()
     for _ in range(burn):

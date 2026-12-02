@@ -40,7 +40,7 @@ RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius"
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 1 script; the defaults are the paper's settings."""
+    """Settings of the orbits, the radii and the layout of Figure 1; the defaults are the paper's."""
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 444.6  # printed width in points
 
@@ -73,6 +73,7 @@ class Options(BaseOptions):
     subplots_adjust: tuple = (0.09, 0.98, 0.88, 0.23, 0.23)  # left, right, top, bottom, wspace
 
     def __post_init__(self):
+        """Check the choice of 1-beta, the quantile and stride, the windows and the reference-line offsets."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig01:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -84,21 +85,28 @@ class Options(BaseOptions):
                 "rmsprop_dynamics:fig01:BadOffsets", f"reference_line_offsets={self.reference_line_offsets}")
 
     def learning_rates(self, quick=False):
-        """The sorted grid np.unique(r_[logspace(*range), extra_h]), with the quick range when ``quick``."""
+        """Return the sorted learning rates: the logspace grid of the options together with ``extra_h``.
+
+        ``quick`` selects the shorter grid of a quick run.
+        """
         start, stop, count = self.quick_log10_h_range if quick else self.log10_h_range
         return np.unique(np.r_[np.logspace(start, stop, int(count)), np.asarray(self.extra_h, dtype=float)])
 
 
 def _orbit_radii(states, h, quantile):
-    """Centered radii of X, W, x = h X and v = h^2 W*W."""
+    """Return the centered radii of X, W, x = h X and v = h^2 W*W of one orbit, in this order.
+
+    ``states`` is the (m, 6) array of kept states; each radius is the ``quantile`` of the distances to the mean.
+    """
     x, w = states[:, :3], states[:, 3:]
     return [centered_radius(coordinates, quantile) for coordinates in (x, w, h * x, h * h * w ** 2)]
 
 
 def relative_ranges(h, values, threshold):
-    """(max - min)/mean of the normalized X and W radii over h >= threshold (NaN when no h qualifies).
+    """Return the relative ranges (max - min)/mean of the normalized X and W radii over h >= threshold.
 
-    ``values`` holds the radii under the names of RADIUS_KEYS.
+    ``h`` is the array of learning rates and ``values`` holds the radii under the names of RADIUS_KEYS.
+    Both results are NaN when no h reaches the threshold.
     """
     large = h >= threshold
     if not large.any():
@@ -108,7 +116,12 @@ def relative_ranges(h, values, threshold):
 
 
 def run(options=None):
-    """Compute the radii, draw Figure 1 and check it."""
+    """Compute the radii of one orbit per learning rate, draw Figure 1 and check the printed values.
+
+    Each orbit is iterated from the start state, the first ``burn`` steps of G are discarded and the radii
+    are taken over the kept states. Saves the radii, the relative ranges and the PDF, and returns the
+    ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -159,6 +172,11 @@ def run(options=None):
 
 
 def _plot(ctx, options, h, values):
+    """Draw panels (a), the normalized radii, and (b), the radii in original coordinates, against rho = h/h_*.
+
+    Saves the PDF. Returns the log-log slopes of the two reference lines if they are drawn, else None. With
+    ``reference_line_limits`` the axis range of panel (b) covers the lines without drawing them.
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_dejavu_8p5", options.style)
     fig, axes = plt.subplots(1, 2, figsize=options.figsize)

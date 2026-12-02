@@ -26,7 +26,10 @@ PAPER_FIGURES = {}
 Options = BaseOptions
 
 def run(options=None):
-    """Record the grids and off-grid defects and compare them with Table SM1."""
+    """Collect the grids, Newton tolerances and off-grid defects of the circles and tori and check Table SM1.
+
+    Writes fourier_settings.json and returns the ``ScriptResult``. A quick run compares only the tolerances.
+    """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     source = "Table SM1"

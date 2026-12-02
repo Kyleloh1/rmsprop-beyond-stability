@@ -28,7 +28,10 @@ from ._jit import jit, jit_parallel, prange
 
 @jit
 def step3(z, h, a, beta, q, eps, jac, want_jacobian):
-    """One G step of the (6,) state ``z`` in place; with ``want_jacobian`` also fills ``jac`` (6, 6) with DG(z)."""
+    """Apply one G step to the (6,) state ``z`` in place; with ``want_jacobian`` also fill ``jac`` (6, 6) with DG(z).
+
+    The Jacobian is that at the state before the step. Formulas are in the module docstring.
+    """
     g0 = a[0, 0] * z[0] + a[0, 1] * z[1] + a[0, 2] * z[2]
     g1 = a[1, 0] * z[0] + a[1, 1] * z[1] + a[1, 2] * z[2]
     g2 = a[2, 0] * z[0] + a[2, 1] * z[1] + a[2, 2] * z[2]
@@ -63,9 +66,10 @@ def step3(z, h, a, beta, q, eps, jac, want_jacobian):
 
 @jit
 def mgs_qr(v, logs):
-    """Two-pass modified Gram-Schmidt on the columns of ``v`` (d, r) in place; logs[j] = log of column j's norm.
+    """Orthonormalize the columns of ``v`` (d, r) in place by modified Gram-Schmidt; logs[j] = log r_jj.
 
-    Zero growth is not floored, so it gives log(0) = -inf.
+    Each column is made orthogonal to the earlier ones twice, and r_jj is its norm before it is
+    normalized. Zero growth is not floored, so it gives log(0) = -inf.
     """
     d, rank = v.shape
     for j in range(rank):
@@ -87,6 +91,7 @@ def mgs_qr(v, logs):
 
 @jit
 def _left_multiply(jac, frame, work):
+    """Replace ``frame`` (d, r) by ``jac`` times ``frame``, with sums in index order; ``work`` (d, r) is scratch."""
     d, rank = frame.shape
     for i in range(d):
         for j in range(rank):
@@ -101,9 +106,10 @@ def _left_multiply(jac, frame, work):
 
 @jit
 def qr_chain(matrices, frame, logs):
-    """Propagate an orthonormal ``frame`` (d, r) through ``matrices`` (n, d, d) with a QR after each.
+    """Multiply the orthonormal ``frame`` (d, r) by each of ``matrices`` (n, d, d) in turn, with a QR after each.
 
-    logs[k, j] is the log of the j-th diagonal entry of R after step k; ``frame`` ends as the last frame.
+    logs[k, j] receives the log of the j-th diagonal entry of R after matrix k; ``frame`` ends as the
+    last orthonormal frame.
     """
     n = matrices.shape[0]
     work = np.empty(frame.shape)
@@ -115,6 +121,13 @@ def qr_chain(matrices, frame, logs):
 @jit
 def _one_job(z, h, a, beta, q, eps, checkpoints, window, stride, qr_warm, qr_measure, qr_blocks,
              samples, ends, exps):
+    """Run one orbit of P from ``z`` (6,), in place, and fill its samples, end states and block-mean rates.
+
+    At each checkpoint c the arrays receive: samples[c] (window//stride, 6), every stride-th state of
+    the last ``window`` returns; ends[c] (6,), the state at the checkpoint; exps[c] (qr_blocks, 6), the
+    mean log r_jj per return of P in each block of the last qr_measure returns, for a frame set to the
+    identity qr_warm + qr_measure returns before the checkpoint. ``exps`` must be zero on entry.
+    """
     nc = checkpoints.shape[0]
     jac = np.zeros((6, 6))
     frame = np.zeros((6, 6))
@@ -161,6 +174,10 @@ def _one_job(z, h, a, beta, q, eps, checkpoints, window, stride, qr_warm, qr_mea
 @jit_parallel
 def _all_jobs(starts, hs, a, beta, q, eps, checkpoints, window, stride, qr_warm, qr_measure, qr_blocks,
               samples, ends, exps):
+    """Run ``_one_job`` for each row of ``starts`` (n, 6) in parallel, at learning rate hs[job].
+
+    Entry ``job`` of each output array holds the results of that orbit.
+    """
     for job in prange(starts.shape[0]):
         z = starts[job].copy()
         _one_job(z, hs[job], a, beta, q, eps, checkpoints, window, stride, qr_warm, qr_measure, qr_blocks,
@@ -169,7 +186,10 @@ def _all_jobs(starts, hs, a, beta, q, eps, checkpoints, window, stride, qr_warm,
 
 @dataclass(frozen=True)
 class TrajectoryWindowOptions:
-    """Options of ``trajectory_windows``; the defaults are those of the paper's orbit arrays."""
+    """Checkpoints, window and QR lengths (all in returns of P) and map constants of ``trajectory_windows``.
+
+    The defaults are those of the paper's orbit arrays.
+    """
 
     # increasing P-return counts at which windows end
     checkpoints: tuple = (50_000, 150_000, 300_000, 1_000_000, 2_000_000)
@@ -183,6 +203,7 @@ class TrajectoryWindowOptions:
     epsilon: float = EPSILON
 
     def __post_init__(self):
+        """Check the lengths: checkpoints must increase far enough apart that the windows and QR runs do not overlap."""
         require(self.stride >= 1 and self.window >= 1 and self.qr_blocks >= 1 and self.qr_measure >= 1
                 and self.qr_warm >= 0, "rmsprop_dynamics:kernels:BadWindow",
                 "window, stride, qr_measure and qr_blocks must be positive and qr_warm >= 0")
@@ -201,6 +222,8 @@ class TrajectoryWindowOptions:
 
 @dataclass(frozen=True)
 class TrajectoryWindowResult(ResultBase):
+    """The sampled windows, end states and Lyapunov rates of the orbits run by ``trajectory_windows``."""
+
 
     starts: np.ndarray = None
     h: np.ndarray = None
@@ -212,10 +235,12 @@ class TrajectoryWindowResult(ResultBase):
 
 
 def trajectory_windows(starts, h, a, options=TrajectoryWindowOptions(), threads=0):
-    """Run independent P-orbits from ``starts`` (n, 6) and return windows, end states and QR rates.
+    """Run independent orbits of P from ``starts`` (n, 6) and return a ``TrajectoryWindowResult``.
 
-    ``h`` is (n,) or a scalar. Raises rmsprop_dynamics:kernels:NonFiniteTrajectory if a sample, end
-    state or rate is not finite.
+    ``h`` is (n,) or a scalar. For each orbit and checkpoint the result holds sampled states, the end
+    state and six Lyapunov rates per return of P (block means of log r_jj), as in the module docstring.
+    ``threads`` = 0 keeps the numba default. Raises rmsprop_dynamics:kernels:NonFiniteTrajectory if a
+    sample, end state or rate is not finite.
     """
     starts = np.ascontiguousarray(np.atleast_2d(starts), dtype=np.float64)
     require(starts.ndim == 2 and starts.shape[1] == 6, "rmsprop_dynamics:kernels:WrongShape", "starts must be (n,6)")
@@ -249,7 +274,11 @@ def trajectory_windows(starts, h, a, options=TrajectoryWindowOptions(), threads=
 
 
 def qr_cocycle_chain(matrices, frame):
-    """Return (frame (d, r), logs (n, r)) of ``qr_chain`` applied to a copy of ``frame``."""
+    """Return (frame, logs) of ``qr_chain``, applied to copies of the inputs.
+
+    ``matrices`` is (n, d, d) and ``frame`` (d, r); the returned ``frame`` is the last orthonormal frame
+    and ``logs`` (n, r) the logs of the diagonal entries of R after each matrix.
+    """
     matrices = np.ascontiguousarray(matrices, dtype=np.float64)
     frame = np.array(frame, dtype=np.float64, order="C", copy=True)
     require(matrices.ndim == 3 and matrices.shape[1] == matrices.shape[2] == frame.shape[0],

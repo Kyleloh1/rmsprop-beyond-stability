@@ -43,9 +43,9 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM4 script; the defaults draw the paper's figure.
+    """Settings of the drawing of Figure SM4: colors, labels, projections, layout and the paper's layout.
 
-    The default style='paper' (width 420.73 pt) uses the paper_* fields.
+    The defaults draw the paper's figure (style='paper', width 420.73 pt), which uses the paper_* fields.
     """
     style: str = "paper"
     design_width_pt: float = 420.73
@@ -65,6 +65,7 @@ class Options(BaseOptions):
     paper_alphas: tuple = (("C2", .65),)  # (name, alpha) of translucent circles with style='paper'
 
     def __post_init__(self):
+        """Check the drawing order, the paper layout, 1-beta, the six projections, and the labels and colors."""
         super().__post_init__()
         require(sorted(self.paper_draw_order) == sorted(CIRCLES), "rmsprop_dynamics:figS01:BadDrawOrder",
                 f"paper_draw_order must be a permutation of {CIRCLES}")
@@ -80,7 +81,12 @@ class Options(BaseOptions):
 
 
 def caption_stability_checks(ctx, caption):
-    """The caption checks of Figure 5, from the outputs of compute_circles_h1p0514."""
+    """Check the stability statements of the Figure SM4 caption and return the list of ``Check`` objects.
+
+    ``caption`` holds the expected sign counts from the printed values. For each attracting circle, every
+    normal-rate trial must have the expected counts and all its basin starts must stay nearest to it; for
+    the saddle, every trial must have one positive count. The data come from compute_circles_h1p0514.
+    """
     rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     basin = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/basin_screen.json").read_text())
     counts = {r["label"]: r["sign_counts"] for r in rates["rows"]}
@@ -105,7 +111,10 @@ def caption_stability_checks(ctx, caption):
 
 
 def run(options=None):
-    """Draw Figure SM4 from the shared circles and check the caption statements."""
+    """Draw the four circle pairs of Figure SM4 in six coordinate projections and check the caption.
+
+    The curves are resampled from compute_circles_h1p0514. Returns the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -128,7 +137,10 @@ def run(options=None):
 
 
 def _plot(ctx, options, curves):
-    """Draw the figure; return (path, autoscaled limits [[x0, x1, y0, y1]] of the six panels)."""
+    """Draw and save the six-panel figure and return (PDF path, axis limits [[x0, x1, y0, y1]] of the panels).
+
+    ``curves[name]`` is the pair of resampled (n, 6) components. With style='paper', ``_plot_paper`` draws it.
+    """
     if options.style == "paper":
         return _plot_paper(ctx, options, curves)
     import matplotlib.pyplot as plt
@@ -151,7 +163,11 @@ def _plot(ctx, options, curves):
 
 
 def _plot_paper(ctx, options, curves):
-    """Draw the layout of the paper's figure (style='paper')."""
+    """Draw and save the paper's layout of the figure (style='paper'); returns the same pair as ``_plot``.
+
+    The page box is fixed, the circles are drawn in ``paper_draw_order`` with their alphas, and one legend
+    for the four circles stands above the panels.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     layout = options.paper_layout

@@ -39,7 +39,7 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 5 script; the defaults draw the paper's figure (style='paper', width 444.6 pt)."""
+    """Settings of the drawing of Figure 5; the defaults draw the paper's figure (style='paper', width 444.6 pt)."""
     style: str = "paper"
     design_width_pt: float = 444.6
 
@@ -60,6 +60,7 @@ class Options(BaseOptions):
     layout: tuple = (.09, .99, .11, .99, .25, .30)  # subplots_adjust left, right, bottom, top, wspace, hspace
 
     def __post_init__(self):
+        """Check the choice of 1-beta and that every circle has a color and a label."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig05:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -68,10 +69,11 @@ class Options(BaseOptions):
 
 
 def caption_stability_checks(ctx, caption):
-    """Checks of the caption's stability statements from the outputs of compute_circles_h1p0514.
+    """Check the stability statements of the Figure 5 caption and return the list of ``Check`` objects.
 
-    Every normal-rate trial of each attracting circle has the expected sign counts and its basin starts stay
-    nearest to it; every trial of the saddle has one positive count. Returns a list of verification.Check.
+    ``caption`` holds the expected sign counts from the printed values. For each attracting circle, every
+    normal-rate trial must have the expected counts and all its basin starts must stay nearest to it; for
+    the saddle, every trial must have one positive count. The data come from compute_circles_h1p0514.
     """
     rates = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/normal_rates.json").read_text())
     basin = json.loads(ctx.input("outputs/compute_circles_h1p0514/data/basin_screen.json").read_text())
@@ -97,7 +99,10 @@ def caption_stability_checks(ctx, caption):
 
 
 def run(options=None):
-    """Draw Figure 5 from the shared circles and check the caption statements."""
+    """Draw the four circle pairs of Figure 5 in the X1-X2 plane and check h, the caption and the axis limits.
+
+    Returns the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -123,6 +128,10 @@ def run(options=None):
 
 
 def _plot(ctx, options, curves):
+    """Draw the 2 x 2 panels of Figure 5, one circle pair per panel with fixed limits, and return the saved PDF's path.
+
+    ``curves[name]`` is the pair of resampled (n, 6) components.
+    """
     import matplotlib.pyplot as plt
     apply_style("serif_9", options.style, **{"axes.labelsize": options.axis_label_size})
     colors, labels = dict(options.colors), dict(options.labels)

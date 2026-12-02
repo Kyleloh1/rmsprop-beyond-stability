@@ -33,8 +33,7 @@ from ..errors import require
 from ._jit import jit
 
 MEMORY_FLOOR = 1e-300
-"""Lower bound of W' in the tangent division: ``std::max(w, 1e-300)`` in
-euler_sweep.cpp and low_dimensional_xw.cpp, ``std::fmax`` in asym_h_beta_atlas.cpp."""
+"""Lower bound of W' in the division of the tangent formula, so that W' = 0 does not divide by zero."""
 
 
 STATUS_FINITE, STATUS_UNDERFLOW, STATUS_NONFINITE = 0, 1, 2
@@ -42,9 +41,10 @@ STATUS_FINITE, STATUS_UNDERFLOW, STATUS_NONFINITE = 0, 1, 2
 
 @jit
 def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
-    """One G step with a normalized tangent, in place on the (2d,) ``z`` and ``t``; returns log n.
+    """Apply one G step to the state ``z`` and the tangent ``t`` (2d,) in place; return the log of t's growth.
 
-    q is the binary64 value used for 1-beta and c = eps/h; ``zn`` and ``tn`` are (2d,) scratch.
+    ``t`` is normalized after the step. The formulas are in the module docstring. q is the binary64
+    value used for 1-beta and c = eps/h; ``zn`` and ``tn`` are (2d,) work arrays.
     """
     n = a.shape[0]
     nt = 0.0
@@ -73,7 +73,10 @@ def tangent_step(z, t, a, beta, q, c, floor, zn, tn):
 
 @jit
 def median_of(values):
-    """Median with the rounding of the saved arrays: the middle value, or (a + b)/2 of the middle pair."""
+    """Return the median of a 1-D array, with the rounding of the saved arrays.
+
+    It is the middle value, or (a + b)/2 of the middle pair.
+    """
     a = np.sort(values)
     n = a.shape[0]
     if n % 2 == 1:
@@ -84,11 +87,15 @@ def median_of(values):
 @jit
 def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max, tau, delta, spread_min,
                  out):
-    """Run one Euler-sweep sample and fill ``out`` (10,).
+    """Run one sample of the orientation survey, for one Hessian ``a`` (3, 3), and fill ``out`` (10,).
 
-    ``out`` = (lle, e1, e2, spread, scale_max, scale_median, median_d1, median_d2, kernel_code,
-    status), status 0 finite and 2 non-finite. ``recurrence_scale_max`` = False selects the
-    median scale.
+    The orbit of G and its tangent start at ``z0`` and ``t0`` and make ``burn`` discarded and ``measure``
+    measured steps; the last ``m`` states give the recurrence errors. ``out`` is (lle per G step, e1, e2,
+    spread, scale_max, scale_median, median_d1, median_d2, kernel_code, status), with status 0 finite
+    and 2 non-finite: e1, e2 are the median distances median_d1, median_d2 of states one and two steps
+    apart, divided by scale_max, or by scale_median if ``recurrence_scale_max`` is False; spread is the
+    root of the total variance of the states, divided by scale_median. ``tau``, ``delta`` and
+    ``spread_min`` enter kernel_code only.
     """
     n = a.shape[0]
     dim = 2 * n
@@ -179,7 +186,7 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
 
 @dataclass(frozen=True)
 class EulerSweepOptions:
-    """Options of the Euler-angle sweep (``euler_sample``); the defaults are those of Figure 9."""
+    """Map constants, run lengths and initial data of ``euler_sample``; the defaults are those of Figure 9."""
 
     h: float = 3e-6
     beta: float = BETA
@@ -197,6 +204,7 @@ class EulerSweepOptions:
     kernel_spread: float = 1e-5
 
     def __post_init__(self):
+        """Check that the parameters, the run lengths and the initial data are valid."""
         require(self.h > 0 and self.epsilon > 0, "rmsprop_dynamics:orientation:BadParameters", "h, epsilon > 0")
         require(self.burn >= 0 and self.measure >= 1, "rmsprop_dynamics:orientation:BadLengths",
                 f"burn={self.burn}, measure={self.measure}")

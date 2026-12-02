@@ -49,9 +49,10 @@ TORI = ("attracting", "saddle")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM5 script; the defaults draw the paper's figure.
+    """Settings of the drawing of Figure SM5: components shown, resampling, styles and the paper's layout.
 
-    The defaults are style='paper' (width 420.73 pt, using the paper_* fields) and torus_components='both'.
+    The defaults draw the paper's figure (style='paper', width 420.73 pt, using the paper_* fields) with
+    torus_components='both'.
     """
     style: str = "paper"
     design_width_pt: float = 420.73
@@ -97,6 +98,7 @@ class Options(BaseOptions):
     swatch_atol: float = 2 / 255  # swatch colours vs the legend colours of the paper's figure
 
     def __post_init__(self):
+        """Check 1-beta, the torus components, projections, labels, drawing order and swatch settings."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figS02:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -114,7 +116,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Load the circles and tori, draw the six projections of Figure SM5 and record the checks."""
+    """Draw the circles and tori of Figure SM5 in six projections and check them against the paper.
+
+    With torus_components='both', the component G(K) of each torus is computed node by node and its
+    P-invariance defect is recorded (checked only in a full run). Saves the PDF and the axis limits, and
+    returns the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -167,6 +174,11 @@ def run(options=None):
 
 
 def _plot(ctx, options, circles, fields):
+    """Draw and save the six panels without the paper's layout and return their axis limits [[x0, x1, y0, y1]].
+
+    ``circles[name]`` is the list of the two resampled (n, 6) components, and ``fields[name]`` the list of
+    the (n1, n2, 6) components of a torus, whose nodes are drawn as points.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     apply_style("serif_9", options.style, **{"font.size": options.font_size, "axes.labelsize": options.label_size})
@@ -197,7 +209,10 @@ def _plot(ctx, options, circles, fields):
 
 
 def _draw_tori(axes, options, fields, names, base_zorder):
-    """Draw every torus node as a point and theta1 lines every torus_line_step theta2 nodes."""
+    """Draw the nodes of the tori ``names`` as points and theta1 lines every torus_line_step theta2 nodes.
+
+    ``fields[name]`` is a list of (n1, n2, 6) components; the colors and alphas are the paper_* options.
+    """
     colors = dict(zip(TORI, options.paper_torus_colors))
     for ax, (i, j) in zip(axes.flat, options.projections):
         for rank, name in enumerate(names):
@@ -211,7 +226,11 @@ def _draw_tori(axes, options, fields, names, base_zorder):
 
 
 def _swatch_colors(options, fields, limits, size):
-    """Median colour of each torus band as drawn, from a render of that torus alone at swatch_dpi."""
+    """Return the median RGB color of each torus as it appears in the figure, as [attracting, saddle].
+
+    Each torus is rendered alone at ``swatch_dpi`` with the given axis limits and text size, and the median
+    is taken over the pixels in which some channel is below 1 - swatch_threshold.
+    """
     import matplotlib.pyplot as plt
     layout = options.paper_layout
     colors = []
@@ -235,7 +254,10 @@ def _swatch_colors(options, fields, limits, size):
 
 
 def _plot_paper(ctx, options, circles, fields):
-    """Draw the layout of the paper's figure (style='paper'); return (limits, swatch colours)."""
+    """Draw and save the paper's layout of Figure SM5; return (axis limits of the panels, torus swatch colors).
+
+    The legend shows the circles as lines and the tori in the colors measured by ``_swatch_colors``.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     layout = options.paper_layout

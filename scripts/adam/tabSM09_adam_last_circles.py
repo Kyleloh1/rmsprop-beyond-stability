@@ -27,7 +27,12 @@ PAPER_FIGURES = {}
 Options = BaseOptions
 
 def run(options=None):
-    """Verify the last accepted sample on both saved continuation paths."""
+    """Recompute the numbers of Table SM9 for the last circle of each of the two saved continuation paths.
+
+    For each circle the learning rate, beta1, spatial amplitude and saved residual are compared with
+    the printed row, and the recomputed residual must be at most twice the saved one. Writes
+    adam_last_circles.json.
+    """
     from rmsprop_dynamics.circles.adam_circle import offgrid_defect, spatial_amplitude
     from rmsprop_dynamics.model.adam import adam_spec
 

@@ -1,9 +1,9 @@
 """Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section (Section 7.2).
 
 Draws the A tori of compute_tori_h1p0514, one P-invariant component each in (X1, X2, X3), resampled to
-384 x 128, and their sections at X1 = 0.18905212 (X2 > -0.5, X1 increasing in theta1) in (W1, W3). Before
-drawing it checks a figure gate on both tori: nodal residual < 1e-11, off-grid defect < 1e-10 and min
-tangent singular value > 1e-5.
+384 x 128, and their sections at X1 = 0.18905212 (X2 > -0.5, X1 increasing in theta1) in (W1, W3). The
+script checks that both tori have nodal residual < 1e-11, off-grid defect < 1e-10 and smallest tangent
+singular value > 1e-5.
 """
 
 from dataclasses import dataclass
@@ -40,7 +40,10 @@ TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant to
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 6 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Settings of the drawing of Figure 6 and bounds that the two tori must satisfy.
+
+    The defaults draw the paper's figure (style='paper', width 468 pt).
+    """
     style: str = "paper"
     design_width_pt: float = 468.0
 
@@ -70,6 +73,7 @@ class Options(BaseOptions):
     quick_gate_offgrid: float = 1e-4  # relaxed gate for the quick tori
 
     def __post_init__(self):
+        """Check the choice of 1-beta and that three surface and two section coordinates in 0..5 are given."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig06:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -79,7 +83,12 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Load the shared tori, check the figure gate and draw Figure 6."""
+    """Draw Figure 6 from the tori and sections of compute_tori_h1p0514 and check the tori and the caption.
+
+    For each torus the nodal residual, the off-grid defect and the smallest tangent singular value are
+    compared with the bounds of the options. Saves the PDF and the plotted section data, and returns
+    the ``ScriptResult``.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -121,6 +130,11 @@ def run(options=None):
 
 
 def _plot(ctx, options, surfaces, sections, lo, hi):
+    """Draw panels (a, b), the tori as surfaces with grid lines, and (c), their sections, and save the PDF.
+
+    ``surfaces[name]`` is an (n1, n2, 3) array on the periodic grid, ``sections[name]`` an (n, 6) array of
+    points, and lo, hi the common coordinate ranges of the two surfaces.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.ticker import FormatStrFormatter, MaxNLocator, NullFormatter
     apply_style("serif_9", options.style)

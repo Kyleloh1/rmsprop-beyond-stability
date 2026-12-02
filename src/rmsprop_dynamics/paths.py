@@ -12,7 +12,7 @@ from .errors import require
 
 @dataclass(frozen=True)
 class ProjectPaths:
-    """Folders of the repository used by the scripts."""
+    """The folders of the repository used by the scripts, as absolute paths."""
 
     root: Path  # repository root, containing reproduce.py
     src: Path
@@ -57,7 +57,10 @@ WORKFLOW_GROUPS = ("period_two", "circles_and_tori", "routes_to_chaos", "surveys
 
 
 def script_files(paths):
-    """Every script ``scripts/<group>/<id>.py``, groups in ``WORKFLOW_GROUPS`` order and names sorted within each."""
+    """Return the paths of all scripts ``scripts/<group>/<id>.py``.
+
+    The groups are in the order of ``WORKFLOW_GROUPS``, and the names are sorted within each.
+    """
     files = []
     for group in WORKFLOW_GROUPS:
         files += sorted((paths.scripts / group).glob("*.py"))
@@ -65,7 +68,7 @@ def script_files(paths):
 
 
 def script_file(paths, script_id):
-    """The script ``scripts/<group>/<script_id>.py``; there must be exactly one."""
+    """Return the path of the script ``scripts/<group>/<script_id>.py``; exactly one such file must exist."""
     matches = [f for f in script_files(paths) if f.stem == script_id]
     require(len(matches) == 1, "rmsprop_dynamics:paths:UnknownScript",
             f"script {script_id!r}: {len(matches)} files")
@@ -73,5 +76,8 @@ def script_file(paths, script_id):
 
 
 def printed_values_file(paths, script_id):
-    """Path ``reference/printed_values/<script_id>.json`` of a script's printed values (it need not exist)."""
+    """Return the path ``reference/printed_values/<script_id>.json``; the file need not exist.
+
+    It holds the numbers printed in the paper that the script is checked against.
+    """
     return paths.reference / "printed_values" / f"{script_id}.json"

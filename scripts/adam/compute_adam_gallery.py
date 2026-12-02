@@ -45,6 +45,8 @@ PAPER_FTLE_SCAN = AdamFtleScanOptions(start=PAPER_ADAM_START, burn=paper_discard
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
+    """Settings of the 46 orbits and of the FTLE scan in beta1, and their shortened lengths in a quick run."""
+
 
     gallery: AdamGalleryOptions = PAPER_GALLERY
     ftle_scan: AdamFtleScanOptions = PAPER_FTLE_SCAN
@@ -55,6 +57,10 @@ class Options(BaseOptions):
 
 
 def _quick(options):
+    """Return the options with the quick orbit and scan lengths in a quick run.
+
+    Lengths that differ from the paper's defaults are left unchanged.
+    """
     if options.quick and options.gallery == PAPER_GALLERY:
         burn, measure, kept = options.quick_gallery
         options = replace(options, gallery=replace(options.gallery, burn=burn, measure=measure, kept=kept,
@@ -66,7 +72,13 @@ def _quick(options):
 
 
 def run(options=None):
-    """Compute, save and check the orbits and the FTLE scan."""
+    """Compute the orbits of Figures SM11-SM16 and the scan of Figure SM17, save them and check them.
+
+    Both are computed without fused multiply-adds and, if ``options.fma``, again with them. The
+    checks compare the settings with the captions, require a negative exponent at every
+    beta1 above the stability threshold beta1* of the origin, and in a full run compare the arrays
+    with the saved hashes.
+    """
     options = _quick(options or Options())
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
@@ -122,7 +134,10 @@ def run(options=None):
 
 
 def _save(ctx, fp_contract, gallery, scan):
-    """Save orbits and scan under the file names of their arithmetic (kernels.adam.data_file)."""
+    """Write the orbits ``gallery`` and the exponents ``scan`` to the files named for their arithmetic.
+
+    ``fp_contract`` is 'off' or 'fma'; ``kernels.adam.data_file`` gives the file names.
+    """
     ctx.save_npz(data_file("adam_gallery", fp_contract), **gallery.to_arrays())
     ctx.save_npz(data_file("adam_ftle_scan", fp_contract), beta1=scan.beta1, ftle=scan.ftle, h=np.float64(scan.h),
                  burn=np.int64(scan.burn), measure=np.int64(scan.measure))

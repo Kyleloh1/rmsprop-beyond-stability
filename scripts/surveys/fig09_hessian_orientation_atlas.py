@@ -37,7 +37,7 @@ PAPER_FIGURES = {"hessian_orientation_atlas.pdf": "Parameter-Survey/hessian_orie
 
 @dataclass(frozen=True)
 class PlotLayout:
-    """Plot geometry of Figure 9; the defaults give the paper's figure."""
+    """Sizes, ticks, spacing and colours of Figure 9; the defaults give the paper's figure."""
 
     figsize: tuple = (6.8, 3.8)  # inches
     font_size: float = 9  # titles and axis labels
@@ -52,6 +52,7 @@ class PlotLayout:
     colors: tuple = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")  # one per class of SURVEY_LABELS
 
     def __post_init__(self):
+        """Check that there is one colour per survey class and that ``adjust`` has six entries."""
         require(len(self.colors) == len(SURVEY_LABELS), "rmsprop_dynamics:fig09:BadColors",
                 "colors must give one colour per survey class")
         require(len(self.adjust) == 6, "rmsprop_dynamics:fig09:BadLayout", "adjust has six entries")
@@ -59,7 +60,7 @@ class PlotLayout:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure 9 script; the defaults draw the paper's figure."""
+    """Settings of Figure 9: the angle grid, the plotted slices and the layout; the defaults draw the paper's figure."""
     style: str = "paper"  # 'paper' draws the figure as printed
     design_width_pt: float = 458.64  # printed width in points
 
@@ -68,12 +69,18 @@ class Options(BaseOptions):
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
+        """Check that at most seven theta_y slices are requested."""
         super().__post_init__()
         require(len(self.slices_y) <= 7, "rmsprop_dynamics:fig09:TooManySlices", "the layout has seven panels")
 
 
 def run(options=None):
-    """Check the configuration, recompute the survey and draw Figure 9."""
+    """Recompute the survey over the Euler angles, draw Figure 9 and run the checks.
+
+    ``paper_survey`` computes the FTLE per step of G and the class of every Hessian; in a full run it
+    compares the arrays and class counts with the saved hashes and the paper. The settings of the sweep
+    are compared with those printed.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     printed = ctx.reference()["printed"]
@@ -99,7 +106,10 @@ def run(options=None):
 
 
 def _plot(ctx, options, angles, codes):
-    """Draw seven theta_y slices (theta_x across, theta_z up) and a legend panel."""
+    """Draw Figure 9: the survey classes in seven theta_y slices (theta_x across, theta_z up) and a legend panel.
+
+    ``angles`` (n, 3) are the degrees of the survey points and ``codes`` (n,) their classes.
+    """
     import matplotlib.pyplot as plt
     from matplotlib.colors import ListedColormap
     from matplotlib.patches import Patch

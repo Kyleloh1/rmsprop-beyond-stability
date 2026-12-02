@@ -35,18 +35,23 @@ FRAMES = {"identity": FRAME_IDENTITY, "generic": FRAME_GENERIC}
 
 
 def _validate_map(beta, one_minus_beta, epsilon, area):
+    """Check that 0 < beta < 1, 1-beta > 0 and eps > 0; ``area`` is part of the error id."""
     require(0.0 < beta < 1.0 and one_minus_beta > 0.0 and epsilon > 0.0, f"rmsprop_dynamics:{area}:BadConstants",
             f"need 0 < beta < 1, 1-beta > 0, epsilon > 0 (beta={beta}, 1-beta={one_minus_beta}, eps={epsilon})")
 
 
 def _validate_rescaling(below, factor, area):
+    """Check that the rescaling threshold is >= 0 and the factor a power of two >= 1.
+
+    ``area`` is part of the error id.
+    """
     require(below >= 0.0 and factor >= 1.0 and math.frexp(factor)[0] == 0.5, f"rmsprop_dynamics:{area}:BadRescaling",
             f"rescale_below={below} must be >= 0 and rescale_factor={factor} a power of two >= 1")
 
 
 @dataclass(frozen=True)
 class LongProtocolOptions:
-    """Options of ``long_protocol_strip``; the defaults are the Figure 3(b) protocol."""
+    """Settings of ``long_protocol_strip``; the defaults are the Figure 3(b) protocol."""
 
     burn_check: int = 4_000_000  # P returns before the check window
     burn: int = 16_000_000  # P returns before the main window (3.2e7 G steps)
@@ -64,6 +69,7 @@ class LongProtocolOptions:
     epsilon: float = EPSILON
 
     def __post_init__(self):
+        """Check the windows, the blocks, the frame, the threshold, the rescaling and the map constants."""
         require(self.blocks >= 1 and self.measure >= self.blocks and self.measure % self.blocks == 0,
                 "rmsprop_dynamics:lyapunov_protocols:BadBlocks", "measure must be a positive multiple of blocks")
         require(self.warm >= 0 and self.burn_check >= 0
@@ -96,7 +102,10 @@ class LongProtocolResult(ResultBase):
 
 
 def block_mean(block_rates_per_g):
-    """Mean over the blocks axis of a (..., blocks, k) array, (((r_0 + r_1) + ...) + r_{B-1})/B."""
+    """Return the mean over the blocks axis of a (..., blocks, k) array, (((r_0 + r_1) + ...) + r_{B-1})/B.
+
+    The result has shape (..., k).
+    """
     rates = np.asarray(block_rates_per_g, dtype=np.float64)
     total = np.zeros(rates.shape[:-2] + rates.shape[-1:])
     for b in range(rates.shape[-2]):
@@ -105,17 +114,17 @@ def block_mean(block_rates_per_g):
 
 
 def classify_exponents(values, threshold):
-    """Labels 'positive' (> threshold), 'negative' (< -threshold) or 'neutral' of exponents per G step."""
+    """Return 'positive' (> threshold), 'negative' (< -threshold) or 'neutral' for each exponent per G step."""
     values = np.asarray(values, dtype=np.float64)
     return np.where(values > threshold, "positive", np.where(values < -threshold, "negative", "neutral"))
 
 
 def origin_exponent(h, a, beta, epsilon):
-    """Leading exponent per G step of the tangent cocycle at the origin, for h < h_*.
+    """Return the leading exponent per G step of the tangent cocycle at the origin, for h < h_*.
 
     It is max((1/2) log beta, log rho(h)) with rho(h) = max_i |1 - lambda_i(A) h/eps|, since the X
     block has exponent log rho(h) and the W block (1/2) log beta; eigenvalues come from
-    ``np.linalg.eigvalsh``.
+    ``np.linalg.eigvalsh``. ``h`` is a number or an array, and the result has its shape.
     """
     eig = np.sort(np.linalg.eigvalsh(np.asarray(a, dtype=np.float64)))
     h = np.asarray(h, dtype=np.float64)
@@ -124,6 +133,12 @@ def origin_exponent(h, a, beta, epsilon):
 
 
 def _lanes(h, starts, a, o, burn_check, burn, threads):
+    """Run ``two_window_lanes`` on n orbits and return their block rates per G step in two windows.
+
+    The result is (check, main, rescalings, ends, max_abs): block rates (n, blocks, columns) of the two
+    windows, which start o.warm returns of P after ``burn_check`` and ``burn`` discarded returns, the number
+    of rescalings (n,), the final states (n, 6) and their largest absolute entries (n,).
+    """
     n = h.size
     check = np.zeros((n, o.blocks, o.columns))
     main = np.zeros((n, o.blocks, o.columns))
@@ -138,11 +153,11 @@ def _lanes(h, starts, a, o, burn_check, burn, threads):
 
 
 def long_protocol_strip(h, starts, a, options=LongProtocolOptions(), threads=0):
-    """Leading exponents of one orbit per learning rate with the long protocol.
+    """Compute the leading exponents of one orbit per learning rate with the long protocol of Figure 3(b).
 
-    h has shape (n,) and starts (n, 6); threads = 0 uses the numba default. A lane whose class
-    differs between the check and main windows is reported from the retry window
-    (``window == 'retry'``).
+    h has shape (n,), starts (n, 6) and a (3, 3); threads = 0 uses the numba default. Returns a
+    ``LongProtocolResult`` with exponents per G step. An orbit whose class differs between the check and
+    main windows is reported from the retry window (``window == 'retry'``).
     """
     o = options
     h = np.asarray(h, dtype=np.float64)
@@ -180,7 +195,7 @@ def long_protocol_strip(h, starts, a, options=LongProtocolOptions(), threads=0):
 
 @dataclass(frozen=True)
 class QRExponentOptions:
-    """Options of ``qr_exponents``; the defaults give the four-start estimate at h = 1.06e-6 (Table SM3)."""
+    """Settings of ``qr_exponents``; the defaults give the four-start estimate at h = 1.06e-6 (Table SM3)."""
 
     burn: int = 250_000  # discarded P returns
     warm: int = 10_000  # QR warm-up P returns
@@ -195,6 +210,7 @@ class QRExponentOptions:
     epsilon: float = EPSILON
 
     def __post_init__(self):
+        """Check the windows, the blocks, the frame, the rescaling and the map constants."""
         require(self.blocks >= 1 and self.measure >= self.blocks and self.measure % self.blocks == 0,
                 "rmsprop_dynamics:lyapunov_protocols:BadBlocks", "measure must be a positive multiple of blocks")
         require(self.burn >= 0 and self.warm >= 0, "rmsprop_dynamics:lyapunov_protocols:BadWindows",
@@ -220,9 +236,11 @@ class QRExponentResult(ResultBase):
 
 
 def qr_exponents(starts, h, a, options=QRExponentOptions(), threads=0):
-    """Independent long QR runs from starts of shape (n, 6); h is a float or an (n,) array.
+    """Compute Lyapunov exponents of long orbits from several starts by the QR method.
 
-    The runs are parallel over starts; threads = 0 uses the numba default.
+    starts has shape (n, 6), h is a number or an (n,) array and a is (3, 3). Returns a ``QRExponentResult``
+    with exponents per G step. The runs are independent and run in parallel; threads = 0 uses the numba
+    default.
     """
     o = options
     starts = np.ascontiguousarray(np.atleast_2d(np.asarray(starts, dtype=np.float64)))

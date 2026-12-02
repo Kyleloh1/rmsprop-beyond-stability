@@ -40,11 +40,13 @@ Q98 = constants.ONE_MINUS_BETA_RUNTIME
 
 
 def reference(folder):
+    """Return the printed values of the script named ``folder`` as a dict."""
     return json.loads(printed_values_file(PATHS, folder).read_text())
 
 
 @pytest.fixture(scope="module")
 def model():
+    """The paper's exact model (A, beta, eps), read from the saved inputs."""
     return load_exact_model(PATHS.saved / "model" / "exact_model.json")
 
 
@@ -56,6 +58,7 @@ C_EULER = 1e-7 / 3e-6
 # --------------------------------------------------------------------- twins
 
 def test_tangent_step_matches_twin():
+    """Fifty steps of state, tangent and growth factor equal the pure-Python version bit for bit."""
     a = euler_orientation_matrix(-60, 30, 12)
     z, t = np.array(Z0), np.array(T6)
     zn, tn = np.empty(6), np.empty(6)
@@ -70,6 +73,7 @@ def test_tangent_step_matches_twin():
 @pytest.mark.parametrize("angles", [(-180, -90, -180), (-60, -30, 48), (84, 30, -126)])
 @pytest.mark.parametrize("scale_max", [True, False])
 def test_euler_sample_matches_twin(angles, scale_max):
+    """``euler_sample`` equals its pure-Python version bit for bit, for three Hessians and both recurrence scales."""
     a = euler_orientation_matrix(*angles)
     out = np.zeros(10)
     OR.euler_sample(a, np.array(Z0), np.array(T6), 0.98, Q98, C_EULER, FLOOR, 300, 200, 64, scale_max, 2e-4, 1e-7,
@@ -81,6 +85,7 @@ def test_euler_sample_matches_twin(angles, scale_max):
 @pytest.mark.parametrize("h,beta", [(1.06e-6, 0.98), (0.12e-6, 0.98), (2.5e-6, 0.6), (3e-6, 0.0)])
 @pytest.mark.parametrize("first_index", [1, 2])
 def test_atlas_cell_matches_twin(model, h, beta, first_index):
+    """``atlas_cell`` equals its pure-Python version bit for bit, for four (h, beta) and both index ranges."""
     out = np.zeros(5)
     AT.atlas_cell(model.a, h, beta, 1e-7, np.array(Z0), np.array(T6), FLOOR, 600, 400, 32, first_index, 1e-3, 1e-6,
                   out)
@@ -110,6 +115,7 @@ def test_atlas_nonfinite_cell_status(model):
 
 @pytest.mark.parametrize("dim", [1, 2])
 def test_lowdim_kernels_match_twins(dim):
+    """The kernels for dimension one and two equal their pure-Python versions bit for bit."""
     a = np.array([[0.8]]) if dim == 1 else a2_matrix()
     beta = 0.98 if dim == 1 else 0.5
     h = 15 * 2.5e-7
@@ -129,6 +135,7 @@ def test_lowdim_kernels_match_twins(dim):
 
 @pytest.mark.parametrize("d", [4, 5])
 def test_block_sweep_matches_twin(model, d):
+    """The sweep for d = 4, 5 equals 37 pure-Python steps bit for bit, in its orbit and in its exponent."""
     a = block_extension_matrix(model.a, d)
     options = BE.BlockSweepOptions(h_linspace=(0.9e-6, 1.1e-6, 2), h_extra=(), burn=0, measure=37, cloud=37)
     result = BE.block_extension_sweep(a, options)
@@ -151,6 +158,7 @@ def test_block_sweep_matches_twin(model, d):
 @pytest.mark.reference_platform
 @pytest.mark.parametrize("d", [4, 5])
 def test_einsum_lane_matvec_matches_exact_twin(model, d):
+    """The matrix product with fused multiply-adds equals its pure-Python version bit for bit."""
     a = block_extension_matrix(model.a, d)
     x = np.random.default_rng(d).normal(size=(40, d))
     out = np.empty((40, d))
@@ -162,6 +170,7 @@ def test_einsum_lane_matvec_matches_exact_twin(model, d):
                     reason="the lane pattern was identified for NumPy 2.1 einsum on arm64")
 @pytest.mark.parametrize("d", [3, 4, 5])
 def test_einsum_lane_matvec_matches_numpy_einsum_here(d):
+    """The matrix product with fused multiply-adds equals ``np.einsum`` on this machine bit for bit."""
     rng = np.random.default_rng(10 + d)
     a, x = rng.normal(size=(d, d)), rng.normal(size=(200, d))
     out = np.empty((200, d))
@@ -194,6 +203,7 @@ def test_state_updates_equal_model_maps(model):
 
 @pytest.mark.parametrize("d", [4, 5])
 def test_block_sweep_one_step_equals_model_maps(model, d):
+    """One step of the sweep for d = 4, 5 gives the X_1 of ``model.maps.rmsprop_step`` bit for bit."""
     a = block_extension_matrix(model.a, d)
     options = BE.BlockSweepOptions(h_linspace=(0.9e-6, 1.1e-6, 3), h_extra=(), burn=0, measure=1, cloud=1)
     result = BE.block_extension_sweep(a, options)
@@ -218,6 +228,7 @@ def test_portrait_orbit_equals_explicit_loop(model):
 
 
 def test_period_two_multipliers_use_exact_c():
+    """``period_two_multipliers`` takes eps/h as given, and the leading modulus has its recorded value."""
     a = a2_matrix()
     spec = RMSPropMapSpec(a=a, beta=0.5, one_minus_beta=0.5, epsilon=constants.C_PERIOD2, label="A_2")
     assert spec.epsilon / 1.0 == constants.C_PERIOD2
@@ -251,7 +262,7 @@ def test_no_fma_in_survey_kernels(model):
 
 @pytest.mark.reference_platform
 def test_einsum_lane_matvec_contains_fma(model):
-    """Positive control: the opt-in fused-arithmetic kernel does contain fused multiply-adds."""
+    """The opt-in kernel does contain fused multiply-adds, which shows that ``fma_instructions`` finds them."""
     BE.einsum_lane_matvec(np.eye(4), np.ones((2, 4)), np.empty((2, 4)))
     assert fma_instructions(BE.einsum_lane_matvec)
 
@@ -260,6 +271,7 @@ def test_einsum_lane_matvec_contains_fma(model):
 
 @pytest.mark.reference_platform
 def test_euler_grid_index_map():
+    """The 111,600 angle triples equal the saved grid, and ``angles`` and ``index_of`` are inverse to each other."""
     grid = EulerGrid()
     assert grid.size == 111_600
     angles = grid.all_angles()
@@ -273,6 +285,7 @@ def test_euler_grid_index_map():
 
 
 def test_euler_matrix_properties():
+    """The Hessian is diagonal at zero angles and otherwise symmetric to rounding, with the prescribed eigenvalues."""
     a = euler_orientation_matrix(0, 0, 0)
     assert np.array_equal(a, np.diag([0.5, 0.8, 1.18]))
     b = euler_orientation_matrix(60, -60, -144)
@@ -286,6 +299,8 @@ def test_sincos_stret_agrees_on_the_grid():
     import ctypes
 
     class SinCos(ctypes.Structure):
+        """The C struct of two doubles that ``__sincos_stret`` returns."""
+
         _fields_ = [("s", ctypes.c_double), ("c", ctypes.c_double)]
 
     lib = ctypes.CDLL("/usr/lib/libSystem.B.dylib")
@@ -300,6 +315,7 @@ def test_sincos_stret_agrees_on_the_grid():
 
 
 def test_a2_matrix_matches_printed_values():
+    """A_2 is symmetric, with the printed entries, eigenvalues 0.5 and 0.8, and threshold 2.5e-7."""
     a = a2_matrix()
     assert a[0, 1] == a[1, 0]
     printed = reference("fig11_d2_coexistence")["printed"]["A2"]
@@ -313,6 +329,7 @@ def test_a2_matrix_matches_printed_values():
 @pytest.mark.reference_platform
 @pytest.mark.parametrize("d", [4, 5])
 def test_block_extension_matrix_matches_saved_entries(model, d):
+    """A_4 and A_5 have the saved entries bit for bit and are positive definite, with A as leading block."""
     a = block_extension_matrix(model.a, d)
     ref = reference("fig12_d4_d5")
     assert [[float(v).hex() for v in row] for row in a] == ref["block_matrices"][f"d{d}"]["A_hex"]
@@ -322,6 +339,7 @@ def test_block_extension_matrix_matches_saved_entries(model, d):
 
 @pytest.mark.reference_platform
 def test_h_beta_grid_is_the_saved_grid():
+    """The 31,556 cells (h, beta) equal the saved grid bit for bit, with h varying fastest."""
     h, beta, cells = AT.h_beta_grid()
     assert (h.size, beta.size, cells.shape) == (196, 161, (31_556, 2))
     saved = reference("fig10_h_beta_atlas")["saved_grid"]
@@ -332,7 +350,7 @@ def test_h_beta_grid_is_the_saved_grid():
 # ------------------------------------------------------ classification rules
 
 def test_recurrence_errors_match_kernel_definition():
-    """NumPy eq:recurrence-error on a recorded tail agrees with the twin's recurrence to rounding level."""
+    """The recurrence errors computed with NumPy from a recorded tail agree with the kernel's definition to 1e-12."""
     a = euler_orientation_matrix(-60, -30, 48)
     z, t = list(Z0), list(T6)
     tail = []
@@ -348,6 +366,7 @@ def test_recurrence_errors_match_kernel_definition():
 # ------------------------------------------------------------ options checks
 
 def test_options_validation():
+    """Each options class and matrix constructor of the surveys rejects an invalid value."""
     with pytest.raises(RmspropError, match="BadTail"):
         OR.EulerSweepOptions(burn=0, measure=100, tail=1024)
     with pytest.raises(RmspropError, match="BadScale"):

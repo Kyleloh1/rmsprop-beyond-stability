@@ -36,7 +36,7 @@ REFERENCE_PLATFORM = ("Darwin", "arm64")  # (platform.system(), platform.machine
 
 @dataclass(frozen=True)
 class Check:
-    """One verification item; ``mode`` is one of the modes of the module docstring."""
+    """One comparison made by a script and its outcome; ``mode`` is a mode listed at the top of this module."""
 
     key: str
     value: object
@@ -48,7 +48,7 @@ class Check:
     note: str = ""  # free text, e.g. why a check is non-decisive
 
     def as_dict(self):
-        """JSON-friendly dict of all fields, with arrays and NumPy scalars converted."""
+        """Return all fields as a dict for JSON, with arrays and NumPy scalars in the compared values converted."""
         record = asdict(self)
         for name in ("value", "reference", "tolerance"):
             record[name] = _plain(record[name])
@@ -56,6 +56,7 @@ class Check:
 
 
 def _plain(value):
+    """Return ``value`` with arrays as lists and NumPy numbers as Python numbers, also inside lists and tuples."""
     if isinstance(value, np.ndarray):
         return value.tolist()
     if isinstance(value, (np.floating,)):
@@ -70,15 +71,18 @@ def _plain(value):
 
 
 def check_equal(key, value, reference, source, mode="config", note=""):
-    """Check exact equality, lists elementwise; ``mode`` is 'config' (default) or 'exact'."""
+    """Return a ``Check`` that ``value`` equals ``reference`` exactly, lists elementwise.
+
+    ``mode`` is 'config' for an option or 'exact' for a computed value.
+    """
     equal = _plain(value) == _plain(reference)
     return Check(key, value, reference, source, mode, None, "pass" if equal else "fail", note)
 
 
 def check_close(key, value, reference, source, atol=0.0, rtol=0.0, mode="tolerance", note=""):
-    """Check ``|value - reference| <= atol + rtol |reference|`` elementwise.
+    """Return a ``Check`` that ``|value - reference| <= atol + rtol |reference|`` for every entry.
 
-    Fails if the shapes differ, an array is empty, or an entry is NaN or violates the bound.
+    It fails if the shapes differ, an array is empty, or an entry is NaN or violates the bound.
     """
     value_array = np.asarray(value, dtype=float)
     reference_array = np.asarray(reference, dtype=float)
@@ -88,10 +92,10 @@ def check_close(key, value, reference, source, atol=0.0, rtol=0.0, mode="toleran
 
 
 def rounds_to(value, printed):
-    """Whether ``value`` rounded to the digits of the string ``printed`` equals it.
+    """Return whether ``value``, rounded to the digits of the string ``printed``, equals the printed number.
 
     ``printed`` may be scientific ('6.74e-3', '+6.086e-2'), fixed ('0.9991767') or a percentage
-    ('1.41%', compared with 100 value).
+    ('1.41%', compared with 100 value). A value that is not finite gives False.
     """
     text = printed.strip().replace("−", "-")
     if text.endswith("%"):
@@ -108,13 +112,13 @@ def rounds_to(value, printed):
 
 
 def check_rounds_to(key, value, printed, source, note=""):
-    """Check that ``value`` rounds to the number ``printed`` in the paper (see ``rounds_to``)."""
+    """Return a ``Check`` that ``value`` rounds to the number ``printed`` in the paper (see ``rounds_to``)."""
     ok = rounds_to(value, printed)
     return Check(key, value, printed, source, "rounds_to", None, "pass" if ok else "fail", note)
 
 
 def check_bound(key, value, source, lower=None, upper=None, mode="bound", note=""):
-    """Check ``lower <= value <= upper`` with at least one bound given; NaN fails."""
+    """Return a ``Check`` that ``lower <= value <= upper``; at least one bound must be given, and NaN fails."""
     require(lower is not None or upper is not None, "rmsprop_dynamics:verification:NoBounds",
             f"check_bound({key!r}) needs a lower or an upper bound")
     v = float(value)
@@ -123,10 +127,10 @@ def check_bound(key, value, source, lower=None, upper=None, mode="bound", note="
 
 
 def check_bitwise(key, sha, reference_sha, source, decisive=True, note=""):
-    """Compare two content hashes.
+    """Return a ``Check`` that the content hash ``sha`` equals ``reference_sha``.
 
-    With ``decisive=False``, or on a platform other than REFERENCE_PLATFORM, a mismatch is a 'warn';
-    say in ``note`` which check decides.
+    With ``decisive=False``, or on a platform other than REFERENCE_PLATFORM, a mismatch is a 'warn'
+    instead of a 'fail'; say in ``note`` which check decides.
     """
     here = (platform.system(), platform.machine())
     if sha == reference_sha:
@@ -142,10 +146,10 @@ def check_bitwise(key, sha, reference_sha, source, decisive=True, note=""):
 
 
 def check_band(key, value, reference, source, abs_band=None, rel_band=None, note=""):
-    """Statistical check ``|value - reference| <= abs_band + rel_band |reference|``; NaN fails.
+    """Return a ``Check`` that ``|value - reference| <= abs_band + rel_band |reference|``, of mode 'statistical'.
 
-    The band must come from an independent source (a saved file, a separate computation, analysis), never
-    from the same run.
+    At least one band must be given, and NaN fails. The band must come from an independent source
+    (a saved file, a separate computation, analysis), never from the same run.
     """
     require(abs_band is not None or rel_band is not None, "rmsprop_dynamics:verification:NoBand",
             f"check_band({key!r}) needs a band")
@@ -156,10 +160,10 @@ def check_band(key, value, reference, source, abs_band=None, rel_band=None, note
 
 
 def check_true(key, condition, source, mode="exact", note=""):
-    """Check that a boolean ``condition`` holds."""
+    """Return a ``Check`` that passes if ``condition`` is true."""
     return Check(key, bool(condition), True, source, mode, None, "pass" if condition else "fail", note)
 
 
 def info(key, value, note=""):
-    """Record a value without judging it."""
+    """Return a ``Check`` that records a value without judging it."""
     return Check(key, value, None, "", "info", None, "info", note)

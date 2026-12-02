@@ -13,7 +13,7 @@ SIX_PROJECTIONS = ((0, 1), (0, 2), (1, 2), (3, 4), (3, 5), (4, 5))
 
 
 def label_projection_axes(axes, projections, labels=STATE_LABELS, panel_letters=True, letter_position=(.02, .98)):
-    """Label projection panels with letters "(a)", "(b)", ... and coordinate names; returns the axes used.
+    """Write panel letters "(a)", "(b)", ... and coordinate names on projection panels; return the axes used.
 
     ``axes`` is taken in row-major order, one per (i, j) in ``projections``; the letter sits at
     ``letter_position`` in axes fractions, aligned top-left. Call it after the data are drawn, as

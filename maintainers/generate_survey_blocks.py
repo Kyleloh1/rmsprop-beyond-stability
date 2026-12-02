@@ -53,10 +53,11 @@ BATCHES = '''
 @jit_parallel
 def rmsprop_batch(a, hs, betas, eps, z0, t0, floor, burn, measure, m, first_index, tau, delta,
                   results, measured_ends, sums):
-    """Run ``atlas_cell`` with recorded sums over n (h, beta) cells in parallel.
+    """Compute n RMSProp (h, beta) cells in parallel with the ``atlas_cell`` of this module.
 
-    ``hs`` and ``betas`` are (n,); row k of ``results`` (n, 5) and of ``sums`` (n, B), prefilled with
-    NaN, is overwritten by cell k.
+    ``hs`` and ``betas`` are (n,). Cell k writes row k of ``results`` (n, 5) and, at the iteration
+    counts ``measured_ends`` (B,), its running log sums into row k of ``sums`` (n, B), which the
+    caller fills with NaN beforehand.
     """
     for k in prange(hs.shape[0]):
         atlas_cell(a, hs[k], betas[k], eps, z0, t0, floor, burn, measure, m, first_index, tau, delta,
@@ -66,10 +67,11 @@ def rmsprop_batch(a, hs, betas, eps, z0, t0, floor, burn, measure, m, first_inde
 @jit_parallel
 def euler_batch(matrices, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max,
                 tau, delta, spread_min, results, measured_ends, sums):
-    """Run ``euler_sample`` with recorded sums over n Hessians ``matrices`` (n, 3, 3) in parallel.
+    """Compute n samples of the orientation survey in parallel with the ``euler_sample`` of this module.
 
-    Row k of ``results`` (n, 10) and of ``sums`` (n, B), prefilled with NaN, is overwritten by
-    Hessian k.
+    ``matrices`` (n, 3, 3) are the Hessians. Sample k writes row k of ``results`` (n, 10) and, at the
+    iteration counts ``measured_ends`` (B,), its running log sums into row k of ``sums`` (n, B),
+    which the caller fills with NaN beforehand.
     """
     for k in prange(matrices.shape[0]):
         euler_sample(matrices[k], z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scale_max,
@@ -78,10 +80,11 @@ def euler_batch(matrices, z0, t0, beta, q, c, floor, burn, measure, m, recurrenc
 @jit_parallel
 def adam_batch(start, beta1s, hs, a, beta2, q2, eps, w_floor, norm_floor, burn, measure, tail_length,
                tau, delta, results, measured_ends, sums):
-    """Run ``survey_adam_cell_fused`` with recorded sums over n (h, beta1) cells in parallel.
+    """Compute n Adam (h, beta1) cells in parallel with the ``survey_adam_cell_fused`` of this module.
 
-    ``beta1s`` and ``hs`` are (n,); row k of ``results`` (n, 5) and of ``sums`` (n, B), prefilled
-    with NaN, is overwritten by cell k.
+    ``beta1s`` and ``hs`` are (n,). Cell k writes row k of ``results`` (n, 5) and, at the iteration
+    counts ``measured_ends`` (B,), its running log sums into row k of ``sums`` (n, B), which the
+    caller fills with NaN beforehand.
     """
     for k in prange(hs.shape[0]):
         survey_adam_cell_fused(start, beta1s[k], hs[k], a, beta2, q2, eps, w_floor, norm_floor, burn, measure,
@@ -90,7 +93,13 @@ def adam_batch(start, beta1s, hs, a, beta2, q2, eps, w_floor, norm_floor, burn, 
 
 
 def observe(file, name, insertion, marker, accumulator, valid):
-    """Return the source of kernel ``name`` from ``file`` with the recording statements added."""
+    """Return the source text of one kernel with the statements added that record the running log sum.
+
+    ``name`` is the kernel and ``file`` its module in src/rmsprop_dynamics/kernels. The text ``INIT`` goes
+    before the line ``insertion``, and the text ``OBSERVE`` before ``marker``; ``accumulator`` is the name
+    of the kernel's log sum and ``valid`` the condition under which it is recorded. Removing the added
+    text must give back the kernel's source.
+    """
     source = (KERNELS / file).read_text()
     node, = [node for node in ast.parse(source).body if isinstance(node, ast.FunctionDef) and node.name == name]
     lines = source.splitlines(keepends=True)
@@ -109,7 +118,7 @@ def observe(file, name, insertion, marker, accumulator, valid):
 
 
 def generate():
-    """Return the text of the generated module."""
+    """Return the text of kernels/survey_blocks.py: the header, the three extended kernels and their parallel loops."""
     code = HEADER + "\n\n".join([
         observe("atlases.py", "atlas_cell", "    for k in range(total):\n",
                 "    out[4] = status\n", "logs", "np.isfinite(logs)"),

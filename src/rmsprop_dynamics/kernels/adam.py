@@ -51,9 +51,10 @@ ADAM_MAP_CONVENTION = ("G_beta1(X,M,W): g=A X, M'=beta1 M+(1-beta1) g, W'=sqrt(b
 # FMA-free reference kernels.
 @jit
 def adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent):
-    """One G_beta1 step of the (9,) state ``z`` in place; with ``tangent`` also maps ``t`` to DG(z) t.
+    """Apply one step of G_beta1 to the (9,) state ``z`` in place; with ``tangent`` also replace ``t`` by DG(z) t.
 
-    ``a`` is the (3, 3) Hessian and q2 = 1-beta2; dW' is set to 0 when W' <= w_floor.
+    ``a`` is the (3, 3) Hessian, h the learning rate and q2 the value of 1-beta2. The formulas are
+    those of the module docstring; dW' is set to 0 when W' <= w_floor. ``t`` is not normalized here.
     """
     g0 = a[0, 0] * z[0] + a[0, 1] * z[1] + a[0, 2] * z[2]
     g1 = a[1, 0] * z[0] + a[1, 1] * z[1] + a[1, 2] * z[2]
@@ -91,6 +92,7 @@ def adam_step9(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent):
 
 @jit
 def _reset_tangent(t):
+    """Set the (9,) tangent ``t`` to the first unit vector e_1, in place."""
     for j in range(9):
         t[j] = 0.0
     t[0] = 1.0
@@ -98,7 +100,12 @@ def _reset_tangent(t):
 
 @jit
 def _guard_atlas(norm, t, norm_floor):
-    """Atlas norm guard and renormalization; returns (norm used, 1 if the tangent was reset)."""
+    """Divide the tangent ``t`` by its ``norm`` in place, handling zero and non-finite norms as the atlas does.
+
+    A zero norm is replaced by ``norm_floor``; a non-finite norm is replaced by 1 and ``t`` is reset
+    to e_1. Returns (the norm used, 1 if the tangent was reset and 0 otherwise); the caller adds the
+    logarithm of the norm to the exponent.
+    """
     reset = 0
     if not (norm > 0) and np.isfinite(norm):
         norm = norm_floor
@@ -113,7 +120,10 @@ def _guard_atlas(norm, t, norm_floor):
 
 @jit
 def _guard_gallery(norm, t):
-    """Gallery norm guard and renormalization; returns the norm used."""
+    """Divide the tangent ``t`` by its ``norm`` in place, handling zero and non-finite norms as the gallery runs do.
+
+    A zero or non-finite norm is replaced by 1 and ``t`` is reset to e_1. Returns the norm used.
+    """
     if not (norm > 0) or not np.isfinite(norm):
         norm = 1.0
         _reset_tangent(t)
@@ -124,6 +134,7 @@ def _guard_gallery(norm, t):
 
 @jit
 def _sum_squares(v):
+    """Return the sum of squares of the vector ``v``, added in index order."""
     s = 0.0
     for j in range(v.shape[0]):
         s += v[j] * v[j]
@@ -132,7 +143,11 @@ def _sum_squares(v):
 
 @jit
 def _tail_recurrence(tail, maxnorm):
-    """(e1, e2) of the stored tail, both lags over k = 2..m-1."""
+    """Return the recurrence errors (e1, e2) of the stored final states ``tail``, shape (m, 9).
+
+    e_j is the median over k = 2..m-1 of |q_k - q_{k-j}| divided by ``maxnorm``, for j = 1, 2. An orbit
+    close to a fixed point has a small e1, and one close to a period-two orbit of G a small e2.
+    """
     m = tail.shape[0]
     first = np.empty(m - 2)
     second = np.empty(m - 2)
@@ -151,7 +166,7 @@ def _tail_recurrence(tail, maxnorm):
 
 @jit
 def _classify(ftle, e1, e2, lam_thr, rec_thr):
-    """Class 0..4 of the atlas classification rule (module docstring)."""
+    """Return the atlas class 0..4 of a cell from its exponent and recurrence errors (rule in the module docstring)."""
     if ftle < -lam_thr and e1 <= rec_thr:
         return 0
     if ftle < -lam_thr and e1 > rec_thr and e2 <= rec_thr:
@@ -165,7 +180,7 @@ def _classify(ftle, e1, e2, lam_thr, rec_thr):
 
 @jit
 def _state_status(z, tail):
-    """1 if the final state or any stored tail entry is not finite, else 0."""
+    """Return 1 if the final state ``z`` or any stored state of ``tail`` is not finite, else 0."""
     for j in range(z.shape[0]):
         if not np.isfinite(z[j]):
             return 1
@@ -178,7 +193,12 @@ def _state_status(z, tail):
 
 @jit
 def _finish_cell(acc, measure, z, tail, maxnorm, resets, lam_thr, rec_thr, out):
-    """Write (ftle, e1, e2, kind, status) of one atlas cell into ``out``."""
+    """Write (ftle, e1, e2, kind, status) of one atlas cell into ``out`` (5,).
+
+    ``acc`` is the sum of log tangent growth over ``measure`` steps, so ftle = acc/measure is per G
+    step. e1 and e2 come from ``_tail_recurrence``, the class from ``_classify``, and the status is
+    ``_state_status`` plus 2 if the tangent was reset (``resets`` > 0).
+    """
     e1, e2 = _tail_recurrence(tail, maxnorm)
     ftle = acc / measure
     status = _state_status(z, tail)
@@ -193,7 +213,11 @@ def _finish_cell(acc, measure, z, tail, maxnorm, resets, lam_thr, rec_thr, out):
 
 @jit
 def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, out):
-    """Store in ``out`` (kept, 2) the (X1, X2) of the last ``kept`` of ``measure`` G steps after ``burn`` steps."""
+    """Run one orbit of G_beta1 from ``start`` and store the (X1, X2) of its last states in ``out`` (kept, 2).
+
+    The orbit makes ``burn`` discarded steps and then ``measure`` steps, of which the last ``kept``
+    consecutive ones are stored.
+    """
     z = start.copy()
     t = np.zeros(9)
     for _k in range(burn):
@@ -207,13 +231,22 @@ def gallery_orbit(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, ke
 
 @jit_parallel
 def _gallery_all(hs, beta1s, measures, start, a, beta2, q2, eps, w_floor, burn, kept, out):
+    """Run ``gallery_orbit`` for n parameter pairs in parallel; out[e] (kept, 2) holds orbit e.
+
+    ``hs``, ``beta1s`` and ``measures`` have shape (n,); all orbits start at ``start``.
+    """
     for e in prange(hs.shape[0]):
         gallery_orbit(start, beta1s[e], hs[e], a, beta2, q2, eps, w_floor, burn, measures[e], kept, out[e])
 
 
 @jit
 def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure):
-    """Leading FTLE per G step over ``measure`` steps after ``burn`` steps, with the gallery norm guard."""
+    """Return the leading finite-time Lyapunov exponent per G step of one orbit from ``start``.
+
+    The state makes ``burn`` steps without a tangent; the tangent then starts at e_1 and is
+    renormalized after each of the ``measure`` steps, and the logs of its norms are averaged. Zero
+    and non-finite norms are handled by ``_guard_gallery``.
+    """
     z = start.copy()
     t = np.zeros(9)
     t[0] = 1.0
@@ -228,6 +261,7 @@ def ftle_gallery_guard(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measur
 
 @jit_parallel
 def _ftle_scan_all(beta1s, h, start, a, beta2, q2, eps, w_floor, burn, measure, out):
+    """Run ``ftle_gallery_guard`` at each momentum of ``beta1s`` (n,) in parallel; out[e] is exponent e, per G step."""
     for e in prange(beta1s.shape[0]):
         out[e] = ftle_gallery_guard(start, beta1s[e], h, a, beta2, q2, eps, w_floor, burn, measure)
 
@@ -235,7 +269,7 @@ def _ftle_scan_all(beta1s, h, start, a, beta2, q2, eps, w_floor, burn, measure, 
 # fma kernels, fused as listed in the module docstring.
 @jit
 def adam_step9_fused(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent):
-    """``adam_step9`` with the fused multiply-adds of the module docstring."""
+    """Apply ``adam_step9`` with the fused multiply-adds listed in the module docstring."""
     g0 = llvm_fma(a[0, 2], z[2], llvm_fma(a[0, 0], z[0], a[0, 1] * z[1]))
     g1 = llvm_fma(a[1, 2], z[2], llvm_fma(a[1, 0], z[0], a[1, 1] * z[1]))
     g2 = llvm_fma(a[2, 2], z[2], llvm_fma(a[2, 0], z[0], a[2, 1] * z[1]))
@@ -272,6 +306,7 @@ def adam_step9_fused(z, t, beta1, h, a, beta2, q2, eps, w_floor, tangent):
 
 @jit
 def _sum_squares_fused(v):
+    """Return the sum of squares of the vector ``v`` in index order, each addition as one fused multiply-add."""
     s = 0.0
     for j in range(v.shape[0]):
         s = llvm_fma(v[j], v[j], s)
@@ -280,7 +315,7 @@ def _sum_squares_fused(v):
 
 @jit
 def _max_state_norm_fused(tail):
-    """max(1, largest Euclidean norm of the tail states), with fused sums of squares."""
+    """Return max(1, largest Euclidean norm of the rows of ``tail``), with fused sums of squares."""
     maxnorm = 1.0
     for k in range(tail.shape[0]):
         r = np.sqrt(_sum_squares_fused(tail[k]))
@@ -291,7 +326,7 @@ def _max_state_norm_fused(tail):
 
 @jit
 def gallery_orbit_fused(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure, kept, out):
-    """``gallery_orbit`` with fused multiply-adds."""
+    """Run ``gallery_orbit`` with fused multiply-adds."""
     z = start.copy()
     t = np.zeros(9)
     for _k in range(burn):
@@ -305,13 +340,14 @@ def gallery_orbit_fused(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measu
 
 @jit_parallel
 def _gallery_all_fused(hs, beta1s, measures, start, a, beta2, q2, eps, w_floor, burn, kept, out):
+    """Run ``gallery_orbit_fused`` for n parameter pairs in parallel, with the arguments of ``_gallery_all``."""
     for e in prange(hs.shape[0]):
         gallery_orbit_fused(start, beta1s[e], hs[e], a, beta2, q2, eps, w_floor, burn, measures[e], kept, out[e])
 
 
 @jit
 def ftle_gallery_guard_fused(start, beta1, h, a, beta2, q2, eps, w_floor, burn, measure):
-    """``ftle_gallery_guard`` with fused multiply-adds."""
+    """Return the exponent of ``ftle_gallery_guard``, computed with fused multiply-adds."""
     z = start.copy()
     t = np.zeros(9)
     t[0] = 1.0
@@ -326,12 +362,14 @@ def ftle_gallery_guard_fused(start, beta1, h, a, beta2, q2, eps, w_floor, burn, 
 
 @jit_parallel
 def _ftle_scan_all_fused(beta1s, h, start, a, beta2, q2, eps, w_floor, burn, measure, out):
+    """Run ``ftle_gallery_guard_fused`` at each momentum in parallel, with the arguments of ``_ftle_scan_all``."""
     for e in prange(beta1s.shape[0]):
         out[e] = ftle_gallery_guard_fused(start, beta1s[e], h, a, beta2, q2, eps, w_floor, burn, measure)
 
 
 # Options and results.
 def _validate_map_constants(area, beta2, one_minus_beta2, epsilon, w_floor, fp_contract):
+    """Check the map constants of an options object; a failure raises an error with ``area`` in its identifier."""
     require(fp_contract in FP_CONTRACT_MODES, f"rmsprop_dynamics:{area}:BadContract", f"fp_contract={fp_contract!r}")
     require(0.0 <= beta2 < 1.0 and one_minus_beta2 > 0, f"rmsprop_dynamics:{area}:BadBeta2",
             f"beta2={beta2}, 1-beta2={one_minus_beta2}")
@@ -340,6 +378,10 @@ def _validate_map_constants(area, beta2, one_minus_beta2, epsilon, w_floor, fp_c
 
 
 def _hessian(a, area):
+    """Return ``a`` as a contiguous float64 array after checking that it is a finite 3x3 matrix.
+
+    A failure raises an error with ``area`` in its identifier.
+    """
     a = np.ascontiguousarray(a, dtype=np.float64)
     require(a.shape == (3, 3) and np.all(np.isfinite(a)), f"rmsprop_dynamics:{area}:WrongShape",
             f"a must be a finite 3x3 matrix, got shape {a.shape}")
@@ -347,12 +389,16 @@ def _hessian(a, area):
 
 
 def _arithmetic(fp_contract):
+    """Return the description of the arithmetic recorded in results, for ``fp_contract`` 'off' or 'fma'."""
     return ARITHMETIC_BINARY64 if fp_contract == "off" else ARITHMETIC_FMA
 
 
 @dataclass(frozen=True)
 class AdamAtlasOptions:
-    """Options of the Adam (h, beta1) atlas; the defaults are those of Figure 17."""
+    """Grid, window lengths, thresholds and map constants of the Adam (h, beta1) atlas.
+
+    The defaults are those of Figure 17.
+    """
 
     h_low: float = 0.10  # h_low and h_high are the scaled endpoints of the uniform h grid
     h_high: float = 3.20
@@ -375,6 +421,7 @@ class AdamAtlasOptions:
     fp_contract: str = "off"  # 'off' (FMA-free reference) or 'fma' (reproduces the arrays behind the paper)
 
     def __post_init__(self):
+        """Check that the grid, the windows, the thresholds and the map constants are valid."""
         require(self.h_intervals >= 1 and self.beta1_intervals >= 1, "rmsprop_dynamics:adam_atlas:BadGrid",
                 f"h_intervals={self.h_intervals}, beta1_intervals={self.beta1_intervals} (both >= 1)")
         require(0 < self.h_low < self.h_high and self.h_unit > 0 and all(h > 0 for h in self.h_extra),
@@ -389,13 +436,17 @@ class AdamAtlasOptions:
                                 self.fp_contract)
 
     def h_grid(self):
-        """Learning rates (h_low + (h_high - h_low) i / n) h_unit for i = 0..n, then ``h_extra``."""
+        """Return the learning rates of the atlas as a 1-D array.
+
+        They are (h_low + (h_high - h_low) i / n) h_unit for i = 0..n, followed by ``h_extra``, where
+        n = h_intervals.
+        """
         n = self.h_intervals
         grid = [(self.h_low + (self.h_high - self.h_low) * i / n) * self.h_unit for i in range(n + 1)]
         return np.array(grid + list(self.h_extra), dtype=np.float64)
 
     def beta1_grid(self):
-        """Momenta (beta1_max k) / beta1_intervals for k = 0..beta1_intervals."""
+        """Return the momenta (beta1_max k) / beta1_intervals, k = 0..beta1_intervals, as a 1-D array."""
         n = self.beta1_intervals
         return np.array([self.beta1_max * k / n for k in range(n + 1)], dtype=np.float64)
 
@@ -409,7 +460,10 @@ PAPER_GALLERY_GROUPS = (
 
 @dataclass(frozen=True)
 class AdamGalleryOptions:
-    """Options of ``adam_gallery``; the defaults are those of Figures SM11-SM16."""
+    """Parameter pairs, run lengths and map constants of ``adam_gallery``.
+
+    The defaults are those of Figures SM11-SM16.
+    """
 
     groups: tuple = PAPER_GALLERY_GROUPS  # ((h, (beta1, ...)), ...) in the order of the figures, 46 orbits
     burn: int = 100_000  # discarded G steps
@@ -424,6 +478,7 @@ class AdamGalleryOptions:
     fp_contract: str = "off"  # 'off' (FMA-free reference) or 'fma' (reproduces the arrays behind the paper)
 
     def __post_init__(self):
+        """Check that the parameter groups, the run lengths, the start state and the map constants are valid."""
         require(len(self.groups) >= 1 and all(len(g) == 2 and len(g[1]) >= 1 for g in self.groups),
                 "rmsprop_dynamics:adam_gallery:BadGroups", "groups must be ((h, (beta1, ...)), ...)")
         require(self.burn >= 0 and self.kept >= 1, "rmsprop_dynamics:adam_gallery:BadWindow", "burn >= 0, kept >= 1")
@@ -435,19 +490,22 @@ class AdamGalleryOptions:
                                 self.fp_contract)
 
     def entries(self):
-        """(h, beta1, measure) of each orbit, in the order of the figures."""
+        """Return the list of (h, beta1, measure), one per orbit, in the order of the figures.
+
+        ``measure`` is the number of G steps after the burn, with ``measure_overrides`` applied.
+        """
         overrides = dict(self.measure_overrides)
         return [(float(h), float(b), int(overrides.get(h, self.measure))) for h, betas in self.groups for b in betas]
 
 
 def gallery_key(h, beta1):
-    """Lookup key (round(1e8 h), round(1000 beta1)) of a gallery orbit."""
+    """Return the integer pair (round(1e8 h), round(1000 beta1)) by which a gallery orbit is looked up."""
     return (round(float(h) * 1e8), round(float(beta1) * 1000))
 
 
 @dataclass(frozen=True)
 class AdamGalleryResult(ResultBase):
-    """Output of ``adam_gallery``."""
+    """The orbits computed by ``adam_gallery``, with their parameters and run lengths."""
 
     h: np.ndarray = None  # (n,) parameters of each orbit, in the order of the figures
     beta1: np.ndarray = None
@@ -457,14 +515,18 @@ class AdamGalleryResult(ResultBase):
     xy: np.ndarray = None  # (n, kept, 2) X1, X2 of the final ``kept`` states, consecutive G steps
 
     def panel(self, h, beta1):
-        """(kept, 2) read-only stored orbit at (h, beta1), matched by ``gallery_key``."""
+        """Return the stored (X1, X2) orbit at (h, beta1), a read-only (kept, 2) array.
+
+        The parameter pair is matched by ``gallery_key``.
+        """
         return self.xy[self._index(h, beta1)]
 
     def measure_of(self, h, beta1):
-        """G steps measured after the burn for the orbit at (h, beta1)."""
+        """Return the number of G steps after the burn of the orbit at (h, beta1)."""
         return int(self.measure[self._index(h, beta1)])
 
     def _index(self, h, beta1):
+        """Return the position of the orbit at (h, beta1) in the arrays; raise ``RmspropError`` if there is none."""
         key = gallery_key(h, beta1)
         for j in range(self.h.shape[0]):
             if gallery_key(self.h[j], self.beta1[j]) == key:
@@ -472,7 +534,7 @@ class AdamGalleryResult(ResultBase):
         require(False, "rmsprop_dynamics:adam_gallery:NoSuchPanel", f"no orbit at h={h}, beta1={beta1}")
 
     def paper_bytes(self):
-        """Orbits as bytes, in the layout whose hashes are saved.
+        """Return all orbits as one byte string, in the layout whose SHA-256 hashes are saved.
 
         Each orbit is a 40-byte header {h, beta1, ftle = 0 (f8); burn, measure, kept, pad (i4)} followed by
         kept x 2 little-endian doubles.
@@ -487,13 +549,13 @@ class AdamGalleryResult(ResultBase):
         return b"".join(chunks)
 
     def to_arrays(self):
-        """Arrays h, beta1, burn, measure, kept, xy for ``ScriptContext.save_npz``."""
+        """Return a dict of the arrays h, beta1, burn, measure, kept and xy, for ``ScriptContext.save_npz``."""
         return dict(h=self.h, beta1=self.beta1, burn=np.int64(self.burn), measure=self.measure,
                     kept=np.int64(self.kept), xy=self.xy)
 
 
 def load_gallery(path):
-    """Read an ``AdamGalleryResult`` saved with ``to_arrays``."""
+    """Read the .npz file at ``path``, saved from ``to_arrays``, and return it as an ``AdamGalleryResult``."""
     with np.load(path) as data:
         return AdamGalleryResult(
             schema="rmsprop-adam-gallery-v1", map_convention=ADAM_MAP_CONVENTION, state_order=("X1", "X2"),
@@ -503,9 +565,10 @@ def load_gallery(path):
 
 
 def adam_gallery(a, options=AdamGalleryOptions(), threads=0):
-    """Long autonomous-Adam orbits for the orbit-cloud galleries (Figures SM11-SM16 and panels of Figure 17).
+    """Compute the long orbits of Figures SM11-SM16 and of the panels of Figure 17; returns an ``AdamGalleryResult``.
 
-    ``a`` is the (3, 3) Hessian; ``threads`` = 0 keeps the numba default. Raises
+    ``a`` is the (3, 3) Hessian. One orbit of G_beta1 is run for each entry of ``options``, on
+    ``threads`` threads (0 keeps the numba default). Raises
     rmsprop_dynamics:adam_gallery:NonFinite if a stored state is not finite.
     """
     a = _hessian(a, "adam_gallery")
@@ -527,7 +590,10 @@ def adam_gallery(a, options=AdamGalleryOptions(), threads=0):
 
 @dataclass(frozen=True)
 class AdamFtleScanOptions:
-    """Options of ``adam_ftle_scan``; the defaults are those of Figure SM17."""
+    """Learning rate, momentum grid, run lengths and map constants of ``adam_ftle_scan``.
+
+    The defaults are those of Figure SM17.
+    """
 
     h: float = 1.05e-6
     count: int = 81  # number of momenta
@@ -542,6 +608,7 @@ class AdamFtleScanOptions:
     fp_contract: str = "off"  # 'off' (FMA-free reference) or 'fma' (reproduces the arrays behind the paper)
 
     def __post_init__(self):
+        """Check that the momentum grid, the run lengths, the start state and the map constants are valid."""
         require(self.h > 0 and self.count >= 1 and self.beta1_step > 0, "rmsprop_dynamics:adam_ftle:BadGrid",
                 "h, count and beta1_step must be positive")
         require((self.count - 1) * self.beta1_step < 1.0, "rmsprop_dynamics:adam_ftle:BadGrid", "beta1 must stay < 1")
@@ -551,13 +618,13 @@ class AdamFtleScanOptions:
                                 self.fp_contract)
 
     def beta1_grid(self):
-        """Momenta k * beta1_step for k = 0..count-1."""
+        """Return the momenta k * beta1_step, k = 0..count-1, as a 1-D array."""
         return np.array([k * self.beta1_step for k in range(self.count)], dtype=np.float64)
 
 
 @dataclass(frozen=True)
 class AdamFtleScanResult(ResultBase):
-    """Output of ``adam_ftle_scan``."""
+    """The leading exponents computed by ``adam_ftle_scan``, one per momentum, at a fixed learning rate."""
 
     beta1: np.ndarray = None
     ftle: np.ndarray = None  # (n,) leading FTLE per G step
@@ -567,15 +634,16 @@ class AdamFtleScanResult(ResultBase):
     time_unit: str = "G step"
 
     def paper_bytes(self):
-        """(beta1, ftle) pairs as n x 2 little-endian doubles, the layout whose hashes are saved."""
+        """Return the (beta1, ftle) pairs as n x 2 little-endian doubles, the layout whose SHA-256 hash is saved."""
         return np.ascontiguousarray(np.column_stack([self.beta1, self.ftle]), dtype="<f8").tobytes()
 
 
 def adam_ftle_scan(a, options=AdamFtleScanOptions(), threads=0):
-    """Leading FTLE per G step versus beta1 at fixed h (Figure SM17).
+    """Compute the leading Lyapunov exponent per G step as a function of beta1 at fixed h (Figure SM17).
 
-    ``a`` is the (3, 3) Hessian; ``threads`` = 0 keeps the numba default. Raises
-    rmsprop_dynamics:adam_ftle:NonFinite if an exponent is not finite.
+    ``a`` is the (3, 3) Hessian, and ``threads`` = 0 keeps the numba default. Each momentum of
+    ``options.beta1_grid()`` gets one run of ``ftle_gallery_guard`` (or its fused form); returns an
+    ``AdamFtleScanResult``. Raises rmsprop_dynamics:adam_ftle:NonFinite if an exponent is not finite.
     """
     a = _hessian(a, "adam_ftle")
     beta1s = options.beta1_grid()
@@ -592,7 +660,10 @@ def adam_ftle_scan(a, options=AdamFtleScanOptions(), threads=0):
 
 
 def data_file(stem, fp_contract):
-    """File name of a shared Adam output: '<stem>.npz' for fp_contract 'off', '<stem>_fma.npz' otherwise."""
+    """Return the file name of a saved Adam result: '<stem>.npz' for fp_contract 'off', '<stem>_fma.npz' for 'fma'.
+
+    ``stem`` is 'adam_gallery' or 'adam_ftle_scan'.
+    """
     require(fp_contract in FP_CONTRACT_MODES, "rmsprop_dynamics:adam:BadContract", f"fp_contract={fp_contract!r}")
     require(stem in ("adam_gallery", "adam_ftle_scan"), "rmsprop_dynamics:adam:BadStem", f"stem={stem!r}")
     return f"{stem}.npz" if fp_contract == "off" else f"{stem}_{fp_contract}.npz"

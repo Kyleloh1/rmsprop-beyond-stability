@@ -54,7 +54,7 @@ CONTINUATION_SEEDS = ("c0_bracket/C0_1.05144000.npz", "c0_bracket/C0_1.05146000.
 
 @dataclass(frozen=True)
 class QuickSettings:
-    """Reduced settings of the quick run; the continuation cross-check is skipped."""
+    """Reduced trial settings of a quick run, which also skips the continuation cross-check."""
 
     lower_trial: tuple = (0.0, 4096, 16384)  # (phase, grid, horizon)
     upper_trial: tuple = (0.713, 4096, 16384)
@@ -66,7 +66,10 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the C0 bracket script; the defaults are the paper's settings."""
+    """Settings of the C0 solves, normal-rate trials and checks at the probe and bracket learning rates.
+
+    The defaults are the paper's.
+    """
 
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
     h_hex: tuple = H_HEX  # probe, lower and upper bracket learning rates (hex)
@@ -93,6 +96,7 @@ class Options(BaseOptions):
     quick_settings: QuickSettings = QuickSettings()
 
     def __post_init__(self):
+        """Check the choice of 1-beta, the number of learning rates and trial fields, and the window settings."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:txt_c0:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
@@ -103,6 +107,10 @@ class Options(BaseOptions):
 
 
 def _trial(k1, k2, omega, h, spec, trial, options):
+    """Return the normal-rate trial of one circle, as a dict, for the (phase, grid, horizon) tuple ``trial``.
+
+    The rates are per P return; the discarded returns, frame seed and sign threshold come from the options.
+    """
     phase, grid, horizon = trial
     rate_options = NormalRateOptions(frame_seed=options.rate_frame_seed, grid=grid, pull=options.rate_pull,
                                      horizons=(horizon,), sign_threshold=options.sign_threshold)
@@ -110,6 +118,10 @@ def _trial(k1, k2, omega, h, spec, trial, options):
 
 
 def _window(k1, k2, omega, h, spec, trial, options):
+    """Return the normal-rate trials of one circle for the uniform window, one per horizon of the options.
+
+    Phase and grid are taken from ``trial``. The rates are computed in chunks so that long windows fit in memory.
+    """
     phase, grid, _ = trial
     return streamed_circle_normal_rates(k1, k2, omega, h, spec, phase=phase, grid=grid, pull=options.window_pull,
                                         horizons=tuple(options.window_horizons), frame_seed=options.rate_frame_seed,
@@ -117,13 +129,19 @@ def _window(k1, k2, omega, h, spec, trial, options):
 
 
 def _set_distance(left, right):
+    """Return the Hausdorff distance between the node sets of two circle pairs, K1 and K2 taken together."""
     a = np.concatenate((left.k1, left.k2), axis=0)
     b = np.concatenate((right.k1, right.k2), axis=0)
     return float(max(cKDTree(b).query(a)[0].max(), cKDTree(a).query(b)[0].max()))
 
 
 def run(options=None):
-    """Correct both anchors at three h values, sample the normal pair and verify the bracket."""
+    """Compute the normal rates of C0 at the probe and at both ends of the bracket, and check the sign change.
+
+    At each h the lower and the upper anchor are Newton-corrected independently, their rotation numbers,
+    node sets and normal rates are compared, and the mean of the two leading rates is recorded. The
+    saved centers and the JSON record are written, and the ``ScriptResult`` is returned.
+    """
     options = options or Options()
     if options.quick:
         q = options.quick_settings
@@ -204,7 +222,11 @@ def run(options=None):
 
 
 def _check_windows(ctx, options, rows, paper):
-    """Bracket signs of the rank-two means in the uniform windows (both anchors, every horizon)."""
+    """Check the signs of the rank-two means in the uniform windows, for both anchors and every horizon.
+
+    The rank-two mean is the mean of the two leading weighted rates. It must be negative at
+    1.05147230e-6, positive at 1.05147240e-6 and equal in sign on both anchors.
+    """
     for horizon in options.window_horizons:
         means = [[next(t["rank2_mean"] for t in r[f"{anchor}_center_window_trials"] if t["horizon"] == horizon)
                   for anchor in ("lower", "upper")] for r in rows]
@@ -219,6 +241,11 @@ def _check_windows(ctx, options, rows, paper):
 
 
 def _check_row(ctx, options, row, source):
+    """Check one learning rate: gates, direct defects and, in a full run, the agreement of the two anchors.
+
+    A quick run only records the rank-two means instead of comparing the anchors. ``source`` names the
+    statement of the paper.
+    """
     label = f"h = {row['h']:.8e}"
     ctx.check(check_true(f"{label}: lower anchor passes the invariance gate",
                          row["lower_anchor"]["numerical_invariance_gate_pass"], "Options.gate"),
@@ -248,7 +275,11 @@ def _check_row(ctx, options, row, source):
 
 
 def _continuation(ctx, options, spec, paper_source):
-    """Correct the saved C0 starting guesses near the crossing under A and sample their normal pair."""
+    """Correct the saved C0 guesses near the crossing under A, sample their rates and return one record each.
+
+    Each guess is solved at its stored h. Its rank-two mean rate must be negative below the bracket and
+    positive above it.
+    """
     lower, upper = float.fromhex(options.h_hex[1]), float.fromhex(options.h_hex[2])
     rows = []
     for relative in options.continuation_seeds:

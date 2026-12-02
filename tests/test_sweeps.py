@@ -21,11 +21,12 @@ ARM64 = platform.machine() in ("arm64", "aarch64")
 
 @pytest.fixture(scope="module")
 def model():
+    """The paper's exact model (A, beta, eps), read from the saved inputs."""
     return load_exact_model(setup_project_paths().saved / "model" / "exact_model.json")
 
 
 def _table():
-    """Five rows spanning origin, period-two, circle and chaotic regimes."""
+    """Return the sweep input of five learning rates, in the origin, period-two, circle and chaotic ranges."""
     h = np.array([0.15e-6, 0.4e-6, 1.06e-6, 1.95e-6, 2.6e-6])
     return S.master_sweep_input_table(h, seed=7)
 
@@ -34,6 +35,7 @@ SMALL_MASTER = S.MasterSweepOptions(burn=400, record=25)
 
 
 def test_master_sweep_matches_twin(model):
+    """The recorded X_1 and the final state equal the pure-Python version bit for bit."""
     table = _table()
     result = S.master_sweep(table, model.a, SMALL_MASTER)
     o = SMALL_MASTER
@@ -45,6 +47,7 @@ def test_master_sweep_matches_twin(model):
 
 
 def test_master_sweep_is_sequential_prefix(model):
+    """A sweep over the first rows of a table gives the first rows of the full sweep."""
     table = _table()
     full = S.master_sweep(table, model.a, SMALL_MASTER)
     prefix = S.master_sweep(table[:3], model.a, SMALL_MASTER)
@@ -52,17 +55,20 @@ def test_master_sweep_is_sequential_prefix(model):
 
 
 def test_master_sweep_paper_bytes_layout(model):
+    """``paper_bytes`` holds X_1 row by row as little-endian doubles."""
     result = S.master_sweep(_table(), model.a, SMALL_MASTER)
     flat = np.frombuffer(result.paper_bytes(), dtype="<f8")
     assert np.array_equal(flat, result.x1.ravel())
 
 
 def test_master_sweep_uses_literal_one_minus_beta():
+    """By default the master sweep uses 0.02 for 1 - beta and the epsilon-inside sweep 1.0 - 0.98."""
     assert S.MasterSweepOptions().one_minus_beta == 0.02 == constants.ONE_MINUS_BETA_LITERAL
     assert S.InsideSweepOptions().one_minus_beta == 1.0 - 0.98 == constants.ONE_MINUS_BETA_RUNTIME
 
 
 def test_master_input_table_shape_and_range():
+    """The input table holds h and three perturbations of at most 0.5e-8, and is the same on every call."""
     h = np.linspace(1e-7, 3e-6, 50)
     table = S.master_sweep_input_table(h)
     assert table.shape == (50, 4) and np.array_equal(table[:, 0], h)
@@ -72,6 +78,7 @@ def test_master_input_table_shape_and_range():
 
 @pytest.mark.parametrize("contract", ["off", "fma"])
 def test_inside_sweep_matches_twin(model, contract):
+    """The epsilon-inside sweep equals its pure-Python version bit for bit, with and without fused multiply-adds."""
     options = S.InsideSweepOptions(count=5, burn=300, record=12, fp_contract=contract)
     result = S.inside_sweep(model.a, options)
     hs, out, final = R.inside_sweep(model.a.tolist(), 5, 5, options.h_max, options.jitter_amplitude, options.burn,
@@ -84,11 +91,16 @@ def test_inside_sweep_matches_twin(model, contract):
 
 
 def test_inside_sweep_grid_matches_cpp_expression():
+    """The h grid equals .006 * i / 9998 bit for bit."""
     result_h = S.inside_sweep(np.eye(3) * 0.5, S.InsideSweepOptions(stop=7, burn=0, record=1)).h
     assert np.array_equal(result_h, np.array([.006 * i / 9998 for i in range(7)]))
 
 
 def test_inside_sweep_prefix_and_contract_differ(model):
+    """With and without fused multiply-adds the sweeps agree at h = 0 and differ beyond it.
+
+    ``paper_bytes`` holds pairs (h, X_1).
+    """
     base = S.InsideSweepOptions(count=9999, stop=6, burn=2000, record=10)
     plain = S.inside_sweep(model.a, base)
     fused = S.inside_sweep(model.a, S.InsideSweepOptions(count=9999, stop=6, burn=2000, record=10,
@@ -102,6 +114,10 @@ def test_inside_sweep_prefix_and_contract_differ(model):
 
 @pytest.mark.parametrize("order", S.MATVEC_ORDERS)
 def test_matvec_and_odd_parity_match_twin(model, order):
+    """A X and the step from even to odd iterates equal their pure-Python versions bit for bit.
+
+    Checked for each summation order.
+    """
     rng = np.random.default_rng(5)
     states = np.column_stack([rng.normal(size=(40, 3)), rng.uniform(0.05, 0.7, size=(40, 3))])
     g = S.matvec_rows(model.a, states[:, :3], order)
@@ -114,6 +130,7 @@ def test_matvec_and_odd_parity_match_twin(model, order):
 
 
 def test_odd_parity_left_to_right_equals_map(model):
+    """With left-to-right sums ``odd_parity_states`` is ``model.maps.rmsprop_step`` bit for bit, also for several h."""
     rng = np.random.default_rng(6)
     states = np.column_stack([rng.normal(size=(30, 3)), rng.uniform(0.05, 0.7, size=(30, 3))])
     spec = model_spec(model, "literal")
@@ -124,6 +141,7 @@ def test_odd_parity_left_to_right_equals_map(model):
 
 
 def test_interleave_parities():
+    """Even and odd iterates alternate in the result, the even ones first."""
     even = np.arange(6.0).reshape(3, 2)
     odd = -even
     pair = S.interleave_parities(even, odd)
@@ -133,6 +151,7 @@ def test_interleave_parities():
 @pytest.mark.skipif(not (ARM64 and np.__version__.startswith("2.1")),
                     reason="the einsum rounding was identified for NumPy 2.1 on arm64 (NEON)")
 def test_einsum_neon_order_matches_numpy_einsum(model):
+    """The order 'einsum_neon' equals ``np.einsum`` of NumPy 2.1 on arm64 bit for bit."""
     x = np.random.default_rng(8).normal(size=(2, 3000, 3))
     reference = np.einsum("ij,nkj->nki", model.a, x, optimize=False)
     ours = np.stack([S.matvec_rows(model.a, x[n], "einsum_neon") for n in range(2)])
@@ -141,6 +160,7 @@ def test_einsum_neon_order_matches_numpy_einsum(model):
 
 @pytest.mark.skipif(not ARM64, reason="the BLAS rounding was identified for Apple Accelerate on arm64")
 def test_blas_order_matches_numpy_matmul(model):
+    """The order 'blas_fma_chain' equals ``x @ a.T`` with Apple Accelerate bit for bit."""
     config = np.show_config(mode="dicts")
     if config.get("Build Dependencies", {}).get("blas", {}).get("name") != "accelerate":
         pytest.skip("NumPy is not linked to Accelerate")
@@ -166,7 +186,7 @@ def test_sweep_kernels_are_fma_free(model):
 
 @pytest.mark.skipif(not ARM64, reason="positive control needs a hardware fmadd (arm64)")
 def test_fused_kernels_do_contain_fma(model):
-    """Positive control for the FMA detector: the kernels with fused multiply-adds are fused by design."""
+    """The fused kernels contain FMA instructions, which shows that ``fma_instructions`` finds them."""
     x, w, out_h, out_x = np.full(3, 1e-8), np.full(3, 1e-8), np.empty(3), np.empty((3, 2))
     S._inside_sweep_fused(model.a, 0, 3, 9999, 0.006, x, w, 1e-8, 5, 2, 0.98, 1.0 - 0.98, 1e-7,
                                    out_h, out_x)
@@ -177,6 +197,7 @@ def test_fused_kernels_do_contain_fma(model):
 
 
 def test_options_validation(model):
+    """Invalid step counts, modes, rates and summation orders are rejected."""
     with pytest.raises(RmspropError, match="BadSteps"):
         S.MasterSweepOptions(record=0)
     with pytest.raises(RmspropError, match="BadContract"):
@@ -190,12 +211,14 @@ def test_options_validation(model):
 
 
 def test_nonfinite_sweep_is_reported(model):
+    """A NaN in the input table is reported as an error."""
     table = np.array([[1e-6, np.nan, 0.0, 0.0]])
     with pytest.raises(RmspropError, match="NonFiniteSweep"):
         S.master_sweep(table, model.a, SMALL_MASTER)
 
 
 def test_centered_radius():
+    """The radius of four points is their median distance from the center, and the quantile must be below one."""
     y = np.array([[1.0, 0.0], [-1.0, 0.0], [0.0, 2.0], [0.0, -2.0]])
     assert S.centered_radius(y, 0.5) == 1.5
     with pytest.raises(RmspropError, match="BadQuantile"):
@@ -203,6 +226,7 @@ def test_centered_radius():
 
 
 def _fig08_module():
+    """Import the script of Figure 7 and return the module."""
     path = script_file(setup_project_paths(), "fig07_chaotic_attractor_h1p06")
     spec = importlib.util.spec_from_file_location("fig08_script_for_tests", path)
     module = importlib.util.module_from_spec(spec)
@@ -212,7 +236,10 @@ def _fig08_module():
 
 @pytest.mark.parametrize("stride", [1, 3])
 def test_fig08_sample_returns_follow_the_kernel(model, stride):
-    """The P returns attached to the Figure 8 samples match the kernel's sampling, also for stride != 1."""
+    """The numbers of returns of P attached to the samples of Figure 7 are those at which the kernel samples.
+
+    Checked against a run that keeps every return, for stride 1 and 3.
+    """
     from rmsprop_dynamics.kernels import trajectories as T
     fig08 = _fig08_module()
     end, window = 12_600, 600

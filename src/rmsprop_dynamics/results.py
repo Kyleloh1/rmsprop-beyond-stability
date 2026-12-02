@@ -17,20 +17,23 @@ MAP_CONVENTION = (
 
 
 def freeze(array, dtype=float):
-    """Return a C-contiguous read-only copy of ``array``; ``dtype=None`` keeps its dtype (labels, status codes)."""
+    """Return a read-only C-ordered copy of ``array``, converted to ``dtype``.
+
+    ``dtype=None`` keeps the dtype of the input, for labels and status codes.
+    """
     out = np.array(array, dtype=dtype, copy=True, order="C")
     out.setflags(write=False)
     return out
 
 
 def freeze_complex(array):
-    """Read-only complex128 copy of ``array``, e.g. Floquet multipliers."""
+    """Return a read-only complex128 copy of ``array``, for example of Floquet multipliers."""
     return freeze(array, dtype=np.complex128)
 
 
 @dataclass(frozen=True)
 class HistoryEntry:
-    """One entry of a solver history: the value of a named quantity at an iteration."""
+    """One record of a solver: at iteration ``step`` the quantity named ``quantity`` had the value ``value``."""
 
     step: int
     quantity: str
@@ -40,26 +43,26 @@ class HistoryEntry:
 
 @dataclass(frozen=True)
 class History:
-    """Ordered, immutable tuple of ``HistoryEntry`` records."""
+    """The records of a solver run, an immutable tuple of ``HistoryEntry`` in the order they were made."""
 
     entries: tuple = ()
 
     def append(self, step, quantity, value, note=""):
-        """Return a new History with one more entry."""
+        """Return a new ``History`` with one record added at the end; this one is unchanged."""
         return History(self.entries + (HistoryEntry(int(step), str(quantity), float(value), str(note)),))
 
     def values(self, quantity):
-        """Values recorded for ``quantity``, in order."""
+        """Return the list of values recorded under the name ``quantity``, in order."""
         return [entry.value for entry in self.entries if entry.quantity == quantity]
 
     def as_list(self):
-        """JSON-friendly list of dicts."""
+        """Return the records as a list of dicts that can be written to JSON."""
         return [dict(step=e.step, quantity=e.quantity, value=e.value, note=e.note) for e in self.entries]
 
 
 @dataclass(frozen=True)
 class ResultBase:
-    """Fields common to every result object."""
+    """Base class of every result object: which computation made it, with which arithmetic, and whether it converged."""
 
     schema: str  # versioned identifier 'rmsprop-<object>-v<N>'
     arithmetic: str = ARITHMETIC_BINARY64

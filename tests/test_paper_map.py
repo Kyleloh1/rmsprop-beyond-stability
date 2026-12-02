@@ -17,6 +17,7 @@ MAP = load_paper_map(PATHS)
 
 
 def _modules():
+    """Import every script and return {SCRIPT_ID: module}."""
     modules = {}
     for path in script_files(PATHS):
         spec = importlib.util.spec_from_file_location("wf_map_" + path.parent.name, path)
@@ -30,6 +31,7 @@ MODULES = _modules()
 
 
 def test_assets_and_map_agree():
+    """The figure files on disk are exactly those of the map."""
     reference = PATHS.reference / "paper_figures"
     on_disk = {str(p.relative_to(reference)) for p in reference.rglob("*.pdf")}
     in_map = {f.asset for f in MAP.figures}
@@ -37,11 +39,13 @@ def test_assets_and_map_agree():
 
 
 def test_every_mapped_script_exists():
+    """Every script named in the map exists."""
     missing = [w for w in MAP.script_ids() if w not in MODULES]
     assert not missing, f"Mapped scripts are missing: {missing}"
 
 
 def test_figure_outputs_are_declared():
+    """Each figure of the map is declared in the PAPER_FIGURES of its script, with the same paper file."""
     for figure in MAP.figures:
         module = MODULES.get(figure.script)
         if module is None:
@@ -51,6 +55,7 @@ def test_figure_outputs_are_declared():
 
 
 def test_default_options_are_the_paper_style():
+    """Every script that draws a paper figure uses the paper's style and page width by default."""
     for script_id, module in MODULES.items():
         options = module.Options()
         if any(f.script == script_id for f in MAP.figures):

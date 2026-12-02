@@ -36,7 +36,7 @@ PAPER_FIGURES = {'fig3b_protocols.pdf': 'Bif-Analysis-Images/fig3b_protocols.pdf
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Figure SM1 script; the defaults draw the paper's figure (style='paper', width 468 pt)."""
+    """Printed style and width of Figure SM1; the protocols are fixed in the script."""
 
     style: str = "paper"
     design_width_pt: float = 468.0
@@ -47,7 +47,12 @@ PAPER_LONG = LongProtocolOptions(retry_disagreements=False, measure=PAPER_MEASUR
 LONG_LABEL = r"$3.2\times10^{7}$ discarded, $2\times10^{7}$ measured"
 
 def run(options=None):
-    """Compute the short and long protocol curves and draw Figure SM1."""
+    """Compute the leading Lyapunov exponent at 336 learning rates by two protocols and draw Figure SM1.
+
+    Both exponents are per step of G. Saves the curves, the block rates of the long protocol and the
+    smallest block. In a full run the long curve below h_* must agree with the linear rate at the
+    origin, and the arrays are compared with their saved hashes.
+    """
     from matplotlib import pyplot as plt
     from rmsprop_dynamics.plotting.style import apply_style
 

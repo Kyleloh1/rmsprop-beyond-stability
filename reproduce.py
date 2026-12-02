@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Reproduce the figures, Table 1 and quoted numbers of the RMSProp paper.
+"""Reproduce the figures, tables and quoted numbers of the paper.
 
 Usage
 -----
@@ -43,7 +43,7 @@ BROKEN = {}
 
 
 def discover():
-    """Return {script name: module} for every script, folder by folder.
+    """Import every script, folder by folder, and return {script name: module}.
 
     A script whose module cannot be imported is reported (and recorded in
     ``BROKEN``) but does not prevent the others from running.
@@ -68,10 +68,15 @@ def discover():
 
 
 def order(targets, modules, with_deps=True):
-    """Topological order of ``targets`` (and their upstream scripts)."""
+    """Return the names in ``targets`` in an order in which they can be run.
+
+    ``modules`` is the dict of ``discover``. With ``with_deps``, the scripts whose outputs a
+    target reads (directly or through others) are included and come before it.
+    """
     seen, result = set(), []
 
     def visit(script_id, stack=()):
+        """Append ``script_id`` to the result after the scripts it depends on; ``stack`` detects cycles."""
         if script_id in stack:
             raise SystemExit(f"dependency cycle: {' -> '.join(stack + (script_id,))}")
         if script_id in seen:
@@ -90,12 +95,12 @@ def order(targets, modules, with_deps=True):
 
 
 def options_for(module, quick):
-    """Options of ``module`` for one run: its defaults, which are the paper's settings."""
+    """Return the default options of a script, which are the paper's settings, with ``quick`` set."""
     return module.Options(quick=quick)
 
 
 def expand(names, modules):
-    """Script names from command-line names; a unique prefix (e.g. 'fig05') selects one script."""
+    """Return the script names meant by command-line names; a unique prefix such as 'fig05' selects one script."""
     out = []
     for name in names:
         matches = [w for w in modules if w == name] or [w for w in modules if w.startswith(name)]
@@ -106,11 +111,12 @@ def expand(names, modules):
 
 
 def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
-    """Run ``ids`` and, unless ``with_deps`` is False, their upstream scripts, all with default options.
+    """Run the scripts ``ids`` and, unless ``with_deps`` is False, their upstream scripts, with default options.
 
-    An upstream script is skipped only when its receipt exists, has no failed check and
-    matches the current package sources and script file. A script whose upstream failed in
-    this invocation is not run.
+    An upstream script is one whose outputs another script reads. It is skipped if its receipt is
+    current (``context.receipt_is_current``), unless ``force_deps`` is True or it is itself in ``ids``.
+    A script whose upstream failed in this call is not run. Returns the names of the scripts that
+    failed, followed by those that were not run for that reason.
     """
     paths = setup_project_paths()
     plan = order(ids, modules, with_deps)
@@ -151,7 +157,12 @@ def run_ids(ids, modules, quick, with_deps=True, force_deps=False):
 
 
 def verify(modules, quick):
-    """Aggregate every receipt into a Markdown verification report."""
+    """Collect the checks of all receipts into docs/VERIFICATION_REPORT.md and the figures into one folder.
+
+    A quick run writes to outputs/quick/ instead. Returns True if every script named in
+    paper_map.toml has run on the present sources with no failed check and unchanged output files,
+    and every paper figure was produced.
+    """
     paths = setup_project_paths()
     mapped = load_paper_map(paths).script_ids()
     unmapped = [w for w in mapped if w not in modules]
@@ -225,16 +236,17 @@ def verify(modules, quick):
 
 
 def _short(value, limit=60):
+    """Return ``value`` as one line of text for a Markdown table, cut to ``limit`` characters."""
     text = json.dumps(value) if not isinstance(value, str) else value
     text = text.replace("|", "/")
     return text if len(text) <= limit else text[:limit - 3] + "..."
 
 
 def figures_compare(modules, quick):
-    """Render manuscript and regenerated figures to PNG and place them side by side.
+    """Render each paper figure and its regenerated version to PNG, side by side, and write an index.
 
-    The pairs come from paper_map.toml. The index records each pair's page
-    sizes and the normalized RMS pixel difference.
+    The pairs come from paper_map.toml. The index records each pair's page sizes and the normalized
+    RMS pixel difference. Returns True if no figure is missing. Needs pdftoppm, pdfinfo and magick.
     """
     paths = setup_project_paths()
     target = (paths.outputs / "quick" if quick else paths.outputs) / "figure_comparison"
@@ -264,7 +276,7 @@ def figures_compare(modules, quick):
 
 
 def _page_size(pdf):
-    """'width x height' of the first page of ``pdf`` in pt (from pdfinfo)."""
+    """Return 'width x height' of the first page of ``pdf`` in points, read with pdfinfo ('?' if it gives none)."""
     out = subprocess.run(["pdfinfo", str(pdf)], capture_output=True, text=True).stdout
     for line in out.splitlines():
         if line.startswith("Page size:"):
@@ -274,9 +286,11 @@ def _page_size(pdf):
 
 
 def collect_paper_figures(quick):
-    """Copy every paper figure to outputs/paper_figures/<asset> and write outputs/SUMMARY.json.
+    """Copy every regenerated paper figure to outputs/paper_figures/<asset> and write outputs/SUMMARY.json.
 
-    A quick run uses outputs/quick/ instead.
+    The summary lists the status and SHA-256 of each figure and the check counts of the scripts
+    behind each table. A quick run uses outputs/quick/ instead. Returns True if every figure was
+    produced and no table script is missing or has failed checks.
     """
     paths = setup_project_paths()
     paper_map = load_paper_map(paths)
@@ -320,7 +334,10 @@ def collect_paper_figures(quick):
 
 
 def _pixel_rmse(paper_png, new_png):
-    """Normalized RMS pixel difference (0 = identical) after resizing ``new`` to the paper size."""
+    """Return the normalized RMS pixel difference of two PNG files as text, '0' for identical images.
+
+    The new image is first resized to the size of the paper's.
+    """
     size = subprocess.run(["magick", "identify", "-format", "%wx%h", paper_png], capture_output=True,
                           text=True, check=True).stdout.strip()
     resized = new_png.replace("_new.png", "_new_resized.png")
@@ -333,7 +350,7 @@ def _pixel_rmse(paper_png, new_png):
 
 
 def script_index(modules):
-    """Markdown page listing, folder by folder, each script with its paper item, inputs and outputs."""
+    """Return the text of scripts/README.md, which lists each script with its paper item, inputs and outputs."""
     paths = setup_project_paths()
     paper_map = load_paper_map(paths)
     lines = ["# Scripts", "",
@@ -365,7 +382,7 @@ def script_index(modules):
 
 
 def main():
-    """Parse the command line and run the chosen command."""
+    """Parse the command line, run the chosen command and return the exit code (0 for success)."""
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("command", choices=["list", "run", "verify", "figures-compare", "index"])
     parser.add_argument("ids", nargs="*")

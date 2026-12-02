@@ -12,7 +12,11 @@ REFERENCE_SOURCE = "Arrays behind the paper (inputs/saved/checksums/array_hashes
 
 
 def check_paper_arrays(ctx, *names):
-    """In a full run, record one decisive bitwise check per reference key of the named NPZ outputs."""
+    """In a full run, compare the saved arrays of the named NPZ outputs with the reference hashes.
+
+    ``names`` are file names below the data directory of the script. One bitwise check that can fail the
+    script is recorded for each array listed in the reference; a quick run records none.
+    """
     if ctx.options.quick:
         return
     reference = json.loads(ctx.saved("checksums/array_hashes_paper_runs.json").read_text())[ctx.script_id]

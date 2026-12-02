@@ -33,7 +33,7 @@ CAPTION = "Figure SM14 caption"
 
 @dataclass(frozen=True)
 class Options(GalleryFigureOptions):
-    """Options of the Figure SM14 script; the defaults draw the figure as printed.
+    """Settings of Figure SM14 and of the check of its caption; the defaults draw the figure as printed.
 
     The other fields are those of plotting.adam.GalleryFigureOptions.
     """
@@ -53,13 +53,17 @@ class Options(GalleryFigureOptions):
     origin_bound: float = 1e-12  # max |X| accepted as at the origin
 
     def __post_init__(self):
+        """Check that the momentum named in the caption check is a panel and its bound is positive."""
         super().__post_init__()
         require(self.origin_bound > 0 and self.origin_beta1 in self.beta1s,
                 "rmsprop_dynamics:adam_gallery_figure:BadClaim", "caption-claim momenta must be panels; bounds > 0")
 
 
 def run(options=None):
-    """Draw Figure SM14 and check its panels and the caption claims."""
+    """Draw the six orbit panels of Figure SM14 (h = 3e-6, beta1 >= 0.4) and check its settings and caption.
+
+    In a full run the orbit at beta1 = 0.9 must be at the origin.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())

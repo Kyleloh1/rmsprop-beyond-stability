@@ -53,13 +53,14 @@ SEED_STATES = 12_256
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Options of the Table SM6 script."""
+    """Settings of Table SM6: the orbits, the Newton iteration, and the number of rows in a quick run."""
 
     orbits: tuple = ORBITS  # survey cells, as in ORBITS
     shooting: ShootingOptions = ShootingOptions()  # at least one Newton correction, at most 6, stop at 2e-15
     quick_rows: int = 2  # table rows in quick mode (periods 108 and 1,814)
 
     def __post_init__(self):
+        """Check the form of every orbit entry and that the number of quick rows is in range."""
         super().__post_init__()
         require(len(self.orbits) >= 1 and all(len(o) == 6 and o[1] in ("rmsprop", "adam") and o[2] > 0
                                               and 0 <= o[3] < 1 and (o[4] is None or o[4] >= 1) and o[5] >= 0
@@ -77,7 +78,14 @@ def format_error(value):
 
 
 def run(options=None):
-    """Seed, refine and check the five higher-period orbits; write Table SM6."""
+    """Find, refine and check the five periodic orbits of Table SM6 and write the table.
+
+    For each orbit the return lag of the computed tail must equal the printed period p; the last p
+    states are then refined by Newton's method on the multiple-shooting equations. The residual, the
+    distance of the orbit from shorter periods (smallest separation over the proper divisors of p)
+    and the Newton correction are checked. A full run also checks the cell R-29375, which has no
+    return lag up to 12,000.
+    """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
     reference = ctx.reference()
@@ -145,12 +153,16 @@ def run(options=None):
 
 
 def _start(kind):
-    """Zero-memory start state of the map ('rmsprop' or 'adam')."""
+    """Return the start state with zero memory for ``kind`` 'rmsprop' (6 entries) or 'adam' (9 entries)."""
     return PAPER_START_Z0 if kind == "rmsprop" else PAPER_ADAM_START
 
 
 def _return_lag(tail):
-    """Smallest lag up to 12,000 at which the last state and then the last 256 states recur, or None."""
+    """Return the smallest lag (in steps of the map) at which the orbit recurs, or None if there is none up to 12,000.
+
+    ``tail`` (n, d) holds consecutive states. A lag counts when the last state and the last 256
+    states all agree with those ``lag`` steps earlier to 1e-6 times max(1, max |z|) in the max-norm.
+    """
     scale = max(1., np.max(np.abs(tail)))
     candidates = np.flatnonzero(np.max(np.abs(tail[-1] - tail[-12001:-1][::-1]), axis=1) < 1e-6 * scale) + 1
     for lag in candidates:
@@ -160,7 +172,7 @@ def _return_lag(tail):
 
 
 def _cell_checks(ctx, options, reference):
-    """Check that the (h, parameter) of every row equals the survey grid cell named by its identifier."""
+    """Check that h and the parameter of every row equal those of the survey grid cell named by its identifier."""
     _, _, cells = h_beta_grid()
     adam = AdamAtlasOptions()
     hs, betas = adam.h_grid(), adam.beta1_grid()
@@ -176,6 +188,7 @@ def _cell_checks(ctx, options, reference):
 
 
 def _write_table(ctx, table):
+    """Write the rows ``table`` as table_sm6.csv (all quantities) and table_sm6.tex (the printed columns)."""
     lines = ["id,map,h,parameter,period,burn,residual,seed_closure,max_correction,min_divisor_separation,argmin_divisor"]
     tex = []
     for r in table:

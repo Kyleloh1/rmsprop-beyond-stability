@@ -22,7 +22,11 @@ from .spec import RMSPropMapSpec
 
 
 def matvec(a, x):
-    """Return A x with left-to-right sums over the last axis of x, shape (..., d)."""
+    """Return A x for x of shape (..., d) and the (d, d) array ``a``.
+
+    Each component is summed from left to right in the column index, without a linear-algebra
+    library, so that the rounding is the same on every machine.
+    """
     x = np.asarray(x, dtype=np.float64)
     d = a.shape[0]
     g = a[:, 0] * x[..., 0:1]
@@ -32,7 +36,10 @@ def matvec(a, x):
 
 
 def _check_rate(h, spec):
-    """Require h > 0 (h = 0 is allowed only for the epsilon-inside placement)."""
+    """Return the learning rate h as a float after checking that ``spec`` and h are valid.
+
+    h must be finite and positive; h = 0 is allowed only for the regularizer inside the root.
+    """
     require(isinstance(spec, RMSPropMapSpec), "rmsprop_dynamics:model:BadSpec", "spec must be RMSPropMapSpec")
     h = float(h)
     require(np.isfinite(h) and (h > 0 or (h == 0 and spec.placement == "inside")),
@@ -41,6 +48,7 @@ def _check_rate(h, spec):
 
 
 def _split(z, spec):
+    """Split a state z of shape (..., 2d) into its parts X and W, each of shape (..., d)."""
     z = np.asarray(z, dtype=np.float64)
     d = spec.dimension
     require(z.shape[-1] == 2 * d, "rmsprop_dynamics:model:WrongStateLength",
@@ -49,6 +57,10 @@ def _split(z, spec):
 
 
 def _denominator(w_new, h, spec):
+    """Return the denominator of the X update, W' + eps/h or sqrt(W' W' + eps/h^2), from the new memory W'.
+
+    Which of the two is used is set by ``spec.placement``; the second is +inf at h = 0.
+    """
     if spec.placement == "outside":
         return w_new + spec.epsilon / h
     if h == 0:
@@ -57,7 +69,11 @@ def _denominator(w_new, h, spec):
 
 
 def rmsprop_step(z, h, spec):
-    """One step of G; the output has the shape of z (h = 0 is allowed only for epsilon inside)."""
+    """Apply one step of G to the state z and return G(z), with the same shape as z.
+
+    h is the learning rate and ``spec`` an ``RMSPropMapSpec``. The formulas are those at the top of
+    this module; h = 0 is allowed only for the regularizer inside the root.
+    """
     h = _check_rate(h, spec)
     x, w = _split(z, spec)
     g = matvec(spec.a, x)
@@ -67,12 +83,12 @@ def rmsprop_step(z, h, spec):
 
 
 def rmsprop_return(z, h, spec):
-    """The return map P(z) = G(G(z))."""
+    """Return P(z) = G(G(z)), two steps of the map, with the same shape as z."""
     return rmsprop_step(rmsprop_step(z, h, spec), h, spec)
 
 
 def rmsprop_iterate(z, h, spec, steps):
-    """G applied ``steps`` times (a copy of z when steps = 0)."""
+    """Return the state after ``steps`` steps of G from z (a copy of z when steps = 0)."""
     require(int(steps) >= 0, "rmsprop_dynamics:model:BadSteps", f"steps={steps}")
     _check_rate(h, spec)
     z = np.array(z, dtype=np.float64, copy=True)
@@ -82,7 +98,7 @@ def rmsprop_iterate(z, h, spec, steps):
 
 
 def rmsprop_jacobian(z, h, spec):
-    """Jacobian DG(z) for epsilon outside, shape (2d, 2d) or (m, 2d, 2d).
+    """Return the Jacobian DG(z) for the regularizer outside the root, shape (2d, 2d) or (m, 2d, 2d).
 
     Rows are outputs (X', W'), columns inputs. With b_i = (q g_i)/W'_i, c_i = (beta W_i)/W'_i
     and den = W' + eps/h, in the operation order of ``kernels.trajectories``,
@@ -115,9 +131,10 @@ def rmsprop_jacobian(z, h, spec):
 
 
 def rmsprop_return_jacobian(z, h, spec):
-    """DP(z) = DG(G(z)) DG(z), the product formed with ``np.matmul``.
+    """Return the Jacobian of one return, DP(z) = DG(G(z)) DG(z), formed with ``np.matmul``.
 
-    Use this function wherever DP is needed so that every module forms it the same way.
+    Shapes are those of ``rmsprop_jacobian``. Every module obtains DP from this function, so that
+    the product is always formed in the same way.
     """
     first = rmsprop_jacobian(z, h, spec)
     second = rmsprop_jacobian(rmsprop_step(z, h, spec), h, spec)
@@ -125,7 +142,10 @@ def rmsprop_return_jacobian(z, h, spec):
 
 
 def rmsprop_parameter_derivative_h(z, h, spec):
-    """dG/dh at fixed z for epsilon outside; only X' depends on h, dX'/dh = -g eps/(h^2 den^2)."""
+    """Return dG/dh at a fixed state z, with the shape of z, for the regularizer outside the root.
+
+    Only X' depends on h: dX'/dh = -g eps/(h^2 den^2) with den = W' + eps/h, and dW'/dh = 0.
+    """
     h = _check_rate(h, spec)
     require(spec.placement == "outside", "rmsprop_dynamics:model:InsideJacobian",
             "implemented for placement='outside' only")
@@ -138,12 +158,12 @@ def rmsprop_parameter_derivative_h(z, h, spec):
 
 
 def rmsprop_step_original(x, v, h, a, beta=0.98, one_minus_beta=0.02, epsilon=1e-7):
-    """One RMSProp step (x', v') in the original coordinates.
+    """Apply one RMSProp step in the original coordinates, (x, v) -> (x', v'), and return the pair.
 
         g = A x,   v' = (beta v) + (q g) g,   x' = x - (h g)/(sqrt(v') + eps),   q = one_minus_beta.
 
-    The defaults are the literals of Figures 13 and 14. In normalized coordinates x = h X, v = h^2 W^2.
-    Changing beta requires a matching one_minus_beta.
+    x and v have shape (..., d); in normalized coordinates x = h X and v = h^2 W^2. The defaults
+    are the values of Figures 13 and 14. Changing beta requires a matching one_minus_beta.
     """
     require(abs(one_minus_beta - (1.0 - beta)) <= 1e-12, "rmsprop_dynamics:model:BadOneMinusBeta",
             f"one_minus_beta={one_minus_beta!r} must be a binary64 value of 1-beta (beta={beta!r})")

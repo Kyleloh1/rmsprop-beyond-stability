@@ -25,28 +25,39 @@ PAPER_MEASURE = 10_000_000
 
 
 def paper_full(options):
-    """True for a full (not quick) run."""
+    """Return True for a full (not quick) run."""
     return not options.quick
 
 
 def paper_discard(stated):
-    """Discarded iterates of the uniform protocol, max(PAPER_DISCARD_FLOOR, stated)."""
+    """Return the number of iterates to discard, max(PAPER_DISCARD_FLOOR, stated).
+
+    ``stated`` is the discard given for the figure, in iterates of the map that the computation iterates.
+    """
     return max(PAPER_DISCARD_FLOOR, int(stated))
 
 
 def row_key(*parts):
-    """Key of one hashed value of a group: the parts joined by spaces, e.g. 'C0 0.713 10000000 weighted'."""
+    """Return the key of one hashed value of a group: the parts joined by spaces, e.g. 'C0 0.713 10000000 weighted'."""
     return " ".join(str(part) for part in parts)
 
 
 def _reference(ctx):
+    """Return the saved hashes of the script ``ctx`` belongs to, as a dict from array file or group to its hashes.
+
+    The file is opened through ``ctx.saved`` the first time, so that it is recorded as an input once.
+    """
     recorded = any(entry["path"].endswith(LONG_WINDOW_HASHES) for entry in ctx.inputs)
     path = ctx.paths.saved / LONG_WINDOW_HASHES if recorded else ctx.saved(LONG_WINDOW_HASHES)
     return json.loads(path.read_text())["scripts"][ctx.script_id]
 
 
 def check_long_window_arrays(ctx, *names):
-    """In a full run, record one decisive bitwise check per reference key of the named NPZ outputs."""
+    """In a full run, compare the saved arrays of the named NPZ outputs with the reference hashes.
+
+    ``names`` are file names below the data directory of the script. One bitwise check that can fail the
+    script is recorded for each array listed in the reference; a quick run records none.
+    """
     if not paper_full(ctx.options):
         return
     reference = _reference(ctx)
@@ -58,9 +69,11 @@ def check_long_window_arrays(ctx, *names):
 
 
 def check_long_window_values(ctx, group, values):
-    """In a full run, record one decisive bitwise check per reference key of a group of in-memory values.
+    """In a full run, compare a group of values computed in memory with the reference hashes.
 
-    Every key of the reference group must be present in values; float lists are hashed as float64 arrays.
+    ``values`` maps each key to an array, list or number. One bitwise check that can fail the script is
+    recorded for each key of the reference group, and it fails if the key is missing from ``values``.
+    Lists and numbers are hashed as float64 arrays.
     """
     if not paper_full(ctx.options):
         return
@@ -72,5 +85,5 @@ def check_long_window_values(ctx, group, values):
 
 
 def _as_array(value):
-    """NumPy arrays keep their dtype; lists and scalars from JSON rows become float64."""
+    """Return an array unchanged, and a list or number as a float64 array."""
     return value if isinstance(value, np.ndarray) else np.asarray(value, dtype=np.float64)
