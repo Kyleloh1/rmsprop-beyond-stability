@@ -88,12 +88,12 @@ class Options(BaseOptions):
     def __post_init__(self):
         """Check the choice of 1-beta, the circle component and the numbers of coordinates."""
         super().__post_init__()
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig07:BadOneMinusBeta",
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figSM06:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
-        require(self.circle_component in ("K1", "K2"), "rmsprop_dynamics:fig07:BadComponent",
+        require(self.circle_component in ("K1", "K2"), "rmsprop_dynamics:figSM06:BadComponent",
                 f"circle_component={self.circle_component!r}")
         require(len(self.coordinates) == 3 and len(self.inset_coordinates) == 2,
-                "rmsprop_dynamics:fig07:BadCoordinates", "three 3-D and two inset coordinates")
+                "rmsprop_dynamics:figSM06:BadCoordinates", "three 3-D and two inset coordinates")
 
 
 def run(options=None):
@@ -129,7 +129,7 @@ def run(options=None):
 
     section = circle_section(circle, cut, options.circle_section)
     points = np.asarray(section.points)
-    require(len(points) >= 1, "rmsprop_dynamics:fig07:NoSectionPoint", "C0 does not cross the section plane")
+    require(len(points) >= 1, "rmsprop_dynamics:figSM06:NoSectionPoint", "C0 does not cross the section plane")
     nearest = int(np.argmin(np.linalg.norm(points - saddle_section.mean(axis=0), axis=1)))
     window = _inset_window(saddle_section, options)
     ci, cj = options.inset_coordinates

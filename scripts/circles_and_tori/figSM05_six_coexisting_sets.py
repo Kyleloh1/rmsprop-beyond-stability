@@ -100,18 +100,18 @@ class Options(BaseOptions):
     def __post_init__(self):
         """Check 1-beta, the torus components, projections, labels, drawing order and swatch settings."""
         super().__post_init__()
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figS02:BadOneMinusBeta",
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figSM05:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
-        require(self.torus_components in ("one", "both"), "rmsprop_dynamics:figS02:BadComponents",
+        require(self.torus_components in ("one", "both"), "rmsprop_dynamics:figSM05:BadComponents",
                 f"torus_components={self.torus_components!r}")
-        require(len(self.projections) == 6, "rmsprop_dynamics:figS02:BadProjections", "six projections are drawn")
-        require(len(self.legend_labels) == len(CIRCLES) + len(TORI), "rmsprop_dynamics:figS02:BadLabels",
+        require(len(self.projections) == 6, "rmsprop_dynamics:figSM05:BadProjections", "six projections are drawn")
+        require(len(self.legend_labels) == len(CIRCLES) + len(TORI), "rmsprop_dynamics:figSM05:BadLabels",
                 "one legend label per set")
-        require(sorted(self.paper_draw_order) == sorted(CIRCLES), "rmsprop_dynamics:figS02:BadDrawOrder",
+        require(sorted(self.paper_draw_order) == sorted(CIRCLES), "rmsprop_dynamics:figSM05:BadDrawOrder",
                 f"paper_draw_order must be a permutation of {CIRCLES}")
-        require(isinstance(self.paper_layout, SixProjectionPaperLayout), "rmsprop_dynamics:figS02:BadLayout",
+        require(isinstance(self.paper_layout, SixProjectionPaperLayout), "rmsprop_dynamics:figSM05:BadLayout",
                 "paper_layout must be a SixProjectionPaperLayout")
-        require(self.swatch_dpi > 0 and 0 < self.swatch_threshold < 1, "rmsprop_dynamics:figS02:BadSwatch",
+        require(self.swatch_dpi > 0 and 0 < self.swatch_threshold < 1, "rmsprop_dynamics:figSM05:BadSwatch",
                 "swatch_dpi > 0 and 0 < swatch_threshold < 1")
 
 

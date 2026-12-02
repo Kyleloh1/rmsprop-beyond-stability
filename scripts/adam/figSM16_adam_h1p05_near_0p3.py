@@ -22,8 +22,7 @@ INPUTS = (
 OUTPUTS = (
     "outputs/figSM16_adam_h1p05_near_0p3/figures/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf",
 )
-PAPER_FIGURES = {"adam_fixed_h1p05_beta1_near_0p3_attractors.pdf": "Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf",
-                 "adam_fixed_h1p05_beta1_near_0p3_attractors_fma.pdf": "Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf"}
+PAPER_FIGURES = {"adam_fixed_h1p05_beta1_near_0p3_attractors.pdf": "Adam/adam_fixed_h1p05_beta1_near_0p3_attractors.pdf"}
 CAPTION = "Figure SM16 caption"
 
 

@@ -3,9 +3,9 @@
 ``fix_page_box`` adds an invisible frame so that the tight bounding box saved with
 ``pad_inches=0`` is a given rectangle. This reproduces figures whose page was not the tight box
 of their content, here SM4 and SM5, whose page was cropped by 38 pt at the top.
-``SixProjectionPaperLayout`` holds the rest of their geometry. The constants are named ``SM3_SM4_*``. Lengths are in figure inches unless a name ends in
-``_pt`` (PDF points, 72 per inch); page extents are (left, bottom, right, top) from the
-lower-left corner of the figure.
+``SixProjectionPaperLayout`` holds the rest of their geometry, and the constants ``SM4_SM5_*`` its values.
+Lengths are in figure inches unless a name ends in ``_pt`` (PDF points, 72 per inch); page extents
+are (left, bottom, right, top) from the lower-left corner of the figure.
 """
 
 from dataclasses import dataclass
@@ -14,10 +14,10 @@ from ..errors import require
 
 # Figure size, legend drop, page box and ticks of the printed SM4 and SM5. The page is the
 # tight box with 38 pt cropped at the top.
-SM3_SM4_FIGSIZE = (8.0, 4.25)
-SM3_SM4_LEGEND_DROP_PT = 38.0
-SM3_SM4_PAGE_EXTENTS_IN = (0.07760416666666667, -0.000624999999999501, 8.04728274282065, 3.894166666666666)
-SM3_SM4_TICKS = (
+SM4_SM5_FIGSIZE = (8.0, 4.25)
+SM4_SM5_LEGEND_DROP_PT = 38.0
+SM4_SM5_PAGE_EXTENTS_IN = (0.07760416666666667, -0.000624999999999501, 8.04728274282065, 3.894166666666666)
+SM4_SM5_TICKS = (
     ((-1.0, 0.0, 1.0), (-0.5, 0.0, 0.5)),
     ((-1.0, 0.0, 1.0), (-0.5, 0.0, 0.5)),
     ((-0.5, 0.0, 0.5), (-0.5, 0.0, 0.5)),
@@ -31,12 +31,12 @@ SM3_SM4_TICKS = (
 class SixProjectionPaperLayout:
     """Sizes, margins, page box and ticks of the six-panel Figures SM4 and SM5 as printed."""
 
-    figsize: tuple = SM3_SM4_FIGSIZE  # inches
+    figsize: tuple = SM4_SM5_FIGSIZE  # inches
     adjust: tuple = (.10, .985, .13, .80, .40, .52)  # subplots_adjust (left, right, bottom, top, wspace, hspace)
     # upper-center legend anchor, lowered by 38 pt
-    legend_anchor: tuple = (.5, 1.03 - SM3_SM4_LEGEND_DROP_PT / 72.0 / SM3_SM4_FIGSIZE[1])
-    page_extents_in: tuple = SM3_SM4_PAGE_EXTENTS_IN  # PDF page in figure inches, 573.817 x 280.425 pt
-    ticks: tuple = SM3_SM4_TICKS  # (x ticks, y ticks) of the six panels
+    legend_anchor: tuple = (.5, 1.03 - SM4_SM5_LEGEND_DROP_PT / 72.0 / SM4_SM5_FIGSIZE[1])
+    page_extents_in: tuple = SM4_SM5_PAGE_EXTENTS_IN  # PDF page in figure inches, 573.817 x 280.425 pt
+    ticks: tuple = SM4_SM5_TICKS  # (x ticks, y ticks) of the six panels
     math_text_ticks: bool = True  # ScalarFormatter(useMathText=True) tick labels
     panel_letters: bool = False  # the printed figures have no "(a)"-"(f)"
 

@@ -67,17 +67,17 @@ class Options(BaseOptions):
     def __post_init__(self):
         """Check the drawing order, the paper layout, 1-beta, the six projections, and the labels and colors."""
         super().__post_init__()
-        require(sorted(self.paper_draw_order) == sorted(CIRCLES), "rmsprop_dynamics:figS01:BadDrawOrder",
+        require(sorted(self.paper_draw_order) == sorted(CIRCLES), "rmsprop_dynamics:figSM04:BadDrawOrder",
                 f"paper_draw_order must be a permutation of {CIRCLES}")
-        require(isinstance(self.paper_layout, SixProjectionPaperLayout), "rmsprop_dynamics:figS01:BadLayout",
+        require(isinstance(self.paper_layout, SixProjectionPaperLayout), "rmsprop_dynamics:figSM04:BadLayout",
                 "paper_layout must be a SixProjectionPaperLayout")
-        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figS01:BadOneMinusBeta",
+        require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:figSM04:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
         require(len(self.projections) == 6 and all(len(p) == 2 and 0 <= min(p) and max(p) < 6
                                                     for p in self.projections),
-                "rmsprop_dynamics:figS01:BadProjections", "six (i, j) pairs of state indices 0..5 are required")
+                "rmsprop_dynamics:figSM04:BadProjections", "six (i, j) pairs of state indices 0..5 are required")
         require(tuple(k for k, _ in self.colors) == CIRCLES and tuple(k for k, _ in self.labels) == CIRCLES,
-                "rmsprop_dynamics:figS01:BadLabels", f"colours and labels must be given for {CIRCLES}")
+                "rmsprop_dynamics:figSM04:BadLabels", f"colours and labels must be given for {CIRCLES}")
 
 
 def caption_stability_checks(ctx, caption):

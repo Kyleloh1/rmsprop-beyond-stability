@@ -221,7 +221,7 @@
   "file": "routes_to_chaos/CNS_x32_local_visibility_multiphase.npz",
   "sha256": "83762c32b1f12b35f95fec09efea9770ce3b0c92beaf0579f5f593f66d0aa027",
   "bytes": 9728,
-  "contents": "distances from perturbed orbits to the q=32 circle after 65,536 and 131,072 returns, at the two learning rates of Table SM8",
+  "contents": "distances from perturbed orbits to the q=32 circle after four numbers of returns, found with 65,536 and 131,072 angular grid points per component, at the two learning rates of Table SM8",
   "read_by": [
    "tabSM08_cns_perturbation"
   ]
@@ -475,7 +475,7 @@
  },
  {
   "file": "checksums/figure_sha256.json",
-  "sha256": "49651d9bd875f61b7f8056aaae676e7ed16cced41ae5e8822e009b1ef95f86fe",
+  "sha256": "6629bfa8b9fe871c008c8ed68d1fb23ee0e01400730db44b866ec0fc65049844",
   "bytes": 3945,
   "contents": "checksums of the 34 figure files in `reference/paper_figures/`",
   "read_by": [

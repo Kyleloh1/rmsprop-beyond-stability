@@ -94,7 +94,7 @@ def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
     for i in range(n):
         for j in range(3):
             x[j] += table[i, 1 + j]
-            if not (w[j] >= w_floor):  # std::fmax(w, floor), including fmax(NaN, floor) = floor
+            if not (w[j] >= w_floor):  # the larger of w and the floor; a NaN is replaced by the floor
                 w[j] = w_floor
         e = eps / table[i, 0]
         for k in range(burn + record):
@@ -324,8 +324,7 @@ def inside_sweep(a, options=InsideSweepOptions()):
     return SweepResult(schema="rmsprop-inside-sweep-v1", h=freeze(out_h), x1=freeze(out_x),
                        final_state=freeze(np.concatenate([x, w])), placement="inside",
                        arithmetic=(ARITHMETIC_BINARY64 if options.fp_contract == "off" else
-                                   "IEEE binary64, round to nearest; fused multiply-adds as in _inside_sweep_fused "
-                                   "build (-ffp-contract=on)"),
+                                   "IEEE binary64, round to nearest; fused multiply-adds as in _inside_sweep_fused"),
                        map_convention=("G_I(X,W): g=A X, W'=sqrt(beta W*W+(1-beta) g*g), "
                                        "X'=X-g/sqrt(W'*W'+eps/h^2); one state carried across h"))
 

@@ -68,7 +68,7 @@ Results behind Tables SM7 and SM8 and Figures SM1, SM2 and SM3. Most of these ru
 | `CNS_x4_x8_h1001845_invariance.npz` | Fourier data of the $q=4$ and $q=8$ circles from the torus doublings of $C_{\mathrm{NS}}$ at $h=1.001845\times10^{-6}$ | `figSM02_cns_higher_strands` | `455f09235f186b8a` |
 | `CNS_x16_h1001845_4096_refinement.npz` | the same for $q=16$ | `figSM02_cns_higher_strands` | `c808fcbd2bb870d7` |
 | `CNS_x32_h1001845_6144.npz` | the same for $q=32$ | `figSM02_cns_higher_strands` | `d77755c9634a7f66` |
-| `CNS_x32_local_visibility_multiphase.npz` | distances from perturbed orbits to the $q=32$ circle after 65,536 and 131,072 returns, at the two learning rates of Table SM8 | `tabSM08_cns_perturbation` | `83762c32b1f12b35` |
+| `CNS_x32_local_visibility_multiphase.npz` | distances from perturbed orbits to the $q=32$ circle after four numbers of returns, found with 65,536 and 131,072 angular grid points per component, at the two learning rates of Table SM8 | `tabSM08_cns_perturbation` | `83762c32b1f12b35` |
 | `cns_perturbation.json` | the perturbed starting points of Table SM8 and their normal rates | `tabSM08_cns_perturbation` | `cd8ccfc102c36b7b` |
 | `c0_at_h1001845.npz` | circle $C_0$ at $h=1.001845\times10^{-6}$, the reference for projections | `tabSM07_cns_brackets` | `d8fddf886982570b` |
 | `cns_first_crossing.json` | the two learning rates around the first sign change of the normal rate of $C_{\mathrm{NS}}$, the rates there, and the holonomy | `tabSM07_saved_runs` | `4695c7cb7ac0f183` |
@@ -113,6 +113,6 @@ SHA-256 checksums of the manuscript, its figures and the arrays behind the paper
 |---|---|---|---|
 | `array_hashes_paper_runs.json` | checksums of arrays behind Figures 1, 3, 7, 8, 10, SM7, SM8 and SM9 and the Adam gallery | `compute_adam_gallery`, `fig01_high_h_scaling`, `fig03_master_bifurcation`, `fig07_chaotic_attractor_h1p06`, `fig08_second_doubling_cascade`, `fig10_h_beta_atlas`, `figSM07_high_h_clouds`, `figSM08_epsilon_inside_atlas`, `figSM09_strange_attractor_gallery` | `a4ed923e996a5296` |
 | `array_hashes_nonsurvey.json` | checksums of the Lyapunov arrays outside the surveys, measured over $10^7$ iterations (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3–SM5; the $C_0$ bracket) | `compute_adam_gallery`, `compute_circles_h1p0514`, `compute_tori_h1p0514`, `fig03_master_bifurcation`, `fig11_d2_coexistence`, `fig12_d4_d5`, `figSM01_lyapunov_protocols`, `figSM09_strange_attractor_gallery`, `tabSM03_individual_lyapunov`, `text_c0_secondary_bracket` | `898f34bf787abbd7` |
-| `figure_sha256.json` | checksums of the 34 figure files in `reference/paper_figures/` | `tests` | `49651d9bd875f61b` |
+| `figure_sha256.json` | checksums of the 34 figure files in `reference/paper_figures/` | `tests` | `6629bfa8b9fe871c` |
 | `manuscript_sha256.json` | checksums of `main.tex`, `supplement.tex` and the PDFs of the manuscript | none | `1bdfddce4518ff95` |
 | `survey_array_hashes.json` | checksums of the survey arrays: exponents, recurrence errors, classes and block sums | `compute_adam_atlas`, `fig09_hessian_orientation_atlas`, `fig10_h_beta_atlas` | `ea4952d645281d1f` |

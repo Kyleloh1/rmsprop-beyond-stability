@@ -225,30 +225,30 @@ def test_centered_radius():
         S.centered_radius(y, 1.0)
 
 
-def _fig08_module():
+def _fig07_module():
     """Import the script of Figure 7 and return the module."""
     path = script_file(setup_project_paths(), "fig07_chaotic_attractor_h1p06")
-    spec = importlib.util.spec_from_file_location("fig08_script_for_tests", path)
+    spec = importlib.util.spec_from_file_location("fig07_script_for_tests", path)
     module = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(module)
     return module
 
 
 @pytest.mark.parametrize("stride", [1, 3])
-def test_fig08_sample_returns_follow_the_kernel(model, stride):
+def test_fig07_sample_returns_follow_the_kernel(model, stride):
     """The numbers of returns of P attached to the samples of Figure 7 are those at which the kernel samples.
 
     Checked against a run that keeps every return, for stride 1 and 3.
     """
     from rmsprop_dynamics.kernels import trajectories as T
-    fig08 = _fig08_module()
+    fig07 = _fig07_module()
     end, window = 12_600, 600
     options = T.TrajectoryWindowOptions(checkpoints=(end,), window=window, stride=1)
     every = T.trajectory_windows(np.array([constants.START_Z0]), 1.06e-6, model.a, options)
     strided = T.trajectory_windows(np.array([constants.START_Z0]), 1.06e-6, model.a,
                                    T.TrajectoryWindowOptions(checkpoints=(end,), window=window, stride=stride))
-    returns_every = fig08.sample_returns(end, window, 1)
-    returns = fig08.sample_returns(end, window, stride)
+    returns_every = fig07.sample_returns(end, window, 1)
+    returns = fig07.sample_returns(end, window, stride)
     assert returns_every[0] == end - window + 1 and returns_every[-1] == end
     assert returns[0] == end - window + stride and returns[-1] == end and len(returns) == window // stride
     assert np.array_equal(returns, returns_every[stride - 1::stride])
