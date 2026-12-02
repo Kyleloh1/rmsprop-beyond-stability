@@ -51,7 +51,7 @@ def discover():
     files = script_files(setup_project_paths())
     modules = {}
     for path in files:
-        name = "wf_" + path.stem
+        name = "script_" + path.stem
         spec = importlib.util.spec_from_file_location(name, path)
         module = importlib.util.module_from_spec(spec)
         sys.modules[name] = module
@@ -255,18 +255,18 @@ def figures_compare(modules, quick):
     rows = []
     for script_id, output_name, paper_asset, number in pairs:
         new = output_folder(paths, script_id, quick) / "figures" / output_name
-        old = paths.reference / "paper_figures" / paper_asset
-        if not new.is_file() or not old.is_file():
+        printed = paths.reference / "paper_figures" / paper_asset
+        if not new.is_file() or not printed.is_file():
             rows.append((number, script_id, output_name, "missing"))
             continue
         stem = target / f"{script_id}__{Path(output_name).stem}"
-        for label, pdf in (("paper", old), ("new", new)):
+        for label, pdf in (("paper", printed), ("new", new)):
             subprocess.run(["pdftoppm", "-png", "-r", "110", "-singlefile", str(pdf),
                             f"{stem}_{label}"], check=True)
         subprocess.run(["magick", f"{stem}_paper.png", f"{stem}_new.png", "-background", "white",
                         "-splice", "0x0", "+append", f"{stem}_side_by_side.png"], check=True)
         rows.append((number, script_id, output_name, f"{stem.name}_side_by_side.png  "
-                     f"(pages {_page_size(old)} vs {_page_size(new)} pt; normalized RMSE "
+                     f"(pages {_page_size(printed)} vs {_page_size(new)} pt; normalized RMSE "
                      f"{_pixel_rmse(f'{stem}_paper.png', f'{stem}_new.png')})"))
     index = target / "INDEX.md"
     index.write_text("# Manuscript (left) vs regenerated (right)\n\n" +

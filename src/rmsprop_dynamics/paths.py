@@ -16,7 +16,7 @@ class ProjectPaths:
 
     root: Path  # repository root, containing reproduce.py
     src: Path
-    scripts: Path  # one script per figure, table or shared computation, in WORKFLOW_GROUPS folders
+    scripts: Path  # one script per figure, table or shared computation, in SCRIPT_GROUPS folders
     inputs: Path
     saved: Path  # inputs/saved
     reference: Path  # the paper's figures, and in printed_values/ the numbers each script is checked against
@@ -53,16 +53,16 @@ def setup_project_paths(root=None):
     return paths
 
 
-WORKFLOW_GROUPS = ("period_two", "circles_and_tori", "routes_to_chaos", "surveys", "extensions", "adam")
+SCRIPT_GROUPS = ("period_two", "circles_and_tori", "routes_to_chaos", "surveys", "extensions", "adam")
 
 
 def script_files(paths):
     """Return the paths of all scripts ``scripts/<group>/<id>.py``.
 
-    The groups are in the order of ``WORKFLOW_GROUPS``, and the names are sorted within each.
+    The groups are in the order of ``SCRIPT_GROUPS``, and the names are sorted within each.
     """
     files = []
-    for group in WORKFLOW_GROUPS:
+    for group in SCRIPT_GROUPS:
         files += sorted((paths.scripts / group).glob("*.py"))
     return files
 

@@ -142,7 +142,7 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
         if k >= 2:
             d2[k - 2] = np.sqrt(n2)
     med_norm = median_of(norms)
-    old_scale = med_norm if 1.0 < med_norm else 1.0
+    median_scale = med_norm if 1.0 < med_norm else 1.0
     max_norm = norms[0]
     for k in range(1, m):
         if norms[k] > max_norm:
@@ -156,11 +156,11 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
             var += diff * diff / denominator
     md1 = median_of(d1)
     md2 = median_of(d2)
-    recurrence = scale if recurrence_scale_max else old_scale
+    recurrence = scale if recurrence_scale_max else median_scale
     lle = s / float(measure)
     p1 = md1 / recurrence
     p2 = md2 / recurrence
-    spread = np.sqrt(var) / old_scale
+    spread = np.sqrt(var) / median_scale
     code = 7
     if p1 < delta:
         code = 2
@@ -177,7 +177,7 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
     out[2] = p2
     out[3] = spread
     out[4] = scale
-    out[5] = old_scale
+    out[5] = median_scale
     out[6] = md1
     out[7] = md2
     out[8] = code

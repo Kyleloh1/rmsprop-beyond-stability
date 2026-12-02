@@ -115,5 +115,5 @@ Figure SM17 uses fused multiply-adds, as the computation behind the printed figu
 converges, and after the discarded iterations its `X` and `M` coordinates are subnormal numbers, smaller than about
 1e-308. There the leading exponent per step of `G_beta1` is about -0.0202 with fused multiply-adds and -0.1372 without
 them. Without them, the exponent agrees with the rate at which `X` and `M` decay, at all eight sampled values of beta1
-where the orbit converges. The caption of Figure SM17 and the verification report point out this value. Both
+where the orbit converges. The caption of Figure SM17 says that this value depends on the rounding. Both
 estimates are negative, and the point is shown in the regenerated figure.

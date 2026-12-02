@@ -20,7 +20,7 @@ def _modules():
     """Import every script and return {SCRIPT_ID: module}."""
     modules = {}
     for path in script_files(PATHS):
-        spec = importlib.util.spec_from_file_location("wf_map_" + path.parent.name, path)
+        spec = importlib.util.spec_from_file_location("script_map_" + path.parent.name, path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         modules[module.SCRIPT_ID] = module

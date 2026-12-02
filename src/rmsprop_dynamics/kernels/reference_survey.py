@@ -76,7 +76,7 @@ def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=T
         if k >= 2:
             d2.append(math.sqrt(n2))
     med = _median(norms)
-    old_scale = med if 1.0 < med else 1.0
+    median_scale = med if 1.0 < med else 1.0
     mx = max(norms)
     scale = mx if 1.0 < mx else 1.0
     var = 0.0
@@ -85,9 +85,9 @@ def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=T
             diff = tail[k][j] - mean[j]
             var += diff * diff / float(m - 1)
     md1, md2 = _median(d1), _median(d2)
-    rec = scale if recurrence_scale_max else old_scale
+    rec = scale if recurrence_scale_max else median_scale
     lle = s / float(measure)
-    p1, p2, spread = md1 / rec, md2 / rec, math.sqrt(var) / old_scale
+    p1, p2, spread = md1 / rec, md2 / rec, math.sqrt(var) / median_scale
     if p1 < delta:
         code = 2
     elif p2 < delta:
@@ -100,7 +100,7 @@ def euler_sample(a, z0, t0, beta, q, c, burn, measure, m, recurrence_scale_max=T
         code = 6
     else:
         code = 7
-    return (lle, p1, p2, spread, scale, old_scale, md1, md2, float(code), 0.0)
+    return (lle, p1, p2, spread, scale, median_scale, md1, md2, float(code), 0.0)
 
 
 def atlas_cell(a, h, beta, eps, z0, t0, burn, measure, m, first_index=2, tau=1e-3, delta=1e-6, floor=MEMORY_FLOOR):

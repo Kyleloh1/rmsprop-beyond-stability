@@ -79,7 +79,7 @@ def _load_scripts():
     files = script_files(paths)
     modules = []
     for path in files:
-        spec = importlib.util.spec_from_file_location("wf_test_" + path.stem, path)
+        spec = importlib.util.spec_from_file_location("script_test_" + path.stem, path)
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         modules.append((path, module))

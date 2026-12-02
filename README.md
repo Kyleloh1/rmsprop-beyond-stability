@@ -169,7 +169,7 @@ Table SM7, Table SM8 and Figure SM3 start each learning rate from the final stat
 at the previous one, over hundreds of learning rates, and take many hours. For
 these the scripts read our saved results from `inputs/saved/` instead of
 recomputing them, and compare them with the paper.
-[`docs/APPENDIX_A_POINTERS.md`](docs/APPENDIX_A_POINTERS.md) says how the code
+[`docs/TABLE_SM7.md`](docs/TABLE_SM7.md) says how the code
 checks each row of Table SM7, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md)
 lists every saved input with where it came from and a checksum.
 

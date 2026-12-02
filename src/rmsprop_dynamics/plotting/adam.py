@@ -28,7 +28,7 @@ from .style import BLUE, DARK_BLUE, ORANGE, apply_style
 KIND_COLORS = ("#999999", "#0072B2", "#009E73", "#D55E00", "#CC79A7")
 CLOUD_COLORINGS = ("uniform", "parity", "single")
 UNIFORM_CLOUD_COLOR = DARK_BLUE
-# Enlarged markers of the printed figures (reportlab setFillColorRGB(0, .32, .55), radius 2.3 pt).
+# Enlarged markers of the printed figures (RGB color (0, .32, .55), radius 2.3 pt).
 MARKER_COLOR = (0.0, 0.32, 0.55)
 MARKER_RADIUS_PT = 2.3
 

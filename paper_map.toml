@@ -1,15 +1,15 @@
 # Where each figure and table of the paper comes from.
 #
 # `python reproduce.py run` runs every script named here with its default
-# options, which are the paper's settings, under the output version "paper". Each
-# figure output is then copied to outputs/paper_figures/<asset>, the same
-# relative path that the manuscript's figures/ folder uses, and
+# options, which are the paper's settings. Each figure output is then copied
+# to outputs/paper_figures/<asset>, the same relative path that the
+# manuscript's figures/ folder uses, and
 # `python reproduce.py figures-compare` compares it with the
 # manuscript file in reference/paper_figures/<asset>.
 #
-# The numbering is that of the current main text (Figures 1-17, Table 1)
+# The numbering is that of the main text (Figures 1-17, Table 1)
 # and supplement (Figures SM1-SM17, Tables SM1-SM10). See
-# docs/APPENDIX_A_POINTERS.md for the scope of the Table SM7 scripts.
+# docs/TABLE_SM7.md for the scope of the Table SM7 scripts.
 
 [manuscript]
 title = "The Dynamics of RMSProp Beyond the Stability Threshold"
