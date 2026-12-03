@@ -27,7 +27,7 @@ This guide explains how the code is organized, so that each piece can be read on
 - **Options and results.** Each dataclass field has a short comment on its line giving its meaning; the class docstring does not repeat them.
 - **Scripts.** The docstring names the paper item, says what is computed and from what, and gives the main settings. `INPUTS` and `OUTPUTS` are not repeated in it.
 - **Comments.** A comment says in plain words what the next few lines do, or why an operation order is fixed. No divider banners, no commented-out code.
-- **References.** Cite the paper by its section, figure, table or equation number, never by a LaTeX label or `main.tex`.
+- **References.** Cite the paper by its section, figure, table or equation number, never by a LaTeX label.
 
 **Other rules**
 
@@ -110,7 +110,7 @@ Defined in `rmsprop_dynamics.io.checkpoints`:
 
 The `compute_` scripts write the data that several figures and tables use. Their files, and which scripts read them, are listed in [`scripts/README.md`](../scripts/README.md). Notes:
 
-- `compute_primary_circles`: circle pairs corrected under A at the learning rate of each starting guess. `h0p5579_route_B.npz` is the independent cross-check from the Neimark–Sacker point.
+- `compute_primary_circles`: circle pairs corrected at the learning rate of each starting guess. `h0p5579_route_B.npz` is the independent cross-check from the Neimark–Sacker point.
 - `compute_adam_atlas`, `compute_adam_gallery`: files with `_fma` in the name hold the results with fused multiply-adds; read the galleries with `rmsprop_dynamics.kernels.adam.load_gallery`.
 
 ## Two arithmetics

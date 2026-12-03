@@ -16,12 +16,11 @@ features. A run stops on landing at kappa_min, at the origin (kappa >= 1 and sma
 computational boundary, on returning to its first point (closed isola) or after max_steps. A stop
 caused by a threshold, cap or corrector failure does not mean that the family ends there.
 
-Three details of the saved runs are kept. The corrector tests ||F||_inf < corrector_tol only at the
+Three rules are those of the saved runs. The corrector tests ||F||_inf < corrector_tol only at the
 start of each iteration, so a corrector that would converge on its last update counts as failed.
 The kappa_min landing accepts a cost strictly below 1e-18, the corner seeds a cost <= 1e-18. A
-multiplier evaluation that raises counts as near the unit circle in the step control (the saved
-runs caught every exception; here only RmspropError and LinAlgError are caught, and such nodes are
-listed in PalcPath.near_unit_fallbacks).
+multiplier evaluation that raises RmspropError or LinAlgError counts as near the unit circle in the
+step control, and such nodes are listed in PalcPath.near_unit_fallbacks.
 """
 
 from dataclasses import dataclass
@@ -75,7 +74,7 @@ class PalcOptions:
     near_unit_tol: float = 5.0e-3  # some |mu| within this of 1 is near the unit circle
     boundary_fold_cap: float = 0.004  # ds cap near a boundary or fold
     near_unit_cap: float = 0.006  # ds cap near the unit circle
-    # Floor of the curvature shrink. With 0, the rule of the saved runs, the s1 corner traversal of
+    # Floor of the curvature shrink. With 0, the s1 corner traversal of
     # Figure 2 stalls at ds_min after its fold (5002 nodes, 'max_steps'); Figure 2 uses 1e-3.
     curvature_ds_floor: float = 0.0
     stop_kappa_high: float = 1.015  # after acceptance, stop when kappa leaves (stop_kappa_low, stop_kappa_high)

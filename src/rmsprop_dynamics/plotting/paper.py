@@ -1,9 +1,9 @@
 """Typography of the printed figures: all text in STIX at a size that prints at 9 pt.
 
 ``ScriptContext.save_figure`` uses this when a script runs with ``style='paper'``. The
-design width is the printed width the figure was laid out for, a fraction of 468 pt for the
-figures laid out for the arXiv version and of the SIAM text width 6.151 in = 442.87 pt for the
-figures redrawn for the SIAM layout; each script's ``Options.design_width_pt`` holds it.
+design width is the printed width the figure was laid out for, a fraction of either 468 pt or
+the SIAM text width 6.151 in = 442.87 pt, depending on the figure; each script's
+``Options.design_width_pt`` holds it.
 The figure keeps its own size, the text size is iterated until
 size * design_width / pdf_width = 9, and the PDF is saved with a tight bounding box, so its
 width depends on the text size. Nothing here changes plotted data.

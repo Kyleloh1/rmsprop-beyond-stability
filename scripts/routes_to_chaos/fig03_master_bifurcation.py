@@ -1,4 +1,4 @@
-"""Figure 3: carried bifurcation diagram and full-state FTLE strip of the A map (Section 7).
+"""Figure 3: carried bifurcation diagram and full-state FTLE strip of the map G (Section 7).
 
 Panels (a, c, d) carry one state through the 9,000 saved learning rates (kernels.sweeps.master_sweep) from
 X = 1e-8 (1, 1, 1), W = 0; each row adds a jitter 1e-8 (U - 0.5), U from default_rng(20260928), discards

@@ -244,7 +244,7 @@ def test_lift_satisfies_the_beta1_zero_identity(spec, seed_pair):
     assert seed.k.shape == (49, 9) and seed.delta == 2 * seed_pair.omega
     image = adam_step(seed.k, seed_pair.h, 0.0, spec)
     shifted = AC.interpolate(seed.k2, AC.grid(49) + seed_pair.omega)
-    # the saved starting guess is not an exact solution: the identity holds to its residual under A (~1e-9)
+    # the saved starting guess is not an exact solution: the identity holds to its residual (~1e-9)
     assert np.max(np.abs(image - shifted)) < 1e-8
 
 

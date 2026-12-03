@@ -1,4 +1,4 @@
-"""Attracting and saddle two-tori at h = 1.0514e-6 under A, for Figures 6, SM5, SM6 and Tables SM4, SM5.
+"""Attracting and saddle two-tori at h = 1.0514e-6, for Figures 6, SM5, SM6 and Tables SM4, SM5.
 
 The saved torus fields (321 x 81 and 257 x 65 nodes) are starting guesses. Each is corrected by
 Newton-Krylov for P(K(theta)) = K(theta + Omega) at exactly h = H_COMMON, re-solving the rotation vector.
@@ -122,7 +122,7 @@ def quick_options(options):
 def run(options=None):
     """Compute the attracting and the saddle torus at h = H_COMMON with their normal rates and sections.
 
-    Each saved field is corrected by Newton-Krylov under A and saved. Its invariance defects, tangent
+    Each saved field is corrected by Newton-Krylov and saved. Its invariance defects, tangent
     singular values and normal rates per P return are measured, and both tori and their starting guesses
     are cut by X1 = mean X1 of the attracting torus. Returns the ``ScriptResult``.
     """

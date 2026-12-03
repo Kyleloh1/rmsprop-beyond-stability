@@ -12,7 +12,7 @@ W'  = sqrt( beta W*W + (1-beta) g*g )         (componentwise)
 X'  = X - g / (W' + eps/h)
 ```
 
-- **Names.** The code calls this map `F`, and the paper calls it `G`. We write `P = G o G` for the map over two steps
+- **Names.** We call this map `G`, as the paper does, and write `P = G o G` for the map over two steps
   and call one step of `P` a *return*. The circles of `G` come in pairs `(K1, K2)` that `G` maps to each other, so each
   circle of a pair is invariant under `P`.
 - **Units.** Every exponent, rotation number and iteration count says whether it is per step of `G` or per return.

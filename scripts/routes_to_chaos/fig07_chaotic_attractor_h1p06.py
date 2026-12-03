@@ -1,6 +1,6 @@
-"""Figure 7: finite-window irregular dynamics at h = 1.06e-6 (Section 7.2).
+"""Figure 7: chaotic dynamics at h = 1.06e-6 (Section 7.2).
 
-One P-orbit (P = G o G) of the A map at h = 1.06e-6 from X = (0.3, 0.4, -0.3), W = 0, sampled at P
+One P-orbit (P = G o G) of the map G at h = 1.06e-6 from X = (0.3, 0.4, -0.3), W = 0, sampled at P
 returns 250,000 to 300,000 (kernels.trajectories) and drawn in the X1-X2-X3 and W1-W2-W3 projections. The
 kernel also gives a QR estimate of the leading rate: after a 2,048-return warm-up the last 10,000 P returns
 are split into 5 blocks, and the rate per G step is the block mean divided by 2. The 3.66e-3 per G step of
@@ -21,7 +21,7 @@ from rmsprop_dynamics.verification import check_true
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = "fig07_chaotic_attractor_h1p06"
-TITLE = "Figure 7: irregular orbit at h = 1.06e-6 (X and W projections)"
+TITLE = "Figure 7: chaotic orbit at h = 1.06e-6 (X and W projections)"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",

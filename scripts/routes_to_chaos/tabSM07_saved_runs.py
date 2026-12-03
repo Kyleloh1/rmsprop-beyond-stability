@@ -1,6 +1,6 @@
-"""Table SM7: the second torus-doubling sequence and the saved circle centers, checked on the A map.
+"""Table SM7: the second torus-doubling sequence and the saved circle centers, checked by evaluating G.
 
-The saved circles are evaluated with the FMA-free A map. The second sequence is read from the saved runs of
+The saved circles are evaluated with the FMA-free map G. The second sequence is read from the saved runs of
 the ascending U chain, its three alternate-jitter R restarts and the fine OU chain (10^6, 4 x 10^6 or
 7 x 10^6 P returns discarded, 10^7 measured). Strand counts are recomputed from the saved section cluster
 counts, and FTLEs are reported per G step (rates per P divided by 2).

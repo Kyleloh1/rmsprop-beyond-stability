@@ -1,6 +1,6 @@
-"""Figure 8: the q = 3, 6, 12, 24 numerical circle-doubling sequence near h = 1.95e-6 (Section 7.3).
+"""Figure 8: the q = 3, 6, 12, 24 torus-doubling sequence near h = 1.95e-6 (Section 7.3).
 
-For h = 1.950, 1.953, 1.960, 1.96150 (x 1e-6), one P-orbit of the A map from X = (0.3, 0.4, -0.3),
+For h = 1.950, 1.953, 1.960, 1.96150 (x 1e-6), one P-orbit of the map G from X = (0.3, 0.4, -0.3),
 W = 0 (kernels.trajectories); P returns 500,001 to 762,144 are sampled and the figure draws, in the X1-X2
 projection, the state one G step after each sampled return (kernels.sweeps.odd_parity_states). Each panel has
 an inset on the box [1.0, 1.11] x [-0.72, -0.54]. The labels q are the visible layer counts given in the
@@ -22,7 +22,7 @@ from rmsprop_dynamics.plotting.style import apply_style
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = "fig08_second_doubling_cascade"
-TITLE = "Figure 8: q = 3, 6, 12, 24 circle-doubling sequence near h = 1.95e-6"
+TITLE = "Figure 8: q = 3, 6, 12, 24 torus-doubling sequence near h = 1.95e-6"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",

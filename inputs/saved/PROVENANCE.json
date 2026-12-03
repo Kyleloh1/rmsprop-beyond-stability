@@ -309,8 +309,8 @@
  },
  {
   "file": "routes_to_chaos/c2_doublings_10m.json",
-  "sha256": "c9b2a244431f8b004df35931e2e18f20c898e24511c51eba1dd14e01d931d0cf",
-  "bytes": 6016,
+  "sha256": "25ed65f9bb2af9b3d295d0581a41a2dd4e0505643667c7bf10ca1e90e0b5dc40",
+  "bytes": 6015,
   "contents": "the doubling learning rates of C_2 estimated from the five scans",
   "read_by": [
    "tabSM07_c2_doublings"
@@ -346,8 +346,8 @@
  },
  {
   "file": "routes_to_chaos/cns_first_crossing_10m.json",
-  "sha256": "9a341849ca60b40cc8c4886d5190ad0a01b0d3370d1c5f3a609cdc08a805ec95",
-  "bytes": 7741,
+  "sha256": "deb02cf1cf8f5dc979a37a2400bfbe2f6850e7a2a267efddda270a37b32caa5e",
+  "bytes": 5374,
   "contents": "the first sign change of the normal rate of C_NS: sampled circles and a secant refinement, measured over 10^7 returns",
   "read_by": [
    "tabSM07_cns_brackets"
@@ -475,7 +475,7 @@
  },
  {
   "file": "checksums/figure_sha256.json",
-  "sha256": "6629bfa8b9fe871c008c8ed68d1fb23ee0e01400730db44b866ec0fc65049844",
+  "sha256": "4a743fa3c7d4a116badd7013f8bd34cfe3353b48ee5dda1f61cd2577d7dc6951",
   "bytes": 3945,
   "contents": "checksums of the 34 figure files in `reference/paper_figures/`",
   "read_by": [

@@ -38,7 +38,7 @@ OUTPUTS = (
 PAPER_FIGURES = {}
 # Orbit windows of Table SM10, started with zero memory and momentum.
 PAPER_GALLERY = AdamGalleryOptions(start=PAPER_ADAM_START)
-# FTLE scan of Section SM4: 100,000 discarded and 10^7 measured G_beta1 iterates from zero memory.
+# FTLE scan of Figure SM17 (Section SM8.2): 100,000 discarded and 10^7 measured G_beta1 iterates from zero memory.
 PAPER_FTLE_SCAN = AdamFtleScanOptions(start=PAPER_ADAM_START, burn=paper_discard(AdamFtleScanOptions().burn),
                                       measure=PAPER_MEASURE)
 

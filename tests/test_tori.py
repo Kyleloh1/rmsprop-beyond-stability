@@ -1,6 +1,6 @@
 """Tests of the torus library (tori.fourier2, quality, section, normal, correct).
 
-Regression values of the saved starting guesses evaluated under A are stored in
+Regression values of the saved starting guesses evaluated with G are stored in
 reference/printed_values/compute_tori_h1p0514.json (starting_guess_checks).
 """
 
@@ -196,7 +196,7 @@ def test_normal_cocycle_shape_and_threshold(spec, guesses):
 
 
 def test_normal_rates_of_the_saddle_starting_guess(spec, guesses):
-    """Base trial of the saddle starting guess under A gives the regression value."""
+    """Base trial of the saddle starting guess gives the regression value."""
     K, omega, _ = guesses["saddle"]
     result = torus_normal_rates(K, omega, H_COMMON, spec)
     assert result.schema == "rmsprop-torus-normal-rates-v1" and result.grid == (2048, 256)

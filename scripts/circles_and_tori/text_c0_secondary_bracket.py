@@ -6,7 +6,7 @@ the upper anchor from the saved C0 center at h = 1.0537e-6, are re-solved at h =
 conjugate normal pair per P return) must have the same sign on both anchors, negative at 1.05147230e-6 and
 positive at 1.05147240e-6; the signs are read from windows that discard 100,000 P returns and measure 10^6
 and 10^7. Independent checks are a direct evaluation of each center at 64 random phases and a continuation
-cross-check on five saved C0 starting guesses near the crossing, corrected under A.
+cross-check on five saved C0 starting guesses near the crossing, after Newton correction.
 """
 
 from dataclasses import dataclass, replace
@@ -275,7 +275,7 @@ def _check_row(ctx, options, row, source):
 
 
 def _continuation(ctx, options, spec, paper_source):
-    """Correct the saved C0 guesses near the crossing under A, sample their rates and return one record each.
+    """Correct the saved C0 guesses near the crossing, sample their rates and return one record each.
 
     Each guess is solved at its stored h. Its rank-two mean rate must be negative below the bracket and
     positive above it.

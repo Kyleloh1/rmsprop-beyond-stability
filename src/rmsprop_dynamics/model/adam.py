@@ -6,7 +6,7 @@ With X = x/h, M = m/h, W = sqrt(v)/h and c = eps/h, componentwise,
     X' = X - M'/(W' + c),   q2 = 1 - beta2,
 
 and G_{beta1}(X, M, W) = (X', M', W'). At beta1 = 0 eliminating M gives the RMSProp map
-of ``model.maps`` with beta = beta2. P = G o G, and the code name F is the paper's G_{beta1}.
+of ``model.maps`` with beta = beta2. P = G o G.
 
 The state order is (X1, X2, X3, M1, M2, M3, W1, W2, W3); functions take one state (9,)
 or a batch (m, 9). Binary64 in the operation order above, which is that of the paper's

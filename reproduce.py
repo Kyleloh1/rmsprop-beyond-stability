@@ -16,8 +16,8 @@ for what a script defines). Each declares the files it reads (INPUTS) and
 writes (OUTPUTS); the scripts whose outputs it reads are run first. ``run``
 uses each script's default options, which are the settings of the paper.
 Outputs go to outputs/<name>/ (quick: outputs/quick/<name>/), and the figures
-are also copied to outputs/paper_figures/<path of the figure in the paper's
-source>.
+are also copied to outputs/paper_figures/<path of the figure under
+reference/paper_figures/>.
 """
 
 import argparse
@@ -399,7 +399,7 @@ def main():
             print(f"{script_id:36s} {used:24s} {module.TITLE}  [uses: {requires}]")
         missing = [w for w in paper_map.script_ids() if w not in modules]
         if missing:
-            print("named in paper_map.toml but not yet implemented: " + ", ".join(missing))
+            print("named in paper_map.toml but no script found: " + ", ".join(missing))
         return 0
     if args.command == "run":
         paper_map = load_paper_map(setup_project_paths())

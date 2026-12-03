@@ -29,7 +29,7 @@
     "rates_source": "Supplement Section SM3.6 (leading weighted normal Lyapunov exponents over the full 10^7 returns of P after 100,000 discarded)"
   },
   "starting_guess_checks": {
-    "source": "starting guesses of inputs/saved/tori_h1p0514 evaluated under A (regression values for tests/test_tori.py)",
+    "source": "starting guesses of inputs/saved/tori_h1p0514 evaluated with G (regression values for tests/test_tori.py)",
     "attracting": {
       "offgrid": 4.548583731889266e-13,
       "nodal_residual": 4.9960036108132044e-15,
@@ -42,7 +42,7 @@
       "min_tangent_singular": 0.0010842302536756912,
       "leading_rate_262144": 1.1780150273987282e-06
     },
-    "rates_source": "leading weighted rate of the saddle starting guess under A (2048 x 256, phase 0, seed 2, horizon 262144; regression value for tests/test_tori.py)",
+    "rates_source": "leading weighted rate of the saddle starting guess (2048 x 256, phase 0, seed 2, horizon 262144; regression value for tests/test_tori.py)",
     "section_cut_hex": "0x1.832dc21bb5b2bp-3",
     "sections_content_sha256": {
       "attracting": "6ee045ecbec30691353ce9a3b3d42a311476f6ae217a6009f507b57906bbd742",

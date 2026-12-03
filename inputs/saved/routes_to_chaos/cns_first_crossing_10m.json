@@ -165,7 +165,6 @@
       ],
       "converged": true,
       "residual": 4.89297491412799e-12,
-      "gate": "InvarianceGateResult(schema='rmsprop-circle-invariance-gate-v1', arithmetic='IEEE binary64, round to nearest; explicit left-to-right sums; no FMA; floating-point evaluation only (no interval enclosure)', map_convention=\"G(X,W): g=A X, W'=sqrt(beta W*W+(1-beta) g*g), X'=X-g/(W'+eps/h); code name F == paper name G; P = G o G\", state_order=('X1', 'X2', 'X3', 'W1', 'W2', 'W3'), converged=True, residual=9.887535235009182e-12, history=History(entries=()), passed=True, max_offgrid=9.887535235009182e-12, offgrid_pass=True, tail=4.606994650328809e-27, tail_pass=True, min_tangent=0.05719792856262382, tangent_pass=True, min_memory=0.23659695529880037, memory_pass=True, options=InvarianceGateOptions(max_offgrid=1e-10, max_tail=1e-08, min_tangent=1e-08, min_memory=0.0))",
       "omega": 0.11336625985490284
     },
     {
@@ -187,7 +186,6 @@
       ],
       "converged": true,
       "residual": 8.881784197001252e-16,
-      "gate": "InvarianceGateResult(schema='rmsprop-circle-invariance-gate-v1', arithmetic='IEEE binary64, round to nearest; explicit left-to-right sums; no FMA; floating-point evaluation only (no interval enclosure)', map_convention=\"G(X,W): g=A X, W'=sqrt(beta W*W+(1-beta) g*g), X'=X-g/(W'+eps/h); code name F == paper name G; P = G o G\", state_order=('X1', 'X2', 'X3', 'W1', 'W2', 'W3'), converged=True, residual=9.992007221626409e-15, history=History(entries=()), passed=True, max_offgrid=9.992007221626409e-15, offgrid_pass=True, tail=2.9496450826306836e-27, tail_pass=True, min_tangent=0.057197928574860196, tangent_pass=True, min_memory=0.23659695529620928, memory_pass=True, options=InvarianceGateOptions(max_offgrid=1e-10, max_tail=1e-08, min_tangent=1e-08, min_memory=0.0))",
       "omega": 0.11336625984278698
     },
     {
@@ -209,7 +207,6 @@
       ],
       "converged": true,
       "residual": 2.936539900133539e-12,
-      "gate": "InvarianceGateResult(schema='rmsprop-circle-invariance-gate-v1', arithmetic='IEEE binary64, round to nearest; explicit left-to-right sums; no FMA; floating-point evaluation only (no interval enclosure)', map_convention=\"G(X,W): g=A X, W'=sqrt(beta W*W+(1-beta) g*g), X'=X-g/(W'+eps/h); code name F == paper name G; P = G o G\", state_order=('X1', 'X2', 'X3', 'W1', 'W2', 'W3'), converged=True, residual=5.0750514901665156e-12, history=History(entries=()), passed=True, max_offgrid=5.0750514901665156e-12, offgrid_pass=True, tail=2.9496450826306836e-27, tail_pass=True, min_tangent=0.057197928574860196, tangent_pass=True, min_memory=0.23659695529620928, memory_pass=True, options=InvarianceGateOptions(max_offgrid=1e-10, max_tail=1e-08, min_tangent=1e-08, min_memory=0.0))",
       "omega": 0.11336625984278698
     }
   ],

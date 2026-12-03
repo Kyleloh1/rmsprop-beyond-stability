@@ -1,6 +1,6 @@
 """The four circle pairs C_NS, C0, C1, C2 at h = 1.0514e-6, used by Table 1, Figures 5 and SM4 and Section 7.2.
 
-Each saved circle is a starting guess for Newton's method; it is corrected under A at exactly
+Each saved circle is a starting guess for Newton's method; it is corrected at exactly
 h = H_COMMON = 0x1.1a3ba86837a39p-20 (C1 and C2 resampled from 1024 to 2048 nodes) and passed through the
 invariance gate. The saved C0 and C_NS guesses store h one ulp lower; that value is recorded, never used.
 Normal rates are measured at phases 0 and 0.713 over 10^6 and 10^7 P returns after 100,000 discarded ones.
@@ -140,7 +140,7 @@ def _quick(options):
 def run(options=None):
     """Compute the circle pairs C_NS, C0, C1, C2 at h = H_COMMON with their normal rates and the basin screen.
 
-    Each saved guess is corrected by Newton's method under A, its invariance errors are measured, and
+    Each saved guess is corrected by Newton's method, its invariance errors are measured, and
     the pair is saved. The normal rates and the basin screen are then computed from the corrected pairs.
     Returns the ``ScriptResult``.
     """

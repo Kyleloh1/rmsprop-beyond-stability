@@ -122,7 +122,7 @@ def _long_window_cascade(ctx, ref):
               check_true("Leading normal sign change of C2 on the stored bracket", lead[0] < 0 < lead[1], SM42),
               check_close("First crossing equals the saved interpolation", first, first_crossing["zero"],
                           SAVED + "c2_first_crossing_10m.json"),
-              check_rounds_to("First doubling (10^6 h)", first * 1e6, ref["first_doubling"], "Table SM7 and SM4.2"))
+              check_rounds_to("First doubling (10^6 h)", first * 1e6, ref["first_doubling"], "Table SM7 and Section SM4.2"))
 
     # Later doublings: refit from the chain rates, compare with the saved record and the printed values.
     events = _fit_events(chains, ref["fit_events"])
@@ -159,7 +159,7 @@ def _long_window_cascade(ctx, ref):
     above = np.flatnonzero(rates[:, 0] > onset["cutoff_per_P"])
     first_above = float(h[above[0]]) if above.size else float("nan")
     ctx.check(check_rounds_to("First exceedance of the cutoff (10^6 h)", first_above * 1e6, onset["first_exceedance"],
-                              "Table SM7 and SM4.2"),
+                              "Table SM7 and Section SM4.2"),
               check_rounds_to("First exceedance, main text (10^6 h)", first_above * 1e6, onset["main_text"],
                               "main Section 7.2"),
               check_close("First exceedance equals the saved carried-chain record", first_above,
@@ -232,15 +232,15 @@ def _long_window_census(ctx, ref):
     early = (h == grid[first]) & (kind == "chaotic")
     later = (h == grid[second]) & (kind == "chaotic")
     ctx.check(check_rounds_to("First rate with a run above the cutoff (10^6 h)", grid[first] * 1e6, ref["first_h"],
-                              "Table SM7 and SM4.2"),
+                              "Table SM7 and Section SM4.2"),
               check_equal("Runs above the cutoff there", int(chaotic[first]), ref["first_count"], "Table SM7"),
               check_bound("Their largest final-quarter |leading FTLE|, per P", float(np.abs(blocks[early, -1]).max()),
-                          "Table SM7 ('little late growth') and SM4.2", upper=ref["near_zero_per_P"]),
+                          "Table SM7 ('little late growth') and Section SM4.2", upper=ref["near_zero_per_P"]),
               check_rounds_to("Next rate with runs above the cutoff (10^6 h)", grid[second] * 1e6, ref["next_h"],
-                              "Table SM7 and SM4.2"),
+                              "Table SM7 and Section SM4.2"),
               check_equal("Runs above the cutoff there", int(chaotic[second]), ref["next_count"], "Table SM7"),
               check_true("Each of them above the cutoff in every quarter",
-                         np.all(blocks[later] > ref["rule"]["chaotic_above"]), "Table SM7 and SM4.2"),
+                         np.all(blocks[later] > ref["rule"]["chaotic_above"]), "Table SM7 and Section SM4.2"),
               info("Chaotic runs whose final quarter is within the near-zero band",
                    int(np.count_nonzero(np.abs(blocks[kind == "chaotic", -1]) < ref["near_zero_per_P"]))))
     ctx.save_json("c2_census.json", dict(unit="per P", rule=ref["rule"], h_grid=grid.tolist(), counts=counts))

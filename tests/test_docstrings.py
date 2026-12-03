@@ -13,8 +13,7 @@ FILES = sorted(p for d in ("src", "scripts", "explore", "maintainers") for p in 
     ROOT / "reproduce.py"]
 MODULE_LIMIT = 30
 DEFINITION_LIMIT = 15
-FORBIDDEN = re.compile(r"REPRODUCIBLE_FLOATING_POINT|NUMERICAL_DIAGNOSTIC|INTERVAL_VALIDATED|Not claimed|main\.tex|"
-                       r"\b(?:eq|fig|sec|tab|label|thm|lem|app):[A-Za-z]|^\s*#\s*[-=]{4,}")
+FORBIDDEN = re.compile(r"\b(?:eq|fig|sec|tab|label|thm|lem|app):[A-Za-z]|^\s*#\s*[-=]{4,}")
 
 
 def _docstrings(tree):

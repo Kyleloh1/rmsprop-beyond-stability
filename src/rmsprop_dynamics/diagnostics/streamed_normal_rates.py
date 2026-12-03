@@ -4,7 +4,7 @@ circles.cocycle.normal_rates and tori.normal.torus_normal_rates store the whole 
 several GB at 10^7 returns of P. Here the same cocycle matrices are formed chunk by chunk with the
 library functions and pushed through the library QR chain (kernels.trajectories.qr_cocycle_chain),
 carrying the frame from one chunk to the next. This is the computation of Table 1, Tables SM4 and
-SM5, the torus rates of Section SM3 and the C0 bracket.
+SM5, the torus rates of Section SM3.6 and the C0 bracket.
 
 With l_k (k = -pull, ..., H-1) the per-step QR log growths and s_k = (k + 1/2)/H,
     weighted_j = (sum_{0<=k<H} w_k l_k,j) / (sum_{0<=k<H} w_k),   w_k = exp(-1/(s_k (1 - s_k))),

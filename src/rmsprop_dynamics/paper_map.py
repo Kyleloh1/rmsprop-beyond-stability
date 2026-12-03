@@ -18,7 +18,7 @@ class PaperFigure:
     label: str  # LaTeX label
     script: str  # SCRIPT_ID of the producing script
     output: str  # file name in the script's figures/ folder
-    asset: str  # path below the manuscript's figures/ folder
+    asset: str  # path below reference/paper_figures/
 
 
 @dataclass(frozen=True)

@@ -1,8 +1,8 @@
-"""The primary circle C_NS solved under A at four saved pseudo-arclength continuation records.
+"""The primary circle C_NS solved at four saved pseudo-arclength continuation records.
 
 h0p5579 and h0p6043 are the circles of Figure 4 (b, c); h0p6303 and h0p7809 seed the Adam continuation of
 Section 9.1. Route A evaluates each centered Fourier record on 64 nodes (96 for h0p7809) and Newton-corrects
-it under A with tolerance 1e-14, since every record already meets the default 2e-11 and would come back
+it with tolerance 1e-14, since every record already meets the default 2e-11 and would come back
 unchanged; it then re-solves on twice the nodes and measures normal rates. Route B rebuilds h0p5579
 independently from the complex period-two multipliers at h_c, by continuation in the amplitude and then
 in h, and compares it with route A after phase alignment.
@@ -110,7 +110,7 @@ class Options(BaseOptions):
 def run(options=None):
     """Compute the primary circle C_NS at the learning rates of the saved records and cross-check one of them.
 
-    Each record is corrected under A by ``_route_a``; ``_route_b`` recomputes h0p5579 from the period-two
+    Each record is corrected by ``_route_a``; ``_route_b`` recomputes h0p5579 from the period-two
     orbit. The circles and the JSON summary are saved. Returns the ``ScriptResult``.
     """
     options = options or Options()
@@ -147,7 +147,7 @@ def run(options=None):
 
 
 def _route_a(ctx, options, spec, rid, nodes, record, paper):
-    """Correct one saved record of C_NS under A, save the circle pair and return (JSON row, correction result).
+    """Correct one saved record of C_NS, save the circle pair and return (JSON row, correction result).
 
     ``record`` holds h, omega, the number N of modes and the centered Fourier coefficients of the pair,
     which are evaluated on ``nodes`` points and Newton-corrected. The function also measures the

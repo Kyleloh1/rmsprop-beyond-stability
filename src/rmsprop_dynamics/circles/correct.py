@@ -58,7 +58,7 @@ class CircleCorrectionResult(ResultBase):
     """A corrected circle pair and the record of its Newton iteration, from ``correct_circle_pair``.
 
     ``residual`` is the max-norm of all 12M+1 equations, including the phase equation also when the
-    iteration limit is reached (the saved runs omitted it there); ``history`` holds the 'residual' and
+    iteration limit is reached; ``history`` holds the 'residual' and
     'step_length' of each iteration.
     """
 
@@ -229,7 +229,7 @@ def correct_circle_pair(k1, k2, omega, h, spec, options=CircleCorrectionOptions(
         k1, k2, omega = t1.copy(), t2.copy(), tw
     else:
         # Iteration cap: judge the full system (invariance and phase rows), as in
-        # the converged case. The saved runs omitted the phase row here.
+        # the converged case.
         r1, r2 = circle_pair_residual(k1, k2, omega, h, spec)
         phase = _phase_value(k1, anchor, direction)
         residual = float(np.max([np.max(np.abs(r1)), np.max(np.abs(r2)), abs(phase)]))

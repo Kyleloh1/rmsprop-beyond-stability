@@ -9,7 +9,7 @@ and G(X, W) = (X', W'). With epsilon inside the root (Figure SM8) the denominato
 W' + c is replaced by sqrt(W' W' + eps/(h h)), which is +inf at h = 0.
 
 The state is z = (X_1..X_d, W_1..W_d); every function takes one state (2d,) or a
-batch (m, 2d). The code name F used elsewhere is the paper's G.
+batch (m, 2d).
 Binary64; A X is summed in index order, never through BLAS. The numba kernels in
 ``rmsprop_dynamics.kernels`` repeat these formulas, and tests check that the two
 agree bit for bit.
