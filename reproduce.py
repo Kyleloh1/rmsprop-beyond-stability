@@ -8,6 +8,7 @@ Usage
                                                    every figure and table of the paper, or the named scripts
                                                    (a unique prefix such as fig05 is enough)
     python reproduce.py verify [--quick]           collect the checks into docs/VERIFICATION_REPORT.md
+                                                   (outputs/quick/VERIFICATION_REPORT.md with --quick)
     python reproduce.py figures-compare [--quick]  paper and regenerated figures side by side
     python reproduce.py index                      write scripts/README.md (what each script reads and writes)
 

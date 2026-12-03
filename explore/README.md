@@ -11,7 +11,7 @@ below.
 
 ```bash
 .venv/bin/python explore/explore_orbit.py                                  # d = 3, h = 1.06e-6 (Figure 7)
-.venv/bin/python explore/explore_orbit.py --d 2 --h 3.75e-6                # the d = 2 orbit of Figure 11(b)
+.venv/bin/python explore/explore_orbit.py --d 2                            # the purple d = 2 orbit of Figure 11(b)
 .venv/bin/python explore/explore_orbit.py --d 5 --start 200000 --end 2200000 --plot X1,X4
 .venv/bin/python explore/explore_orbit.py --d 3 --X0 0.3,0.4,-0.3 --W0 0.2,0.2,0.2 --plot X1,X2,X3
 .venv/bin/python explore/explore_orbit.py --help                           # every option
@@ -23,7 +23,7 @@ below.
 |---|---|---|
 | `--d` | dimension, 1 to 5 | 3 |
 | `--matrix` | symmetric positive definite Hessian, as JSON | the paper's for each d (below) |
-| `--h`, `--beta`, `--epsilon`, `--one-minus-beta` | learning rate and the other hyperparameters | the paper's for each d; beta = 0.98, epsilon = 1e-7 |
+| `--h`, `--beta`, `--epsilon`, `--one-minus-beta` | learning rate and the other hyperparameters | the paper's for each d; beta = 0.5 for d = 2 and 0.98 otherwise, epsilon = 1e-7 |
 | `--X0`, `--W0` | initial state in the normalized variables X = x/h, W = sqrt(v)/h | the paper's start for each d |
 | `--x0`, `--v0` | initial state in the original variables x, v | |
 | `--start`, `--end` | iterates 0..start-1 are discarded; the plot and the exponents use iterates start..end-1 | 100,000 and 1,100,000 |
@@ -32,12 +32,12 @@ below.
 
 The settings of the paper used as defaults:
 
-| d | Hessian | h | initial state |
-|---|---|---|---|
-| 1 | A = [[0.8]] | 3.75e-6 | the start of the d = 1 sweep (Section 8.3) |
-| 2 | A_2 (Section 8.3) | 3.75e-6 | the start of Figure 11(b) |
-| 3 | A | 1.06e-6 | X = (0.3, 0.4, -0.3), W = 0 (Figure 7) |
-| 4, 5 | A_d(0.1) (Section SM7) | 1.06e-6 | the starts of Figure 12, W = 0 |
+| d | Hessian | h | beta | initial state |
+|---|---|---|---|---|
+| 1 | A = [[0.8]] | 3.75e-6 | 0.98 | the start of the d = 1 sweep (Section 8.3) |
+| 2 | A_2 (Section 8.3) | 3.75e-6 | 0.5 | the purple start of Figure 11(b) |
+| 3 | A | 1.06e-6 | 0.98 | X = (0.3, 0.4, -0.3), W = 0 (Figure 7) |
+| 4, 5 | A_d(0.1) (Section SM7) | 1.06e-6 | 0.98 | the starts of Figure 12, W = 0 |
 
 ## What it reports
 

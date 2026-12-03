@@ -1,7 +1,7 @@
 """Reader for ``paper_map.toml``, which maps each figure and table of the paper to its script.
 
-Figures also name the script output and the paper asset, a path below the manuscript's
-``figures/`` folder and below ``reference/paper_figures/``.
+Figures also name the script output and the paper asset, a path below
+``reference/paper_figures/``.
 """
 
 import tomllib
@@ -14,7 +14,7 @@ from .errors import require
 class PaperFigure:
     """One figure of the paper, the script that makes it and the file that corresponds to it."""
 
-    number: str  # '1'..'16' (main text) or 'SM1'..'SM17' (supplement)
+    number: str  # '1'..'17' (main text) or 'SM1'..'SM17' (supplement)
     label: str  # LaTeX label
     script: str  # SCRIPT_ID of the producing script
     output: str  # file name in the script's figures/ folder

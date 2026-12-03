@@ -24,8 +24,11 @@ the paper can be regenerated from this repository.
 
 ## Where to start
 
-We wrote one script in `scripts/` for each figure, table and number in the text,
-and named it after that item (`fig05_four_circles.py` makes Figure 5). To check
+Each figure has its own script in `scripts/`, named after it
+(`fig05_four_circles.py` makes Figure 5). Tables and numbers in the text are
+checked by scripts named after them (`tab...`, `text_...`), some of which use
+shared computations (`compute_...`) or read saved runs from `inputs/saved/`;
+Table SM7 uses several scripts (see [`docs/TABLE_SM7.md`](docs/TABLE_SM7.md)). To check
 the code against the paper, we suggest reading these first.
 
 1. [`src/rmsprop_dynamics/model/maps.py`](src/rmsprop_dynamics/model/maps.py): the RMSProp map $G$ and its second iterate $P$.
@@ -118,7 +121,7 @@ whether the result agrees with the paper.
 
 ## Exploring other orbits
 
-[`explore/explore_orbit.py`](explore/README.md) plots one orbit of RMSProp in
+[`explore/explore_orbit.py`](explore/explore_orbit.py) plots one orbit of RMSProp in
 dimension 1 to 5 for a Hessian, learning rate, initial state and range of
 iterations that you choose, and computes its full Lyapunov spectrum and
 Kaplan-Yorke dimension over that range. Without options it uses the setting we
@@ -160,10 +163,13 @@ gives the files each script reads and writes. For the main text:
 
 We do all computations in double precision, and they are reproducible on the
 setup we tested. They are numerical evidence, not computer-assisted proofs. We
-compute Lyapunov exponents with the standard QR method. Every exponent that we
-print, plot or use for a classification in the paper is measured over $10^7$
+compute Lyapunov exponents with the standard QR method. Most exponents in the
+paper, and all of those in the three parameter surveys, are measured over $10^7$
 iterations of the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for
-circles and tori) after discarding at least 100,000 iterations. Some scans in
+circles and tori) after discarding at least 100,000 iterations. The paper states
+the other windows: Figure SM1 compares shorter runs, Tables SM4 and SM5 add
+checks over $10^6$ iterations, and Table SM7 includes runs of $2\times10^8$
+iterations of $P$. Some scans in
 Table SM7, Table SM8 and Figure SM3 start each learning rate from the final state
 at the previous one, over hundreds of learning rates, and take many hours. For
 these the scripts read our saved results from `inputs/saved/` instead of

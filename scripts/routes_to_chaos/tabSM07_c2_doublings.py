@@ -85,7 +85,7 @@ def _fit_events(chains, events):
 
 
 def _long_window_cascade(ctx, ref):
-    """Check the doublings, their spacing ratios and the onset of the attractor followed from C2 (Table SM7, SM4.2).
+    """Check the doublings, their spacing ratios and the onset of the attractor followed from C2 (Table SM7 and Section SM4.2).
 
     ``ref`` holds the printed values. The first doubling is the sign change of the leading normal rate
     of C2, interpolated between the two saved learning rates; the later ones come from ``_fit_events``. The

@@ -309,8 +309,8 @@
  },
  {
   "file": "routes_to_chaos/c2_doublings_10m.json",
-  "sha256": "25ed65f9bb2af9b3d295d0581a41a2dd4e0505643667c7bf10ca1e90e0b5dc40",
-  "bytes": 6015,
+  "sha256": "d91d338dcb189609fa56cd868f8b9c57ea86fb1fe065c79c5baaaea7db74f3db",
+  "bytes": 6035,
   "contents": "the doubling learning rates of C_2 estimated from the five scans",
   "read_by": [
    "tabSM07_c2_doublings"
@@ -486,7 +486,7 @@
   "file": "checksums/manuscript_sha256.json",
   "sha256": "1bdfddce4518ff959691fff46559baac53065f1619390422fa4759b21ffe3f97",
   "bytes": 481,
-  "contents": "checksums of `main.tex`, `supplement.tex` and the PDFs of the manuscript",
+  "contents": "checksums identifying the manuscript and the supplement",
   "read_by": []
  },
  {

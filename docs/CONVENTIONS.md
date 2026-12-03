@@ -31,14 +31,16 @@ X'  = X - g / (W' + eps/h)
   - the family of rotated Hessians (Fig. 9);
   - the two-dimensional matrix `A_2` (Fig. 11);
   - the four- and five-dimensional extensions (Fig. 12).
-- **Starting guesses.** Saved circles and tori in `inputs/saved/` serve only as starting guesses for Newton's
-  method. Every plotted object is computed with `A`.
+- **Saved circles and tori.** Most of those in `inputs/saved/` are starting guesses for Newton's method. Figure SM2
+  plots four saved circles directly, after checking that `G` exchanges their components, and some rows of
+  Table SM7 are checked from saved runs ([TABLE_SM7.md](TABLE_SM7.md)).
 
 ## State order
 
 - RMSProp: `(X1, X2, X3, W1, W2, W3)`.
 - Adam: `(X1, X2, X3, M1, M2, M3, W1, W2, W3)`.
-- A state is a row of an array of shape `(..., 6)`.
+- A state is a row of an array of shape `(..., 2d)` for RMSProp and `(..., 3d)` for Adam; `d = 3` except in
+  Figures 11 and 12.
 
 ## Initial states
 

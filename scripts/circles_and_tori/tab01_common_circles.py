@@ -100,7 +100,7 @@ def run(options=None):
             f"${format_rate(r['leading_rate'], options.rate_digits)}$\\\\" for r in rows]
     tex = ["\\begin{table}[htbp]", "\\centering\\small",
            "\\caption{Four period-two circles for $A$ at $h=1.0514\\times10^{-6}$.", "Rotation numbers and "
-           "normal Lyapunov exponents are per iteration of $P=G^2$.}", "\\label{tab:asym-common-circles}",
+           "normal Lyapunov exponents are per iteration of $P=G^2$.}",
            "\\begin{tabular}{@{}lcc@{}}", "\\toprule",
            "Circle & $\\rho_P=\\omega/\\pi$ & $\\widehat\\lambda_{\\perp,1}^{(P)}$\\\\", "\\midrule",
            *body, "\\bottomrule", "\\end{tabular}", "\\end{table}"]

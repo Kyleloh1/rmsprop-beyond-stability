@@ -1,7 +1,7 @@
 """The primary circle C_NS solved at four saved pseudo-arclength continuation records.
 
-h0p5579 and h0p6043 are the circles of Figure 4 (b, c); h0p6303 and h0p7809 seed the Adam continuation of
-Section 9.1. Route A evaluates each centered Fourier record on 64 nodes (96 for h0p7809) and Newton-corrects
+h0p5579 and h0p6043 are the circles of Figure 4 (b, c); h0p6303 and h0p7809 seed the Adam continuations of
+Section SM8.1, and h0p7809 also that of Section 9.1. Route A evaluates each centered Fourier record on 64 nodes (96 for h0p7809) and Newton-corrects
 it with tolerance 1e-14, since every record already meets the default 2e-11 and would come back
 unchanged; it then re-solves on twice the nodes and measures normal rates. Route B rebuilds h0p5579
 independently from the complex period-two multipliers at h_c, by continuation in the amplitude and then

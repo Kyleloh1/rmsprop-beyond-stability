@@ -5,7 +5,7 @@ The normalized map (X = x/h, W = sqrt(v)/h) is iterated from the initial state (
 --start are discarded and the plot and the exponents use iterates start..end-1. Results go to outputs/explore/.
 
     .venv/bin/python explore/explore_orbit.py                       # d = 3, h = 1.06e-6 (Figure 7)
-    .venv/bin/python explore/explore_orbit.py --d 2 --h 3.75e-6     # the d = 2 orbit of Figure 11(b)
+    .venv/bin/python explore/explore_orbit.py --d 2                # the purple d = 2 orbit of Figure 11(b)
     .venv/bin/python explore/explore_orbit.py --d 3 --h 1.0514e-6 --start 500000 --end 2500000 --plot W1,W3
     .venv/bin/python explore/explore_orbit.py --d 3 --x0 0.1,0.2,0.3 --v0 0,0,0   # physical start (x, v)
     .venv/bin/python explore/explore_orbit.py --d 2 --matrix "[[1.0, 0.2], [0.2, 0.5]]" --h 5e-7
@@ -13,7 +13,7 @@ The normalized map (X = x/h, W = sqrt(v)/h) is iterated from the initial state (
 Without --matrix, --h or a start, each dimension uses the setting of the paper:
 
     d = 1    A = [[0.8]],   h = 3.75e-6, start of the d = 1 sweep of Section 8.3
-    d = 2    A = A_2,       h = 3.75e-6, start of Figure 11(b)
+    d = 2    A = A_2,       h = 3.75e-6, beta = 0.5, purple start of Figure 11(b)
     d = 3    A = A,     h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
     d = 4,5  A = A_d(0.1),  h = 1.06e-6, starts of Figure 12, W = 0
 """
@@ -104,7 +104,7 @@ def main(argv=None):
     p.add_argument("--d", type=int, default=3, choices=[1, 2, 3, 4, 5], help="dimension (3)")
     p.add_argument("--matrix", help="Hessian as JSON, e.g. \"[[1.0, 0.2], [0.2, 0.5]]\" (default: the paper's)")
     p.add_argument("--h", type=float, help="learning rate (default: the paper's for this d)")
-    p.add_argument("--beta", type=float, default=0.98, help="memory decay (0.98)")
+    p.add_argument("--beta", type=float, help="memory decay (the paper's: 0.5 for d = 2, else 0.98)")
     p.add_argument("--one-minus-beta", type=float, help="value used for 1 - beta (default: the paper's)")
     p.add_argument("--epsilon", type=float, default=1e-7, help="regularizer (1e-7)")
     p.add_argument("--X0", help="initial X, d comma-separated values (normalized)")
@@ -121,6 +121,8 @@ def main(argv=None):
     args = p.parse_args(argv)
 
     d = args.d
+    if args.beta is None:
+        args.beta = 0.5 if d == 2 else 0.98
     a, h, z0, q, label = paper_setting(d)
     if args.matrix:
         a = np.array(json.loads(args.matrix), dtype=np.float64)
