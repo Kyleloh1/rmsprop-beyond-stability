@@ -12,7 +12,7 @@ The normalized map (X = x/h, W = sqrt(v)/h) is iterated from the initial state (
 
 Without --matrix, --h or a start, each dimension uses the setting of the paper:
 
-    d = 1    A = [[0.8]],   h = 3.75e-6, start of the d = 1 sweep of Section 8.3
+    d = 1    A = [[0.8]],   h = 3.75e-6, the start used by the d = 1 sweep of fig11_d2_coexistence
     d = 2    A = A_2,       h = 3.75e-6, beta = 0.5, purple start of Figure 11(b)
     d = 3    A = A,     h = 1.06e-6, X = (0.3, 0.4, -0.3), W = 0 (Figure 7)
     d = 4,5  A = A_d(0.1),  h = 1.06e-6, starts of Figure 12, W = 0

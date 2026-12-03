@@ -170,7 +170,7 @@ circles and tori) after discarding at least 100,000 iterations. The paper states
 the other windows: Figure SM1 compares shorter runs, Tables SM4 and SM5 add
 checks over $10^6$ iterations, and Table SM7 includes runs of $2\times10^8$
 iterations of $P$. Some scans in
-Table SM7, Table SM8 and Figure SM3 start each learning rate from the final state
+Table SM7 and Figure SM3 start each learning rate from the final state
 at the previous one, over hundreds of learning rates, and take many hours. For
 these the scripts read our saved results from `inputs/saved/` instead of
 recomputing them, and compare them with the paper.

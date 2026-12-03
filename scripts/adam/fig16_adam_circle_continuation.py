@@ -1,10 +1,10 @@
 """Figure 16: an RMSProp circle pair continued in beta1 into autonomous Adam at h = 7.80889203e-7.
 
 Reads the saved pseudo-arclength path of branch 1 (inputs/saved/adam/adam_continuation.npz) and draws the
-circles with source indices 0, 4, 8, 11 and 13 in the X1-X3 and M1-M3 projections, each at 1,000 phases with
-its image G_beta1(K). Index 0 is the first point of the path; the others are solved where the path crosses
-the beta1 of those nodes of the secant branch. Black diamonds mark phase 0 of the last circle on the path,
-near beta1 = 0.21550.
+circles with indices 0, 4, 8, 11 and 13 in the X1-X3 and M1-M3 projections, each at 1,000 phases with its
+image G_beta1(K). Index 0 is the first point of the path; circle i > 0 is the one on the path at the beta1 of
+node i of the h0p7809 branch of compute_adam_circles. Black diamonds mark phase 0 of the last circle on the
+path, near beta1 = 0.21550.
 """
 
 from dataclasses import dataclass
@@ -34,9 +34,9 @@ PAPER_FIGURES = {"circle_continuation_x1x3_m1m3.pdf": "Adam/circle_continuation_
 class Options(BaseOptions):
     """Settings of Figure 16: which circles of the saved continuation path are drawn, and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
-    design_width_pt: float = 458.64  # printed width in points
+    design_width_pt: float = 458.64  # design width in pt (the text is 9 pt at this width)
 
-    nodes: tuple = (0, 4, 8, 11, 13)  # source indices of the coloured circles
+    nodes: tuple = (0, 4, 8, 11, 13)  # coloured circles: 0 is the first point of the path, i > 0 node i of h0p7809
     samples: int = 1000  # phases per drawn curve
     width: float = 6.8  # inches; the height is 3.1
     dpi: int = 300

@@ -188,7 +188,8 @@ def _all_jobs(starts, hs, a, beta, q, eps, checkpoints, window, stride, qr_warm,
 class TrajectoryWindowOptions:
     """Checkpoints, window and QR lengths (all in returns of P) and map constants of ``trajectory_windows``.
 
-    The defaults are those of the paper's orbit arrays.
+    Every script passes its own checkpoints and window; the default QR lengths are those of the basin screen of
+    compute_circles_h1p0514, which does not pass them.
     """
 
     # increasing P-return counts at which windows end

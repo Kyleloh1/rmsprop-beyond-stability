@@ -128,7 +128,11 @@ def lowdim_orbit(a, z0, t0, beta, q, c, floor, steps, record_from, states, growt
 
 @dataclass(frozen=True)
 class RhoSweepOptions:
-    """Grid, run lengths and start data of ``rho_sweep``; the defaults are those of Figure 11."""
+    """Grid, run lengths and start data of ``rho_sweep``.
+
+    The grid is that of Figure 11. The run lengths are short settings for tests; Figure 11 uses 10,505,000
+    G steps per sample with the FTLE over the last 10^7 (Section SM3.4), passed by fig11_d2_coexistence.
+    """
 
     count: int = 2259  # number of rho values n
     rho_start: float = 0.2
@@ -173,8 +177,8 @@ def rho_sweep(a, beta, options=RhoSweepOptions(), threads=0):
 
     Figure 11(a) uses d = 2. ``a`` is A_2 of ``model.matrices.a2_matrix`` or [[0.8]]; beta is 0.5 for
     d = 2 and 0.98 for d = 1. Each rho gets an independent run from ``lowdim_initial``; returns a
-    ``RhoSweepResult``. With the default lengths every sample is finite and the arrays equal those
-    behind Figure 11 bit for bit.
+    ``RhoSweepResult``. With the lengths passed by fig11_d2_coexistence the arrays equal those behind
+    Figure 11 bit for bit; an FTLE is NaN where memory underflow prevents an estimate.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)
     n = a.shape[0]

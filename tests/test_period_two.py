@@ -264,7 +264,7 @@ def test_status_runs_and_alignment():
 
 
 def test_primary_orbits_and_crossing(spec):
-    """The leading multipliers at the two printed h, and the Neimark-Sacker point h_c, have the printed values."""
+    """The leading multipliers at two panel learning rates of Figure 4 match regression values; h_c has its printed value."""
     orbits = primary_orbits((5.4946134739e-7, 5.579260172307548e-7), spec)
     assert rounds_to(orbits.leading_modulus[0], "0.9991767")
     assert rounds_to(orbits.leading_modulus[1], "1.0016684")

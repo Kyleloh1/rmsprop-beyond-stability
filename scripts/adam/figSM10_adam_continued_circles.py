@@ -1,8 +1,9 @@
 """Figure SM10: X and M projections of the two saved autonomous-Adam circle continuations.
 
 Reads the pseudo-arclength paths at h = 6.3026e-7 (branch 0, left) and 7.8089e-7 (branch 1, right) from
-inputs/saved/adam/adam_continuation.npz. In the X1-X3 and M1-M3 projections it draws the circles with source
-indices 0, 2, 4, 6 on branch 0 and 0, 4, 8, 11, 13 on branch 1 (as in Figure 16), each at 1,000 phases with
+inputs/saved/adam/adam_continuation.npz. In the X1-X3 and M1-M3 projections it draws the first circle of each
+path and the circles at the beta1 of nodes 2, 4, 6 of the h0p6303 branch of compute_adam_circles (branch 0)
+and of nodes 4, 8, 11, 13 of its h0p7809 branch (branch 1, as in Figure 16), each at 1,000 phases with
 its image G_beta1(K). Colour is a function of beta1 with the Figure 16 circles as knots, and black diamonds
 mark phase 0 of the last circle on each path, near beta1 = 0.08591 and 0.21550.
 """
@@ -34,7 +35,7 @@ PAPER_FIGURES = {"adam_continued_circles_xm.pdf": "Adam/adam_continued_circles_x
 class Options(BaseOptions):
     """Settings of Figure SM10: the number of plotted phases and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
-    design_width_pt: float = 420.73  # printed width in points
+    design_width_pt: float = 420.73  # design width in pt (the text is 9 pt at this width)
 
     samples: int = 1000  # phases per drawn curve
     dpi: int = 300

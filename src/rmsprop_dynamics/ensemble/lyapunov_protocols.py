@@ -51,7 +51,12 @@ def _validate_rescaling(below, factor, area):
 
 @dataclass(frozen=True)
 class LongProtocolOptions:
-    """Settings of ``long_protocol_strip``; the defaults are the Figure 3(b) protocol."""
+    """Settings of ``long_protocol_strip``.
+
+    The discards, warm-up, blocks and frame are those of Figure 3(b). The defaults measure 10^6 returns and
+    retry lanes whose windows disagree; Figures 3(b) and SM1 measure 10^7 returns with no retry, as passed
+    by figSM01_lyapunov_protocols.
+    """
 
     burn_check: int = 4_000_000  # P returns before the check window
     burn: int = 16_000_000  # P returns before the main window (3.2e7 G steps)

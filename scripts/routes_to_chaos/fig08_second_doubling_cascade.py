@@ -3,7 +3,7 @@
 For h = 1.950, 1.953, 1.960, 1.96150 (x 1e-6), one P-orbit of the map G from X = (0.3, 0.4, -0.3),
 W = 0 (kernels.trajectories); P returns 500,001 to 762,144 are sampled and the figure draws, in the X1-X2
 projection, the state one G step after each sampled return (kernels.sweeps.odd_parity_states). Each panel has
-an inset on the box [1.0, 1.11] x [-0.72, -0.54]. The labels q are the visible layer counts given in the
+an inset on the box [1.0, 1.11] x [-0.72, -0.54]. The labels q are the visible strand counts given in the
 paper; they are not computed here.
 """
 
@@ -42,7 +42,7 @@ class Options(BaseOptions):
     design_width_pt: float = 420.7284
 
     h: tuple = (1.950e-6, 1.953e-6, 1.960e-6, 1.96150e-6)  # learning rates in reading order
-    q: tuple = (3, 6, 12, 24)  # layer-count labels shown in the titles
+    q: tuple = (3, 6, 12, 24)  # strand-count labels shown in the titles
     start: tuple = PAPER_START_Z0  # W = 0
     one_minus_beta: str = "runtime"  # 1 - beta of the trajectory kernel: 'runtime' (1.0 - 0.98) or 'literal' (0.02)
     last_return: int = 762_144  # P return of the last plotted state (500,000 + 262,144)

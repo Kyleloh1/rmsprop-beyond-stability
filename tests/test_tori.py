@@ -282,7 +282,7 @@ def test_newton_krylov_recovers_a_perturbed_torus(spec, guesses):
 
 
 def test_forced_step_and_default_stop(spec, guesses):
-    """The default rule accepts a guess below tolerance unchanged; min_steps forces one A step."""
+    """The default rule accepts a guess below tolerance unchanged; min_steps forces one Newton step."""
     K, omega, _ = guesses["saddle"]
     K = fourier2.resize(K, 65, 17)
     solved = correct_torus(K, omega, H_COMMON, spec, TorusCorrectionOptions(tolerance=1e-12))

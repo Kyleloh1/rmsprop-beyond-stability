@@ -1,4 +1,4 @@
-"""Batch finite-time Lyapunov exponents and orbit labels, the FTLE strip of Figure 3(b).
+"""Batch finite-time Lyapunov exponents and orbit labels, the short-protocol curve of Figure SM1.
 
 Each lane r iterates the map of ``model.maps`` with one tangent t = (t_X, t_W), q = 1 - beta:
     g = A X,  dg = A t_X,  s2 = (beta W) W + (q g) g,  s = sqrt(max(s2, 0)),  s~ = max(s, s_floor),
@@ -44,7 +44,7 @@ CLASS_LABELS = ("regular-negative", "inconclusive", "near-neutral", "positive-bl
 
 @dataclass(frozen=True)
 class BatchFTLEOptions:
-    """Options of ``batch_ftle``; the defaults are those of Figure 3."""
+    """Options of ``batch_ftle``; the defaults are the short protocol of Figure SM1."""
 
     burn: int = 50_000  # discarded G steps
     measure: int = 20_000  # measured G steps, divisible by blocks

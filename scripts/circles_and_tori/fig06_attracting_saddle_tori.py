@@ -1,6 +1,6 @@
 """Figure 6: attracting and saddle invariant tori at h = 1.0514e-6 with a common section (Section 7.2).
 
-Draws the A tori of compute_tori_h1p0514, one P-invariant component each in (X1, X2, X3), resampled to
+Draws the tori of compute_tori_h1p0514, one P-invariant component each in (X1, X2, X3), resampled to
 384 x 128, and their sections at X1 = 0.18905212 (X2 > -0.5, X1 increasing in theta1) in (W1, W3). The
 script checks that both tori have nodal residual < 1e-11, off-grid defect < 1e-10 and smallest tangent
 singular value > 1e-5.
@@ -42,7 +42,7 @@ TORUS_LABELS = {"attracting": "Attracting torus", "saddle": "Saddle invariant to
 class Options(BaseOptions):
     """Settings of the drawing of Figure 6 and bounds that the two tori must satisfy.
 
-    The defaults draw the paper's figure (style='paper', width 468 pt).
+    The defaults draw the paper's figure (style='paper', design width 468 pt).
     """
     style: str = "paper"
     design_width_pt: float = 468.0

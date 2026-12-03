@@ -14,7 +14,7 @@ from rmsprop_dynamics.verification import check_bound, check_rounds_to
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = 'tabSM09_adam_last_circles'
-TITLE = 'Table SM9, last computed Adam circle centers'
+TITLE = 'Table SM9, last computed Adam circles'
 INPUTS = (
     "inputs/saved/adam/adam_continuation.npz",
     "inputs/saved/adam/adam_terminations.json",

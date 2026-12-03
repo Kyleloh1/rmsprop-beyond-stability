@@ -47,7 +47,7 @@ Starting guesses for the four circle pairs at $h=1.0514\times10^{-6}$. Two of th
 
 ## `c0_bracket/`
 
-Circles $C_0$ near the learning rate where its two leading normal rates change sign (Section 7.2); starting guesses for the computation there.
+Circles $C_0$ near the learning rate where the mean of its two leading normal rates changes sign (Section 7.2); starting guesses for the computation there.
 
 | File | Contents | Read by | SHA-256 |
 |---|---|---|---|
@@ -73,8 +73,8 @@ Results behind Tables SM7 and SM8 and Figures SM1, SM2 and SM3. Most of these ru
 | `c0_at_h1001845.npz` | circle $C_0$ at $h=1.001845\times10^{-6}$, the reference for projections | `tabSM07_cns_brackets` | `d8fddf886982570b` |
 | `cns_first_crossing.json` | the two learning rates around the first sign change of the normal rate of $C_{\mathrm{NS}}$, the rates there, and the holonomy | `tabSM07_saved_runs` | `4695c7cb7ac0f183` |
 | `cns_sampled_circles.npz` | stored circles $C_{\mathrm{NS}}$, $C_0$, $C_1$ and others, used to recompute normal rates | `tabSM07_saved_runs` | `0045ab234caf13a1` |
-| `selected_200m.npz` | two orbits started near a circle and followed for $10^8$ and $2\times10^8$ returns: their rates over four blocks and their last states | `tabSM07_saved_runs` | `5db304fcd6669156` |
-| `c2_carried_chains_10m.npz` | five scans S1–S4 and S7 following $C_2$: learning rates, exponents over $10^7$ returns, the exponents over each quarter of that window, and a flag for each run that passed its checks | `tabSM07_c2_doublings` | `2873bb939f302afc` |
+| `selected_200m.npz` | two orbits, at $h=1.0536$ and $1.0539\times10^{-6}$, each followed for $2\times10^8$ returns: their leading rates over four blocks after $10^8$ and after $2\times10^8$ returns, and their last three states, 32 returns apart | `tabSM07_saved_runs` | `5db304fcd6669156` |
+| `c2_carried_chains_10m.npz` | five scans in $h$ that carry the attractor from $C_2$, named S1–S4 (at increasing $h$) and S7 (a finer scan near the onset): learning rates, exponents over $10^7$ returns, the exponents over each quarter of that window, and a flag for each run that passed its checks | `tabSM07_c2_doublings` | `2873bb939f302afc` |
 | `c2_carried_runs.json` | the settings of these scans (iterations discarded, QR warm-up, returns measured) | `tabSM07_c2_doublings` | `5a149dd6863ea3e0` |
 | `c2_census_10m.json` | the settings of the classification of orbits from 40 starting points per learning rate near $C_2$, and the number in each class | `tabSM07_c2_doublings` | `50f5f52e5b0bf2a2` |
 | `c2_census_10m.npz` | the same classification, start by start: labels, exponents and block exponents | `tabSM07_c2_doublings` | `dc458d055b401518` |
@@ -83,8 +83,8 @@ Results behind Tables SM7 and SM8 and Figures SM1, SM2 and SM3. Most of these ru
 | `c2_onset_sections_S4.npz` | points of scan S4 on the section $X_1=0.18905212$ at four learning rates | `figSM03_c2_onset_sections` | `c9300e193fe03a32` |
 | `cns_brackets_10m.json` | runs at the ends of the intervals that contain the second to sixth doublings of $C_{\mathrm{NS}}$, measured over $10^6$ and $10^7$ returns after 100,000 discarded returns | `tabSM07_cns_brackets`, `tabSM08_cns_perturbation` | `85ba02d6ce8cd2fb` |
 | `cns_first_crossing_10m.json` | the first sign change of the normal rate of $C_{\mathrm{NS}}$: sampled circles and a secant refinement, measured over $10^7$ returns | `tabSM07_cns_brackets` | `deb02cf1cf8f5dc9` |
-| `cns_first_sampled_10m.json` | the eight stored circles sampled for that sign change | `tabSM07_cns_brackets` | `fef6652cb125be61` |
-| `second_cascade_10m.npz` | scans U and OU and three restarted intervals of the second torus-doubling sequence, with exponents over ten windows, and a coarse scan | `tabSM07_saved_runs` | `fcec42fefe8e0742` |
+| `cns_first_sampled_10m.json` | the eight stored circles sampled for that sign change: learning rate, label, and weighted and ordinary normal rates | `tabSM07_cns_brackets` | `fef6652cb125be61` |
+| `second_cascade_10m.npz` | an ascending scan U, a finer scan OU and three restarted intervals of the second torus-doubling sequence, with exponents over ten windows, and the cluster counts of the three-strand attractor from which the strand counts are scaled | `tabSM07_saved_runs` | `fcec42fefe8e0742` |
 | `second_cascade_summary.json` | where the attractor of the second sequence changes, the restarted intervals, and the onset | `tabSM07_saved_runs` | `23c27ef7e72a03d2` |
 
 ## `surveys/`
@@ -102,7 +102,7 @@ The parameter grids of the three surveys, and the classes with a shorter discard
 
 | File | Contents | Read by | SHA-256 |
 |---|---|---|---|
-| `adam_continuation.npz` | the two continuation paths of Adam circles and the Fourier data of the last circle on each | `fig16_adam_circle_continuation`, `figSM10_adam_continued_circles`, `tabSM09_adam_last_circles` | `e6537d85ddd02f49` |
+| `adam_continuation.npz` | the two continuation paths of Adam circles with every node, the circles plotted in Figures 16 and SM10, and the Fourier data of the last circle on each path | `fig16_adam_circle_continuation`, `figSM10_adam_continued_circles`, `tabSM09_adam_last_circles` | `e6537d85ddd02f49` |
 | `adam_terminations.json` | quality checks of the last circle on each path | `tabSM09_adam_last_circles` | `3062ecb4190cabaa` |
 
 ## `checksums/`
@@ -111,8 +111,8 @@ SHA-256 checksums of the manuscript, its figures and the arrays behind the paper
 
 | File | Contents | Read by | SHA-256 |
 |---|---|---|---|
-| `array_hashes_paper_runs.json` | checksums of arrays behind Figures 1, 3, 7, 8, 10, SM7, SM8 and SM9 and the Adam gallery | `compute_adam_gallery`, `fig01_high_h_scaling`, `fig03_master_bifurcation`, `fig07_chaotic_attractor_h1p06`, `fig08_second_doubling_cascade`, `fig10_h_beta_atlas`, `figSM07_high_h_clouds`, `figSM08_epsilon_inside_atlas`, `figSM09_strange_attractor_gallery` | `a4ed923e996a5296` |
-| `array_hashes_nonsurvey.json` | checksums of the Lyapunov arrays outside the surveys, measured over $10^7$ iterations (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3–SM5; the $C_0$ bracket) | `compute_adam_gallery`, `compute_circles_h1p0514`, `compute_tori_h1p0514`, `fig03_master_bifurcation`, `fig11_d2_coexistence`, `fig12_d4_d5`, `figSM01_lyapunov_protocols`, `figSM09_strange_attractor_gallery`, `tabSM03_individual_lyapunov`, `text_c0_secondary_bracket` | `898f34bf787abbd7` |
+| `array_hashes_paper_runs.json` | checksums of arrays behind Figures 1, 3, 7, 8, 10, SM7, SM8 and SM9 and the Adam gallery | `compute_adam_gallery`, `fig01_high_h_scaling`, `fig03_master_bifurcation`, `fig07_chaotic_attractor_h1p06`, `fig08_second_doubling_cascade`, `fig10_h_beta_atlas`, `figSM07_high_h_clouds`, `figSM08_epsilon_inside_atlas`, `figSM09_strange_attractor_gallery` | `ec5b0d632bd5464b` |
+| `array_hashes_nonsurvey.json` | checksums of arrays outside the surveys: Lyapunov and normal-rate estimates, mostly measured over $10^7$ iterations, and the orbit, circle and torus arrays of the same scripts (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3–SM5; the $C_0$ bracket) | `compute_adam_gallery`, `compute_circles_h1p0514`, `compute_tori_h1p0514`, `fig03_master_bifurcation`, `fig11_d2_coexistence`, `fig12_d4_d5`, `figSM01_lyapunov_protocols`, `figSM09_strange_attractor_gallery`, `tabSM03_individual_lyapunov`, `text_c0_secondary_bracket` | `14dc940fa2cfd26b` |
 | `figure_sha256.json` | checksums of the 34 figure files in `reference/paper_figures/` | `tests` | `4a743fa3c7d4a116` |
 | `manuscript_sha256.json` | checksums identifying the manuscript and the supplement | none | `1bdfddce4518ff95` |
 | `survey_array_hashes.json` | checksums of the survey arrays: exponents, recurrence errors, classes and block sums | `compute_adam_atlas`, `fig09_hessian_orientation_atlas`, `fig10_h_beta_atlas` | `ea4952d645281d1f` |

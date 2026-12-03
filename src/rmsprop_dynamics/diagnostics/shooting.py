@@ -8,10 +8,10 @@ invertible exactly when 1 is not an eigenvalue of the monodromy DG(z_{p-1}) ... 
 proper divisor d of p the separation S_d = max_j ||z_{(j+d) mod p} - z_j||_inf is reported, which
 vanishes for a cycle of exact period d.
 
-Seeds are p consecutive forward states of the compiled FMA-free kernels, so their only residual is
-the closure error |G(z_{p-1}) - z_0|. State order (X, W) for RMSProp and (X, M, W) for Adam; the
-period counts G steps. The residual is evaluated in binary64 with model.maps and model.adam, so
-values of a few 1e-16 are the expected outcome rather than exact digits.
+Seeds are p consecutive forward states of the compiled FMA-free kernels, so the interior terms of the residual
+are at rounding level and its main term is the closure error |G(z_{p-1}) - z_0|. State order (X, W) for
+RMSProp and (X, M, W) for Adam; the period counts G steps. The residual is evaluated in binary64 with
+model.maps and model.adam, so values of a few 1e-16 are the expected outcome rather than exact digits.
 """
 
 from dataclasses import dataclass

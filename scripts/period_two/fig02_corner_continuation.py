@@ -53,7 +53,7 @@ class Options(BaseOptions):
     Fields ending in _pt are in PDF points.
     """
     style: str = "paper"  # 'paper' draws the figure as printed
-    design_width_pt: float = 444.6  # printed width in points
+    design_width_pt: float = 444.6  # design width in pt (the text is 9 pt at this width)
 
     one_minus_beta: str = "runtime"  # 1-beta computed as 1.0-0.98 at run time ('runtime') or 'literal'
     # Seeds at kappa = 4e-4, 2e-4, 1e-4 and the step control ds0 0.012, ds_max 0.035, ds_min 2e-6,
@@ -321,7 +321,7 @@ def _save(ctx, problem, result, summary):
         for k, i in enumerate(order):
             x, w = an.x[i], an.w[i]
             strict = an.unstable_strict[i]
-            rows.append(dict(case="A", corner_id=label, corner_sign=path.corner.sign_text, path_order=k + 1,
+            rows.append(dict(corner_id=label, corner_sign=path.corner.sign_text, path_order=k + 1,
                              sheet_id=int(path.sheet[k]), rho=repr(float(an.rho[i])), kappa=repr(float(an.kappa[i])),
                              h=repr(float(an.h[i])), c=repr(float(an.c[i])),
                              X1=repr(float(x[0])), X2=repr(float(x[1])), X3=repr(float(x[2])),

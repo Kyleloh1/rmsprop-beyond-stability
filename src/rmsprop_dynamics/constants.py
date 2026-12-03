@@ -6,14 +6,14 @@ which one it uses.
 
     BETA                    0.98, decay of the second moment
     ONE_MINUS_BETA_RUNTIME  1.0 - 0.98 = 0.020000000000000018, used by the trajectory kernels,
-                            the batch FTLE ensemble, the Adam kernels and the Euler and
-                            low-dimensional kernels
+                            the batch FTLE ensemble, the Lyapunov protocols, the inside sweep,
+                            the Adam kernels, the Euler kernel and the d = 1 sweep
     ONE_MINUS_BETA_LITERAL  the literal 0.02, 5 ulp lower, used by the master sweep, the
                             d = 4, 5 extension, the adaptive schedule and the odd-parity
-                            reconstruction
+                            step of Figure SM9
     EPSILON                 1e-7
     H_COMMON                1.0514e-6 = 0x1.1a3ba86837a39p-20, the common learning rate of
-                            Sections 7.1-7.2; two starting-guess files store h one ulp lower
+                            Sections 7.1-7.2; three starting-guess files store h one ulp lower
                             (H_COMMON_SEED_FILES), and all solves use H_COMMON
     C_PERIOD2               1/37.5, epsilon/h of the period-two computation (Figure 11)
     C_D2_PORTRAIT           1e-7/3.75e-6, epsilon/h of the d = 2 portrait (Figure 11)

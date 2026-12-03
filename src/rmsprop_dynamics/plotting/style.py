@@ -12,15 +12,17 @@ BLUE = "#0072B2"
 ORANGE = "#D55E00"
 DARK_BLUE = "#145a87"
 
+# The fonts of a preset are used with style='preset'; with style='paper' every figure is set in STIX.
 PRESETS = MappingProxyType({
     # DejaVu Serif 8.5 pt, TrueType fonts in PDF (Figures 1 and 13-16)
     "serif_dejavu_8p5": {"font.family": "DejaVu Serif", "font.size": 8.5, "pdf.fonttype": 42},
+    # DejaVu Serif 8 pt (Figures 3, 4, 10, 12, 17, SM4, SM7-SM9 and SM11-SM17)
     "serif_dejavu_8": {"font.family": "DejaVu Serif", "font.size": 8, "pdf.fonttype": 42},
-    # generic serif 9 pt (h = 1.0514e-6 multistability figures)
+    # generic serif 9 pt (Figures 5, 6, 8, SM1, SM5 and SM6)
     "serif_9": {"font.family": "serif", "font.size": 9, "pdf.fonttype": 42},
     # DejaVu Sans 10.5 pt (Figure 7)
     "sans_10p5": {"font.family": "DejaVu Sans", "font.size": 10.5, "pdf.fonttype": 42},
-    # STIX (Figures 2, 9, 11 and the stix_uniform option)
+    # STIX (Figures 2, 9, 11, SM2, SM3 and SM10, and the styles 'stix_uniform' and 'paper')
     "stix": {"font.family": "STIXGeneral", "mathtext.fontset": "stix", "pdf.fonttype": 42},
 })
 

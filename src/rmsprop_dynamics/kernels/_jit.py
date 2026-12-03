@@ -4,7 +4,9 @@ Kernels compile with fastmath=False (IEEE semantics, no reassociation, no FMA
 contraction), error_model='numpy' (division by zero gives inf/nan instead of
 raising), cache=True and nogil=True. Kernels take every constant as an
 argument; the only intrinsic that fuses is ``llvm_fma``, reserved for the
-opt-in kernels with fused multiply-adds (fp_contract='fma').
+opt-in kernels with fused multiply-adds (fp_contract='fma') and for the
+summation orders that reproduce fused library products of A x
+(``kernels.sweeps.MATVEC_ORDERS`` and ``ensemble.block_extension.MATVEC_MODES``).
 """
 
 import contextlib

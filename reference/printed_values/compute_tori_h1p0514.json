@@ -42,7 +42,7 @@
       "min_tangent_singular": 0.0010842302536756912,
       "leading_rate_262144": 1.1780150273987282e-06
     },
-    "rates_source": "leading weighted rate of the saddle starting guess (2048 x 256, phase 0, seed 2, horizon 262144; regression value for tests/test_tori.py)",
+    "rates_source": "leading weighted normal rates of the two starting guesses with the default trial of tori.normal (2048 x 256, phase 0, seed 2, 8,192 P returns discarded and 262,144 measured); tests/test_tori.py checks the saddle value",
     "section_cut_hex": "0x1.832dc21bb5b2bp-3",
     "sections_content_sha256": {
       "attracting": "6ee045ecbec30691353ce9a3b3d42a311476f6ae217a6009f507b57906bbd742",

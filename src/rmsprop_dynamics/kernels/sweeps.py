@@ -1,10 +1,10 @@
 """Sequential learning-rate sweeps and the parity completion of sampled P-orbits.
 
-The master sweep (epsilon outside, Figure 3) and the inside sweep (epsilon inside, Figure SM8, with
-the Adam atlas constants) carry one state through increasing learning rates: the final state at h_i,
-slightly perturbed, starts h_{i+1}. Time is per G step, state (X1, X2, X3, W1, W2, W3), and the
-sweeps record X_1. Per row the master sweep sets X_j += jitter_ij and W_j = fmax(W_j, w_floor), then
-repeats, with e = eps/h_i and each line for all j before the next,
+The master sweep (epsilon outside, Figure 3) and the inside sweep (epsilon inside, Figure SM8) carry one
+state through increasing learning rates: the final state at h_i, slightly perturbed, starts h_{i+1}. Time
+is per G step, state (X1, X2, X3, W1, W2, W3), and the sweeps record X_1. Per row the master sweep sets
+X_j += jitter_ij and W_j = fmax(W_j, w_floor), then repeats, with e = eps/h_i and each line for all j
+before the next,
 
     g_j = (A_j0 X_0 + A_j1 X_1) + A_j2 X_2,  W_j = sqrt((beta W_j) W_j + (q g_j) g_j),  X_j -= g_j/(W_j + e).
 
@@ -13,15 +13,17 @@ den_j = sqrt(W'_j W'_j + eps/(h_i h_i)) (+inf at h = 0) in place of W_j + e. The
 the literal 0.02 for 1-beta and the inside sweep 1.0 - 0.98 evaluated at run time.
 
 The kernels fix the order of every operation and are FMA-free. The master sweep reproduces the
-array behind Figure 3 bit for bit. The saved inside-sweep array was computed with fused
+array behind Figure 3 bit for bit when run as in fig03_master_bifurcation (row 0 from W = 0 with
+no floor, then the other rows with the floor 1e-8). The saved inside-sweep array was computed with fused
 multiply-adds, so only ``_inside_sweep_fused`` (fp_contract='fma') reproduces it; the figure uses
 the FMA-free kernel.
 
-The odd-parity completion of Figures 1, SM7 and SM9 applies G once to P-orbit samples of
-``kernels.trajectories`` to get the states after an odd number of G steps. The paper's figures
-formed A X there with NumPy ``einsum`` (Figure 1) or BLAS ``x @ A.T`` (Figures SM7, SM9), whose
-roundings ``MATVEC_ORDERS`` names; they were identified with NumPy 2.1.2 on Accelerate (arm64), and
-NumPy 2.5.1 on Accelerate rounds ``x @ A.T`` the same way.
+The odd-parity completion applies G once to P-orbit samples of ``kernels.trajectories`` to get the states
+after an odd number of G steps. Figure SM9 forms A X there as BLAS ``x @ A.T`` with the literal 0.02 for
+1-beta, Figure 8 sums A X from left to right with 1.0 - 0.98, and figSM07_high_h_clouds needs it only for an
+odd plotting stride, which Figure SM7 does not use. ``MATVEC_ORDERS`` names the roundings; they were
+identified with NumPy 2.1.2 on Accelerate (arm64), and NumPy 2.5.1 on Accelerate rounds ``x @ A.T`` the same
+way.
 """
 
 from dataclasses import dataclass
@@ -116,7 +118,11 @@ def _master_sweep(a, table, x, w, burn, record, beta, q, eps, w_floor, out):
 
 @dataclass(frozen=True)
 class MasterSweepOptions:
-    """Run lengths, start state and map constants of ``master_sweep``; the defaults are those of Figure 3."""
+    """Run lengths, start state and map constants of ``master_sweep``.
+
+    The defaults are those of the rows after the first in Figure 3. fig03_master_bifurcation runs row 0
+    with W = 0 and no floor (Section SM3.4) and continues from its final state with these defaults.
+    """
 
     burn: int = 50_000  # discarded G steps per learning rate
     record: int = 150  # recorded G steps per learning rate
@@ -329,7 +335,7 @@ def inside_sweep(a, options=InsideSweepOptions()):
                                        "X'=X-g/sqrt(W'*W'+eps/h^2); one state carried across h"))
 
 
-# Parity completion of P-sampled orbits (Figures 1, SM7, SM9).
+# Parity completion of P-sampled orbits (Figures 8 and SM9).
 
 
 @jit
@@ -368,11 +374,11 @@ def odd_parity_states(even, h, a, beta=BETA, one_minus_beta=ONE_MINUS_BETA_LITER
                       matvec_order="left_to_right"):
     """Return G applied to each state of ``even``, orbit samples taken every return of P, in the same shape.
 
-    ``even`` is (m, 6) with a float h, or (n, m, 6) with ``h`` (n,); the result holds the states after an
-    odd number of G steps. A X is summed in ``matvec_order``; the paper's figures use 'einsum_neon'
-    (Figure 1) and 'blas_fma_chain' (Figures SM7, SM9). The defaults use the literal 0.02 for 1-beta, as
-    the paper's figures do, while the trajectory kernel that made ``even`` uses 1.0 - 0.98, 5 ulp larger,
-    so the interleaved sequence is not exactly one orbit of one map.
+    ``even`` is (m, 6) with a float h, or (n, m, 6) with ``h`` (n,); the result holds the states after an odd
+    number of G steps. A X is summed in ``matvec_order``; Figure SM9 uses 'blas_fma_chain' and Figure 8
+    'left_to_right'. The defaults use the literal 0.02 for 1-beta, as Figure SM9 does, while the trajectory
+    kernel that made ``even`` uses 1.0 - 0.98, 5 ulp larger, so there the interleaved sequence is not exactly
+    one orbit of one map. Figure 8 passes 1.0 - 0.98.
     """
     require(matvec_order in MATVEC_ORDERS, "rmsprop_dynamics:sweeps:BadMatvecOrder", f"order={matvec_order!r}")
     even = np.asarray(even, dtype=np.float64)

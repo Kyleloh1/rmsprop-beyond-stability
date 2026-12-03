@@ -428,6 +428,10 @@ def run_gallery(ctx, options, figure_name, reference, caption):
 
     expected = reference["caption"]
     gallery = load_gallery(ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_gallery", options.fp_contract)))
+    # Both arithmetics' galleries are declared, so that either fp_contract runs; the other one is only
+    # recorded with its hash in the receipt.
+    other = "off" if options.fp_contract == "fma" else "fma"
+    ctx.input("outputs/compute_adam_gallery/data/" + data_file("adam_gallery", other))
     ctx.save_figure(render_gallery(gallery, options), figure_name, dpi=options.dpi)
     ctx.check(check_equal("h", options.h, expected["h"], caption),
               check_equal("beta1 panels", list(options.beta1s), list(expected["beta1s"]), caption),

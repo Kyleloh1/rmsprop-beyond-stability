@@ -2,8 +2,8 @@
 
 The saved torus fields (321 x 81 and 257 x 65 nodes) are starting guesses. Each is corrected by
 Newton-Krylov for P(K(theta)) = K(theta + Omega) at exactly h = H_COMMON, re-solving the rotation vector.
-The guesses already satisfy the A equations to about 5e-15, so min_steps = 1 with GMRES absolute
-tolerance 0 forces one genuine Newton step. Normal rates come from a 2048 x 256 base trial and a 4096 x 512
+The guesses already satisfy the invariance equations to about 5e-15, so min_steps = 1 with GMRES absolute
+tolerance 0 forces one Newton step. Normal rates come from a 2048 x 256 base trial and a 4096 x 512
 cross-check, each discarding 100,000 P returns and measuring 10^6 and 10^7. The section is X1 = mean X1 of
 the attracting torus, increasing crossings with X2 > -0.5.
 """
@@ -74,7 +74,7 @@ class Options(BaseOptions):
     normal_base: TorusNormalOptions = PAPER_NORMAL_BASE
     normal_fine: TorusNormalOptions = PAPER_NORMAL_FINE  # 4096 x 512, phase (0.73, 1.17), seed 7, same pull, horizons
     normal_chunk: int = CHUNK  # n > 0: form and reduce the cocycle in chunks of n returns; 0: all at once
-    rate_sign_threshold: float = 0.0  # sign threshold of the normal-rate counts (0: strict signs)
+    rate_sign_threshold: float = 1e-7  # sign threshold of the normal-rate counts, per P return (Section SM3.6)
     # 257 phi, 513 bracket nodes, increasing crossings with X2 > -0.5
     section: TorusSectionOptions = TorusSectionOptions()
     cut_surface_grid: tuple = (384, 128)  # grid of the attracting-torus surface whose mean X1 is the cut

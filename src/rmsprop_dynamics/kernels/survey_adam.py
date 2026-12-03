@@ -1,9 +1,10 @@
-"""Autonomous-Adam (h, beta1) survey cells under the protocol of Table SM2.
+"""Autonomous-Adam (h, beta1) survey cells on the grid of Table SM2.
 
 The grid is that of ``kernels.adam.AdamAtlasOptions``, with a different protocol. The tangent starts
 at e_1 at the initial state and is propagated and renormalized at every step, the discarded ones
-included; there are 50,000 discarded and 50,000 measured G steps; and the cell is classified by the
-survey rule with tau = 2e-4 and delta = 1e-6. The map, the treatment of zero and non-finite tangent
+included; ``burn`` and ``measure`` are arguments (the paper: 100,000 and 10^7 G steps, Section 6.3.2);
+and the cell is classified by the survey rule with the thresholds passed by ``diagnostics.paper_survey``,
+tau = 2e-4 and delta = 1e-6. The map, the treatment of zero and non-finite tangent
 norms (``_guard_atlas``), the recurrence errors of the final 128 states and the cell status are those
 of ``kernels.adam``.
 

@@ -133,8 +133,7 @@ def rmsprop_jacobian(z, h, spec):
 def rmsprop_return_jacobian(z, h, spec):
     """Return the Jacobian of one return, DP(z) = DG(G(z)) DG(z), formed with ``np.matmul``.
 
-    Shapes are those of ``rmsprop_jacobian``. Every module obtains DP from this function, so that
-    the product is always formed in the same way.
+    Shapes are those of ``rmsprop_jacobian``.
     """
     first = rmsprop_jacobian(z, h, spec)
     second = rmsprop_jacobian(rmsprop_step(z, h, spec), h, spec)

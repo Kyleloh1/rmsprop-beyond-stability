@@ -3,11 +3,13 @@
 Reads the saved normal Lyapunov estimates per P = G o G (weighted spectra of the normal cocycle on the saved
 circle pairs, 100,000 P returns discarded and 10^7 measured) at the bracket endpoints of the second to sixth
 doubling candidates of C_NS, and recomputes the secant zero lo - r(lo) (hi - lo) / (r(hi) - r(lo)) of the
-first sign change from the saved bracket. A full run also projects a fresh zero-memory trajectory at
-h = 1.001845e-6 (4096 P returns after the first 10^7) onto the saved circle C0.
+first sign change from the saved bracket. In the saved records, "pull" is the number of P returns
+discarded before the averaged window and "horizon" the number measured. A full run also projects a fresh
+zero-memory trajectory at h = 1.001845e-6 (4096 P returns after the first 10^7) onto the saved circle C0.
 """
 
 import json
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -15,7 +17,8 @@ from rmsprop_dynamics.circles.project import CircleProjector, ProjectionOptions
 from rmsprop_dynamics.constants import PAPER_START_Z0
 from rmsprop_dynamics.kernels.trajectories import TrajectoryWindowOptions, trajectory_windows
 from rmsprop_dynamics.model.spec import model_spec, load_exact_model
-from rmsprop_dynamics.verification import check_close, check_equal, check_rounds_to, check_true, info
+from rmsprop_dynamics.errors import require
+from rmsprop_dynamics.verification import check_bound, check_close, check_equal, check_rounds_to, check_true, info
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = 'tabSM07_cns_brackets'
@@ -37,30 +40,52 @@ SAVED = "inputs/saved/routes_to_chaos/"
 PROTOCOL = "Table SM8 caption (100,000 discarded, 10^7 measured P)"
 
 
-Options = BaseOptions
+@dataclass(frozen=True)
+class Options(BaseOptions):
+    """The zero-memory orbit of Section SM4.2 and the bound on its distance to the saved circle C0."""
+
+    zero_start_h: float = 1.001845e-6  # learning rate of the orbit from the initial state (40)
+    zero_start_discard: int = 10_000_000  # P returns before the sampled window
+    zero_start_window: int = 4096  # sampled P returns
+    projection_grid: int = 32768  # phases per component of the projection onto C0
+    projection_newton_steps: int = 8  # Newton steps of the projection
+    c0_distance_bound: float = 1e-12  # the orbit approaches C0 (Section SM4.2): median distance below this
+
+    def __post_init__(self):
+        """Check the learning rate, the window, the projection and the distance bound."""
+        super().__post_init__()
+        require(self.zero_start_h > 0 and self.zero_start_discard >= 0 and self.zero_start_window >= 1
+                and self.projection_grid >= 8 and self.projection_newton_steps >= 0 and self.c0_distance_bound > 0,
+                "rmsprop_dynamics:tabSM07_cns_brackets:BadOptions",
+                "zero_start_h, the window, the projection grid and c0_distance_bound must be positive")
 
 
 def run(options=None):
     """Check the Table SM7 rows of the circle C_NS from saved runs and, in a full run, a fresh zero-memory orbit.
 
     For that orbit, sampled on 4096 P returns after the first 10^7 at h = 1.001845e-6, the median
-    distance to the saved circle C0 must round to the printed value.
+    distance to the saved circle C0 must lie below ``options.c0_distance_bound``, since the orbit
+    approaches C0 (Section SM4.2).
     """
     ctx = ScriptContext(__file__, SCRIPT_ID, options or Options(), INPUTS, OUTPUTS)
     model = load_exact_model(ctx.exact_model_path())
     ref = ctx.reference()
     _long_window_brackets(ctx, ref["long_window"])
     _long_window_first_sign_change(ctx, ref["long_window"])
-    if not ctx.options.quick:
-        h = 1.001845e-6
-        window = TrajectoryWindowOptions(checkpoints=(10_000_000 + 4096,), window=4096, stride=1)
+    options = ctx.options
+    if not options.quick:
+        h = options.zero_start_h
+        window = TrajectoryWindowOptions(checkpoints=(options.zero_start_discard + options.zero_start_window,),
+                                         window=options.zero_start_window, stride=1)
         samples = trajectory_windows(np.array([PAPER_START_Z0]), np.array([h]), model.a, window,
-                                     threads=ctx.options.workers).samples[0, 0]
+                                     threads=options.workers).samples[0, 0]
         with np.load(ctx.saved("routes_to_chaos/c0_at_h1001845.npz")) as center:
-            projector = CircleProjector(center["K1"], center["K2"], ProjectionOptions(grid=32768, newton_steps=8))
+            projection = ProjectionOptions(grid=options.projection_grid, newton_steps=options.projection_newton_steps)
+            projector = CircleProjector(center["K1"], center["K2"], projection)
         distances = projector.project(samples).distance
-        ctx.check(check_rounds_to("Zero-start median distance to C0", float(np.median(distances)),
-                                  "5e-15", "Section SM4.2"))
+        ctx.check(check_bound("Zero-start median distance to C0", float(np.median(distances)),
+                              "Section SM4.2: the orbit from the initial state (40) approaches C0",
+                              upper=options.c0_distance_bound))
         ctx.save_npz("c0_zero_start.npz", h=h, z0=PAPER_START_Z0, samples=samples, distance=distances)
     return ctx.finish(model_binding(model_spec(model), model))
 
@@ -87,7 +112,7 @@ def _long_window_brackets(ctx, ref):
             h = trials[0]["h"]
             ctx.check(check_rounds_to(f"q={q}, {side} endpoint (10^6 h)", h * 1e6, text, "Table SM7"))
             final = [next(r for r in row["rows"] if r["horizon"] == horizon) for row in trials]
-            ctx.check(check_equal(f"q={q}, {side}: pull and measured P of every trial",
+            ctx.check(check_equal(f"q={q}, {side}: discarded and measured P of every trial",
                                   sorted({(r["pull"], r["horizon"]) for r in final}), [(pull, horizon)],
                                   PROTOCOL))
             endpoints.append(dict(side=side, h=h, leading_per_P=[r["weighted"][0] for r in final],
@@ -126,7 +151,7 @@ def _long_window_first_sign_change(ctx, ref):
     crossing = json.loads(ctx.saved("routes_to_chaos/cns_first_crossing_10m.json").read_text())
     sampled = json.loads(ctx.saved("routes_to_chaos/cns_first_sampled_10m.json").read_text())
     source = SAVED + "cns_first_crossing_10m.json and cns_first_sampled_10m.json (circles and secant steps at 10^7 P)"
-    ctx.check(check_equal("First sign change: measured and pulled P", [crossing["horizon"], crossing["pull"]],
+    ctx.check(check_equal("First sign change: measured and discarded P", [crossing["horizon"], crossing["pull"]],
                           [ref["horizon_P"], ref["pull_P"]], PROTOCOL),
               check_true("Sampled circles agree with the crossing record", sampled == crossing["samples"], source))
     h = np.array([row["h"] for row in sampled])

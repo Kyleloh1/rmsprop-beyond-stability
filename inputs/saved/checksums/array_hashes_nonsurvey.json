@@ -1,5 +1,5 @@
 {
-  "_about": "SHA-256 of the raw little-endian C-order bytes (rmsprop_dynamics.io.manifest.sha256_array) of the arrays behind the paper's Lyapunov exponents outside the three surveys. Each computation discards max(100,000, d) iterates, d being the discard stated for that figure, and measures 10^7 iterates of the map it iterates. Keyed by script and by output file.",
+  "_about": "SHA-256 of the raw little-endian C-order bytes (rmsprop_dynamics.io.manifest.sha256_array) of arrays behind the paper outside the three surveys: Lyapunov and normal-rate estimates, and the orbit, circle and torus arrays of the same scripts. The long-window estimates discard max(100,000, d) iterates, d being the discard stated for that figure, and measure 10^7 iterates of the map being iterated; the other windows are those the paper states, for example the short protocol of Figure SM1. Keyed by script and by output file or group of values.",
   "scripts": {
     "fig12_d4_d5": {
       "d4_bifurcation.npz": {

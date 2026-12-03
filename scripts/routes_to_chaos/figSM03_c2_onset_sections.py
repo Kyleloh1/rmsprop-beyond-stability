@@ -1,9 +1,10 @@
 """Figure SM3: enlarged sections of the attractor followed from C2 across the onset near h = 1.05309e-6.
 
 Draws the section X1 = 0.18905212 (X1 increasing) in the (W1, W3) plane at two learning rates below and two
-above the onset. No map is evaluated: the saved float32 section points of chain S4 (rows 0, 64, 90, 200 of
-the saved carried run, taken along the G orbit after 10^7 measured P returns) are filtered to the plotted
-window and drawn. Column 0 of a section point is X1, columns 3 and 5 are W1 and W3, column 6 the return time.
+above the onset. No map is evaluated: the saved float32 section points of the scan S4 (the saved scan in h
+over [1.05306, 1.05316] x 1e-6 that carries the attractor from C2; rows 0, 64, 90, 200, taken along the G
+orbit after 10^7 measured P returns) are filtered to the plotted window and drawn. Column 0 of a section point
+is X1, columns 3 and 5 are W1 and W3, column 6 the return time.
 """
 
 from dataclasses import dataclass

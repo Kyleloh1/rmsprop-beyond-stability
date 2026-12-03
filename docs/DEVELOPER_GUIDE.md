@@ -24,7 +24,7 @@ This guide explains how the code is organized, so that each piece can be read on
 
 - **Modules.** A docstring of one to a few lines saying what the module holds. The formulas a module implements are written once, in that module, in plain text; other modules refer to it. At most 30 lines.
 - **Functions, methods and classes.** Every definition has a docstring, also a private helper, a nested function, a `__post_init__` and a test. The first sentence says what the definition is for: what a function returns or does, what a class holds, what a test checks. Further lines give what the names and the signature do not say: the meaning and shapes of the arguments and of the result, units (per step of G or per return of P), how the result is computed, or an operation order on which the last bits of the paper's arrays depend. At most 15 lines, and one line where that is enough.
-- **Options and results.** Each dataclass field has a short comment on its line giving its meaning; the class docstring does not repeat them.
+- **Options and results.** A dataclass field whose meaning is not clear from its name has a short comment on its line; the class docstring does not repeat them.
 - **Scripts.** The docstring names the paper item, says what is computed and from what, and gives the main settings. `INPUTS` and `OUTPUTS` are not repeated in it.
 - **Comments.** A comment says in plain words what the next few lines do, or why an operation order is fixed. No divider banners, no commented-out code.
 - **References.** Cite the paper by its section, figure, table or equation number, never by a LaTeX label.
@@ -33,7 +33,7 @@ This guide explains how the code is organized, so that each piece can be read on
 
 *Validation and parameters*
 - Inputs are validated with `rmsprop_dynamics.errors.require(cond, 'rmsprop_dynamics:<area>:<Id>', msg)`, never a bare `assert` (which disappears under `python -O`).
-- Options are frozen dataclasses validated in `__post_init__`. In a script, their defaults are the settings of the paper; in the library, the values of the saved computations unless stated.
+- Options are frozen dataclasses validated in `__post_init__`. In a script, their defaults are the settings of the paper. In the library, a docstring says whether the defaults are the paper's settings or short settings for tests, and which script passes the paper's settings.
 - Map parameters are passed explicitly (through `RMSPropMapSpec` or as explicit kernel arguments), never read from module globals. Module-level constants are immutable (tuples, `MappingProxyType`). No module monkey-patches another.
 
 *Results*
@@ -53,9 +53,9 @@ This guide explains how the code is organized, so that each piece can be read on
 - Circle Fourier evaluation uses `circles.fourier`.
 
 *Tests*
-- Every kernel has a pure-Python twin in `kernels/reference.py` or a topic module `kernels/reference_<topic>.py`.
-- A test checks, on short runs, that kernel and twin agree bit for bit.
-- Another test checks that the kernel is FMA-free (`_jit.fma_instructions`). Opt-in FMA kernels get a positive-control test instead.
+- The kernels of `kernels/trajectories.py`, `kernels/sweeps.py` and `kernels/adam.py` and the survey, low-dimensional and block-extension kernels have pure-Python twins in `kernels/reference.py` or a topic module `kernels/reference_<topic>.py`, and a test checks, on short runs, that kernel and twin agree bit for bit.
+- Tests check that these kernels are FMA-free (`_jit.fma_instructions`). Opt-in FMA kernels get a positive-control test instead.
+- The QR kernels of `kernels/lyapunov_qr.py`, `atlases.state_tail`, `atlases.tail_recurrence` and `survey_adam.adam_state_tail` have no twin and no FMA test; `lyapunov_qr.g_step` is compared with the explorer in `tests/test_explore_spectrum.py`.
 
 ## Script contract
 
@@ -95,7 +95,7 @@ def run(options=None) -> ScriptResult:
 - **Validate early.** Validate every option in `Options.__post_init__`. `ScriptContext` deletes the previous outputs of the script when it starts, so an invalid option discovered later would destroy the last good outputs.
 - **Checks must be able to fail.** A condition that the code already enforces with `require` is recorded as `info`, not as a passing check. A statistical band must come from the printed values or another independent source, never from the same run.
 - **Numbers belong in options or printed values.** Caption values, values of the saved computations and pass/fail bounds live in `reference/printed_values/<name>.json` (with a `source` for each group) or in documented `Options` fields, never as literals in the body of the script.
-- **The 1-beta choice is explicit.** Scripts that evaluate the RMSProp map expose the binary64 choice of 1-beta (`'runtime'` or `'literal'`) as a documented option.
+- **The 1-beta choice is explicit.** Where a script lets the binary64 value of 1-beta vary, it is a documented option (`'runtime'` or `'literal'`); otherwise the script or the library function it calls states which value it uses.
 - **Quick mode** (`options.quick`) must finish in seconds to about a minute. It verifies only configuration values and non-chaotic checks.
 - **Printed values** (numbers printed in the paper, values recorded with the saved computations, content hashes of the saved arrays) go in `reference/printed_values/<name>.json`, each with its source. The repository never reads files outside itself at run time.
 - **Plotting** reproduces the printed figure, including every label, font, colour, inset and title. Use `plotting.style.apply_style(preset, options.style)`.

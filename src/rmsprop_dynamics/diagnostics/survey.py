@@ -10,9 +10,10 @@ FTLE per G step and recurrence errors e_p = median_k |Z_k - Z_{k-p}|_2 / max(1, 
                     no exponent with e1, e2 > delta
 A cell whose tangent computation stopped (tangent underflow in the RMSProp atlas kernel) has no
 exponent, and its recurrence errors come from a completed rerun without the tangent, so only classes 0, 1
-and 4 can apply. H_BETA_LEGEND_LABELS are the legend labels of Figure 10. The atlas kernels also
-return kinds by a two-parameter rule (tau = 1e-3, with FTLE < -tau also required for classes 0 and 1);
-the classes of the paper are those of rule (47).
+and 4 can apply. H_BETA_LEGEND_LABELS are the legend labels of Figure 10, except that the figure
+relabels the last entry "higher-period orbits". The atlas kernels also return kinds by a two-parameter
+rule (with FTLE < -tau also required for classes 0 and 1, and tau = 1e-3 by default in
+``kernels.atlases.HBetaAtlasOptions``); the classes of the paper are those of rule (47).
 """
 
 

@@ -37,7 +37,7 @@ PAPER_FIGURES = {"adam_fixed_h1p05_beta1_ftle.pdf": "Adam/adam_fixed_h1p05_beta1
 class Options(BaseOptions):
     """Settings of Figure SM17: the arithmetic of the plotted exponents and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
-    design_width_pt: float = 468.0  # printed width in points
+    design_width_pt: float = 468.0  # design width in pt (the text is 9 pt at this width)
 
     width: float = 6.8  # inches
     height: float = 2.65  # inches

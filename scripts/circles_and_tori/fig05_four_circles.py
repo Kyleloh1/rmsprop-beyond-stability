@@ -39,7 +39,10 @@ CIRCLES = ("C_NS", "C0", "C1", "C2")
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Settings of the drawing of Figure 5; the defaults draw the paper's figure (style='paper', width 444.6 pt)."""
+    """Settings of the drawing of Figure 5.
+
+    The defaults draw the paper's figure (style='paper', design width 444.6 pt).
+    """
     style: str = "paper"
     design_width_pt: float = 444.6
 

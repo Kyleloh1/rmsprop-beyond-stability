@@ -34,7 +34,7 @@ The settings of the paper used as defaults:
 
 | d | Hessian | h | beta | initial state |
 |---|---|---|---|---|
-| 1 | A = [[0.8]] | 3.75e-6 | 0.98 | the start of the d = 1 sweep (Section 8.3) |
+| 1 | A = [[0.8]] | 3.75e-6 | 0.98 | the start used by the d = 1 sweep of `fig11_d2_coexistence` |
 | 2 | A_2 (Section 8.3) | 3.75e-6 | 0.5 | the purple start of Figure 11(b) |
 | 3 | A | 1.06e-6 | 0.98 | X = (0.3, 0.4, -0.3), W = 0 (Figure 7) |
 | 4, 5 | A_d(0.1) (Section SM7) | 1.06e-6 | 0.98 | the starts of Figure 12, W = 0 |

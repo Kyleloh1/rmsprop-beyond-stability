@@ -32,11 +32,15 @@ PAPER_FIGURES = {"loss_triggered_schedule.pdf": "Adaptive-Learning-Rates/loss_tr
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Settings of the learning-rate schedule and of the layout; the defaults are the caption's values."""
+    """Settings of the learning-rate schedule and of the layout.
+
+    The defaults are the paper's: the schedule is described in Section 8.4 and x0 is the initial state of the
+    Figure 13 caption.
+    """
     style: str = "paper"
     design_width_pt: float = 468.0
 
-    x0: tuple = (400.0, -300.0, 200.0)  # initial state (caption values)
+    x0: tuple = (400.0, -300.0, 200.0)  # initial state of the Figure 13 caption
     v0: tuple = (0.0, 0.0, 0.0)
     one_minus_beta: str = "literal"  # 'literal' (0.02) or 'runtime' (1.0 - 0.98)
     # window 300, tolerance 0.10, 300 consecutive, wait 600, h0 = 0.1, floor 1e-5, 3,000 tail updates

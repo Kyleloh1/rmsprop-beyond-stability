@@ -44,7 +44,7 @@ class BaseOptions:
     quick: bool = False  # reduced-size smoke run; checks relaxed and marked, outputs in outputs/quick/<id>
     workers: int = 0  # threads of parallel numba kernels (0 = numba default)
     style: str = "preset"  # 'preset', 'stix_uniform' or 'paper' (plotting.style); figure scripts set it
-    design_width_pt: float = 0.0  # printed width in pt with style='paper'; 0 for no paper figure
+    design_width_pt: float = 0.0  # design width in pt with style='paper' (plotting.paper); 0 for no paper figure
 
     def __post_init__(self):
         """Check the number of threads, the plotting style and the design width."""
@@ -268,7 +268,7 @@ class ScriptContext:
 
         PDF files are written without dates, so that the same figure gives the same bytes. With
         ``style='paper'`` and a PDF name, ``plotting.paper.paper_pdf_bytes`` sets the text size for the
-        printed width ``options.design_width_pt``, a record of the sizes goes into the receipt and
+        design width ``options.design_width_pt``, a record of the sizes goes into the receipt and
         ``savefig_kwargs`` are ignored; ``paper_typography`` holds keyword arguments for ``paper_pdf_bytes``.
         """
         import matplotlib.pyplot as plt

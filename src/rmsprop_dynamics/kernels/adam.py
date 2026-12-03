@@ -13,10 +13,10 @@ for a non-finite final or tail state and bit 2 for at least one tangent reset.
 
 Atlas recurrence errors use the final m = 128 states q_k and S = max(1, max_k |q_k|):
 e_j = median_{k=2..m-1} |q_k - q_{k-j}| / S for j = 1, 2. Both lags start at k = 2, so lag 1
-omits the pair (q_1, q_0). With lam_thr = 1e-3 and rec_thr = 1e-6 the
-classes are 0 origin (lambda < -lam_thr, e1 <= rec_thr), 1 period two (lambda < -lam_thr,
-e2 <= rec_thr < e1), 2 circle or torus (|lambda| <= lam_thr), 3 chaotic (lambda > lam_thr), and
-4 other; classes 2 and 3 need e1, e2 > rec_thr.
+omits the pair (q_1, q_0). With thresholds lam_thr (1e-3 by default; the paper uses 2e-4, equation (47),
+passed by ``diagnostics.paper_survey``) and rec_thr = 1e-6 the classes are 0 origin (lambda < -lam_thr, e1 <=
+rec_thr), 1 period two (lambda < -lam_thr, e2 <= rec_thr < e1), 2 circle or torus (|lambda| <= lam_thr), 3
+chaotic (lambda > lam_thr), and 4 other; classes 2 and 3 need e1, e2 > rec_thr.
 
 Sums run from 0 in index order. fp_contract='off' (default) is the FMA-free reference arithmetic.
 The arrays behind the paper's Adam figures were computed with fused multiply-adds, and the
@@ -397,7 +397,9 @@ def _arithmetic(fp_contract):
 class AdamAtlasOptions:
     """Grid, window lengths, thresholds and map constants of the Adam (h, beta1) atlas.
 
-    The defaults are those of Figure 17.
+    The grid is that of Figure 17. The run lengths, start and threshold are short settings for tests;
+    Figure 17 uses M_0 = W_0 = 0, 100,000 discarded and 10^7 measured G_beta1 steps and the threshold
+    2e-4 (equation (47)), passed by ``diagnostics.paper_survey`` (compute_adam_atlas).
     """
 
     h_low: float = 0.10  # h_low and h_high are the scaled endpoints of the uniform h grid
@@ -462,7 +464,8 @@ PAPER_GALLERY_GROUPS = (
 class AdamGalleryOptions:
     """Parameter pairs, run lengths and map constants of ``adam_gallery``.
 
-    The defaults are those of Figures SM11-SM16.
+    The parameter pairs and run lengths are those of Figures SM11-SM16 (Table SM10). The default start has
+    W_0 = 0.2 for tests; the figures start with M_0 = W_0 = 0, passed by compute_adam_gallery.
     """
 
     groups: tuple = PAPER_GALLERY_GROUPS  # ((h, (beta1, ...)), ...) in the order of the figures, 46 orbits
@@ -592,7 +595,9 @@ def adam_gallery(a, options=AdamGalleryOptions(), threads=0):
 class AdamFtleScanOptions:
     """Learning rate, momentum grid, run lengths and map constants of ``adam_ftle_scan``.
 
-    The defaults are those of Figure SM17.
+    The learning rate and grid are those of Figure SM17. The run lengths and start are short settings for
+    tests; Figure SM17 uses M_0 = W_0 = 0, 100,000 discarded and 10^7 measured G_beta1 steps (Section SM8.2),
+    passed by compute_adam_gallery.
     """
 
     h: float = 1.05e-6

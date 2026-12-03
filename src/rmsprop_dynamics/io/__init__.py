@@ -1,1 +1,1 @@
-"""Loading saved circles and tori, SHA-256 manifests, the environment record and saved-run names."""
+"""Loading saved circles and tori, SHA-256 manifests, and the environment record."""

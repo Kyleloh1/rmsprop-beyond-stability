@@ -105,7 +105,7 @@ def run(options=None):
         tail = forward_seed(model.a, h, parameter, SEED_STATES, burn, kind, epsilon=model.epsilon,
                             start=_start(kind))
         first_lag = _return_lag(tail)
-        ctx.check(check_equal(f"{name}: first return lag in the zero-memory tail", first_lag, period, "Table SM6"))
+        ctx.check(check_equal(f"{name}: first return lag in the tail from the zero-memory start", first_lag, period, "Table SM6"))
         seed = tail[-period:]
         result = refine_cycle(seed, h, spec, None if kind == "rmsprop" else parameter, options.shooting)
         arrays[name] = result.states

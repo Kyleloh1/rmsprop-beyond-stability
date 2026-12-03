@@ -23,6 +23,6 @@
     "pull": 100000,
     "horizon": 10000000,
     "phase": 0.0,
-    "source": "Table 1 and Supplement Table SM4 (100,000 discarded, 10^6 and 10^7 measured returns of P)"
+    "source": "Table 1 and Supplement Table SM4 (100,000 discarded, 10^6 and 10^7 measured returns of P); the start phase 0 is the one used here, and the paper does not state it"
   }
 }

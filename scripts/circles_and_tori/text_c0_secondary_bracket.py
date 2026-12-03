@@ -4,8 +4,9 @@ Two independently corrected C0 centers, the lower anchor from compute_circles_h1
 the upper anchor from the saved C0 center at h = 1.0537e-6, are re-solved at h = 1.05147225e-6 (probe),
 1.05147230e-6 and 1.05147240e-6. The mean of the two leading weighted normal rates (the log-modulus of the
 conjugate normal pair per P return) must have the same sign on both anchors, negative at 1.05147230e-6 and
-positive at 1.05147240e-6; the signs are read from windows that discard 100,000 P returns and measure 10^6
-and 10^7. Independent checks are a direct evaluation of each center at 64 random phases and a continuation
+positive at 1.05147240e-6. The signs are decided by one trial per anchor (8,192 P returns discarded, then
+131,072 measured on the lower anchor and 262,144 on the upper) and repeated on windows that discard
+100,000 P returns and measure 10^6 and 10^7. Independent checks are a direct evaluation of each center at 64 random phases and a continuation
 cross-check on five saved C0 starting guesses near the crossing, after Newton correction.
 """
 
@@ -210,7 +211,7 @@ def run(options=None):
     if options.window_horizons:
         check_long_window_values(ctx, "normal rates", window_values)
     ctx.save_json("c0_bracket.json", dict(
-        status="NUMERICAL_C0_RANK_TWO_NORMAL_SIGN_BRACKET",
+        status="numerical sign change of the two leading normal rates bracketed",
         time_unit="per P return", sign_threshold_per_P=options.sign_threshold,
         window=dict(pull=options.window_pull, horizons=list(options.window_horizons), chunk=options.window_chunk),
         lower_h_hex=options.h_hex[1],

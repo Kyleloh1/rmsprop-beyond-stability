@@ -56,20 +56,6 @@
       "classification": "6e8963f2d30ca5568fec2230576f819078ae35e2ddbd17205263069cb85424b7"
     }
   },
-  "fig12_d4_d5": {
-    "d4_bifurcation.npz": {
-      "h": "5d56573cfd25d23e304b3c399282ea136c27bf91b40a64b4aa0a12281e89cb04",
-      "X1": "6ca36c551336a4d8df4310557ed0466c87acc583c6d72c8b907ea93b0d7fe18e",
-      "leading_ftle_per_G": "5bb07699c761d4f88d16a69bda494f4e7b074838bf7c906da92106b25dc78679",
-      "A": "108bbfd7691dd5c515e7f537589672cae709808028043d4a8623626d13b9f52f"
-    },
-    "d5_bifurcation.npz": {
-      "h": "5d56573cfd25d23e304b3c399282ea136c27bf91b40a64b4aa0a12281e89cb04",
-      "X1": "b67760f19e0157f293921083718006acc5c0333b65b5349488f4c095af82d20c",
-      "leading_ftle_per_G": "7b67ebf979373367a1d6f6009a7961993c4e5576c70764d7169da4073f248389",
-      "A": "5b764e61b615bd8d3fd87a76bb1b04136acd0fee588919734638f0e5e1323a78"
-    }
-  },
   "compute_adam_gallery": {
     "adam_gallery.npz": {
       "h": "0193f2f391e649feefe5a9b2dff6b15ecaaf04bc65a0c1be42e5524cb952c149",
@@ -86,20 +72,6 @@
       "measure": "e9cf32e23744f5b18f017f2af77f6c1f41936f65dd199fff9a866a72d4701dbe",
       "kept": "f871b58abef998adc7c9e9531fc027fab3b0f59e35b780da8ae2881d13f9ac2f",
       "xy": "97c22f32dbfbd7b553c429a23916019b3620b69ccecdc16e157d86ae45de6768"
-    },
-    "adam_ftle_scan.npz": {
-      "beta1": "30402bd7193590f89f2f536e9f45e956a25993c4bf58c8b6df52fdeeef0a8151",
-      "ftle": "11c171825847b17823be404292deee927ec3ae7d0370d4e0c95f5aec36d66147",
-      "h": "f90f07f1265cc1a36fc7ee73c9c3f73399fff60b9b0ef9fc008c7c318de2f595",
-      "burn": "65cdbb18493df566c968a2ea3b883f830da15b936a5ba5daf5094b4d6b1d5878",
-      "measure": "ae9475d31b535bec000c9bfc7abc79b6a07db9eea2dd0e5066adddfb349bb53b"
-    },
-    "adam_ftle_scan_fma.npz": {
-      "beta1": "30402bd7193590f89f2f536e9f45e956a25993c4bf58c8b6df52fdeeef0a8151",
-      "ftle": "eaf8a3df2bd05fd742194aab687830cd708e8b43fdb3e3db19d71e6380683c13",
-      "h": "f90f07f1265cc1a36fc7ee73c9c3f73399fff60b9b0ef9fc008c7c318de2f595",
-      "burn": "65cdbb18493df566c968a2ea3b883f830da15b936a5ba5daf5094b4d6b1d5878",
-      "measure": "ae9475d31b535bec000c9bfc7abc79b6a07db9eea2dd0e5066adddfb349bb53b"
     }
   },
   "fig03_master_bifurcation": {
@@ -108,27 +80,7 @@
       "x1": "27581dcba9035ef2576caf39c3db13710091cf7decd95c4963a46089e70fbbbc"
     }
   },
-  "figSM01_lyapunov_protocols": {
-    "protocols.npz": {
-      "h": "1bd2699082db7d750f4e43cb299f61084965f5ba8bc2d0e42f87846b4474a6e3",
-      "h_star": "3e77d0e74075cb1dc13ad201f5d71b320a9d5610fcb85737d8f696d6f4e7cb0f",
-      "short": "8a631562122de10959b4e56c3f237c7bd2c37db9516ae876c66895031287a855",
-      "long": "44c6644d50d685cc5ac234ca73d4b58932b674f6c20ab5573ff6e0afa6aa0c75",
-      "block_min": "5780d47d57c6cf95a7eb6793b41672320628ca05e2887bc5ecca3971855812e9"
-    }
-  },
   "fig10_h_beta_atlas": {
-    "paper_survey.npz": {
-      "h": "6bad5b9270ca58734724403efc8cc700aaba2c7ca0c073fb761638f878deeb89",
-      "beta": "7f01911c264e1f8e7ea446e07b4153d05363ee37ab25bc302023c5fe8db952ff",
-      "z0": "f2146b8f32fc3da056a3b21bc8e191d4bb9f57fd64cacb47f96c6d8eb4fc37b3",
-      "standard_ftle": "9310f38a22745c554b03b06d4a51c83b517353f921fc2ef263e3c9a7e6046601",
-      "standard_e1": "44d3c8fe145634e816ad3f1f6be17debf57507e2c7ed1c35b0e0dc6eb2abc4ca",
-      "standard_e2": "5a49e5264b81d12734bc926d64cd077094308a5d13536b316ec3c4dc5c9a1602",
-      "state_status": "3da908bfdf66cb2e7a26717722a73907a650255491dd4ad700817cefe6fae5dc",
-      "ftle_status": "02065207209a5e3b64fcda93fbf9178aec8326e60075f1b1ac9425119103ecc5",
-      "selected_kind": "ea573551477945716654413eef5ebca57caea4427ea201267dcbb99d4bc8a3c9"
-    },
     "h_beta_portraits.npz": {
       "A": "ac2878215ad33205d1732578c89f25ededaad1b676911c540825bcf4baa42d9b",
       "B": "66824f9979ac4e3079d97e12c3c0ef260c9c403a16ad1c70172d611d411084b4",
@@ -136,31 +88,6 @@
       "D": "4cb0e9aa674ce2cc435c758f7ec887b3e01f47035c6f84f3f5290f9f44ac940c",
       "E": "c34cfb95d566e23bd3a3a2abfc3f5865a250f3c921f704e59798925bb7038dec",
       "F": "6f25ec1ea83708dc61dfb61a26b0c213d57965c366d600c3a1454d748bfdda47"
-    }
-  },
-  "fig09_hessian_orientation_atlas": {
-    "paper_survey.npz": {
-      "angles": "3ec3492f73d45ea984af3826ed2abbc49f62ebe3ac52b7bfa1ac5bf0ee7311a1",
-      "z0": "f2146b8f32fc3da056a3b21bc8e191d4bb9f57fd64cacb47f96c6d8eb4fc37b3",
-      "standard_ftle": "665179273263280e58dcffaa5c54f0ea4334c388b0ee80a19ec66e150dff88ad",
-      "standard_e1": "6b54ca1180ab38783821307e3e8a3832acd7408aa34d7a4a110234d7b27d2495",
-      "standard_e2": "51181183877d7f47ceabccfa2951dcb88efdda219680f4962ae28b9e0d248821",
-      "state_status": "929b8bcb4fba4e0df7d7b008713c657f70a63e940f785920a2af9ea274ea574b",
-      "ftle_status": "929b8bcb4fba4e0df7d7b008713c657f70a63e940f785920a2af9ea274ea574b",
-      "selected_kind": "ae93cf27c9b3a3144c08b400d588bc9c433fa56740bce1da75068b7e8b087927"
-    }
-  },
-  "compute_adam_atlas": {
-    "paper_survey.npz": {
-      "h": "a0c498cd160a758557f1f4f8213dd54a915e0552908250b08a88bf42b245f502",
-      "beta1": "766d934c1aa69bd7e05f3e9dbf778baa49b0d20a95d5b98f6b48ca74f5601a36",
-      "z0": "b45249a3da40b03cc7039ec5e74aa6e123b88fa6cb711b4187c59b1831ee8db1",
-      "standard_ftle": "4515e60a63a41b5a08aa64934c6162f6f5e87012d7f6eea77669d600713bd1a9",
-      "standard_e1": "78cc5f520429d7a9fae334e5e3113004870324f72c0407f9b5e1abd2fac1a2bc",
-      "standard_e2": "8eea6687e77f7f07938dff130f30c15ce492fbb88392a473ee1d695c68790c99",
-      "state_status": "e0d83d138695073e73e3cb5f2bf146b5135b02bde3c7223afabda38a93cb9f19",
-      "ftle_status": "e0d83d138695073e73e3cb5f2bf146b5135b02bde3c7223afabda38a93cb9f19",
-      "selected_kind": "7e4f288e48da6873d75eff570a92a19f6cc9eac6473dce76240977b14b2ebc44"
     }
   }
 }

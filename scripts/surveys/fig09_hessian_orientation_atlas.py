@@ -62,7 +62,7 @@ class PlotLayout:
 class Options(BaseOptions):
     """Settings of Figure 9: the angle grid, the plotted slices and the layout; the defaults draw the paper's figure."""
     style: str = "paper"  # 'paper' draws the figure as printed
-    design_width_pt: float = 458.64  # printed width in points
+    design_width_pt: float = 458.64  # design width in pt (the text is 9 pt at this width)
 
     grid: EulerGrid = EulerGrid()  # grid of the drawn panels (the six-degree ZYX grid)
     slices_y: tuple = (-90, -60, -30, 0, 30, 60, 90)  # theta_y of the panels

@@ -18,7 +18,7 @@ Rescaling: if 0 < max_k |z_k| < tiny after a P return (callers use tiny = 2^-332
 by factor (2^200). There W' + eps/h rounds to eps/h, so the computed map is positively homogeneous
 of degree one and commutes exactly with the scaling; the tangent coefficients are homogeneous of
 degree zero up to terms below 1e-40 relative. Without it W*W underflows (W < 1e-154 after about
-17,000 P returns at h = 1e-7), W freezes at 0 and the run reports log beta instead of (1/2) log beta.
+17,000 P returns at h = 1e-7), W freezes at 0 and the run reports log beta instead of (1/2) log beta per G step.
 tiny = 0 disables it.
 
 Frame 'identity' starts at e_1..e_k and 'generic' (k <= 2) at (1,...,1)/sqrt(6) and

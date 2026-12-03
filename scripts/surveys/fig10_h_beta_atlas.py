@@ -45,7 +45,7 @@ class PlotLayout:
     """Sizes, spacing, marker styles and colours of Figure 10; the defaults give the paper's figure."""
 
     figsize: tuple = (6.8, 5.5)  # inches
-    font_size: float = 8  # text, axis labels and titles (DejaVu Serif)
+    font_size: float = 8  # text, axis labels and titles (DejaVu Serif; STIX with style='paper')
     height_ratios: tuple = (2.25, 1, 1)  # the atlas row and the two panel rows
     hspace: float = .72
     wspace: float = .36
@@ -71,7 +71,7 @@ class PlotLayout:
 class Options(BaseOptions):
     """Settings of Figure 10: panel orbits A-F, stability line, labels and layout; the defaults draw it as printed."""
     style: str = "paper"  # 'paper' draws the figure as printed
-    design_width_pt: float = 468.0  # printed width in points
+    design_width_pt: float = 468.0  # design width in pt (the text is 9 pt at this width)
 
     # (label, h, beta) of panels A-F.
     portraits: tuple = (("A", 0.14e-6, .98), ("B", 1.01e-6, .98), ("C", 1.06e-6, .98),
@@ -80,7 +80,7 @@ class Options(BaseOptions):
     portrait_burn: int = 50_000  # discarded iterates of each panel
     portrait_keep: int = 20_000  # plotted iterates of each panel
     h_star_line: float = H_STAR_OUTSIDE  # position of the dashed line, 2e-7/1.18
-    labels: tuple = H_BETA_LEGEND_LABELS  # legend labels of the paper's figure; a full run renames the last one
+    labels: tuple = H_BETA_LEGEND_LABELS  # legend labels; a full run names the last "higher-period orbits", as printed
     layout: PlotLayout = PlotLayout()
 
     def __post_init__(self):
@@ -107,7 +107,7 @@ def run(options=None):
     h = np.unique(data["h"])
     beta = np.unique(data["beta"])
     ordering = np.lexsort((data["h"], data["beta"]))
-    ctx.check(check_equal("Manuscript grid dimensions", [h.size, beta.size], [196, 161], "Figure 10"))
+    ctx.check(check_equal("Manuscript grid dimensions", [h.size, beta.size], [196, 161], "Table SM2"))
     portraits = {label: portrait_orbit(model.a, hh, bb, model.epsilon, PAPER_START_Z0,
                                        burn=options.portrait_burn, keep=options.portrait_keep)
                  for label, hh, bb in options.portraits}

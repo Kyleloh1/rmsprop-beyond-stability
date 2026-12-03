@@ -19,6 +19,7 @@ SCRIPT_ID = "figSM15_adam_h1p05_attractors"
 TITLE = "Figure SM15: Adam orbit clouds at h = 1.05e-6, beta1 = 0 ... 0.73"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
+    "outputs/compute_adam_gallery/data/adam_gallery.npz",
     "outputs/compute_adam_gallery/data/adam_gallery_fma.npz",
 )
 OUTPUTS = (

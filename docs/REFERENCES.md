@@ -17,7 +17,7 @@ Kyle Loh, Jason Mireles-James, Molei Tao and Zhenghao Xu. *The Dynamics of RMSPr
 - G. Benettin, L. Galgani, A. Giorgilli and J.-M. Strelcyn. Lyapunov characteristic exponents for smooth dynamical systems and for Hamiltonian systems; a method for computing all of them. Part 1: Theory. *Meccanica* 15 (1980), 9–20. doi [10.1007/BF02128236](https://doi.org/10.1007/BF02128236).
 - G. Benettin, L. Galgani, A. Giorgilli and J.-M. Strelcyn. Part 2: Numerical application. *Meccanica* 15 (1980), 21–30. doi [10.1007/BF02128237](https://doi.org/10.1007/BF02128237).
 
-The QR (Gram–Schmidt) reorthonormalization of tangent vectors is used for every finite-time exponent: `ensemble/batch_ftle.py`, `ensemble/block_extension.py`, `kernels/trajectories.py`, `kernels/sweeps.py`, `kernels/atlases.py`, `kernels/orientation.py`, `kernels/lowdim.py`, `kernels/adam.py`.
+The QR (Gram–Schmidt) reorthonormalization of tangent vectors is used for every finite-time exponent: `ensemble/batch_ftle.py`, `ensemble/block_extension.py`, `kernels/trajectories.py`, `kernels/lyapunov_qr.py`, `kernels/atlases.py`, `kernels/orientation.py`, `kernels/lowdim.py`, `kernels/adam.py`.
 
 ## Invariant circles and tori
 
@@ -43,9 +43,9 @@ The QR (Gram–Schmidt) reorthonormalization of tangent vectors is used for ever
   - H. B. Keller. Numerical solution of bifurcation and nonlinear eigenvalue problems. In P. H. Rabinowitz, ed., *Applications of Bifurcation Theory*, Academic Press, New York, 1977, 359–384. No DOI.
   - H. B. Keller. Global homotopies and Newton methods. In C. de Boor and G. H. Golub, eds., *Recent Advances in Numerical Analysis*, Academic Press, 1978, 73–94. doi [10.1016/B978-0-12-208360-0.50009-7](https://doi.org/10.1016/B978-0-12-208360-0.50009-7).
 
-  Used by `period_two/continuation.py`, `circles/continuation.py` and `circles/adam_circle.py`.
+  Used by `period_two/continuation.py` and `circles/adam_circle.py`. `circles/continuation.py` instead follows RMSProp circles by Newton's method with an amplitude condition and h as an unknown.
 - **GMRES.** Y. Saad and M. H. Schultz. GMRES: A generalized minimal residual algorithm for solving nonsymmetric linear systems. *SIAM J. Sci. Stat. Comput.* 7 (1986), 856–869. doi [10.1137/0907058](https://doi.org/10.1137/0907058). The Newton–Krylov torus correction in `tori/correct.py` (through `scipy.sparse.linalg.gmres`).
-- **Bifurcation vocabulary.** Yu. A. Kuznetsov. *Elements of Applied Bifurcation Theory*, 3rd ed. Applied Mathematical Sciences 112, Springer, 2004. doi [10.1007/978-1-4757-3978-7](https://doi.org/10.1007/978-1-4757-3978-7). Complex multiplier crossings and period doubling in `period_two/crossing.py` and the circle and torus classifications. These are numerical observations, not validated bifurcations.
+- **Bifurcation vocabulary.** Yu. A. Kuznetsov. *Elements of Applied Bifurcation Theory*, 3rd ed. Applied Mathematical Sciences 112, Springer, 2004. doi [10.1007/978-1-4757-3978-7](https://doi.org/10.1007/978-1-4757-3978-7). Complex multiplier crossings in `period_two/crossing.py` and the circle and torus classifications. These are numerical observations, not validated bifurcations.
 
 ## Parameter surveys
 

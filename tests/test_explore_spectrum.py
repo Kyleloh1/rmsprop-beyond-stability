@@ -185,7 +185,10 @@ def test_early_stop_means_use_the_measured_steps():
 
 
 def test_beta_without_matching_weight_and_mixed_starts_are_refused():
-    """Changing beta without 1 - beta, and starts that mix original and normalized coordinates, are refused."""
+    """A value of 1 - beta that does not match beta, and starts in mixed coordinates, are refused.
+
+    Changing beta alone makes 1 - beta evaluated at run time.
+    """
     import types
     from explore_orbit import memory_weight, no_mixed_start
     assert memory_weight(0.98, None, 0.02) == 0.02

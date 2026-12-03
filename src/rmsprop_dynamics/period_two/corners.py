@@ -24,7 +24,10 @@ from .symmetric import (CORNER_LABELS, FULL_GATE, REDUCED_GATE, CornerClass, Cor
 
 @dataclass(frozen=True)
 class CornerContinuationOptions:
-    """Settings of the continuation from the four corners; the defaults are the values of the saved runs."""
+    """Settings of the continuation from the four corners.
+
+    The defaults are the values of the saved runs, except that Figure 2 passes curvature_ds_floor = 1e-3.
+    """
 
     corners: tuple = CORNER_LABELS
     seed_kappas: tuple = (4.0e-4, 2.0e-4, 1.0e-4)  # corner-seed parameters; the last seeds the continuation

@@ -46,7 +46,7 @@ class PlotLayout:
     The defaults are a generic geometry; PAPER_LAYOUT is the one in the paper.
     """
 
-    figsize: tuple = (6.8, 4.1)  # inches (DejaVu Serif 8 pt)
+    figsize: tuple = (6.8, 4.1)  # inches (DejaVu Serif 8 pt; STIX with style='paper')
     height_ratios: tuple = (3, 1)  # cloud row, FTLE row
     hspace: float = 0.14
     wspace: float = 0.18
@@ -67,7 +67,7 @@ class PlotLayout:
 # Geometry of the figure in the paper.
 PAPER_LAYOUT = PlotLayout(cloud_marker_size=0.12, cloud_alpha=0.50, adjust=(0.11, 0.98, 0.93, 0.14), tick_pad=3.0)
 # Manuscript protocol (Section SM7): W_0 = 0, 100,000 discarded and 10^7 measured G steps.
-PAPER_SWEEP = BlockSweepOptions(burn=paper_discard(BlockSweepOptions().burn), measure=PAPER_MEASURE,
+PAPER_SWEEP = BlockSweepOptions(burn=paper_discard(100_000), measure=PAPER_MEASURE,
                                 w_head=(0., 0., 0.), w_tail=0.)
 
 
@@ -191,7 +191,8 @@ def _paper_ensemble(ctx, options, d, a, sweep_options, summary):
                  max=float(ens.ftle.max()))
     summary[f"d{d}"]["ensemble_h106"] = stats
     ctx.check(check_true(f"d={d}: every ensemble start has a positive leading estimate at h=1.06e-6",
-                         bool(np.all(ens.ftle > 0)), "Section SM7"),
+                         bool(np.all(ens.ftle > 0)),
+                         "robustness check, consistent with Section SM7 (positive leading FTLEs at h = 1.06e-6)"),
               info(f"d={d} ensemble at h=1.06e-6: mean, sd, min, max (per G)",
                    [stats["mean"], stats["std"], stats["min"], stats["max"]]))
 

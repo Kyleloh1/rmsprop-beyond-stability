@@ -44,7 +44,7 @@ PAPER_FIGURES = {"saddle_torus_c0.pdf": "Multistability/saddle_torus_c0.pdf"}
 class Options(BaseOptions):
     """Settings of the section of C0, the acceptance gate and the layout of Figure SM6.
 
-    The defaults draw the paper's figure (style='paper', width 468 pt).
+    The defaults draw the paper's figure (style='paper', design width 468 pt).
     """
     style: str = "paper"
     design_width_pt: float = 468.0

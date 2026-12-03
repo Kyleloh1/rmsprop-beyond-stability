@@ -42,7 +42,11 @@ Options = BaseOptions
 # Adam rows of the manuscript (Table SM3): 100,000 discarded and 10^7 measured G_beta1 iterates at h = 1.92e-6.
 ADAM_H = 1.92e-6
 ADAM_BETA1 = (0., .01, .02)
-PAPER_ADAM_WINDOW = (paper_discard(50_000), PAPER_MEASURE)
+PAPER_ADAM_WINDOW = (paper_discard(100_000), PAPER_MEASURE)
+# Table SM7 prints 3.66e-3 per G at h = 1.06e-6 and says the estimate stays positive over 2 x 10^8 P returns; the
+# block estimates of that run are checked against a band chosen around the printed value.
+LONG_RUN_BAND = "Table SM7 (band [3.59e-3, 3.73e-3] chosen around the printed 3.66e-3)"
+
 
 def run(options=None):
     """Collect the leading Lyapunov estimates of Table SM3 from this and other scripts and check the printed digits.
@@ -109,9 +113,9 @@ def _paper_run_estimates(ctx, model):
         ctx.save_npz("rmsprop_persistence.npz", h=h, start=PAPER_START_Z0, blocks_per_G=long.block_rates)
         blocks = long.block_rates[0, :, 0]
         ctx.check(check_true("Positive estimates in all long-run blocks", (long.block_rates > 0).all(), "Table SM7"),
-                  check_bound("Minimum long-run estimate at h=1.06e-6", float(np.min(blocks)), "Table SM7",
+                  check_bound("Minimum long-run estimate at h=1.06e-6", float(np.min(blocks)), LONG_RUN_BAND,
                               lower=3.59e-3),
-                  check_bound("Maximum long-run estimate at h=1.06e-6", float(np.max(blocks)), "Table SM7",
+                  check_bound("Maximum long-run estimate at h=1.06e-6", float(np.max(blocks)), LONG_RUN_BAND,
                               upper=3.73e-3))
     burn, measure = (3000, 2000) if quick else PAPER_ADAM_WINDOW
     adam = AdamAtlasOptions()

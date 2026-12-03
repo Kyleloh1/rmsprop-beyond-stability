@@ -71,7 +71,7 @@ class Options(BaseOptions):
     gate: InvarianceGateOptions = InvarianceGateOptions()  # off-grid < 1e-10, tail < 1e-8, tangent > 1e-8, memory > 0
     resolution_factor: int = 2  # the record is also solved on factor*M nodes
     resolution_bound: float = 1e-12  # max node difference between the M- and factor*M-node solutions
-    figure4_phases: int = 512  # Figure 4 caption check at the phases 2 pi (j + offset)/figure4_phases
+    figure4_phases: int = 512  # Figure 4 circle: defect at 2 pi (j + offset)/figure4_phases, bound of Section SM3.2
     figure4_offset: float = 0.213
     # grid 16384, pull 8192, frame seed 2, sign threshold 1e-7 per P return
     rates: NormalRateOptions = NormalRateOptions(horizons=(65536, 131072), sign_threshold=1e-7)

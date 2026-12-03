@@ -44,7 +44,7 @@ PAPER_FIGSIZE = (5.84345, 3.27)
 class Options(BaseOptions):
     """Settings of the trajectories, the plotted states and the layout of Figure SM7; the defaults are the paper's."""
     style: str = "paper"  # 'paper' draws the figure as printed, with 9 pt text
-    design_width_pt: float = 420.7284  # printed width in points
+    design_width_pt: float = 420.7284  # design width in pt (the text is 9 pt at this width)
 
     h: tuple = (2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2, 1.0)  # learning rates in reading order
     start: tuple = PAPER_START_Z0  # X = (0.3, 0.4, -0.3), W = 0
@@ -118,7 +118,7 @@ def run(options=None):
 
     Each orbit is sampled after every P return in the final window; the plotted states and their centered
     radii are saved. A full run also checks that the radii at the largest h nearly agree (the
-    saturation stated in the caption). Returns the ``ScriptResult``.
+    caption says the trajectories occupy approximately the same spatial scale). Returns the ``ScriptResult``.
     """
     options = options or Options()
     ctx = ScriptContext(__file__, SCRIPT_ID, options, INPUTS, OUTPUTS)
@@ -166,7 +166,7 @@ def run(options=None):
             check_bound(f"relative range of the plotted q={options.saturation_quantile} X radius over h = "
                         f"{list(options.saturation_h)}", spread,
                         cap["source"], upper=options.saturation_band, mode="statistical",
-                        note="caption: clouds approach an approximately saturated spatial scale at large h"),
+                        note="caption: at large h the trajectories occupy approximately the same spatial scale"),
             info("even-parity samples (content sha256)", sha256_array(even)),
         )
         check_paper_arrays(ctx, "high_h_clouds.npz")

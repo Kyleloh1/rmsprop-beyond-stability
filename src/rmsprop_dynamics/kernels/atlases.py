@@ -151,7 +151,11 @@ def atlas_cell(a, h, beta, eps, z0, t0, floor, burn, measure, m, first_index, ta
 
 @dataclass(frozen=True)
 class HBetaAtlasOptions:
-    """Run lengths, thresholds and initial data of the (h, beta) atlas cells; the defaults are those of Figure 10."""
+    """Run lengths, thresholds and initial data of the (h, beta) atlas cells.
+
+    The defaults are short settings for tests. Figure 10 uses W_0 = 0, 100,000 discarded and 10^7 measured
+    G steps and tau = 2e-4 (equation (47)), passed by ``diagnostics.paper_survey`` (fig10_h_beta_atlas).
+    """
 
     epsilon: float = EPSILON
     burn: int = 12_000  # discarded G steps
@@ -194,6 +198,7 @@ def portrait_orbit(a, h, beta, epsilon=EPSILON, z0=START_Z0, burn=12_000, keep=2
     """Return the (X1, X2) orbit of one atlas panel A-F of Figure 10, a (keep, 2) array.
 
     The orbit of G starts at ``z0`` (6,), and the states after steps burn+1..burn+keep are kept. The
+    defaults are short; for the panels fig10_h_beta_atlas passes W_0 = 0 and burn = 50,000. The
     panels of the paper used NumPy ``A @ x``; ``model.maps.rmsprop_step`` gives the same bits on the
     pinned platform. A non-finite state raises ``RmspropError``.
     """

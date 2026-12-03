@@ -45,7 +45,7 @@ def spec(paths):
 
 @pytest.fixture(scope="module")
 def c0(paths):
-    """Saved C0 starting guess (384 nodes); it solves the A equations to 2e-15."""
+    """Saved C0 starting guess (384 nodes); it solves the circle-pair equations to 2e-15."""
     return load_circle_pair(paths.saved / "circles_h1p0514" / "C0_1.05140000.npz", h=H_COMMON)
 
 
@@ -336,12 +336,12 @@ def test_normal_cocycle_is_the_projected_return_jacobian(c0, spec):
 
 
 def test_c0_normal_rates_are_negative(c0, spec):
-    """All five normal rates of C0 are negative, and the mean of the leading two has its recorded value."""
+    """All five normal rates of C0 are negative, and the mean of the leading two is close to its long-run value."""
     rates = normal_rates(c0.k1, c0.k2, c0.omega, H_COMMON, spec,
                          NormalRateOptions(horizons=(16384,), pull=1024, grid=16384, sign_threshold=1e-7))
     row = rates.rows[0]
     assert row["sign_threshold"] == 1e-7 and row["count_negative"] == 5 and row["count_positive"] == 0
-    # regression value: rank-two mean per P at 131072 returns
+    # the mean per P at 131072 returns, which the estimate at 16384 returns matches to 1e-9
     assert abs(row["rank2_mean"] - (-1.2244234688e-6)) < 1e-9
 
 

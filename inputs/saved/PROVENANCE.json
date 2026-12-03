@@ -68,7 +68,7 @@
   "file": "primary_circles/palc_records.npz",
   "sha256": "9061602bbfb4b355f94f3d4760af70923d63dedf11a754ad3382c46b62233da6",
   "bytes": 20569,
-  "contents": "Fourier coefficients of four circles, named by their learning rate (happrox0.5579, 0.6043, 0.6303 and 0.7809times10^-6); the starting guesses for the primary circles and for the first Adam circles",
+  "contents": "Fourier coefficients of four circles, named by their learning rate (h \u2248 0.5579, 0.6043, 0.6303 and 0.7809 x 10^-6); the starting guesses for the primary circles and for the first Adam circles",
   "read_by": [
    "compute_primary_circles"
   ]
@@ -113,7 +113,7 @@
   "file": "tori_h1p0514/attracting_common.npz",
   "sha256": "8ab6438d494ece2870cfc5fa8d1881f2e495ad29ce9fb50b65644b6c80ac0de8",
   "bytes": 1147121,
-  "contents": "starting guess for the attracting torus at h=1.0514times10^-6",
+  "contents": "starting guess for the attracting torus at h=1.0514 x 10^-6",
   "read_by": [
    "compute_tori_h1p0514"
   ]
@@ -122,7 +122,7 @@
   "file": "tori_h1p0514/saddle_common.npz",
   "sha256": "8e2d231616f833c2f1306d739a55c0cc30a5df2cc0a7caaea86b406f813a2f88",
   "bytes": 735103,
-  "contents": "starting guess for the saddle torus at h=1.0514times10^-6",
+  "contents": "starting guess for the saddle torus at h=1.0514 x 10^-6",
   "read_by": [
    "compute_tori_h1p0514"
   ]
@@ -131,7 +131,7 @@
   "file": "c0_bracket/C0_h10537_invariance_seed.npz",
   "sha256": "b0de6a303bda715084446ac2b9f5910162458e1b0f428ea3b62cdd98a14fbe1a",
   "bytes": 35765,
-  "contents": "C_0 at h=1.0537times10^-6",
+  "contents": "C_0 at h=1.0537 x 10^-6",
   "read_by": [
    "text_c0_secondary_bracket"
   ]
@@ -140,7 +140,7 @@
   "file": "c0_bracket/C0_1.05144000.npz",
   "sha256": "b4f296a5347ed2e8f5d888e85a2640e89a38eb57716ae8fde7babf95f46f46b8",
   "bytes": 35775,
-  "contents": "C_0 at h=1.05144times10^-6",
+  "contents": "C_0 at h=1.05144 x 10^-6",
   "read_by": [
    "text_c0_secondary_bracket"
   ]
@@ -149,7 +149,7 @@
   "file": "c0_bracket/C0_1.05146000.npz",
   "sha256": "c470967b136f631366c257b1b4258141d34c60517887b61c5e0058cdf94c0eba",
   "bytes": 35747,
-  "contents": "C_0 at h=1.05146times10^-6",
+  "contents": "C_0 at h=1.05146 x 10^-6",
   "read_by": [
    "text_c0_secondary_bracket"
   ]
@@ -158,7 +158,7 @@
   "file": "c0_bracket/C0_1.05147000.npz",
   "sha256": "1b24486fea230f9fd9fdf09ce8f9925e4b682ea9a038214e7ac0d7feb0df20b6",
   "bytes": 35752,
-  "contents": "C_0 at h=1.05147times10^-6",
+  "contents": "C_0 at h=1.05147 x 10^-6",
   "read_by": [
    "text_c0_secondary_bracket"
   ]
@@ -167,7 +167,7 @@
   "file": "c0_bracket/C0_1.05148000.npz",
   "sha256": "fc892130c82a51b15f39b634a043f70e96c5e328bb8617fb78726de731ec98e2",
   "bytes": 35763,
-  "contents": "C_0 at h=1.05148times10^-6",
+  "contents": "C_0 at h=1.05148 x 10^-6",
   "read_by": [
    "text_c0_secondary_bracket"
   ]
@@ -176,7 +176,7 @@
   "file": "c0_bracket/C0_1.05150000.npz",
   "sha256": "7ae2f64065327d90e42f15f4c8985c0a9d02120a782d5324faf5e47c146f792e",
   "bytes": 35766,
-  "contents": "C_0 at h=1.0515times10^-6",
+  "contents": "C_0 at h=1.0515 x 10^-6",
   "read_by": [
    "text_c0_secondary_bracket"
   ]
@@ -194,7 +194,7 @@
   "file": "routes_to_chaos/CNS_x4_x8_h1001845_invariance.npz",
   "sha256": "455f09235f186b8ae0a29368b824aa50878426d94dd7d121b1c6a7dd269b477d",
   "bytes": 210386,
-  "contents": "Fourier data of the q=4 and q=8 circles from the torus doublings of C_NS at h=1.001845times10^-6",
+  "contents": "Fourier data of the q=4 and q=8 circles from the torus doublings of C_NS at h=1.001845 x 10^-6",
   "read_by": [
    "figSM02_cns_higher_strands"
   ]
@@ -239,7 +239,7 @@
   "file": "routes_to_chaos/c0_at_h1001845.npz",
   "sha256": "d8fddf886982570b477a9df04fbfd22f2a6d24b7d5edd09927a8d49ed97bd31c",
   "bytes": 35764,
-  "contents": "circle C_0 at h=1.001845times10^-6, the reference for projections",
+  "contents": "circle C_0 at h=1.001845 x 10^-6, the reference for projections",
   "read_by": [
    "tabSM07_cns_brackets"
   ]
@@ -266,7 +266,7 @@
   "file": "routes_to_chaos/selected_200m.npz",
   "sha256": "5db304fcd6669156ac8e24ada98605ba5fdf330e6c92057cb99eadfd981da750",
   "bytes": 1862,
-  "contents": "two orbits started near a circle and followed for 10^8 and 2times10^8 returns: their rates over four blocks and their last states",
+  "contents": "two orbits, at h = 1.0536 and 1.0539 x 10^-6, each followed for 2 x 10^8 returns: their leading rates over four blocks after 10^8 and after 2 x 10^8 returns, and their last three states, 32 returns apart",
   "read_by": [
    "tabSM07_saved_runs"
   ]
@@ -275,7 +275,7 @@
   "file": "routes_to_chaos/c2_carried_chains_10m.npz",
   "sha256": "2873bb939f302afc1db24065149bcbbe9aa9dcdc61d5f4e0fe7853f6307308a2",
   "bytes": 42049,
-  "contents": "five scans S1\u2013S4 and S7 following C_2: learning rates, exponents over 10^7 returns, the exponents over each quarter of that window, and a flag for each run that passed its checks",
+  "contents": "five scans in h that carry the attractor from C_2, named S1\u2013S4 (at increasing h) and S7 (a finer scan near the onset): learning rates, exponents over 10^7 returns, the exponents over each quarter of that window, and a flag for each run that passed its checks",
   "read_by": [
    "tabSM07_c2_doublings"
   ]
@@ -320,7 +320,7 @@
   "file": "routes_to_chaos/c2_first_crossing_10m.json",
   "sha256": "f72dbed3c58542436d37111380aa9fd37c5039f1a967d4b92dd85368a3b09db1",
   "bytes": 3044,
-  "contents": "the first sign change of the normal rate of C_2, from stored 1,024-point circles at h=1.05168times10^-6 and 1.0517times10^-6",
+  "contents": "the first sign change of the normal rate of C_2, from stored 1,024-point circles at h=1.05168 x 10^-6 and 1.0517 x 10^-6",
   "read_by": [
    "tabSM07_c2_doublings"
   ]
@@ -357,7 +357,7 @@
   "file": "routes_to_chaos/cns_first_sampled_10m.json",
   "sha256": "fef6652cb125be61ea44a7fb13ffd1e4720292f82dbe51c2c9122b283c82d333",
   "bytes": 3238,
-  "contents": "the eight stored circles sampled for that sign change",
+  "contents": "the eight stored circles sampled for that sign change: learning rate, label, and weighted and ordinary normal rates",
   "read_by": [
    "tabSM07_cns_brackets"
   ]
@@ -366,7 +366,7 @@
   "file": "routes_to_chaos/second_cascade_10m.npz",
   "sha256": "fcec42fefe8e074277bb7a441b538b37211c1aef1b39ccefcad47ac9c5a25108",
   "bytes": 127599,
-  "contents": "scans U and OU and three restarted intervals of the second torus-doubling sequence, with exponents over ten windows, and a coarse scan",
+  "contents": "an ascending scan U, a finer scan OU and three restarted intervals of the second torus-doubling sequence, with exponents over ten windows, and the cluster counts of the three-strand attractor from which the strand counts are scaled",
   "read_by": [
    "tabSM07_saved_runs"
   ]
@@ -422,7 +422,7 @@
   "file": "adam/adam_continuation.npz",
   "sha256": "e6537d85ddd02f49b71f461e632fa0414015ba383c1cbb897f5331640d0826d4",
   "bytes": 1039546,
-  "contents": "the two continuation paths of Adam circles and the Fourier data of the last circle on each",
+  "contents": "the two continuation paths of Adam circles with every node, the circles plotted in Figures 16 and SM10, and the Fourier data of the last circle on each path",
   "read_by": [
    "fig16_adam_circle_continuation",
    "figSM10_adam_continued_circles",
@@ -440,8 +440,8 @@
  },
  {
   "file": "checksums/array_hashes_paper_runs.json",
-  "sha256": "a4ed923e996a52964d08e1441db834b91119af2d10eb1af96ba79e9f9255d973",
-  "bytes": 9547,
+  "sha256": "ec5b0d632bd5464b84b5689f535141bbf2b71899684b08c3996606816e2ed17c",
+  "bytes": 4979,
   "contents": "checksums of arrays behind Figures 1, 3, 7, 8, 10, SM7, SM8 and SM9 and the Adam gallery",
   "read_by": [
    "compute_adam_gallery",
@@ -457,9 +457,9 @@
  },
  {
   "file": "checksums/array_hashes_nonsurvey.json",
-  "sha256": "898f34bf787abbd74e88f822d0f758fd818f6f959a73bcf78d20275de773d332",
-  "bytes": 18209,
-  "contents": "checksums of the Lyapunov arrays outside the surveys, measured over 10^7 iterations (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3\u2013SM5; the C_0 bracket)",
+  "sha256": "14dc940fa2cfd26b7b875d3adbcf6f67e4e0383cf9ba8e78cf71a21d38f06089",
+  "bytes": 18401,
+  "contents": "checksums of arrays outside the surveys: Lyapunov and normal-rate estimates, mostly measured over 10^7 iterations, and the orbit, circle and torus arrays of the same scripts (Figures 3, 11, 12, SM1, SM9, SM17; Tables 1, SM3\u2013SM5; the C_0 bracket)",
   "read_by": [
    "compute_adam_gallery",
    "compute_circles_h1p0514",

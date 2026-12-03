@@ -13,7 +13,7 @@ r_i = M'_i/den_i^2:
     dX'_i/dX_j = delta_ij - p A_ij/den_i + r_i b_i A_ij,  dX'_i/dM_i = -beta1/den_i,  dX'_i/dW_i = r_i e_i,
     dM'_i/dX_j = p A_ij,  dM'_i/dM_i = beta1,  dW'_i/dX_j = b_i A_ij,  dW'_i/dW_i = e_i,
 
-all other entries zero (the formulas of rmsprop_dynamics.model.adam for any d). At beta1 = 0 the M block
+all other entries zero (the formulas of rmsprop_dynamics.model.adam, extended to any d). At beta1 = 0 the M block
 vanishes and DG_beta1 is singular, so the explorer requires 0 < beta1 < 1. The spectrum, its check and D_KY
 are as in spectrum_kernels, with a frame of 3d columns and its measure_step. Binary64 without FMA in the
 operation order of kernels.adam.adam_step9, so a d = 3 orbit equals the paper's FMA-free Adam orbit. The Adam

@@ -20,7 +20,7 @@ from rmsprop_dynamics.kernels.atlases import STATUS_FINITE, state_tail
 from rmsprop_dynamics.kernels.sweeps import centered_radius
 from rmsprop_dynamics.model.spec import model_spec, load_exact_model
 from rmsprop_dynamics.plotting.style import apply_style
-from rmsprop_dynamics.verification import check_bitwise, check_close, check_equal, check_true
+from rmsprop_dynamics.verification import check_bitwise, check_close, check_equal, check_true, info
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = "fig01_high_h_scaling"
@@ -37,12 +37,15 @@ OUTPUTS = (
 PAPER_FIGURES = {"normalized_radius_scaling.pdf": "high-h/normalized_radius_scaling.pdf"}
 RADIUS_KEYS = ("normalized_X_radius", "normalized_W_radius", "physical_x_radius", "physical_v_radius")
 
+# Section 4.4: for large h the original spatial and memory radii grow approximately as h and h^2.
+GROWTH_SOURCE = "Section 4.4 (original radii grow approximately as h and h^2)"
+
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
     """Settings of the orbits, the radii and the layout of Figure 1; the defaults are the paper's."""
     style: str = "paper"  # 'paper' draws the figure as printed
-    design_width_pt: float = 444.6  # printed width in points
+    design_width_pt: float = 444.6  # design width in pt (the text is 9 pt at this width)
 
     log10_h_range: tuple = (-6.0, 0.0, 46)  # (start, stop, count) of the logspace grid of h
     extra_h: tuple = (8.7596e-6,)  # learning rates added to the grid
@@ -51,7 +54,6 @@ class Options(BaseOptions):
     # The kernel runs 2 last_return G steps and keeps the last 2 window (100,000 discarded, 10,000 kept).
     last_return: int = 55_000
     window: int = 5_000
-    thin: int = 1  # observation stride in G steps; every kept state is used
     quantile: float = 0.95  # radius quantile
     range_threshold: float = 1e-4  # relative ranges use h >= range_threshold
     quick_log10_h_range: tuple = (-6.0, 0.0, 8)  # grid, last_return and window in quick mode
@@ -73,12 +75,11 @@ class Options(BaseOptions):
     subplots_adjust: tuple = (0.09, 0.98, 0.88, 0.23, 0.23)  # left, right, top, bottom, wspace
 
     def __post_init__(self):
-        """Check the choice of 1-beta, the quantile and stride, the windows and the reference-line offsets."""
+        """Check the choice of 1-beta, the quantile, the windows and the reference-line offsets."""
         super().__post_init__()
         require(self.one_minus_beta in ("runtime", "literal"), "rmsprop_dynamics:fig01:BadOneMinusBeta",
                 f"one_minus_beta={self.one_minus_beta!r}")
-        require(0 < self.quantile < 1 and self.thin >= 1, "rmsprop_dynamics:fig01:BadStatistic",
-                f"quantile={self.quantile}, thin={self.thin}")
+        require(0 < self.quantile < 1, "rmsprop_dynamics:fig01:BadStatistic", f"quantile={self.quantile}")
         require(self.window <= self.last_return and self.quick_window <= self.quick_last_return,
                 "rmsprop_dynamics:fig01:BadWindow", "window exceeds last_return")
         require(len(self.reference_line_offsets) == 2 and all(f > 0 for f in self.reference_line_offsets),
@@ -151,8 +152,8 @@ def run(options=None):
     ref = ctx.reference()
     cap = ref["paper_caption"]
     ctx.check(check_equal("radius quantile", options.quantile, cap["quantile"], cap["source"]),
-              check_equal("observation stride in G iterations", options.thin, cap["observation_stride_G"],
-                          cap["source"]),
+              info("observation stride in G iterations (every kept state is used)", 1,
+                   note=f"caption: {cap['observation_stride_G']}"),
               check_equal("1-beta for every G iteration", spec.q, 1.0 - spec.beta, "state-tail kernel"))
     if not options.quick:
         large = h >= options.range_threshold
@@ -163,8 +164,8 @@ def run(options=None):
                   check_equal("discarded G iterates", burn, cap["burn_G"], cap["source"]),
                   check_equal("observations per learning rate", keep, cap["observations"], cap["source"]),
                   check_true("physical radii increase with h", bool(np.all(np.diff(physical, axis=0) > 0)),
-                             cap["source"], mode="statistical"),
-                  check_close("large-h spatial and memory log-log slopes", slopes, [1.0, 2.0], cap["source"],
+                             GROWTH_SOURCE, mode="statistical"),
+                  check_close("large-h spatial and memory log-log slopes", slopes, [1.0, 2.0], GROWTH_SOURCE,
                               atol=0.02, mode="statistical"))
         ctx.note(large_h_physical_loglog_slopes=slopes.tolist())
     ctx.note(X_relative_range=x_range, W_relative_range=w_range, h_count=len(h))

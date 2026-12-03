@@ -186,7 +186,11 @@ def euler_sample(a, z0, t0, beta, q, c, floor, burn, measure, m, recurrence_scal
 
 @dataclass(frozen=True)
 class EulerSweepOptions:
-    """Map constants, run lengths and initial data of ``euler_sample``; the defaults are those of Figure 9."""
+    """Map constants, run lengths and initial data of ``euler_sample``.
+
+    The defaults are short settings for tests. Figure 9 uses W_0 = 0, 100,000 discarded and 10^7 measured
+    G steps, passed by ``diagnostics.paper_survey`` (fig09_hessian_orientation_atlas).
+    """
 
     h: float = 3e-6
     beta: float = BETA

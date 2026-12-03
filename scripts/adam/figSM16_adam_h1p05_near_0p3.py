@@ -17,6 +17,7 @@ SCRIPT_ID = "figSM16_adam_h1p05_near_0p3"
 TITLE = "Figure SM16: Adam orbit clouds at h = 1.05e-6, beta1 = 0.27 ... 0.28"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
+    "outputs/compute_adam_gallery/data/adam_gallery.npz",
     "outputs/compute_adam_gallery/data/adam_gallery_fma.npz",
 )
 OUTPUTS = (
@@ -33,7 +34,7 @@ class Options(GalleryFigureOptions):
     The other fields are those of plotting.adam.GalleryFigureOptions.
     """
     style: str = "paper"  # STIX text at 9 pt at the design width
-    design_width_pt: float = 468.0  # printed width in points
+    design_width_pt: float = 468.0  # design width in pt (the text is 9 pt at this width)
     width: float = 8.2  # inches
     row_height: float = 2.257  # inches per row (1.22 x 1.85)
     fp_contract: str = "fma"  # 'fma' plots the orbits of the paper's figure, 'off' the FMA-free ones

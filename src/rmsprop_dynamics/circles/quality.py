@@ -113,7 +113,7 @@ def direct_point_defects(k1, k2, omega, h, spec, theta):
 def exchange_defect_at_phases(k1, k2, omega, h, spec, theta):
     """Return the largest exchange defect of a circle pair over the phases ``theta``, by direct interpolation.
 
-    Used for caption checks such as Figure 4 (512 phases, offset 0.213).
+    Used, for example, to check the circles of Figure 4 against the bound of Section SM3.2 (512 phases, offset 0.213).
     """
     theta = np.asarray(theta, dtype=float)
     with fp_flags_silenced():

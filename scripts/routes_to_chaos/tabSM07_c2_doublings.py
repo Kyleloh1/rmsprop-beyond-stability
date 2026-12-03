@@ -1,11 +1,12 @@
 """Table SM7: doublings, onset and 40-start census of the attractor followed from C2.
 
-Reads the saved carried C2 chains S1-S4 and S7 and the census (10^7 measured P returns each). The local
-linear fits of the parent and daughter second Lyapunov estimates are refitted with numpy.polyfit and compared
-with the saved fit record, the onset is the first exceedance of the cutoff on the fine chain S7, and the
-census classes are recomputed from the saved full-window rates. Chain and census rates are stored per
-P = G o G return; the fits use the second exponent per G step (rate / 2). Learning rates are compared in
-units of 1e-6 with the printed strings.
+Reads the saved census and the five saved scans in h that carry the attractor from C2, named S1-S4 and S7 in
+the saved data (S1-S4 at increasing h, and S7 a finer scan near the onset), with 10^7 measured P returns each.
+The local linear fits of the parent and daughter second Lyapunov estimates are refitted with numpy.polyfit and
+compared with the saved fit record, the onset is the first exceedance of the cutoff on the fine scan S7, and
+the census classes are recomputed from the saved full-window rates. Chain and census rates are stored per P =
+G o G return; the fits use the second exponent per G step (rate / 2). Learning rates are compared in units of
+1e-6 with the printed strings.
 """
 
 import json

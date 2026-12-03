@@ -90,7 +90,7 @@ def test_inside_sweep_matches_twin(model, contract):
     assert result.h[0] == 0.0
 
 
-def test_inside_sweep_grid_matches_cpp_expression():
+def test_inside_sweep_grid_matches_the_grid_formula():
     """The h grid equals .006 * i / 9998 bit for bit."""
     result_h = S.inside_sweep(np.eye(3) * 0.5, S.InsideSweepOptions(stop=7, burn=0, record=1)).h
     assert np.array_equal(result_h, np.array([.006 * i / 9998 for i in range(7)]))

@@ -58,7 +58,12 @@ def einsum_lane_matvec(a, x, out):
 
 @dataclass(frozen=True)
 class BlockSweepOptions:
-    """Options of ``block_extension_sweep``; the defaults are those of Figure 12."""
+    """Options of ``block_extension_sweep``.
+
+    The learning rates and the initial X are those of Figure 12. The run lengths and the initial W are
+    short settings for tests; Figure 12 uses W_0 = 0, 100,000 discarded and 10^7 measured G steps
+    (Section SM7), passed by fig12_d4_d5.
+    """
 
     h_linspace: tuple = (0.05e-6, 1.4e-6, 620)  # (start, stop, count) of the uniform learning rates
     h_extra: tuple = (1.06e-6,)  # extra rates merged with np.unique
@@ -118,7 +123,7 @@ def block_extension_sweep(a, options=BlockSweepOptions(), h=None, x0=None):
 
     One call gives one panel of Figure 12 as a ``BlockSweepResult``. ``h`` (n,) replaces
     ``options.learning_rates()``, for example to run several starts at one rate, and ``x0`` (n, d) replaces
-    the initial X; W and the tangent always start at the Figure 12 values. A non-finite cloud value or
+    the initial X; W and the tangent start at the values given by ``options``. A non-finite cloud value or
     FTLE raises ``RmspropError`` with the id rmsprop_dynamics:block:NonFinite.
     """
     a = np.ascontiguousarray(a, dtype=np.float64)

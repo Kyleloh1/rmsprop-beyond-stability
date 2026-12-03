@@ -1,12 +1,15 @@
 """Hash checks of the paper's uniform Lyapunov windows.
 
-Every finite-time Lyapunov exponent of the paper outside the three parameter surveys discards
-max(100,000, d) iterates, d being the discard stated for the figure, and then measures exactly 10^7 iterates of the map that
-the computation iterates (G for RMSProp in d = 2, 4, 5, G_beta1 for Adam, P = G o G where the
+The long-window finite-time Lyapunov exponents checked here discard max(100,000, d) iterates, d being
+the discard stated for the figure, and then measure exactly 10^7 iterates of the map that the
+computation iterates (G for RMSProp in d = 2, 4, 5, G_beta1 for Adam, P = G o G where the
 computation iterates P). The normal Lyapunov exponents of the circles and tori discard 100,000
-returns of P and are measured over 10^6 and 10^7 returns. In a full (not quick) run this module
-compares the SHA-256 of each array (io.manifest.sha256_array; JSON rows as float64 arrays) with the
-saved hashes of the arrays behind the paper in inputs/saved/checksums/array_hashes_nonsurvey.json.
+returns of P and are measured over 10^6 and 10^7 returns. Other windows of the paper (the short
+protocol of Figure SM1, the 2 x 10^8 returns of Table SM7, Figures 13 and 14) are checked by their
+scripts. The same hash file also holds orbit, circle and torus arrays of these scripts. In a full
+(not quick) run this module compares the SHA-256 of each array (io.manifest.sha256_array; JSON rows
+as float64 arrays) with the saved hashes of the arrays behind the paper in
+inputs/saved/checksums/array_hashes_nonsurvey.json.
 Reference names are NPZ outputs relative to a script's data directory, or a group of values
 computed in memory, such as the rows of a normal_rates.json file, keyed with row_key.
 """

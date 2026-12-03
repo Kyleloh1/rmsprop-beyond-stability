@@ -40,7 +40,7 @@ PANEL_GROUPS = ((1.05e-6, (0.,)), (1.92e-6, (0., .02)), (2.4e-6, (.75,)), (3e-6,
 class Options(BaseOptions):
     """Settings of Figure 17: the panel orbits A-F, the stability curve, the arithmetic and the layout."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
-    design_width_pt: float = 421.2  # printed width in points
+    design_width_pt: float = 421.2  # design width in pt (the text is 9 pt at this width)
 
     # (label, h, beta1) of panels A-F.
     portraits: tuple = (("A", 1.05e-6, 0.0), ("B", 1.92e-6, 0.0), ("C", 1.92e-6, 0.02),

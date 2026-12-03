@@ -27,10 +27,10 @@ SM10_TICKS = (((-.4, -.2, 0, .2, .4), (-.4, -.2, 0, .2, .4)),
               ((-.4, -.2, 0, .2, .4), (-.2, 0, .2)),
               ((-.5, -.25, 0, .25, .5), (-.2, 0, .2)))
 SM10_DIAMOND = MappingProxyType(dict(marker="D", s=8.0, c="black", edgecolors="white", linewidths=0.4, zorder=1.5))
-FIG15_COLOR_POSITIONS = (0.05, 0.25, 0.45, 0.65, 0.85)
+FIG16_COLOR_POSITIONS = (0.05, 0.25, 0.45, 0.65, 0.85)
 
 
-def beta1_colour(beta1, knots, positions=FIG15_COLOR_POSITIONS, cmap="viridis"):
+def beta1_colour(beta1, knots, positions=FIG16_COLOR_POSITIONS, cmap="viridis"):
     """Return the RGBA colour of the circle with momentum ``beta1``, cmap(np.interp(beta1, knots, positions)).
 
     ``knots`` are the beta1 values of the circles in Figure 16, which have the colours at ``positions``.
@@ -60,7 +60,7 @@ def continued_circles_figure_paper(columns, knots, size=(SM10_WIDTH_IN, SM10_HEI
     positions = []
     for col, (h, curves, last) in enumerate(columns):
         handles = []
-        positions.append([float(np.interp(c[2], knots, FIG15_COLOR_POSITIONS)) for c in curves])
+        positions.append([float(np.interp(c[2], knots, FIG16_COLOR_POSITIONS)) for c in curves])
         for u, v, beta1 in curves:
             colour = beta1_colour(beta1, knots)
             for row, p, q in ((0, 0, 2), (1, 3, 5)):

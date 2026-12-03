@@ -1,9 +1,10 @@
-"""Table SM7: the second torus-doubling sequence and the saved circle centers, checked by evaluating G.
+"""Table SM7: the second torus-doubling sequence, the saved circles and two long orbits, checked by evaluating G.
 
 The saved circles are evaluated with the FMA-free map G. The second sequence is read from the saved runs of
-the ascending U chain, its three alternate-jitter R restarts and the fine OU chain (10^6, 4 x 10^6 or
-7 x 10^6 P returns discarded, 10^7 measured). Strand counts are recomputed from the saved section cluster
-counts, and FTLEs are reported per G step (rates per P divided by 2).
+two scans in h, an ascending scan U and a finer scan OU, and of three restarted intervals
+(bracket1_R to bracket3_R) that repeat parts of U with a different jitter (10^6, 4 x 10^6 or 7 x 10^6
+P returns discarded, 10^7 measured). Strand counts are recomputed from the saved section cluster counts,
+and FTLEs are reported per G step (rates per P divided by 2).
 """
 
 import json
@@ -59,7 +60,7 @@ def run(options=None):
 
 
 def _check_circles(ctx, circles, spec, ref):
-    """Check the saved circles of Table SM7 on the map with A: first crossing, invariance and separation.
+    """Check the saved circles of Table SM7 with the map G: first crossing, invariance and separation.
 
     ``circles`` holds the pairs (K1, K2, omega) of eight circles and of the first daughter circle. Each
     must satisfy the exchange and return equations between the grid points, and any two of the eight
@@ -90,9 +91,9 @@ def _check_circles(ctx, circles, spec, ref):
         for component, pair in enumerate(((k1, k2), (k2, k1)), start=1):
             exchange, returned = direct_point_defects(*pair, float(omega), rate, spec, phases)
             ctx.check(check_bound(f"{label}, component {component}: off-grid exchange defect",
-                                  exchange, SAVED + "cns_sampled_circles.npz, evaluated with A", upper=1e-8),
+                                  exchange, SAVED + "cns_sampled_circles.npz, evaluated with G", upper=1e-8),
                       check_bound(f"{label}, component {component}: off-grid return defect",
-                                  returned, SAVED + "cns_sampled_circles.npz, evaluated with A", upper=1e-8))
+                                  returned, SAVED + "cns_sampled_circles.npz, evaluated with G", upper=1e-8))
 
     separation_phases = 2.0 * np.pi * np.arange(4096) / 4096
     clouds = {label: np.vstack([evaluate_grid(circles[f"{label}_K{i}"], separation_phases)
@@ -110,15 +111,16 @@ def _check_circles(ctx, circles, spec, ref):
 
 
 def _check_long_trajectories(ctx, spec, ref):
-    """Check the saved long orbits at two learning rates (``selected_200m.npz``).
+    """Check the saved long orbits of two selected starts, at h = 1.0536e-6 and 1.0539e-6 (``selected_200m.npz``).
 
-    The leading QR rates of all blocks must be positive after 10^8 and 2 x 10^8 returns, and the map with
-    A must carry each saved tail state to the next one. Saves the rates per P.
+    The leading QR rates of all blocks must be positive after 10^8 and 2 x 10^8 returns, and the map G
+    must carry each saved tail state to the next one. Saves the rates per P of these two orbits in
+    ``ray_checkpoint_spectra.npz``.
     """
     with np.load(ctx.saved("routes_to_chaos/selected_200m.npz")) as data:
         h = np.round(data["h"] * 1e6, 8)
         rates = np.stack([data["rates_100m_per_P"], data["rates_200m_per_P"]], axis=1)
-        ctx.check(check_equal("Selected ray learning rates (10^6 h)", h, ref["ray_h"], TABLE),
+        ctx.check(check_equal("Learning rates of the selected starts (10^6 h)", h, ref["selected_h"], TABLE),
                   check_equal("Cumulative additional P returns", data["additional_returns"],
                               [200_000_000, 200_000_000], TABLE),
                   check_equal("All saved leading QR blocks are positive at 100m and 200m P",
@@ -127,7 +129,7 @@ def _check_long_trajectories(ctx, spec, ref):
         for rate, tail in zip(data["h"], data["tail"], strict=True):
             iterated = rmsprop_iterate(tail[:-1], float(rate), spec, 2 * int(data["sample_stride"]))
             ctx.check(check_close(f"h={rate:.4g}: final two saved orbit links", iterated, tail[1:],
-                                  SAVED + "selected_200m.npz, iterated with A", atol=2e-11))
+                                  SAVED + "selected_200m.npz, iterated with G", atol=2e-11))
         ctx.save_npz("ray_checkpoint_spectra.npz", h=data["h"], rates_per_P=rates)
 
 
@@ -212,7 +214,7 @@ def _check_second_cascade(ctx, ref):
     principal = changes["U"][:3] + changes["OU"][:1]
     ctx.check(check_equal("Strand counts along the followed attractor",
                           [c["q_from"] for c in principal] + [principal[-1]["q_to"]] if principal else [],
-                          ref["strands"], TABLE))
+                          ref["strands"], "Table SM7 and Section 7.3"))
     summaries = []
     for index, (change, printed, near) in enumerate(zip(principal, ref["brackets"], ref["main_text_near"],
                                                         strict=True), 1):

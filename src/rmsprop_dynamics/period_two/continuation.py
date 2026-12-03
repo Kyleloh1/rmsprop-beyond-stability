@@ -44,7 +44,7 @@ LANDING_OPTIONS = SeedOptions(bound=0.499999999, xtol=1e-14, ftol=1e-14, gtol=1e
 class PalcOptions:
     """Settings of the pseudo-arclength continuation: steps, scales, corrector, step control, stopping rules.
 
-    The defaults are the values of the saved runs.
+    The defaults are the values of the saved runs, except curvature_ds_floor: Figure 2 passes 1e-3.
     """
 
     ds0: float = 0.012  # initial step in y

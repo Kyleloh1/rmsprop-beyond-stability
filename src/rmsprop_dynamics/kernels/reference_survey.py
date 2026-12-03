@@ -201,7 +201,7 @@ def lowdim_orbit(a, z0, t0, beta, q, c, steps, record_from, floor=MEMORY_FLOOR):
 
 
 def block_step(x, w, tx, tw, a, beta, q, c, floor=MEMORY_FLOOR):
-    """Twin of one step of ``ensemble.block_extension_sweep`` for one row: returns (x, w, tx, tw, norm).
+    """Twin of one step of ``ensemble.block_extension.block_extension_sweep`` for one row: returns (x, w, tx, tw, norm).
 
     (tx, tw) is the tangent, normalized after the step, and norm its length before that.
     """

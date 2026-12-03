@@ -28,7 +28,7 @@ class ProjectPaths:
 def setup_project_paths(root=None):
     """Return the ``ProjectPaths`` of the repository at ``root`` (None: the one holding this file).
 
-    ``outputs`` is created if missing; every other folder must exist.
+    ``outputs`` is created if missing; src, scripts, inputs/saved, reference and docs must exist.
     """
     if root is None:
         root = Path(__file__).resolve().parents[2]

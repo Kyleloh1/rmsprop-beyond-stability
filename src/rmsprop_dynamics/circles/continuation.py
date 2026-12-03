@@ -143,7 +143,7 @@ def seed_from_floquet(z, h, spec, mu, v, radius, nodes):
 
     (mu, v) is a complex eigenpair of DP(z) with Im mu > 0, ``radius`` = r and ``nodes`` = M. The circle is
     K1 = z + r Re(v e^{i theta}), with omega = arg(mu)/2 and K2 = S_{-omega} G_h(K1), so that
-    P(K1(theta)) = K1(theta + arg mu) + O(r^2).
+    P(K1(theta)) = K1(theta + arg mu) + O(r^2) when |mu| = 1, at the crossing.
     """
     require(np.imag(mu) > 0, "rmsprop_dynamics:circles:BadEigenvalue", "use the eigenvalue with Im mu > 0")
     theta = 2 * np.pi * np.arange(int(nodes)) / int(nodes)

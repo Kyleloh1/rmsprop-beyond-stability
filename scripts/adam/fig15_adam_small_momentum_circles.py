@@ -35,7 +35,7 @@ PAPER_FIGURES = {"small_momentum_circles.pdf": "Adam/small_momentum_circles.pdf"
 class Options(BaseOptions):
     """Settings of Figure 15: the three circles drawn, the layout, and the bounds on their defects."""
     style: str = "paper"  # 'paper' draws the figure as printed (other font setups: plotting.style)
-    design_width_pt: float = 468.0  # printed width in points
+    design_width_pt: float = 468.0  # design width in pt (the text is 9 pt at this width)
 
     # (npz key of K, npz key of delta, beta1) of each panel, left to right.
     panels: tuple = (("K0", "delta0", 0.0), ("K001", "delta001", 0.01), ("K002", "delta002", 0.02))

@@ -67,8 +67,8 @@ of the library are those of the saved computations unless a docstring says other
 - **Summation order.** We sum `A X` from left to right, `(a_i0 x_0 + a_i1 x_1) + a_i2 x_2`, and do not call a
   linear-algebra library, whose summation order can vary.
 - **No fused multiply-add.** A fused multiply-add computes `a*b + c` with a single rounding, so it can change the last
-  digits of a result. Our compiled functions are built with `fastmath=False`, and a test checks their machine code
-  for fused multiply-add instructions.
+  digits of a result. Our compiled functions are built with `fastmath=False`, and tests check the machine code of the
+  trajectory, sweep, survey and Adam kernels for fused multiply-add instructions.
 - **Constants by bit pattern.** When the exact double-precision value of a constant matters, we fix its bits in
   `src/rmsprop_dynamics/constants.py`. For example, the double-precision values of `1-0.98` and `0.02` differ by five
   units in the last place, and different computations in the paper used different ones. Each function says which it

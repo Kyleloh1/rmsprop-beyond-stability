@@ -45,7 +45,7 @@ PANELS = "Figure 4 panel titles"
 class Options(BaseOptions):
     """Settings of the period-two solves, the h_c search, the defect check and the layout of Figure 4.
 
-    The defaults draw the paper's figure (style='paper', width 468 pt).
+    The defaults draw the paper's figure (style='paper', design width 468 pt).
     """
     style: str = "paper"
     design_width_pt: float = 468.0
@@ -58,7 +58,7 @@ class Options(BaseOptions):
     orbit: PrimaryOrbitOptions = PrimaryOrbitOptions()
     # bracket (5.494, 5.58) x 1e-7, xtol 1e-13, every solve from the start
     crossing: PrimaryCrossingOptions = PrimaryCrossingOptions()
-    defect_phases: int = 512  # caption defect at the phases 2 pi (j + defect_offset)/defect_phases
+    defect_phases: int = 512  # exchange defect at 2 pi (j + defect_offset)/defect_phases, bounded in Section SM3.2
     defect_offset: float = 0.213
     curve_phases: int = 2048  # plotted phases per circle
     figsize: tuple = (6.9, 2.5)
@@ -174,7 +174,7 @@ def crossing_bracket(options):
 
 
 def _exchange_defect(pair, spec, options):
-    """Return the largest exchange defect of a circle pair at the caption's phases t_j = 2 pi (j + offset)/n.
+    """Return the largest exchange defect of a circle pair at the phases t_j = 2 pi (j + offset)/n.
 
     The defect is the maximum norm of G(K1(t)) - K2(t + omega) and G(K2(t)) - K1(t + omega), evaluated
     by direct interpolation.
