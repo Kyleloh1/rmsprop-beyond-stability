@@ -484,8 +484,14 @@ def _inset(fig, host, options, problem, s1, page_w, page_h, Rectangle, Line2D):
     inset.set_axis_off()
     inset.patch.set_alpha(0.0)
     x_plot = align_representatives(s1.x)
-    keep = s1.rho < options.inset_rho_max
-    inset.plot(s1.rho[keep], x_plot[keep, 1], color=options.colors[0], lw=line_w)
+    # Solid where attracting, dashed where unstable and dotted where undefined, as in the panels.
+    for sheet in (1, 2):
+        idx = np.flatnonzero((s1.sheet == sheet) & (s1.rho < options.inset_rho_max))
+        for kind, a, b in status_runs([s1.status[i] for i in idx]):
+            ids = idx[a:b + 1]
+            inset.plot(s1.rho[ids], x_plot[ids, 1], color=options.colors[0], lw=line_w,
+                       ls={"attracting": "-", "unstable": (0, options.dash_pt),
+                           "undefined": (0, options.dot_pt)}[kind])
     fold = s1.fold
     if fold is not None:
         # The refined fold is flipped to the sign of the plotted representative.
