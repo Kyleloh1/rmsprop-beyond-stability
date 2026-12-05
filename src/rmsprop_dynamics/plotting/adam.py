@@ -245,7 +245,7 @@ def ftle_scan_figure(beta1, ftle, beta1_star, width=6.8, height=2.65, xlim=(0, .
     ax.plot(beta1, ftle, c=BLUE, lw=1, marker="o", markersize=2)
     ax.axhline(0, c="black", lw=.6)
     ax.axvline(beta1_star, c=ORANGE, ls="--", lw=.8)
-    ax.set(xlabel=r"$\beta_1$", ylabel="leading exponent per Adam step", xlim=xlim)
+    ax.set(xlabel=r"$\beta_1$", ylabel="leading Lyapunov exponent\nper Adam step", xlim=xlim)
     if math_text:
         ax.xaxis.get_major_formatter().set_useMathText(True)
         ax.yaxis.get_major_formatter().set_useMathText(True)
