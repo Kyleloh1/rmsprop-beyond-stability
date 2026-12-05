@@ -111,7 +111,7 @@ modules that implement them.
 [`explore/explore_orbit.py`](explore/explore_orbit.py) plots one orbit of RMSProp in
 dimension 1 to 5 for a Hessian, learning rate, initial state and range of
 iterations that you choose, and computes its full Lyapunov spectrum and
-Kaplan-Yorke dimension over that range. Without options it uses the setting we
+Kaplan-Yorke dimension over that range. By default, it uses the setting we
 use in the paper for each dimension. `explore/explore_adam_orbit.py` does the
 same for the autonomous Adam map, with the momentum beta1 as a further option.
 
