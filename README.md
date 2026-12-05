@@ -15,7 +15,7 @@ the paper is generated or checked by code in this repository.
 <p align="center">
   <img src="docs/images/bifurcation_diagram.png" width="62%" alt="Bifurcation diagram and leading Lyapunov exponent of RMSProp as the learning rate varies"/>
 </p>
-<p align="center"><em>Figure 3 of the paper: bifurcation diagram of the normalized RMSProp map and its leading finite-time Lyapunov exponent.</em></p>
+<p align="center"><em>Figure 3 of the paper: bifurcation diagram of the normalized RMSProp map as learning rate h increases and its leading finite-time Lyapunov exponent.</em></p>
 
 https://github.com/user-attachments/assets/132e2af0-f7b6-4612-ac30-79b39c953b60
 
