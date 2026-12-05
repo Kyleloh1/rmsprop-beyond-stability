@@ -105,8 +105,9 @@ show the same data as the printed ones, in some cases with small differences in
 layout, such as fonts and the placement of labels.
 
 Some comparisons require a computed array to match ours bit for bit.
-Particularly, on a system other than a Mac with Apple silicon, the math library
-can change the last digits of a computation. This may affect certain results, including but not
+In particular, on a system other than a Mac with Apple silicon, the math
+library can change the last digits of a computation. This may affect certain
+results, including but not
 limited to those of algorithms with sensitive tolerances such as Newton's method.
 
 ## Exploring other orbits
