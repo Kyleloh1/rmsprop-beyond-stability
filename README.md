@@ -23,7 +23,7 @@ https://github.com/user-attachments/assets/132e2af0-f7b6-4612-ac30-79b39c953b60
 
 https://github.com/user-attachments/assets/b830762e-5ee1-43f1-a268-1dd443f6d0ed
 
-<p align="center"><em>The chaotic attractor of Figure 7 at h = 1.06×10<sup>−6</sup>, traced one step of G at a time; each step moves between the two components of the period-two attractor. Left: (X<sub>1</sub>, X<sub>2</sub>) and the scaled loss L/h<sup>2</sup>, over the loss on the slice X<sub>3</sub> = 0; middle: (X<sub>1</sub>, X<sub>2</sub>, X<sub>3</sub>); right: the memory variables (W<sub>1</sub>, W<sub>2</sub>, W<sub>3</sub>).</em></p>
+<p align="center"><em>The chaotic attractor of Figure 7 at h = 1.06×10<sup>−6</sup>. Left: (X<sub>1</sub>, X<sub>2</sub>) and the scaled loss L/h<sup>2</sup>, over the loss on the slice X<sub>3</sub> = 0; middle: (X<sub>1</sub>, X<sub>2</sub>, X<sub>3</sub>); right: the memory variables (W<sub>1</sub>, W<sub>2</sub>, W<sub>3</sub>).</em></p>
 
 ## Installation
 
