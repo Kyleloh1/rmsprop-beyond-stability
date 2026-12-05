@@ -21,7 +21,7 @@ https://github.com/user-attachments/assets/132e2af0-f7b6-4612-ac30-79b39c953b60
 
 <p align="center"><em>The second torus-doubling sequence of Figure 8, as the learning rate increases from 1.950×10<sup>−6</sup> to 1.9625×10<sup>−6</sup>. Left: one component of the period-two circle, projected to (X<sub>1</sub>, X<sub>2</sub>); right: the outlined box, enlarged.</em></p>
 
-https://github.com/user-attachments/assets/b830762e-5ee1-43f1-a268-1dd443f6d0ed
+https://github.com/user-attachments/assets/558944c9-aaed-494e-8cba-67f1d8b1659c
 
 <p align="center"><em>The chaotic attractor of Figure 7 at h = 1.06×10<sup>−6</sup>. Left: (X<sub>1</sub>, X<sub>2</sub>) and the scaled loss L/h<sup>2</sup>, over the loss on the slice X<sub>3</sub> = 0; middle: (X<sub>1</sub>, X<sub>2</sub>, X<sub>3</sub>); right: the memory variables (W<sub>1</sub>, W<sub>2</sub>, W<sub>3</sub>).</em></p>
 
