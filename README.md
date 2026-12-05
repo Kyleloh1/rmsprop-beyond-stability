@@ -17,6 +17,10 @@ the paper is generated or checked by code in this repository.
 </p>
 <p align="center"><em>Figure 3 of the paper: bifurcation diagram of the normalized RMSProp map and its leading finite-time Lyapunov exponent.</em></p>
 
+https://github.com/user-attachments/assets/132e2af0-f7b6-4612-ac30-79b39c953b60
+
+<p align="center"><em>The second torus-doubling sequence of Figure 8, as the learning rate increases from 1.950×10<sup>−6</sup> to 1.9625×10<sup>−6</sup>. Left: one component of the period-two circle, projected to (X<sub>1</sub>, X<sub>2</sub>); right: the outlined box, enlarged.</em></p>
+
 ## Installation
 
 We use Python 3.12. From the repository folder:
