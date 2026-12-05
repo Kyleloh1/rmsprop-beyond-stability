@@ -10,7 +10,7 @@ large for convergence to the minimizer. With this code we compute period-two
 orbits, invariant circles and tori with the parameterization method, continue
 them in the learning rate, measure Lyapunov exponents, and run the parameter
 surveys for RMSProp and an autonomous version of Adam. Every figure and table of
-the paper can be regenerated from this repository.
+the paper is generated or checked by code in this repository.
 
 <p align="center">
   <img src="docs/images/bifurcation_diagram.png" width="62%" alt="Bifurcation diagram and leading Lyapunov exponent of RMSProp as the learning rate varies"/>
@@ -25,11 +25,9 @@ the paper can be regenerated from this repository.
 ## Where to start
 
 Each figure has its own script in `scripts/`, named after it
-(`fig05_four_circles.py` makes Figure 5). Tables and numbers in the text are
-checked by scripts named after them (`tab...`, `text_...`), some of which use
-shared computations (`compute_...`) or read saved runs from `inputs/saved/`;
-Table SM7 uses several scripts (see [`docs/TABLE_SM7.md`](docs/TABLE_SM7.md)). To check
-the code against the paper, we suggest reading these first.
+(`fig05_four_circles.py` makes Figure 5), and the tables and numbers in the text
+are checked by scripts named in the same way (`tab...`, `text_...`). To check the
+code against the paper, we suggest reading these files first.
 
 1. [`src/rmsprop_dynamics/model/maps.py`](src/rmsprop_dynamics/model/maps.py): the RMSProp map $G$ and its second iterate $P$.
 2. [`src/rmsprop_dynamics/model/adam.py`](src/rmsprop_dynamics/model/adam.py): the autonomous Adam map.
@@ -38,11 +36,9 @@ the code against the paper, we suggest reading these first.
 
 The scripts call our library in `src/rmsprop_dynamics/`. We keep saved inputs in
 `inputs/saved/`, and the figures and numbers as printed in the paper in
-`reference/`. [`scripts/README.md`](scripts/README.md) lists every script with the
-files it reads and writes. In `explore/` there are two further scripts, not used
-for the paper, that plot an orbit of RMSProp or Adam for parameters you choose
-and compute its Lyapunov exponents. We describe them in
-[Exploring other orbits](#exploring-other-orbits) below.
+`reference/`. The [developer guide](docs/DEVELOPER_GUIDE.md) describes how we
+write a script, and [`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods
+we use with the modules that implement them.
 
 ## The map
 
@@ -88,9 +84,8 @@ ImageMagick (`magick`).
 .venv/bin/python reproduce.py figures-compare   # paper and regenerated figures side by side
 ```
 
-On an Apple M4 with six threads the full run took us about 5.3 hours, most of it
-in the three parameter surveys. Set `NUMBA_NUM_THREADS` to choose the
-number of threads.
+The full run took us about 5.3 hours on an Apple M4 with six threads (set
+`NUMBA_NUM_THREADS`), most of it in the three parameter surveys.
 `reproduce.py run --quick` runs every computation with far fewer iterations in a
 few minutes, and we use it to check an installation. To regenerate one result,
 give the name of its script, or the start of the name, for example
@@ -100,24 +95,19 @@ give the name of its script, or the start of the name, for example
 .venv/bin/python reproduce.py run fig05            # Figure 5 and the scripts whose output it uses, about 5 minutes
 ```
 
-At the top of each script we list the files it reads in `INPUTS` and the files
-it writes in `OUTPUTS`, and [`scripts/README.md`](scripts/README.md) collects
-these lists for every script. Each script compares its results with the values
-printed in the paper. It writes its data, its figures and a file `receipt.json`,
-which lists these comparisons and whether each one passed, to
+Each script compares its results with the values printed in the paper and
+writes its data, its figures and a `receipt.json` of these comparisons to
 `outputs/<script>/`. After a run, the command `verify` gathers the comparisons of
-all scripts in `docs/VERIFICATION_REPORT.md`.
-`figures-compare` renders each regenerated figure next to the one in the paper
-(`reference/paper_figures/`) and writes an index to
-`outputs/figure_comparison/INDEX.md`. In our runs, 25 of the 34 figures come out
-pixel-identical to the printed ones at 110 dpi. The other nine show the same
-data with small differences in layout, such as fonts and the placement of labels.
+all scripts in `docs/VERIFICATION_REPORT.md`. `figures-compare` renders each
+regenerated figure next to the one in the paper (`reference/paper_figures/`) and
+writes an index to `outputs/figure_comparison/INDEX.md`. The regenerated figures
+show the same data as the printed ones, in some cases with small differences in
+layout, such as fonts and the placement of labels.
 
-Some comparisons require a computed array to equal ours exactly, to the last
-bit. We ran them on a Mac with Apple silicon. On another system the math library
-can change the last digits of a result, so there an inexact match is reported
-only as a warning. The comparisons that allow a stated tolerance then decide
-whether the result agrees with the paper.
+Some comparisons require a computed array to match ours bit for bit. On a
+system other than a Mac with Apple silicon, the math library can change the last
+digits, so a mismatch there is only a warning, and the comparisons with a stated
+tolerance decide whether the result agrees with the paper.
 
 ## Exploring other orbits
 
@@ -126,8 +116,7 @@ dimension 1 to 5 for a Hessian, learning rate, initial state and range of
 iterations that you choose, and computes its full Lyapunov spectrum and
 Kaplan-Yorke dimension over that range. Without options it uses the setting we
 use in the paper for each dimension. `explore/explore_adam_orbit.py` does the
-same for the autonomous Adam map, with the momentum beta1 as a further option. We
-wrote these for readers who want to look at orbits the paper does not show.
+same for the autonomous Adam map, with the momentum beta1 as a further option.
 
 ```bash
 .venv/bin/python explore/explore_orbit.py --d 3 --h 1.06e-6 --start 100000 --end 1100000
@@ -173,9 +162,6 @@ the source and checksum of each saved input.
 
 Some chaotic orbits depend on the order of floating-point operations, and
 [`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) describes how the scripts fix it.
-The [developer guide](docs/DEVELOPER_GUIDE.md) describes how we write a script,
-and [`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods we use with the
-modules that implement them.
 
 ## Citation
 
