@@ -106,8 +106,8 @@ layout, such as fonts and the placement of labels.
 
 Some comparisons require a computed array to match ours bit for bit. On a
 system other than a Mac with Apple silicon, the math library can change the last
-digits, so a mismatch there is only a warning, and the comparisons with a stated
-tolerance decide whether the result agrees with the paper.
+digits of a computation. This may affect certain results, including but not
+limited to those of algorithms with sensitive tolerances such as Newton's method.
 
 ## Exploring other orbits
 
