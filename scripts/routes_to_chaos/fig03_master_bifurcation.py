@@ -165,7 +165,7 @@ def _plot(ctx, options, sweep, ftle_h, ftle):
     le.axhline(0, color=options.guide_colour, lw=zero_width)
     le.axvline(options.h_star * 1e6, color=options.guide_colour, lw=guide_width, ls="--")
     le.set(xlim=options.xlim, ylabel=r"FTLE per $G$")
-    le.set_title("(b) Leading full-state exponent", loc="left")
+    le.set_title("(b) Leading full-state Lyapunov exponent", loc="left")
     zoom_size, zoom_alpha = options.zoom_style
     for panel, (lo, hi, label) in zip((a, b), options.zooms):
         sel = (hp >= lo) & (hp <= hi)
