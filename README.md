@@ -161,28 +161,20 @@ gives the files each script reads and writes. For the main text:
 
 ## Numerical notes
 
-We do all computations in double precision, and they are reproducible on the
-setup we tested. They are numerical evidence, not computer-assisted proofs. We
-compute Lyapunov exponents with the standard QR method. Most exponents in the
-paper, and all of those in the three parameter surveys, are measured over $10^7$
-iterations of the map being iterated ($G$, $G_{\beta_1}$ for Adam, or $P$ for
-circles and tori) after discarding at least 100,000 iterations. The paper states
-the other windows: Figure SM1 compares shorter runs, Tables SM4 and SM5 add
-checks over $10^6$ iterations, and Table SM7 includes runs of $2\times10^8$
-iterations of $P$. Some scans in
-Table SM7 and Figure SM3 start each learning rate from the final state
-at the previous one, over hundreds of learning rates, and take many hours. For
-these the scripts read our saved results from `inputs/saved/` instead of
-recomputing them, and compare them with the paper.
-[`docs/TABLE_SM7.md`](docs/TABLE_SM7.md) says how the code
-checks each row of Table SM7, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md)
-lists every saved input with where it came from and a checksum.
+We compute in double precision and find Lyapunov exponents with the standard QR
+method. Unless the paper says otherwise, an exponent is measured over $10^7$
+iterations of the map ($G$, $G_{\beta_1}$ for Adam, or $P$ for circles and tori)
+after discarding at least 100,000. Some scans in Table SM7 and Figure SM3
+continue across hundreds of learning rates and take many hours. For these the
+scripts read our saved results from `inputs/saved/` and compare them with the
+paper. [`docs/TABLE_SM7.md`](docs/TABLE_SM7.md) says how each row of Table SM7
+is checked, and [`inputs/saved/PROVENANCE.md`](inputs/saved/PROVENANCE.md) gives
+the source and checksum of each saved input.
 
-We note that certain chaotic orbits depend on the order of floating-point
-operations. The scripts that reproduce them fix that order, as we describe in
-[`docs/CONVENTIONS.md`](docs/CONVENTIONS.md). The
-[developer guide](docs/DEVELOPER_GUIDE.md) describes how we write a script, and
-[`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods we use with the
+Some chaotic orbits depend on the order of floating-point operations, and
+[`docs/CONVENTIONS.md`](docs/CONVENTIONS.md) describes how the scripts fix it.
+The [developer guide](docs/DEVELOPER_GUIDE.md) describes how we write a script,
+and [`docs/REFERENCES.md`](docs/REFERENCES.md) lists the methods we use with the
 modules that implement them.
 
 ## Citation
