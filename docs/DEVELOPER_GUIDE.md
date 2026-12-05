@@ -16,6 +16,7 @@ This guide explains how the code is organized, so that each piece can be read on
 | `reference/paper_figures/` | The paper's own figure PDFs, used for visual comparison. |
 | `reference/printed_values/<name>.json` | The numbers printed in the paper, and values of the saved computations, that script `<name>` is checked against, each with its source. |
 | `outputs/<name>/` | What script `<name>` writes (git-ignored); `outputs/quick/<name>/` for a quick run. |
+| `outputs/figure_comparison/` | What `reproduce.py figures-compare` writes: each regenerated figure next to the paper's, indexed in `INDEX.md`. |
 | `tests/` | pytest. |
 
 ## Documentation

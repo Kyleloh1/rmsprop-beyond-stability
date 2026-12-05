@@ -4,7 +4,16 @@ We follow these conventions everywhere in the repository, unless a docstring say
 
 ## The map
 
-We iterate normalized RMSProp with the regularizer outside the square root:
+On the loss $L(x)=\tfrac12 x^\top A x$ with $A$ symmetric positive definite, RMSProp with learning rate $h$, memory
+decay $\beta$ and regularizer $\epsilon$ is
+
+$$
+v_{k+1}=\beta v_k+(1-\beta)(Ax_k)^{\odot 2},\qquad
+x_{k+1}=x_k-h\,Ax_k\oslash\bigl(\sqrt[\odot]{v_{k+1}}+\epsilon\mathbf 1\bigr).
+$$
+
+We iterate it in the normalized variables $X=x/h$ and $W=\sqrt[\odot]{v}/h$, with the regularizer outside the square
+root:
 
 ```
 g   = A X                                     (A symmetric positive definite)
@@ -76,6 +85,15 @@ of the library are those of the saved computations unless a docstring says other
 - **Fused arithmetic.** Some arrays behind the paper's chaotic orbits were computed with fused multiply-adds.
   Optional modes such as `fp_contract='fma'` reproduce that arithmetic.
 
+## Lyapunov exponents and saved runs
+
+We find Lyapunov exponents with the standard QR method. Unless the paper says otherwise, an exponent is measured over
+$10^7$ iterations of the map ($G$, $G_{\beta_1}$ for Adam, or $P$ for circles and tori) after discarding at least
+100,000. Some scans in Table SM7 and Figure SM3 continue across hundreds of learning rates and take many hours. For
+these the scripts read our saved results from `inputs/saved/` and compare them with the paper.
+[TABLE_SM7.md](TABLE_SM7.md) says how each row of Table SM7 is checked, and
+[`inputs/saved/PROVENANCE.md`](../inputs/saved/PROVENANCE.md) gives the source and checksum of each saved input.
+
 ## What the results are
 
 Every result here is a floating-point computation that reproduces on the setup we tested. Nothing in this repository
@@ -96,6 +114,10 @@ Each script compares its results with the paper and lists the comparisons in its
 | `bound` | the value lies in a stated interval |
 | `statistical` | a quantity that is chaotic, or that depends on whether multiply-adds are fused, lies in a stated band; the band comes from an independent computation, never from the same run |
 | `info` | recorded for the report and not judged |
+
+Some comparisons require a computed array to match ours bit for bit. In particular, on a system other than a Mac
+with Apple silicon, the math library can change the last digits of a computation. This may affect certain results,
+including but not limited to those of algorithms with sensitive tolerances such as Newton's method.
 
 Some checks decide whether a result agrees with the paper, and others do not. Each check ends with one of four
 statuses:
