@@ -94,12 +94,6 @@ these the scripts read our saved results from `inputs/saved/` and compare them w
 [TABLE_SM7.md](TABLE_SM7.md) says how each row of Table SM7 is checked, and
 [`inputs/saved/PROVENANCE.md`](../inputs/saved/PROVENANCE.md) gives the source and checksum of each saved input.
 
-## What the results are
-
-Every result here is a floating-point computation that reproduces on the setup we tested. Nothing in this repository
-is a computer-assisted proof. Residuals, Lyapunov exponents, normal rates and classes are floating-point estimates. We
-do not prove chaos, invariant objects, bifurcations or attracting sets here.
-
 ## Kinds of check
 
 Each script compares its results with the paper and lists the comparisons in its `receipt.json`.
