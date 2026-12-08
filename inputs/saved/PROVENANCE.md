@@ -25,7 +25,7 @@ A *return* is one step of $P=G^2$, and rates "per return" are per step of $P$.
 
 | File | Contents | Read by | SHA-256 |
 |---|---|---|---|
-| `palc_records.npz` | Fourier coefficients of four circles, named by their learning rate ($h\approx0.5579$, $0.6043$, $0.6303$ and $0.7809\times10^{-6}$); the starting guesses for the primary circles and for the first Adam circles | `compute_primary_circles` | `9061602bbfb4b355` |
+| `palc_records.npz` | Fourier coefficients of four circles, named by their learning rate ($h\approx0.5579$, $0.6043$, $0.6303$ and $0.7809\times10^{-6}$); the starting guesses for the circle $C_{\mathrm{NS}}$ and for the first Adam circles | `compute_primary_circles` | `9061602bbfb4b355` |
 
 ## `circles_h1p0514/`
 

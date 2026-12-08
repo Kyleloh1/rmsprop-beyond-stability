@@ -6,5 +6,5 @@ continuation  amplitude-anchored start near a Neimark-Sacker point, continuation
 quality       invariance defects, Fourier tails, the acceptance gate, and ``solve_and_verify``
 cocycle       normal return cocycle and weighted-Birkhoff normal rates
 project       distance and phase of points relative to a circle pair
-adam_circle   invariant circles of the autonomous Adam return map and their continuation in beta1
+adam_circle   invariant circles of the second iterate of the autonomous Adam map and their continuation in beta1
 """

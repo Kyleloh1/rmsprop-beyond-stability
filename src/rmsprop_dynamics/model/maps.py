@@ -1,4 +1,4 @@
-"""The normalized RMSProp map G, its return map P = G o G, and their Jacobians.
+"""The normalized RMSProp map G, its second iterate P = G o G, and their Jacobians.
 
 For f(x) = x^T A x / 2, parameters x, second-moment estimate v and learning rate h,
 the normalized variables are X = x/h, W = sqrt(v)/h and c = eps/h. Componentwise,

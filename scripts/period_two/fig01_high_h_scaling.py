@@ -24,7 +24,7 @@ from rmsprop_dynamics.verification import check_bitwise, check_close, check_equa
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = "fig01_high_h_scaling"
-TITLE = "Figure 1: normalized and physical orbit radii for large h"
+TITLE = "Figure 1: radii of orbits in normalized and original coordinates for large h"
 INPUTS = (
     "inputs/saved/checksums/array_hashes_paper_runs.json",
     "inputs/saved/model/exact_model.json",
@@ -163,7 +163,7 @@ def run(options=None):
                                 ref["paper_arrays"]["source"]),
                   check_equal("discarded G iterates", burn, cap["burn_G"], cap["source"]),
                   check_equal("observations per learning rate", keep, cap["observations"], cap["source"]),
-                  check_true("physical radii increase with h", bool(np.all(np.diff(physical, axis=0) > 0)),
+                  check_true("radii in original coordinates increase with h", bool(np.all(np.diff(physical, axis=0) > 0)),
                              GROWTH_SOURCE, mode="statistical"),
                   check_close("large-h spatial and memory log-log slopes", slopes, [1.0, 2.0], GROWTH_SOURCE,
                               atol=0.02, mode="statistical"))
@@ -205,7 +205,7 @@ def _plot(ctx, options, h, values):
                 slopes.append(float(np.log(line[-1] / line[0]) / np.log(rho[-1] / rho[0])))
             else:  # the axis range of the lines only (paper's figure)
                 axes[1].update_datalim(np.column_stack((rho, line)))
-    axes[1].set(xlabel=r"$\rho=h/h_*$", ylabel="physical radius", title="(b) Original coordinates")
+    axes[1].set(xlabel=r"$\rho=h/h_*$", ylabel="radius", title="(b) Original coordinates")
     axes[1].legend(frameon=False, fontsize=options.legend_fontsize, loc="lower right")
     for ax in axes:
         ax.grid(alpha=options.grid_alpha)

@@ -1,4 +1,4 @@
-"""Bifurcation sweeps of the coupled extensions A_d(eta), d = 4, 5 (Figure 12).
+"""Bifurcation sweeps of the four- and five-dimensional examples A_d(eta), d = 4, 5 (Figure 12).
 
 All learning rates advance together as rows. One G step with one tangent (tX, tW), with q the
 literal 0.02 (not 1 - 0.98, see constants.py), c = eps/h per row and floor = 1e-300, is

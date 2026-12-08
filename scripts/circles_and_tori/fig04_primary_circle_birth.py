@@ -1,4 +1,4 @@
-"""Figure 4: birth of the primary invariant circle C_NS from the period-two orbit (Section 7.1).
+"""Figure 4: birth of the invariant circle C_NS from the period-two orbit (Section 7.1).
 
 Solves the period-two orbit of G (matrix A, beta = 0.98, eps = 1e-7) at the three panel values of h and
 the crossing h_c, where the leading modulus of DG(p) DG(z) per P return crosses 1, by Brent's method on
@@ -23,7 +23,7 @@ from rmsprop_dynamics.verification import check_bound, check_close, check_equal,
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = "fig04_primary_circle_birth"
-TITLE = "Figure 4: primary circle birth from the period-two orbit"
+TITLE = "Figure 4: birth of the circle C_NS from the period-two orbit"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
     "outputs/compute_primary_circles/data/h0p6043.npz",

@@ -68,7 +68,7 @@
   "file": "primary_circles/palc_records.npz",
   "sha256": "9061602bbfb4b355f94f3d4760af70923d63dedf11a754ad3382c46b62233da6",
   "bytes": 20569,
-  "contents": "Fourier coefficients of four circles, named by their learning rate (h \u2248 0.5579, 0.6043, 0.6303 and 0.7809 x 10^-6); the starting guesses for the primary circles and for the first Adam circles",
+  "contents": "Fourier coefficients of four circles, named by their learning rate (h \u2248 0.5579, 0.6043, 0.6303 and 0.7809 x 10^-6); the starting guesses for the circle C_NS and for the first Adam circles",
   "read_by": [
    "compute_primary_circles"
   ]

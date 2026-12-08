@@ -1,4 +1,4 @@
-"""Table SM7: normal sign brackets of the primary circle C_NS and its first sign change.
+"""Table SM7: normal sign brackets of the circle C_NS and its first sign change.
 
 Reads the saved normal Lyapunov estimates per P = G o G (weighted spectra of the normal cocycle on the saved
 circle pairs, 100,000 P returns discarded and 10^7 measured) at the bracket endpoints of the second to sixth

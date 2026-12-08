@@ -1,4 +1,4 @@
-"""Long-protocol Lyapunov exponents: the Figure 3(b) strip and multi-start estimates.
+"""Long-protocol Lyapunov exponents: the Figure 3(b) strip and estimates from multiple starts.
 
 Front end of ``kernels.lyapunov_qr`` (the QR method of Benettin, Galgani, Giorgilli and
 Strelcyn, 1980). ``long_protocol_strip`` follows one orbit per learning rate (Figure 3(b),

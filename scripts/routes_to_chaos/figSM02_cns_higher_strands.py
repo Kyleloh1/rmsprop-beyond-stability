@@ -1,4 +1,4 @@
-"""Figure SM2: higher-strand primary circle components at h = 1.001845e-6.
+"""Figure SM2: circles from the torus doublings of C_NS at h = 1.001845e-6.
 
 Plots four saved Fourier parameterizations after checking their component exchange under G on a shifted
 grid; each component is invariant under P = G^2.
@@ -14,7 +14,7 @@ from rmsprop_dynamics.verification import check_bound
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = 'figSM02_cns_higher_strands'
-TITLE = 'Figure SM2, higher-strand primary circle components'
+TITLE = 'Figure SM2, circles from the torus doublings of C_NS'
 INPUTS = (
     "inputs/saved/model/exact_model.json",
     "inputs/saved/routes_to_chaos/CNS_x16_h1001845_4096_refinement.npz",

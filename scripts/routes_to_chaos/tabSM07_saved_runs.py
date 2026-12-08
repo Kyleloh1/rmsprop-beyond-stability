@@ -188,7 +188,7 @@ def _check_second_cascade(ctx, ref):
     names = ("U", "bracket1_R", "bracket2_R", "bracket3_R", "OU")
     chains = {name: {key: arrays[f"{name}_{key}"] for key in
                      ("h", "rates_per_P", "lead_blocks_per_P", "meta", "nclus", "discrete")} for name in names}
-    source = SAVED + "second_cascade_10m.npz; FTLEs per iterate of G"
+    source = SAVED + "second_cascade_10m.npz; FTLEs per iteration of G"
     protocol = ref["protocol"]
     meta = np.vstack([chain["meta"] for chain in chains.values()])
     ctx.check(check_equal("Measured P in every row", sorted(set(meta[:, 0].tolist())), [protocol["measured_P"]],

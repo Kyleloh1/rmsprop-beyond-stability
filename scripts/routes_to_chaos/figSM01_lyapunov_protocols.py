@@ -1,7 +1,7 @@
 """Figure SM1: short- and long-window finite-time Lyapunov exponents on the 336 learning rates of Figure 3 (b).
 
 Both curves start from X = (0.3, 0.4, -0.3), W = 0 and are reported per G step. The long curve discards
-1.6e7 P returns, warms the QR frame up for 10^4 and measures 10^7 P returns in ten blocks (the legend counts
+1.6e7 P returns, continues the QR iteration for another 10^4 iterations and measures 10^7 P returns in ten blocks (the legend counts
 3.2e7 discarded and 2e7 measured G steps); the short curve discards 50,000 and measures 20,000 G steps.
 The long curve is also panel (b) of Figure 3. Below h_* it must agree with the linear contraction rate at
 the origin within 1e-6.

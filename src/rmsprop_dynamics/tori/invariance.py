@@ -1,4 +1,4 @@
-"""The return map on a torus grid, its Jacobians, and the torus invariance defect.
+"""The second iterate P on a torus grid, its Jacobians, and the torus invariance defect.
 
 A torus component K is an (n1, n2, 6) array on the grid of tori.fourier2, invariant under P = G o G with
 rotation vector Omega (radians per P return):

@@ -1,4 +1,4 @@
-"""The primary circle C_NS solved at four saved pseudo-arclength continuation records.
+"""The circle C_NS solved at four saved pseudo-arclength continuation records.
 
 h0p5579 and h0p6043 are the circles of Figure 4 (b, c); h0p6303 and h0p7809 seed the Adam continuations of
 Section SM8.1, and h0p7809 also that of Section 9.1. Route A evaluates each centered Fourier record on 64 nodes (96 for h0p7809) and Newton-corrects
@@ -30,7 +30,7 @@ from rmsprop_dynamics.verification import check_bound, check_close, check_rounds
 from rmsprop_dynamics.context import BaseOptions, ScriptContext, model_binding
 
 SCRIPT_ID = "compute_primary_circles"
-TITLE = "Primary circle C_NS at the PALC-record learning rates"
+TITLE = "Circle C_NS at the PALC-record learning rates"
 INPUTS = (
     "inputs/saved/model/exact_model.json",
     "inputs/saved/primary_circles/palc_records.npz",
@@ -61,7 +61,7 @@ class QuickSettings:
 
 @dataclass(frozen=True)
 class Options(BaseOptions):
-    """Settings of the corrections, normal rates and the second construction (route B) of the primary circle."""
+    """Settings of the corrections, normal rates and the second construction (route B) of the circle C_NS."""
 
     one_minus_beta: str = "runtime"  # 'runtime' (1.0 - 0.98) or 'literal' (0.02)
     records: tuple = RECORDS  # (record id, nodes M) pairs
@@ -108,7 +108,7 @@ class Options(BaseOptions):
 
 
 def run(options=None):
-    """Compute the primary circle C_NS at the learning rates of the saved records and cross-check one of them.
+    """Compute the circle C_NS at the learning rates of the saved records and cross-check one of them.
 
     Each record is corrected by ``_route_a``; ``_route_b`` recomputes h0p5579 from the period-two
     orbit. The circles and the JSON summary are saved. Returns the ``ScriptResult``.

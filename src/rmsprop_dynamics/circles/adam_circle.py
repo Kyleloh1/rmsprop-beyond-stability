@@ -1,4 +1,4 @@
-"""Invariant circles of the autonomous Adam return map and their continuation in beta1 (Section 9.1).
+"""Invariant circles of the second iterate of the autonomous Adam map and their continuation in beta1 (Section 9.1).
 
 A lifted RMSProp circle pair is corrected at beta1 = 0, bootstrapped to beta1 = 0.005 and followed by
 pseudo-arclength continuation in beta1 at fixed h until the spatial amplitude collapses. The state order is
