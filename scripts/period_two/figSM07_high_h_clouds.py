@@ -1,4 +1,4 @@
-"""Figure SM7: normalized post-transient orbit clouds of RMSProp at large h.
+"""Figure SM7: normalized orbit clouds after the transient of RMSProp at large h.
 
 For h = 2.4e-6, 6.654e-6, 1e-5, 1e-4, 1e-2 and 1, one orbit of the epsilon-outside map with the matrix A,
 beta = 0.98 (1-beta = 1.0-0.98 at run time), eps = 1e-7 from X = (0.3, 0.4, -0.3), W = 0 is sampled after every

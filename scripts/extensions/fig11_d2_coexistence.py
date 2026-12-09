@@ -1,6 +1,6 @@
 """Figure 11: d = 2 bifurcation diagram and a chaotic set coexisting with a period-two orbit (Section 8.3).
 
-Uses A_2 = Q(0.84975) diag(0.5, 0.8) Q(0.84975)^T (model.matrices.a2_matrix), beta = 0.5, eps = 1e-7.
+Uses A_2 = Q_2(0.84975) diag(0.5, 0.8) Q_2(0.84975)^T (model.matrices.a2_matrix), beta = 0.5, eps = 1e-7.
 Panel (a) sweeps rho_k = 0.2 + 29.8 k/2258, h = 2.5e-7 rho (kernels.lowdim.rho_sweep), each from
 X_0 = (eps/h) A_2^{-1} (0.3, 0.4), W_0 = (eps/h)(0.2, 0.2), for 10,505,000 G steps; the FTLE averages the
 last 10^7 and the cloud keeps the last 160 values of X_1. In panel (b) the purple set starts there at

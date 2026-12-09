@@ -41,7 +41,7 @@ def problem(spec):
 
 @pytest.fixture(scope="module")
 def orbit_x(spec):
-    """The primary period-two orbit at h = 6e-7 (s4 branch) as (x, h)."""
+    """The period-two orbit on the branch s4 at h = 6e-7 as (x, h)."""
     h = 6.0e-7
     return np.array(solve_gradient_hybr(np.array(PRIMARY_X0), spec.epsilon / h, spec.a).x), h
 

@@ -35,7 +35,7 @@
     ]
   },
   "purple_start": {
-    "source": "Supplement Section SM3.4: X_0 = A_2^{-1}(0.3, 0.4)^T/37.5, W_0 = (0.2, 0.2)^T/37.5, evaluated in binary64",
+    "source": "Supplement Section SM3.4: X_0 = (eps/h)A_2^{-1}(0.3, 0.4)^T, W_0 = (eps/h)(0.2, 0.2)^T with eps/h = 1/37.5, evaluated in binary64",
     "X0": [
       0.01658187049753914,
       0.020821915242771417

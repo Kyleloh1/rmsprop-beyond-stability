@@ -1,4 +1,4 @@
-"""Leading Floquet multiplier of the primary period-two orbit and its unit-modulus crossing (Figure 4).
+"""Leading Floquet multiplier of the period-two orbit on the branch s4 and its unit-modulus crossing (Figure 4).
 
 At learning rate h the primary orbit solves A X - 2cX/(1 - 2|X|) = 0, c = eps/h, by MINPACK hybr
 (tol 1e-12) from X0 = (0.2756, -0.3633, -0.2570); its nodes are z = (X, |A X|) and p = (-X, |A X|),
@@ -28,7 +28,7 @@ def _valid_x0(x0):
 
 @dataclass(frozen=True)
 class PrimaryOrbitOptions:
-    """Settings of the solves for the primary period-two orbit; the defaults are the values of the saved runs."""
+    """Settings of the solves for the period-two orbit on the branch s4; the defaults are the values of the saved runs."""
 
     x0: tuple = PRIMARY_X0
     root_tol: float = 1.0e-12  # scipy.optimize.root tolerance
@@ -43,7 +43,7 @@ class PrimaryOrbitOptions:
 
 @dataclass(frozen=True)
 class PrimaryOrbits(ResultBase):
-    """Primary period-two orbits at a list of learning rates; converged means every hybr solve succeeded."""
+    """Period-two orbits on the branch s4 at a list of learning rates; converged means every hybr solve succeeded."""
 
     h: np.ndarray = None
     x: np.ndarray = None  # (m, 3) solutions X
@@ -57,7 +57,7 @@ class PrimaryOrbits(ResultBase):
 
 
 def primary_orbits(h_values, spec, options=PrimaryOrbitOptions()):
-    """Compute the primary period-two orbit and its Floquet multipliers at each learning rate in ``h_values``.
+    """Compute the period-two orbit on the branch s4 and its Floquet multipliers at each learning rate in ``h_values``.
 
     Returns a ``PrimaryOrbits``. Each orbit solves the gradient form of the equation with
     solve_gradient_hybr, starting from the previous solution or, with sequential = False, from options.x0.
@@ -123,7 +123,7 @@ def leading_modulus(h, spec, x0=PRIMARY_X0, root_tol=1.0e-12):
     """
     ev = evaluate_leading_modulus(h, spec, x0, root_tol)
     require(ev.converged, "rmsprop_dynamics:period_two:OrbitNotConverged",
-            f"primary period-two solve from x0 failed at h={h!r}")
+            f"period-two solve on the branch s4 from x0 failed at h={h!r}")
     return ev.modulus
 
 
@@ -148,7 +148,7 @@ class PrimaryCrossingOptions:
 
 @dataclass(frozen=True)
 class PrimaryCrossing(ResultBase):
-    """The learning rate h_c at which mu_max of the primary period-two orbit equals 1.
+    """The learning rate h_c at which mu_max of the period-two orbit on the branch s4 equals 1.
 
     residual is |mu_max(h_c) - 1|. converged means every evaluation (bracket ends, brentq iterates and
     the final solve) had a successful hybr solve and finite multipliers.

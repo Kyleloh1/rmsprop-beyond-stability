@@ -55,7 +55,7 @@
       "R-29376",
       "R-29346"
     ],
-    "magenta_source": "Supplement Section SM3.7: the first two rows are the magenta samples of Figure 10 (Figure 10 caption)"
+    "magenta_source": "Supplement Section SM3.7: the first two rows give the samples marked by magenta rings in Figure 10 (Figure 10 caption)"
   },
   "survey_cells": {
     "source": "row index of the RMSProp (h, beta) grid (kernels.atlases.h_beta_grid, beta-major; the grid of inputs/saved/surveys/R_grid.npz) and of the Adam (h, beta1) grid (row order of kernels.adam.AdamAtlasOptions); the identifiers R-<index> and A-<index> name these rows",

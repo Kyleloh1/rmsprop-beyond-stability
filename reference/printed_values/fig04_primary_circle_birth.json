@@ -19,7 +19,7 @@
   },
   "circles": {
     "exchange_defect_bound": 5e-14,
-    "exchange_defect_source": "Supplement Section SM3.2 (the primary period-two circle in Figure 4 has invariance error below 5e-14)",
+    "exchange_defect_source": "Supplement Section SM3.2 (the circle C_NS in Figure 4 has invariance error below 5e-14)",
     "guess_omega": {
       "h0p5579": 0.14645416092726035,
       "h0p6043": 0.14513793192849164

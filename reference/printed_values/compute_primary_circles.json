@@ -7,7 +7,7 @@
   },
   "figure4_defect_bound": {
    "value": 5e-14,
-   "source": "Supplement Section SM3.2 (the primary period-two circle in Figure 4 has invariance error below 5e-14)"
+   "source": "Supplement Section SM3.2 (the circle C_NS in Figure 4 has invariance error below 5e-14)"
   },
   "C_NS_attracting": {
    "source": "Section 7.1 (above the crossing we compute the attracting period-two circle C_NS)"

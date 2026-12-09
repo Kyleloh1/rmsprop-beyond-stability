@@ -1,4 +1,4 @@
-"""Figure SM9: gallery of post-transient orbit clouds with positive leading FTLEs.
+"""Figure SM9: gallery of orbit clouds after the transient with positive leading FTLEs.
 
 For h = (1.06, 1.1, 1.93, 2.4, 3.0, 6.654) x 1e-6 (formed as products), one P-orbit of the map G from
 X = (0.3, 0.4, -0.3), W = 0 is sampled at P returns 375,001 to 400,000, and the odd parity is one further

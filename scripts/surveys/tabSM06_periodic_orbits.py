@@ -1,6 +1,6 @@
 """Table SM6: five higher-period orbits refined by multiple shooting (Section SM3.7).
 
-Two RMSProp orbits at the magenta samples of Figure 10 (periods 108 and 1,814), a third RMSProp orbit (4,706)
+Two RMSProp orbits at the samples marked by magenta rings in Figure 10 (periods 108 and 1,814), a third RMSProp orbit (4,706)
 and two Adam orbits (6,455 and 7,077), all with the matrix A and eps = 1e-7. Each seed is taken from 12,256
 consecutive states of G (1-beta at run time) or G_beta1 (beta2 = 0.98) after `burn` steps from
 X = (0.3, 0.4, -0.3), M = W = 0. The smallest return lag (max-norm, tolerance 1e-6 max(1, max |z|)) must equal
